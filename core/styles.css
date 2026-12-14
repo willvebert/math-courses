@@ -1190,7 +1190,8 @@ code.inline-code {
   overflow-x: auto;
 }
 
-.choice-grid {
+.choice-grid,
+.choices-list {
   display: grid;
   grid-template-columns: 1fr;
   gap: 0.55rem;
@@ -1203,6 +1204,7 @@ code.inline-code {
 }
 
 .choice-btn {
+  width: 100%;
   flex: 1;
   min-width: 0;
   text-align: left;
@@ -1222,11 +1224,13 @@ code.inline-code {
   min-height: 44px;
 }
 
-.choice-btn > strong {
+.choice-btn > strong,
+.choice-btn > .choice-letter {
   flex-shrink: 0;
+  font-weight: 700;
 }
 
-.choice-btn > span {
+.choice-btn > span:not(.choice-letter) {
   min-width: 0;
   flex: 1;
   overflow-x: auto;

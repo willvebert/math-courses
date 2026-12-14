@@ -1049,31 +1049,31 @@
     const items = [
       {
         promptText: "A student wants to solve $5(2p - 3) + 4 = 3p + 10$ by graphing in Bluebook Desmos, but typing the equation as written prompts 'add slider p'. What is the fastest fix?",
-        correct: "Replace $p$ with $x$ and graph $y = 5(2x - 3) + 4$ and $y = 3x + 10$, then click the gray intersection dot.",
+        correct: "Replace $p$ with $x$, graph $y = 5(2x - 3) + 4$ and $y = 3x + 10$, and click the intersection dot.",
         wrongs: [
-          { label: "Accept slider $p = 1$ and read the $y$-intercept.", tag: "desmos_non_x_slider_trap" },
-          { label: "Switch the Wrench menu from Degrees to Radians.", tag: "desmos_deg_rad_mismatch" },
-          { label: "Replace $p$ with $y$ and read the $y$-intercept.", tag: "desmos_non_x_slider_trap" }
+          { label: "Accept the default slider $p = 1$, zoom out, and read the $y$-intercept of the line.", tag: "desmos_non_x_slider_trap" },
+          { label: "Open the Wrench menu, switch from Degrees to Radians, and click Zoom Fit.", tag: "desmos_deg_rad_mismatch" },
+          { label: "Replace $p$ with $y$, graph both sides as $x$-equations, and read the $y$-intercept.", tag: "desmos_non_x_slider_trap" }
         ],
         step: "Hack H1: Desmos treats non-$x$ letters as sliders. Rename $p \\to x$ to plot the solution immediately."
       },
       {
         promptText: "The function $f$ is defined by $f(x) = 3x^2 - 7x + 4$. What is the fastest Bluebook Desmos move to find the smallest positive integer $x$ for which $f(x) > 60$?",
-        correct: "Define $f(x) = 3x^2 - 7x + 4$, click the Gear icon -> Convert to Table, and scan integer $x$-rows until $f(x) > 60$.",
+        correct: "Define $f(x) = 3x^2 - 7x + 4$, click Gear -> Convert to Table, and scan integer $x$-rows.",
         wrongs: [
-          { label: "Evaluate $f(0)$ and multiply by $60$.", tag: null },
-          { label: "Type `mean(f(x))` into line 2.", tag: null },
-          { label: "Type `f(x) = 60` without defining $f(x)$ first.", tag: null }
+          { label: "Evaluate $f(0) = 4$, multiply by $60$, and read the resulting constant line.", tag: null },
+          { label: "Type `mean(f(x)) > 60` on line 2 and click the gray $x$-intercept dot.", tag: null },
+          { label: "Type `f(x) = 60` on line 1 without defining $f(x)$ first and add a slider.", tag: null }
         ],
         step: "Hack H3: Defining $f(x)$ and clicking Gear -> Convert to Table scans integer inputs in seconds."
       },
       {
         promptText: "Which of the following is the fastest way to verify whether two complicated algebraic expressions in $w$ are equivalent using Bluebook Desmos?",
-        correct: "Rename $w \\to x$, graph $y = \\text{original}$ and $y = \\text{choice}$, and verify the two curves overlap completely across the plane.",
+        correct: "Rename $w \\to x$, graph $y = \\text{original}$ and $y = \\text{choice}$, and confirm the curves overlap.",
         wrongs: [
-          { label: "Graph both using $w$ and accept the default slider $w = 1$.", tag: "desmos_non_x_slider_trap" },
+          { label: "Graph both expressions using $w$ and accept the default slider $w = 1$.", tag: "desmos_non_x_slider_trap" },
           { label: "Check only whether both curves share the same $y$-intercept at $x = 0$.", tag: null },
-          { label: "Type `stdev(original)` and `stdev(choice)`.", tag: null }
+          { label: "Compute `stdev(original)` and `stdev(choice)` and compare the decimals.", tag: null }
         ],
         step: "Hack H4: Replacing $w \\to x$ and checking full curve overlap immediately confirms equivalence."
       },

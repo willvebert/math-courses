@@ -1963,7 +1963,7 @@
             const letter = String.fromCharCode(65 + idx);
             const val = ch.id !== undefined ? ch.id : letter;
             const row = el("div", "choice-row");
-            const btn = el("button", "choice-btn" + (answers[currentIdx] === val ? " selected" : "") + (elimSet.has(val) ? " eliminated" : ""));
+            const btn = el("button", "choice-btn" + (answers[currentIdx] === val ? " selected" : "") + (elimSet.has(val) ? " choice-eliminated" : ""));
             btn.type = "button";
             btn.dataset.val = String(val);
             btn.setAttribute("aria-pressed", String(answers[currentIdx] === val));
@@ -1990,14 +1990,14 @@
             });
             row.appendChild(btn);
             if (features.enableChoiceElimination) {
-              const xBtn = el("button", "choice-elim-btn" + (elimSet.has(val) ? " active" : ""), "✕");
+              const xBtn = el("button", "choice-strike-btn" + (elimSet.has(val) ? " active" : ""), "✕");
               xBtn.type = "button";
               xBtn.title = `Cross out choice ${letter}`;
               xBtn.setAttribute("aria-label", `Eliminate choice ${letter}`);
               xBtn.addEventListener("click", () => {
                 if (elimSet.has(val)) elimSet.delete(val);
                 else elimSet.add(val);
-                btn.classList.toggle("eliminated", elimSet.has(val));
+                btn.classList.toggle("choice-eliminated", elimSet.has(val));
                 xBtn.classList.toggle("active", elimSet.has(val));
               });
               row.appendChild(xBtn);
