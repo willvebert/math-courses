@@ -26,6 +26,21 @@ window.SiteConfig = {
       estimatedWeeks: 10,
       prereqCourseId: null,
       status: "live"
+    },
+    {
+      id: "sat-math",
+      subject: "test-prep",
+      category: "Test Prep",
+      title: "Digital SAT Math",
+      subtitle: "Bluebook Desmos hacks, word-problem deconstruction, SPR rules & CB-style practice",
+      path: "/courses/sat-math/",
+      drillPath: "/courses/sat-math/drill.html",
+      syncPrefix: "SATM",
+      unitCount: 10,
+      skillCount: 56,
+      estimatedWeeks: 10,
+      prereqCourseId: null,
+      status: "live"
     }
   ]
 };
