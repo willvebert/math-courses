@@ -1,0 +1,14 @@
+# Cloudflare Pages local development template for Vebert Does Math — Learning
+# Copy to `wrangler.toml` (gitignored) for local `npx wrangler pages dev .` testing.
+# Production D1 bindings and secrets (`SESSION_SIGNING_KEY`, optional Turnstile keys)
+# are configured directly in the Cloudflare Pages Dashboard.
+
+name = "vdm-learning"
+pages_build_output_dir = "."
+compatibility_date = "2026-12-13"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "vebert-practice-auth"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"

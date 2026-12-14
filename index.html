@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vebert Does Math — Learning</title>
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem("vdm_global_v1");
+        var theme = raw ? (JSON.parse(raw).theme || "light") : "light";
+        document.documentElement.setAttribute("data-theme", theme === "dark" ? "dark" : "light");
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="./core/styles.css" />
+</head>
+<body class="hub-body">
+  <header class="topbar no-print" id="hub-topbar">
+    <div class="topbar-inner">
+      <div class="brand-cluster">
+        <span class="brand-mark" aria-hidden="true">VDM</span>
+        <div>
+          <div class="brand-title" id="hub-site-name">Vebert Does Math</div>
+          <div class="brand-sub" id="hub-tagline">High school math, built for independent study.</div>
+        </div>
+      </div>
+      <div class="account-cluster" id="hub-account-bar">
+        <a class="btn btn-ghost btn-sm" id="hub-practice-link" href="https://practice.vebertdoesmath.com" target="_blank" rel="noopener noreferrer">Practice Site ↗</a>
+        <button type="button" class="btn btn-ghost btn-sm" id="hub-theme-toggle" aria-label="Toggle color theme">Theme</button>
+        <div class="account-menu-slot" id="hub-user-slot"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="hub-main" id="hub-main">
+    <section class="auth-gate hidden" id="hub-auth-gate" aria-label="Sign in">
+      <div class="card auth-card">
+        <div class="eyebrow">Vebert Does Math Account</div>
+        <h1 class="auth-heading">Sign in to your courses</h1>
+        <p class="muted">Use your existing Vebert Does Math Practice Site email or username and password.</p>
+        <form id="hub-login-form" class="stack-md" novalidate>
+          <label class="field">
+            <span class="field-label">Email or Username</span>
+            <input type="text" id="hub-identifier" name="identifier" autocomplete="username" required />
+          </label>
+          <label class="field">
+            <span class="field-label">Password</span>
+            <input type="password" id="hub-password" name="password" autocomplete="current-password" required />
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="hub-remember" name="rememberMe" checked />
+            <span>Keep me signed in for 7 days on this device</span>
+          </label>
+          <div id="hub-turnstile-slot" class="turnstile-slot hidden"></div>
+          <div id="hub-login-error" class="alert alert-error hidden" role="alert"></div>
+          <button type="submit" class="btn btn-primary btn-block" id="hub-login-submit">Sign In</button>
+        </form>
+        <div id="hub-guest-wrap" class="auth-guest-wrap hidden">
+          <button type="button" class="btn btn-ghost btn-block" id="hub-guest-btn">Continue in Local Preview</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="hub-catalog hidden" id="hub-catalog">
+      <div class="hub-intro">
+        <div>
+          <h1 class="hub-title">Course Catalog</h1>
+          <p class="muted" id="hub-welcome-msg">Pick a course to open your Study Desk or launch mobile drills.</p>
+        </div>
+      </div>
+      <div class="course-grid" id="hub-course-grid"></div>
+    </section>
+  </main>
+
+  <footer class="hub-footer no-print">
+    <div class="hub-footer-inner" id="hub-footer-text"></div>
+  </footer>
+
+  <script src="./site-config.js"></script>
+  <script src="./core/platform-sync.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      var cfg = window.SiteConfig || {};
+      var Sync = window.Sync;
+      var $ = function (id) { return document.getElementById(id); };
+
+      $("hub-site-name").textContent = cfg.siteName || "Vebert Does Math";
+      $("hub-tagline").textContent = cfg.tagline || "";
+      $("hub-footer-text").textContent = cfg.footerHtml || "";
+      if (cfg.practiceSiteUrl) {
+        $("hub-practice-link").href = cfg.practiceSiteUrl;
+      }
+
+      function updateThemeBtn() {
+        var cur = document.documentElement.getAttribute("data-theme") || "light";
+        $("hub-theme-toggle").textContent = cur === "dark" ? "Light Mode" : "Dark Mode";
+      }
+      updateThemeBtn();
+      $("hub-theme-toggle").addEventListener("click", function () {
+        var cur = document.documentElement.getAttribute("data-theme") || "light";
+        var next = cur === "dark" ? "light" : "dark";
+        if (Sync && typeof Sync.setTheme === "function") {
+          Sync.setTheme(next);
+        } else {
+          document.documentElement.setAttribute("data-theme", next);
+        }
+        updateThemeBtn();
+      });
+
+      function renderCourseGrid() {
+        var grid = $("hub-course-grid");
+        grid.textContent = "";
+        var courses = Array.isArray(cfg.courses) ? cfg.courses : [];
+        courses.forEach(function (course) {
+          var card = document.createElement("article");
+          card.className = "card course-card";
+
+          var head = document.createElement("div");
+          head.className = "course-card-head";
+
+          var badge = document.createElement("span");
+          badge.className = "pill pill-teal";
+          badge.textContent = course.syncPrefix || course.id.toUpperCase();
+          head.appendChild(badge);
+
+          var status = document.createElement("span");
+          status.className = "pill " + (course.status === "live" ? "pill-indigo" : "pill-slate");
+          status.textContent = course.status === "live" ? "Available" : (course.status === "beta" ? "Beta" : "Coming Soon");
+          head.appendChild(status);
+
+          var cat = document.createElement("div");
+          cat.className = "eyebrow";
+          cat.textContent = course.category || "Mathematics";
+
+          var title = document.createElement("h2");
+          title.className = "course-card-title";
+          title.textContent = course.title || course.id;
+
+          var sub = document.createElement("p");
+          sub.className = "muted course-card-sub";
+          sub.textContent = course.subtitle || "";
+
+          var stats = document.createElement("div");
+          stats.className = "course-card-meta";
+          stats.textContent = (course.unitCount || 0) + " units · " + (course.skillCount || 0) + " skills · ~" + (course.estimatedWeeks || 0) + " weeks";
+
+          var actions = document.createElement("div");
+          actions.className = "course-card-actions";
+
+          var openDesk = document.createElement("a");
+          openDesk.className = "btn btn-primary";
+          openDesk.href = course.path || ("./courses/" + course.id + "/index.html");
+          openDesk.textContent = "Open Study Desk";
+
+          var openDrill = document.createElement("a");
+          openDrill.className = "btn btn-secondary";
+          openDrill.href = course.drillPath || ("./courses/" + course.id + "/drill.html");
+          openDrill.textContent = "Phone Drills";
+
+          if (course.status === "coming-soon") {
+            openDesk.setAttribute("aria-disabled", "true");
+            openDesk.className += " btn-disabled";
+            openDesk.removeAttribute("href");
+            openDrill.setAttribute("aria-disabled", "true");
+            openDrill.className += " btn-disabled";
+            openDrill.removeAttribute("href");
+          }
+
+          actions.appendChild(openDesk);
+          actions.appendChild(openDrill);
+
+          card.appendChild(head);
+          card.appendChild(cat);
+          card.appendChild(title);
+          card.appendChild(sub);
+          card.appendChild(stats);
+          card.appendChild(actions);
+          grid.appendChild(card);
+        });
+      }
+
+      function renderUserSlot(user) {
+        var slot = $("hub-user-slot");
+        slot.textContent = "";
+        if (!user) return;
+
+        var nameSpan = document.createElement("span");
+        nameSpan.className = "account-name";
+        nameSpan.textContent = user.displayName || user.username;
+        slot.appendChild(nameSpan);
+
+        if (user.role === "admin" || user.role === "tutor") {
+          var roleBadge = document.createElement("span");
+          roleBadge.className = "pill pill-indigo";
+          roleBadge.textContent = user.role === "admin" ? "Admin" : (cfg.mentorLabel || "Tutor");
+          slot.appendChild(roleBadge);
+        }
+
+        var signOutBtn = document.createElement("button");
+        signOutBtn.type = "button";
+        signOutBtn.className = "btn btn-ghost btn-sm";
+        signOutBtn.textContent = "Sign Out";
+        signOutBtn.addEventListener("click", function () {
+          Sync.logout().finally(function () {
+            boot();
+          });
+        });
+        slot.appendChild(signOutBtn);
+      }
+
+      var turnstileWidgetId = null;
+      var turnstileToken = "";
+
+      function mountTurnstile(siteKey) {
+        if (!siteKey) return;
+        var slot = $("hub-turnstile-slot");
+        slot.classList.remove("hidden");
+        if (window.turnstile) {
+          if (turnstileWidgetId !== null) {
+            window.turnstile.reset(turnstileWidgetId);
+            return;
+          }
+          turnstileWidgetId = window.turnstile.render(slot, {
+            sitekey: siteKey,
+            callback: function (token) { turnstileToken = token; },
+            "expired-callback": function () { turnstileToken = ""; }
+          });
+          return;
+        }
+        var sc = document.createElement("script");
+        sc.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        sc.async = true;
+        sc.defer = true;
+        sc.onload = function () { mountTurnstile(siteKey); };
+        document.head.appendChild(sc);
+      }
+
+      function showCatalog(user) {
+        $("hub-auth-gate").classList.add("hidden");
+        $("hub-catalog").classList.remove("hidden");
+        renderUserSlot(user);
+        $("hub-welcome-msg").textContent = user
+          ? ("Welcome back, " + (user.displayName || user.username) + ". Pick a course to continue.")
+          : "Local preview mode — sign in to sync progress across devices.";
+        renderCourseGrid();
+      }
+
+      function showAuthGate(turnstileSiteKey) {
+        $("hub-catalog").classList.add("hidden");
+        $("hub-auth-gate").classList.remove("hidden");
+        $("hub-user-slot").textContent = "";
+        if (cfg.authMode === "optional_guest") {
+          $("hub-guest-wrap").classList.remove("hidden");
+        } else {
+          $("hub-guest-wrap").classList.add("hidden");
+        }
+        if (turnstileSiteKey) mountTurnstile(turnstileSiteKey);
+      }
+
+      $("hub-guest-btn").addEventListener("click", function () {
+        if (Sync && Sync.setGuestMode) Sync.setGuestMode(true);
+        showCatalog(null);
+      });
+
+      $("hub-login-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var errBox = $("hub-login-error");
+        errBox.classList.add("hidden");
+        errBox.textContent = "";
+
+        var btn = $("hub-login-submit");
+        btn.disabled = true;
+        btn.textContent = "Signing in...";
+
+        Sync.login({
+          identifier: $("hub-identifier").value.trim(),
+          password: $("hub-password").value,
+          rememberMe: $("hub-remember").checked,
+          turnstileToken: turnstileToken
+        }).then(function (res) {
+          btn.disabled = false;
+          btn.textContent = "Sign In";
+          if (res && res.authenticated && res.user) {
+            $("hub-password").value = "";
+            showCatalog(res.user);
+          } else {
+            errBox.textContent = (res && res.error) || "Sign-in failed.";
+            if (res && res.changePasswordUrl) {
+              var link = document.createElement("a");
+              link.href = res.changePasswordUrl;
+              link.target = "_blank";
+              link.rel = "noopener noreferrer";
+              link.textContent = " Open Practice Site to update password ↗";
+              errBox.appendChild(link);
+            }
+            errBox.classList.remove("hidden");
+            if (window.turnstile && turnstileWidgetId !== null) {
+              turnstileToken = "";
+              window.turnstile.reset(turnstileWidgetId);
+            }
+          }
+        }).catch(function () {
+          btn.disabled = false;
+          btn.textContent = "Sign In";
+          errBox.textContent = "Unable to reach the sign-in service. Check your connection and try again.";
+          errBox.classList.remove("hidden");
+        });
+      });
+
+      function boot() {
+        Sync.initSession().then(function (session) {
+          if (session && session.authenticated && session.user) {
+            showCatalog(session.user);
+          } else if (cfg.authMode === "optional_guest" && Sync.isGuestMode && Sync.isGuestMode()) {
+            showCatalog(null);
+          } else {
+            showAuthGate(session ? session.turnstileSiteKey : null);
+          }
+        });
+      }
+
+      boot();
+    })();
+  </script>
+</body>
+</html>

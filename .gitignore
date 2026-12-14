@@ -1,0 +1,9 @@
+# Local Wrangler / Cloudflare secrets (keep untracked so Pages Dashboard bindings remain editable)
+wrangler.toml
+.dev.vars
+.wrangler/
+
+# Local tooling / OS files
+node_modules/
+.DS_Store
+*.log

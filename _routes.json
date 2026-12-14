@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "include": [
+    "/api/*",
+    "/docs/*",
+    "/migrations/*",
+    "/wrangler.toml",
+    "/wrangler.example.toml",
+    "/core/test-core.js",
+    "/.dev.vars"
+  ],
+  "exclude": []
+}
