@@ -1,4 +1,5 @@
 {
+  "id": "/courses/act-math/drill.html",
   "name": "ACT Math Drills — Vebert Does Math",
   "short_name": "ACT Drills",
   "start_url": "./drill.html",
@@ -7,5 +8,9 @@
   "orientation": "portrait",
   "background_color": "#f8fafc",
   "theme_color": "#1d4ed8",
-  "description": "No-calculator mobile Leitner drills and 60-second sprints for Enhanced ACT Math."
+  "description": "No-calculator mobile Leitner drills and 60-second sprints for Enhanced ACT Math.",
+  "icons": [
+    { "src": "./assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
 }

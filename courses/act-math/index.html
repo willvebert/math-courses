@@ -16,6 +16,7 @@
     })();
   </script>
   <link rel="manifest" href="./manifest-desktop.json">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <meta name="theme-color" content="#1d4ed8">
   <link rel="stylesheet" href="../../core/assets/katex/katex.min.css">
   <link rel="stylesheet" href="../../core/styles.css">
@@ -38,12 +39,5 @@
   <script src="./engine.js"></script>
   <script src="../../core/print-engine.js"></script>
   <script src="../../core/study-desk.js"></script>
-  <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./service-worker.js", { scope: "./" }).catch(() => {});
-      });
-    }
-  </script>
 </body>
 </html>

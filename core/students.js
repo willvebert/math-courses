@@ -206,15 +206,17 @@
     menu.appendChild(panel);
     slot.appendChild(menu);
 
-    document.addEventListener("pointerdown", (e) => {
-      if (menu.open && !menu.contains(e.target)) menu.open = false;
-    }, true);
-
     if ($("staff-subnav")) $("staff-subnav").classList.remove("hidden");
     if ($("nav-admin-usage")) {
       $("nav-admin-usage").classList.toggle("hidden", user.role !== "admin");
     }
   }
+
+  document.addEventListener("pointerdown", (e) => {
+    const slot = $("staff-user-slot");
+    const menu = slot && slot.querySelector("details");
+    if (menu && menu.open && !menu.contains(e.target)) menu.open = false;
+  }, true);
 
   function showGate(title, message) {
     $("students-shell").classList.add("hidden");
@@ -752,6 +754,10 @@
     const statusMsg = el("p", "muted student-inline-status", "");
 
     saveBtn.addEventListener("click", async () => {
+      if (scoreIn.value.trim() === "" || totalIn.value.trim() === "") {
+        statusMsg.textContent = "Enter both score and total.";
+        return;
+      }
       const score = Number(scoreIn.value);
       const total = Number(totalIn.value);
       if (!Number.isFinite(score) || !Number.isFinite(total) || total <= 0 || score < 0) {
@@ -760,21 +766,26 @@
       }
       saveBtn.disabled = true;
       statusMsg.textContent = "Saving…";
-      const res = await Sync.savePortfolioScores({
-        userId: snap.student.userId,
-        courseId: snap.courseId,
-        assessmentKey: keyIn.value.trim() || "FINAL-PORTFOLIO",
-        score,
-        total
-      });
-      saveBtn.disabled = false;
-      if (res.ok) {
-        statusMsg.textContent = "Proctored score saved.";
-        scoreIn.value = "";
-        totalIn.value = "";
-        fetchAndRenderStudent(snap.student.userId, snap.courseId, true, false);
-      } else {
-        statusMsg.textContent = (res.data && res.data.error) || "Failed to save score.";
+      try {
+        const res = await Sync.savePortfolioScores({
+          userId: snap.student.userId,
+          courseId: snap.courseId,
+          assessmentKey: keyIn.value.trim() || "FINAL-PORTFOLIO",
+          score,
+          total
+        });
+        if (res.ok) {
+          statusMsg.textContent = "Proctored score saved.";
+          scoreIn.value = "";
+          totalIn.value = "";
+          fetchAndRenderStudent(snap.student.userId, snap.courseId, true, false);
+        } else {
+          statusMsg.textContent = (res.data && res.data.error) || "Failed to save score.";
+        }
+      } catch {
+        statusMsg.textContent = "Network error while saving score.";
+      } finally {
+        saveBtn.disabled = false;
       }
     });
 
@@ -800,9 +811,11 @@
         if (p.createdAt) left.appendChild(el("small", "muted", `Pinned ${fmtDateTime(p.createdAt)}`));
 
         const actions = el("div", "row-wrap");
-        const reviewQuery = p.reviewLink || (Sync ? Sync.buildReviewLink({ skillId: p.skillId, seed: p.seed, note: p.note }) : "");
+        const safeReviewQuery = Sync
+          ? Sync.buildReviewLink({ skillId: p.skillId, seed: p.seed, note: p.note })
+          : "";
         const callLink = el("a", "btn btn-secondary btn-sm", "Open Call Pen ↗");
-        callLink.href = reviewQuery.startsWith("?") ? `${courseDeskHref(snap.courseId)}${reviewQuery}` : reviewQuery;
+        callLink.href = `${courseDeskHref(snap.courseId)}${safeReviewQuery}`;
         callLink.target = "_blank";
         callLink.rel = "noopener noreferrer";
 
@@ -810,15 +823,19 @@
         resolveBtn.type = "button";
         resolveBtn.addEventListener("click", async () => {
           resolveBtn.disabled = true;
-          const res = await Sync.updateStudentGoal(snap.student.userId, {
-            courseId: snap.courseId,
-            resolvePinId: p.id,
-            baseRevision: snap.revision
-          });
-          if (res.ok) {
-            fetchAndRenderStudent(snap.student.userId, snap.courseId, true, false);
-            loadRoster(true);
-          } else {
+          try {
+            const res = await Sync.updateStudentGoal(snap.student.userId, {
+              courseId: snap.courseId,
+              resolvePinId: p.id,
+              baseRevision: snap.revision
+            });
+            if (res.ok) {
+              fetchAndRenderStudent(snap.student.userId, snap.courseId, true, false);
+              loadRoster(true);
+            } else {
+              resolveBtn.disabled = false;
+            }
+          } catch {
             resolveBtn.disabled = false;
           }
         });
@@ -1062,10 +1079,14 @@
         }
       }
     } catch (err) {
-      $("staff-access-gate").classList.add("hidden");
-      $("students-shell").classList.remove("hidden");
-      if ($("student-list-status")) {
-        $("student-list-status").textContent = (err && err.message) || "Could not load student list.";
+      if (allStudents.length > 0) {
+        $("staff-access-gate").classList.add("hidden");
+        $("students-shell").classList.remove("hidden");
+        if ($("student-list-status")) {
+          $("student-list-status").textContent = (err && err.message) || "Could not load student list.";
+        }
+      } else {
+        showGate("Connection error", (err && err.message) || "Could not load student list. Check your connection and retry.");
       }
     } finally {
       if (refreshBtn) refreshBtn.disabled = false;
@@ -1104,6 +1125,11 @@
       selectedUserId = null;
       setMobilePane(false);
       renderStudentList();
+      const mainPane = $("student-progress-main");
+      if (mainPane) {
+        mainPane.textContent = "";
+        mainPane.appendChild(el("p", "muted", "Choose a student from the directory to inspect their progress."));
+      }
     }
   });
 

@@ -64,14 +64,18 @@
   Widgets.registerVisual("angle-diagram", (data, container) => {
     container.textContent = "";
     const angle = Number(data && data.angle) || 55;
+    const askObtuse = Boolean(data && data.askObtuse);
     const svg = svgEl("svg", { viewBox: "0 0 360 180", role: "img", "aria-label": "Parallel lines and transversal diagram" });
     svg.appendChild(svgEl("line", { x1: 30, y1: 55, x2: 330, y2: 55, stroke: "var(--svg-axis)", "stroke-width": 2.5 }));
     svg.appendChild(svgEl("line", { x1: 30, y1: 125, x2: 330, y2: 125, stroke: "var(--svg-axis)", "stroke-width": 2.5 }));
-    svg.appendChild(svgEl("line", { x1: 110, y1: 15, x2: 250, y2: 165, stroke: "var(--svg-curve-primary)", "stroke-width": 2.5 }));
+    // Transversal slanting top-right to bottom-left so top-left interior & bottom-right interior are acute
+    svg.appendChild(svgEl("line", { x1: 250, y1: 15, x2: 110, y2: 165, stroke: "var(--svg-curve-primary)", "stroke-width": 2.5 }));
     svg.appendChild(svgEl("text", { x: 334, y: 59, fill: "var(--text-muted)", "font-size": 12 }, "ℓ₁"));
     svg.appendChild(svgEl("text", { x: 334, y: 129, fill: "var(--text-muted)", "font-size": 12 }, "ℓ₂"));
-    svg.appendChild(svgEl("text", { x: 165, y: 48, fill: "var(--svg-curve-primary)", "font-size": 13, "font-weight": "700" }, `${angle}°`));
-    svg.appendChild(svgEl("text", { x: 222, y: 118, fill: "var(--svg-curve-secondary)", "font-size": 13, "font-weight": "700" }, data && data.askObtuse ? "?" : "?"));
+    // Acute interior angle on ℓ₁ (left of transversal, below ℓ₁)
+    svg.appendChild(svgEl("text", { x: 162, y: 74, fill: "var(--svg-curve-primary)", "font-size": 13, "font-weight": "700" }, `${angle}°`));
+    // If askObtuse -> co-interior obtuse on ℓ₂ (same left side, above ℓ₂); else -> alternate interior acute (right side, above ℓ₂)
+    svg.appendChild(svgEl("text", { x: askObtuse ? 116 : 168, y: 118, fill: "var(--svg-curve-secondary)", "font-size": 13, "font-weight": "700" }, "?"));
     container.appendChild(svg);
   });
 
@@ -116,11 +120,18 @@
     const svg = svgEl("svg", { viewBox: "0 0 360 190", role: "img", "aria-label": "Circle diagram" });
     const cx = 180, cy = 95;
     if (d.kind === "concentric") {
+      const deg = Number(d.angle) || 60;
+      const rad = (deg * Math.PI) / 180;
       svg.appendChild(svgEl("circle", { cx, cy, r: 72, fill: "none", stroke: "var(--svg-curve-primary)", "stroke-width": 2.2 }));
       svg.appendChild(svgEl("circle", { cx, cy, r: 38, fill: "none", stroke: "var(--svg-curve-secondary)", "stroke-width": 2.2 }));
       svg.appendChild(svgEl("line", { x1: cx, y1: cy, x2: cx + 72, y2: cy, stroke: "var(--svg-axis)", "stroke-width": 1.6 }));
-      svg.appendChild(svgEl("line", { x1: cx, y1: cy, x2: cx + 36, y2: cy - 62, stroke: "var(--svg-axis)", "stroke-width": 1.6 }));
-      svg.appendChild(svgEl("text", { x: cx + 14, y: cy + 16, fill: "var(--text-primary)", "font-size": 12 }, `r₁=${d.r1 || 3}`));
+      svg.appendChild(svgEl("line", { x1: cx, y1: cy, x2: cx + 72 * Math.cos(rad), y2: cy - 72 * Math.sin(rad), stroke: "var(--svg-axis)", "stroke-width": 1.6 }));
+      const largeArc = deg > 180 ? 1 : 0;
+      const ax = cx + 20 * Math.cos(rad);
+      const ay = cy - 20 * Math.sin(rad);
+      svg.appendChild(svgEl("path", { d: `M ${cx + 20} ${cy} A 20 20 0 ${largeArc} 0 ${ax.toFixed(1)} ${ay.toFixed(1)}`, fill: "none", stroke: "var(--svg-curve-secondary)", "stroke-width": 1.6 }));
+      svg.appendChild(svgEl("text", { x: cx + 22, y: cy - 10, fill: "var(--svg-curve-secondary)", "font-size": 11, "font-weight": "700" }, `${deg}°`));
+      svg.appendChild(svgEl("text", { x: cx + 10, y: cy + 16, fill: "var(--text-primary)", "font-size": 12 }, `r₁=${d.r1 || 3}`));
       svg.appendChild(svgEl("text", { x: cx + 44, y: cy + 16, fill: "var(--text-primary)", "font-size": 12 }, `r₂=${d.r2 || 6}`));
     } else {
       svg.appendChild(svgEl("circle", { cx, cy, r: 68, fill: "none", stroke: "var(--svg-curve-primary)", "stroke-width": 2.5 }));
@@ -136,6 +147,17 @@
     container.textContent = "";
     const d = data || {};
     const svg = svgEl("svg", { viewBox: "0 0 360 190", role: "img", "aria-label": "3D solid diagram" });
+    if (d.kind === "cylinder") {
+      svg.appendChild(svgEl("ellipse", { cx: 180, cy: 42, rx: 58, ry: 16, fill: "none", stroke: "var(--svg-curve-primary)", "stroke-width": 2.2 }));
+      svg.appendChild(svgEl("line", { x1: 122, y1: 42, x2: 122, y2: 142, stroke: "var(--svg-curve-primary)", "stroke-width": 2.2 }));
+      svg.appendChild(svgEl("line", { x1: 238, y1: 42, x2: 238, y2: 142, stroke: "var(--svg-curve-primary)", "stroke-width": 2.2 }));
+      svg.appendChild(svgEl("path", { d: "M 122 142 A 58 16 0 0 0 238 142", fill: "none", stroke: "var(--svg-curve-primary)", "stroke-width": 2.2 }));
+      svg.appendChild(svgEl("path", { d: "M 122 142 A 58 16 0 0 1 238 142", fill: "none", stroke: "var(--svg-grid)", "stroke-width": 1.5, "stroke-dasharray": "4 3" }));
+      if (d.radius) svg.appendChild(svgEl("text", { x: 180, y: 22, "text-anchor": "middle", fill: "var(--text-primary)", "font-size": 12, "font-weight": "700" }, `d = ${2 * d.radius}`));
+      if (d.height) svg.appendChild(svgEl("text", { x: 248, y: 96, fill: "var(--svg-curve-secondary)", "font-size": 12, "font-weight": "700" }, `h = ${d.height}`));
+      container.appendChild(svg);
+      return;
+    }
     // Front square
     svg.appendChild(svgEl("rect", { x: 115, y: 55, width: 95, height: 95, fill: "none", stroke: "var(--svg-axis)", "stroke-width": 2 }));
     // Back offset square (dashed hidden edges)
@@ -161,12 +183,15 @@
       const cx = 180, cy = 80;
       svg.appendChild(svgEl("line", { x1: 40, y1: cy, x2: 320, y2: cy, stroke: "var(--svg-grid)", "stroke-width": 1.5 }));
       svg.appendChild(svgEl("line", { x1: cx, y1: 15, x2: cx, y2: 140, stroke: "var(--svg-grid)", "stroke-width": 1.5 }));
-      const scale = 5;
-      const ex = cx + (d.vx || 3) * scale;
-      const ey = cy - (d.vy || 4) * scale;
+      const vx = d.vx ?? 3;
+      const vy = d.vy ?? 4;
+      const maxComp = Math.max(Math.abs(vx), Math.abs(vy), 1);
+      const scale = Math.min(8, 52 / maxComp);
+      const ex = cx + vx * scale;
+      const ey = cy - vy * scale;
       svg.appendChild(svgEl("line", { x1: cx, y1: cy, x2: ex, y2: ey, stroke: "var(--svg-curve-primary)", "stroke-width": 3 }));
       svg.appendChild(svgEl("circle", { cx: ex, cy: ey, r: 4, fill: "var(--svg-curve-primary)" }));
-      svg.appendChild(svgEl("text", { x: ex + 8, y: ey, fill: "var(--text-primary)", "font-size": 12, "font-weight": "700" }, `<${d.vx}, ${d.vy}>`));
+      svg.appendChild(svgEl("text", { x: Math.min(285, ex + 8), y: Math.max(22, Math.min(138, ey)), fill: "var(--text-primary)", "font-size": 12, "font-weight": "700" }, `<${vx}, ${vy}>`));
     } else {
       const rows = d.rows || [[1, 2], [3, 4]];
       svg.appendChild(svgEl("path", { d: "M 135 28 L 122 28 L 122 122 L 135 122", fill: "none", stroke: "var(--svg-axis)", "stroke-width": 2.5 }));
@@ -193,7 +218,7 @@
     const d = data || {};
     const svg = svgEl("svg", { viewBox: "0 0 360 175", role: "img", "aria-label": "Statistics plot" });
     if (d.kind === "normal") {
-      const mu = d.mu || 70, sd = d.sd || 5;
+      const mu = d.mu ?? 70, sd = d.sd ?? 5;
       svg.appendChild(svgEl("line", { x1: 30, y1: 140, x2: 330, y2: 140, stroke: "var(--svg-axis)", "stroke-width": 2 }));
       svg.appendChild(svgEl("path", { d: "M 40 138 Q 100 136 135 75 Q 180 12 225 75 Q 260 136 320 138", fill: "none", stroke: "var(--svg-curve-primary)", "stroke-width": 2.5 }));
       svg.appendChild(svgEl("line", { x1: 180, y1: 36, x2: 180, y2: 140, stroke: "var(--svg-grid)", "stroke-dasharray": "4 3" }));
@@ -225,7 +250,13 @@
     Widgets.register(labId, (targetEl, options) => {
       targetEl.textContent = "";
       let missionIdx = 0;
-      let state = Object.assign({}, cfg.initialState);
+      let hasInteracted = false;
+      const state = Object.assign({}, cfg.initialState);
+
+      function resetStateTo(source) {
+        Object.keys(state).forEach((k) => { delete state[k]; });
+        Object.assign(state, source);
+      }
 
       const shell = Widgets.createMicroLabShell({
         title: cfg.title,
@@ -235,15 +266,17 @@
         viewBox: cfg.viewBox || "0 0 640 240",
         initialTakeaway: cfg.takeaway(state),
         onReset: () => {
-          state = Object.assign({}, cfg.initialState);
+          resetStateTo(cfg.initialState);
           missionIdx = 0;
+          hasInteracted = false;
           shell.setMission(cfg.missions[0].prompt, 0);
           redraw();
         },
         onNextExample: () => {
           missionIdx = (missionIdx + 1) % cfg.missions.length;
+          hasInteracted = false;
           if (cfg.missions[missionIdx].preset) {
-            state = Object.assign({}, state, cfg.missions[missionIdx].preset);
+            Object.assign(state, cfg.missions[missionIdx].preset);
           }
           shell.setMission(cfg.missions[missionIdx].prompt, missionIdx);
           redraw();
@@ -255,22 +288,22 @@
         cfg.draw(shell.svg, state);
         shell.setTakeaway(cfg.takeaway(state));
         const m = cfg.missions[missionIdx];
-        if (m && typeof m.check === "function" && m.check(state)) {
+        if (hasInteracted && m && typeof m.check === "function" && m.check(state)) {
           shell.setMission("✓ Mission complete! " + m.doneText, missionIdx + 1);
         }
       }
 
+      const applyPatch = (patch) => {
+        hasInteracted = true;
+        Object.assign(state, patch);
+        redraw();
+      };
+
       if (typeof cfg.buildControls === "function") {
-        cfg.buildControls(shell.controlsBar, state, (patch) => {
-          Object.assign(state, patch);
-          redraw();
-        });
+        cfg.buildControls(shell.controlsBar, state, applyPatch);
       }
       if (typeof cfg.buildCustom === "function") {
-        cfg.buildCustom(shell.customBody, state, (patch) => {
-          Object.assign(state, patch);
-          redraw();
-        });
+        cfg.buildCustom(shell.customBody, state, applyPatch);
       }
 
       redraw();
@@ -424,8 +457,9 @@
       const m1 = 1 + st.r1 / 100, m2 = 1 + st.r2 / 100;
       const trueEnd = Number((100 * m1 * m2).toFixed(2));
       const naiveEnd = 100 + st.r1 + st.r2;
-      svg.appendChild(svgEl("rect", { x: 80, y: 55, width: trueEnd * 3.5, height: 34, fill: "var(--svg-curve-primary)", opacity: "0.7" }));
-      svg.appendChild(svgEl("rect", { x: 80, y: 115, width: naiveEnd * 3.5, height: 34, fill: "var(--svg-error)", opacity: "0.4" }));
+      const barScale = Math.min(3.5, 520 / Math.max(trueEnd, naiveEnd, 100));
+      svg.appendChild(svgEl("rect", { x: 80, y: 55, width: Math.max(4, trueEnd * barScale), height: 34, fill: "var(--svg-curve-primary)", opacity: "0.7" }));
+      svg.appendChild(svgEl("rect", { x: 80, y: 115, width: Math.max(4, naiveEnd * barScale), height: 34, fill: "var(--svg-error)", opacity: "0.4" }));
       svg.appendChild(svgEl("text", { x: 90, y: 78, fill: "var(--text-primary)", "font-size": 14, "font-weight": "700" }, `True Multiplier: $${trueEnd}`));
       svg.appendChild(svgEl("text", { x: 90, y: 138, fill: "var(--text-primary)", "font-size": 14 }, `Naive Sum Trap: $${naiveEnd}`));
     },
@@ -529,7 +563,7 @@
       }
       svg.appendChild(svgEl("path", { d, fill: "none", stroke: "var(--svg-curve-primary)", "stroke-width": 3 }));
       const txt = disc > 0 ? "2 Real Roots" : (disc === 0 ? "1 Repeated Real Root" : "0 Real (2 Complex) Roots");
-      svg.appendChild(svgEl("text", { x: 440, y: 55, fill: "var(--text-primary)", "font-size": 15, "font-weight": "700" }, `Δ = ${disc} → ${txt}`));
+      svg.appendChild(svgEl("text", { x: 624, y: 40, "text-anchor": "end", fill: "var(--text-primary)", "font-size": 14, "font-weight": "700" }, `Δ = ${disc} → ${txt}`));
     },
     takeaway: (st) => `$\\Delta = (${st.b})^2 - 4(${st.a})(${st.c}) = ${st.b * st.b - 4 * st.a * st.c}$.`
   });
@@ -789,10 +823,14 @@
       for (let i = 0; i < st.r; i++) perm *= (st.n - i);
       for (let i = 2; i <= st.r; i++) rf *= i;
       const val = st.ordered ? perm : perm / rf;
+      const boxW = st.r >= 5 ? 80 : 85;
+      const gap = st.r >= 5 ? 18 : 25;
+      const totalW = st.r * boxW + (st.r - 1) * gap;
+      const startX = Math.max(20, (640 - totalW) / 2);
       for (let i = 0; i < st.r; i++) {
-        const x = 130 + i * 110;
-        svg.appendChild(svgEl("rect", { x, y: 55, width: 85, height: 65, rx: 8, fill: "none", stroke: "var(--svg-curve-primary)", "stroke-width": 2.4 }));
-        svg.appendChild(svgEl("text", { x: x + 42, y: 95, "text-anchor": "middle", fill: "var(--text-primary)", "font-size": 22, "font-weight": "700" }, String(st.n - i)));
+        const x = startX + i * (boxW + gap);
+        svg.appendChild(svgEl("rect", { x, y: 55, width: boxW, height: 65, rx: 8, fill: "none", stroke: "var(--svg-curve-primary)", "stroke-width": 2.4 }));
+        svg.appendChild(svgEl("text", { x: x + boxW / 2, y: 95, "text-anchor": "middle", fill: "var(--text-primary)", "font-size": 22, "font-weight": "700" }, String(st.n - i)));
       }
       svg.appendChild(svgEl("text", { x: 320, y: 175, "text-anchor": "middle", fill: "var(--svg-curve-secondary)", "font-size": 18, "font-weight": "700" }, st.ordered ? `nPr = ${perm}` : `nCr = ${perm} / ${st.r}! = ${val}`));
     },

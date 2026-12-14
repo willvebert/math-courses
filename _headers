@@ -1,4 +1,22 @@
 # Cloudflare Workers Static Assets response headers
+# Security headers for all browser-rendered HTML and static assets
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com; frame-src https://www.desmos.com https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+
+# Always revalidate HTML entrypoints so shell updates propagate cleanly
+/
+  Cache-Control: no-cache
+
+/*.html
+  Cache-Control: no-cache
+
+/courses/*/*.html
+  Cache-Control: no-cache
+
 # Immutable long-term browser caching for pinned vendor libraries (0 Worker requests, 0 re-downloads).
 /core/assets/katex/*
   Cache-Control: public, max-age=31536000, immutable
@@ -13,9 +31,12 @@
 /site-config.js
   Cache-Control: no-cache
 
-# Short revalidation for core shell assets so updates propagate cleanly while minimizing requests.
+# Short revalidation for core and cartridge JS/CSS assets
 /core/*.css
   Cache-Control: public, max-age=3600, must-revalidate
 
 /core/*.js
+  Cache-Control: public, max-age=3600, must-revalidate
+
+/courses/*/*.js
   Cache-Control: public, max-age=3600, must-revalidate

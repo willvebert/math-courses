@@ -48,25 +48,117 @@
     el.textContent = str;
   }
 
+  function appendFormattedProse(targetEl, rawText) {
+    if (!rawText) return;
+    // Unescape \$ -> $ for currency/literal dollar signs in prose
+    const text = rawText.replace(/\\\$/g, "$");
+    // Safe inline formatting: **bold** and `code` (zero innerHTML)
+    const tokenRe = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+    let lastIdx = 0;
+    let m;
+    while ((m = tokenRe.exec(text)) !== null) {
+      if (m.index > lastIdx) {
+        targetEl.appendChild(document.createTextNode(text.slice(lastIdx, m.index)));
+      }
+      const tok = m[0];
+      if (tok.startsWith("**") && tok.endsWith("**") && tok.length > 4) {
+        const strong = document.createElement("strong");
+        strong.textContent = tok.slice(2, -2);
+        targetEl.appendChild(strong);
+      } else if (tok.startsWith("`") && tok.endsWith("`") && tok.length > 2) {
+        const code = document.createElement("code");
+        code.className = "inline-code";
+        code.textContent = tok.slice(1, -1);
+        targetEl.appendChild(code);
+      } else {
+        targetEl.appendChild(document.createTextNode(tok));
+      }
+      lastIdx = m.index + tok.length;
+    }
+    if (lastIdx < text.length) {
+      targetEl.appendChild(document.createTextNode(text.slice(lastIdx)));
+    }
+  }
+
+  function looksLikeCurrencySpan(inner) {
+    // Rejects prose spans accidentally trapped between two currency amounts like "$45 and a shirt costs $20"
+    if (/^\d[\d,]*(?:\.\d+)?\s+[a-z]{2,}/i.test(inner)) return true;
+    const words = inner.match(/\b[a-z]{3,}\b/gi);
+    if (words && words.length >= 3 && !/\\text\{|\\mathrm\{|\\operatorname\{/.test(inner)) return true;
+    return false;
+  }
+
   function renderRichText(targetEl, text) {
     if (!targetEl) return;
     targetEl.textContent = "";
     if (text === null || text === undefined) return;
 
     const str = String(text);
-    const parts = str.split(/(\$[^$]+\$)/g);
-    for (let i = 0; i < parts.length; i++) {
-      const part = parts[i];
-      if (!part) continue;
-      if (part.length >= 2 && part.startsWith("$") && part.endsWith("$")) {
-        const span = document.createElement("span");
-        span.className = "math-inline";
-        renderLatexToEl(span, part.slice(1, -1), false);
-        targetEl.appendChild(span);
-      } else {
-        targetEl.appendChild(document.createTextNode(part));
+    const len = str.length;
+    let i = 0;
+    let buf = "";
+
+    const flushProse = () => {
+      if (!buf) return;
+      appendFormattedProse(targetEl, buf);
+      buf = "";
+    };
+
+    while (i < len) {
+      // Escaped dollar sign \$ -> literal $
+      if (str[i] === "\\" && i + 1 < len && str[i + 1] === "$") {
+        buf += "\\$";
+        i += 2;
+        continue;
       }
+      // Display math $$...$$
+      if (str[i] === "$" && i + 1 < len && str[i + 1] === "$") {
+        const closeIdx = str.indexOf("$$", i + 2);
+        if (closeIdx !== -1 && closeIdx > i + 2) {
+          flushProse();
+          const div = document.createElement("div");
+          div.className = "math-display";
+          renderLatexToEl(div, str.slice(i + 2, closeIdx), true);
+          targetEl.appendChild(div);
+          i = closeIdx + 2;
+          continue;
+        }
+      }
+      // Inline math $...$
+      if (str[i] === "$") {
+        let j = i + 1;
+        let closeIdx = -1;
+        while (j < len) {
+          if (str[j] === "\\" && j + 1 < len && str[j + 1] === "$") {
+            j += 2;
+            continue;
+          }
+          if (str[j] === "\n") break;
+          if (str[j] === "$") {
+            closeIdx = j;
+            break;
+          }
+          j++;
+        }
+        if (closeIdx > i + 1) {
+          const inner = str.slice(i + 1, closeIdx);
+          const leadingSpace = /^\s/.test(inner);
+          const trailingSpace = /\s$/.test(inner);
+          if (!leadingSpace && !trailingSpace && !looksLikeCurrencySpan(inner)) {
+            flushProse();
+            const span = document.createElement("span");
+            span.className = "math-inline";
+            renderLatexToEl(span, inner, false);
+            targetEl.appendChild(span);
+            i = closeIdx + 1;
+            continue;
+          }
+        }
+      }
+      buf += str[i];
+      i++;
     }
+    flushProse();
   }
 
   function looksLikePlainProse(str) {
@@ -835,6 +927,8 @@
 
     const promptEl = el("div", "problem-prompt");
     const latexEl = el("div", "problem-latex hidden");
+    const visualHost = el("div", "problem-visual hidden");
+    const choicesHost = el("div", "choices-list hidden");
     const input = el("input");
     input.type = "text";
     input.placeholder = "Type your answer...";
@@ -849,11 +943,27 @@
     let seed = (root.Sync && root.Sync.hashSeed ? root.Sync.hashSeed(`inline:${skillId}:0`) : 101);
     let currentProblem = null;
     let hintTier = 0;
+    let selectedChoice = "";
+    let locked = false;
+    let pendingTimer = null;
+
+    function clearPendingTimer() {
+      if (pendingTimer) {
+        clearTimeout(pendingTimer);
+        pendingTimer = null;
+      }
+    }
 
     function loadProblem(prob) {
+      clearPendingTimer();
       currentProblem = prob || engine.generate(skillId, seed, { surface: "desktop" });
       hintTier = 0;
+      selectedChoice = "";
+      locked = false;
       input.value = "";
+      input.disabled = false;
+      checkBtn.disabled = false;
+      hintBtn.disabled = false;
       feedback.classList.add("hidden");
       renderRichText(promptEl, currentProblem.promptText || "");
       if (currentProblem.promptLatex) {
@@ -862,22 +972,70 @@
       } else {
         latexEl.classList.add("hidden");
       }
+
+      visualHost.textContent = "";
+      if (currentProblem.svgData) {
+        visualHost.classList.remove("hidden");
+        renderVisual(currentProblem.svgData, visualHost);
+      } else {
+        visualHost.classList.add("hidden");
+      }
+
+      choicesHost.textContent = "";
+      const isChoiceMode = Array.isArray(currentProblem.choices) && currentProblem.choices.length > 0;
+      if (isChoiceMode) {
+        choicesHost.classList.remove("hidden");
+        input.classList.add("hidden");
+        currentProblem.choices.forEach((ch) => {
+          const btn = el("button", "choice-btn");
+          btn.type = "button";
+          btn.dataset.choice = ch.id;
+          const badge = el("span", "choice-letter", ch.id);
+          const content = el("span", "choice-content");
+          renderChoiceContent(content, ch);
+          btn.appendChild(badge);
+          btn.appendChild(content);
+          btn.addEventListener("click", () => {
+            if (locked) return;
+            selectedChoice = ch.id;
+            choicesHost.querySelectorAll(".choice-btn").forEach((b) => {
+              b.classList.toggle("selected", b.dataset.choice === ch.id);
+            });
+          });
+          choicesHost.appendChild(btn);
+        });
+      } else {
+        choicesHost.classList.add("hidden");
+        input.classList.remove("hidden");
+      }
     }
 
-    checkBtn.addEventListener("click", () => {
-      if (!currentProblem) return;
-      const res = engine.grade(currentProblem, input.value);
-      feedback.classList.remove("hidden", "alert-success", "alert-error", "alert-warn");
+    function submitCheck() {
+      if (!currentProblem || locked) return;
+      const isChoiceMode = Array.isArray(currentProblem.choices) && currentProblem.choices.length > 0;
+      const userVal = isChoiceMode ? selectedChoice : input.value;
+      if (isChoiceMode && !userVal) {
+        feedback.classList.remove("hidden", "alert-success", "alert-error", "alert-info");
+        feedback.classList.add("alert-warn");
+        renderRichText(feedback, "Select one of the choices before checking.");
+        return;
+      }
+      const res = engine.grade(currentProblem, userVal);
+      feedback.classList.remove("hidden", "alert-success", "alert-error", "alert-warn", "alert-info");
       if (res.status === "correct") {
+        locked = true;
+        input.disabled = true;
+        checkBtn.disabled = true;
         completed++;
         progressPill.textContent = `${completed} / ${targetReps}`;
         feedback.classList.add("alert-success");
         renderRichText(feedback, res.feedback || "Correct!");
         if (completed >= targetReps) {
+          hintBtn.disabled = true;
           if (typeof opts.onComplete === "function") opts.onComplete();
         } else {
           seed++;
-          setTimeout(() => loadProblem(), 600);
+          pendingTimer = setTimeout(() => loadProblem(), 650);
         }
       } else if (res.status === "needs_format" || res.status === "invalid") {
         feedback.classList.add("alert-warn");
@@ -886,10 +1044,18 @@
         feedback.classList.add("alert-error");
         renderRichText(feedback, res.feedback || "Not quite — try a hint or check your steps.");
       }
+    }
+
+    checkBtn.addEventListener("click", submitCheck);
+    input.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        submitCheck();
+      }
     });
 
     hintBtn.addEventListener("click", () => {
-      if (!currentProblem) return;
+      if (!currentProblem || locked) return;
       const hints = Array.isArray(currentProblem.hints) ? currentProblem.hints : [];
       feedback.classList.remove("hidden", "alert-success", "alert-error", "alert-warn");
       feedback.classList.add("alert-info");
@@ -897,9 +1063,15 @@
         renderRichText(feedback, hints[hintTier]);
         hintTier++;
       } else {
+        locked = true;
+        input.disabled = true;
+        checkBtn.disabled = true;
         const twin = typeof engine.generateTwin === "function" ? engine.generateTwin(currentProblem) : null;
-        renderRichText(feedback, "Full answer: $" + (currentProblem.answer && currentProblem.answer.latex ? currentProblem.answer.latex : "") + "$. Loading a fresh twin...");
-        if (twin) setTimeout(() => loadProblem(twin), 1200);
+        const ansStr = currentProblem.answer && (currentProblem.answer.latex || currentProblem.answer.canonical);
+        const msg = ansStr ? `Full answer: $${ansStr}$. Loading a fresh twin...` : "Loading a fresh twin...";
+        renderRichText(feedback, msg);
+        clearPendingTimer();
+        pendingTimer = setTimeout(() => loadProblem(twin || undefined), 1200);
       }
     });
 
@@ -907,6 +1079,8 @@
     btnRow.appendChild(hintBtn);
     wrap.appendChild(promptEl);
     wrap.appendChild(latexEl);
+    wrap.appendChild(visualHost);
+    wrap.appendChild(choicesHost);
     wrap.appendChild(input);
     wrap.appendChild(btnRow);
     wrap.appendChild(feedback);

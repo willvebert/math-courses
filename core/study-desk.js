@@ -9,8 +9,37 @@
 (function (root) {
   "use strict";
 
-  const DESMOS_URL = "https://www.desmos.com/testing/collegeboard/graphing";
+  const DESMOS_URL = "https://www.desmos.com/calculator";
   const NUDGE_MINUTES = 35;
+
+  function estimateScaledScore(score, total, scoreScale) {
+    if (!scoreScale || !Number.isFinite(score) || !Number.isFinite(total) || total <= 0) return null;
+    const minS = Number(scoreScale.min) || 1;
+    const maxS = Number(scoreScale.max) || 36;
+    const ratio = Math.max(0, Math.min(1, score / total));
+    // Calibrated piecewise curve for Enhanced ACT Math (45 items / 41 scored -> 1–36)
+    const anchors = [
+      [0.00, 1], [0.10, 11], [0.20, 14], [0.30, 16], [0.40, 18],
+      [0.50, 21], [0.60, 24], [0.70, 26], [0.80, 29], [0.88, 32],
+      [0.94, 34], [0.98, 35], [1.00, 36]
+    ];
+    let est = minS;
+    for (let i = 0; i < anchors.length - 1; i++) {
+      const [x0, y0] = anchors[i];
+      const [x1, y1] = anchors[i + 1];
+      if (ratio >= x0 && ratio <= x1) {
+        const t = x1 > x0 ? (ratio - x0) / (x1 - x0) : 0;
+        est = Math.round(y0 + t * (y1 - y0));
+        break;
+      }
+    }
+    est = Math.max(minS, Math.min(maxS, est));
+    return {
+      est,
+      low: Math.max(minS, est - 1),
+      high: Math.min(maxS, est + 1)
+    };
+  }
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -56,13 +85,14 @@
       const ch = src[i];
       if (/[0-9.]/.test(ch)) {
         let num = "";
-        while (i < src.length && /[0-9.eE]/.test(src[i])) {
-          if ((src[i] === "e" || src[i] === "E") && (src[i + 1] === "+" || src[i + 1] === "-")) {
-            num += src[i] + src[i + 1];
-            i += 2;
-            continue;
-          }
+        while (i < src.length && /[0-9.]/.test(src[i])) {
           num += src[i++];
+        }
+        // Only treat 'e'/'E' as scientific notation when followed by optional +/- and a digit
+        if ((src[i] === "e" || src[i] === "E") && /[+-]?\d/.test(src.slice(i + 1, i + 3))) {
+          num += src[i++];
+          if (src[i] === "+" || src[i] === "-") num += src[i++];
+          while (i < src.length && /[0-9]/.test(src[i])) num += src[i++];
         }
         tokens.push({ type: "num", value: Number(num) });
       } else if (/[a-zA-Z]/.test(ch)) {
@@ -77,9 +107,28 @@
       }
     }
 
+    // Insert implicit multiplication tokens for 2pi, 2(3+4), (2)(3), 2sin(30), pi(2), 3!2
+    const expanded = [];
+    for (let k = 0; k < tokens.length; k++) {
+      const cur = tokens[k];
+      const prev = expanded[expanded.length - 1];
+      if (prev) {
+        const prevIsVal = prev.type === "num"
+          || (prev.type === "id" && (prev.value === "pi" || prev.value === "e"))
+          || (prev.type === "op" && (prev.value === ")" || prev.value === "!"));
+        const curStartsVal = cur.type === "num"
+          || cur.type === "id"
+          || (cur.type === "op" && cur.value === "(");
+        if (prevIsVal && curStartsVal) {
+          expanded.push({ type: "op", value: "*" });
+        }
+      }
+      expanded.push(cur);
+    }
+
     let pos = 0;
-    const peek = () => tokens[pos] || null;
-    const consume = () => tokens[pos++];
+    const peek = () => expanded[pos] || null;
+    const consume = () => expanded[pos++];
 
     function parseExpr() {
       let left = parseTerm();
@@ -92,23 +141,13 @@
     }
 
     function parseTerm() {
-      let left = parsePower();
+      let left = parseUnary();
       while (peek() && peek().type === "op" && (peek().value === "*" || peek().value === "/")) {
         const op = consume().value;
-        const right = parsePower();
+        const right = parseUnary();
         left = op === "*" ? left * right : left / right;
       }
       return left;
-    }
-
-    function parsePower() {
-      let base = parseUnary();
-      if (peek() && peek().type === "op" && peek().value === "^") {
-        consume();
-        const exp = parsePower();
-        base = Math.pow(base, exp);
-      }
-      return base;
     }
 
     function parseUnary() {
@@ -117,7 +156,17 @@
         const v = parseUnary();
         return op === "-" ? -v : v;
       }
-      return parsePostfix();
+      return parsePower();
+    }
+
+    function parsePower() {
+      let base = parsePostfix();
+      if (peek() && peek().type === "op" && peek().value === "^") {
+        consume();
+        const exp = parseUnary();
+        base = Math.pow(base, exp);
+      }
+      return base;
     }
 
     function parsePostfix() {
@@ -174,7 +223,7 @@
     }
 
     const result = parseExpr();
-    if (pos !== tokens.length) throw new Error("Trailing tokens");
+    if (pos !== expanded.length) throw new Error("Trailing tokens");
     return result;
   }
 
@@ -361,8 +410,9 @@
       let activePane = toolType === "graphing-calc" ? "desmos" : "sci";
       let iframeEl = null;
 
-      function renderSciPane() {
+      function renderSciPane(bannerEl) {
         body.textContent = "";
+        if (bannerEl) body.appendChild(bannerEl);
         const wrap = el("div", "sci-calc-wrap");
         let angle = angleDefault;
         let inv = false;
@@ -551,8 +601,7 @@
         body.textContent = "";
         if (typeof navigator !== "undefined" && navigator.onLine === false) {
           const note = el("div", "alert alert-warn", "Offline detected — using built-in scientific calculator fallback.");
-          body.appendChild(note);
-          renderSciPane();
+          renderSciPane(note);
           return;
         }
         const bar = el("div", "row-between");
@@ -927,10 +976,12 @@
         const nextBtn = el("button", "btn btn-primary hidden", "Next Problem →");
         nextBtn.type = "button";
 
+        let problemLocked = false;
         function submitAttempt(isGuessing) {
-          const rawInput = (Array.isArray(currentProblem.choices) && currentProblem.choices.length > 0)
-            ? selectedChoice
-            : answerInput.value;
+          if (problemLocked) return;
+          userInteracted = true;
+          const isCh = Array.isArray(currentProblem.choices) && currentProblem.choices.length > 0;
+          const rawInput = isCh ? selectedChoice : answerInput.value;
           const res = Engine.grade(currentProblem, rawInput);
           feedback.classList.remove("hidden", "alert-success", "alert-error", "alert-warn", "alert-info");
 
@@ -949,6 +1000,10 @@
 
           let justMastered = false;
           if (res.status === "correct") {
+            problemLocked = true;
+            checkBtn.disabled = true;
+            guessBtn.disabled = true;
+            answerInput.disabled = true;
             skState.correct += 1;
             consecutiveMisses = 0;
             if (!isGuessing) {
@@ -1035,8 +1090,12 @@
             renderRich(feedback, hints[hintTier]);
             hintTier++;
           } else {
-            const ansLatex = currentProblem.answer && currentProblem.answer.latex ? currentProblem.answer.latex : "";
-            renderRich(feedback, `Solution: $${ansLatex}$. Click below to try a fresh-number twin.`);
+            problemLocked = true;
+            checkBtn.disabled = true;
+            guessBtn.disabled = true;
+            answerInput.disabled = true;
+            const ansLatex = currentProblem.answer && (currentProblem.answer.latex || currentProblem.answer.canonical) ? (currentProblem.answer.latex || currentProblem.answer.canonical) : "";
+            renderRich(feedback, ansLatex ? `Solution: $${ansLatex}$. Click below to try a fresh-number twin.` : "Click below to try a fresh-number twin.");
             const twinBtn = el("button", "btn btn-secondary btn-sm", "Try Fresh Twin");
             twinBtn.type = "button";
             twinBtn.addEventListener("click", () => {
@@ -1052,13 +1111,17 @@
         });
 
         pinBtn.addEventListener("click", () => {
-          const note = window.prompt("Optional 1-line note for your check-in:", "") || "";
+          const rawNote = window.prompt("Optional 1-line note for your check-in:", "");
+          if (rawNote === null) return;
+          const note = rawNote.trim();
+          const isCh = Array.isArray(currentProblem.choices) && currentProblem.choices.length > 0;
+          const ansVal = isCh ? String(selectedChoice || "") : answerInput.value;
           const reviewLink = Sync.buildReviewLink({
             skillId: currentProblem.skillId,
             seed: currentProblem.seed,
             surface: "desktop",
             variant: currentProblem.variant,
-            ans: answerInput.value,
+            ans: ansVal,
             note
           });
           const pinObj = {
@@ -1124,7 +1187,51 @@
       }
 
       const intro = el("div", "card stack-md");
-      intro.appendChild(el("h2", "", "Today's Session"));
+      const introHead = el("div", "row-between");
+      introHead.appendChild(el("h2", "", "Today's Session"));
+      if (CourseConfig.desmosUrl || (CourseConfig.features && CourseConfig.features.testFormatToggle)) {
+        const isPaper = meta && meta.testFormat === "paper";
+        const fmtWrap = el("div", "row-wrap");
+        const digBtn = el("button", "btn btn-sm " + (!isPaper ? "btn-primary" : "btn-ghost"), "Digital ACT (Desmos)");
+        digBtn.type = "button";
+        digBtn.addEventListener("click", () => {
+          meta.testFormat = "digital";
+          persistLocal();
+          renderWorkspace();
+        });
+        const papBtn = el("button", "btn btn-sm " + (isPaper ? "btn-primary" : "btn-ghost"), "Paper ACT (TI-84)");
+        papBtn.type = "button";
+        papBtn.addEventListener("click", () => {
+          meta.testFormat = "paper";
+          persistLocal();
+          renderWorkspace();
+        });
+        fmtWrap.appendChild(digBtn);
+        fmtWrap.appendChild(papBtn);
+        introHead.appendChild(fmtWrap);
+      }
+      intro.appendChild(introHead);
+
+      // Diagnostic Placement Onboarding Card (when enabled & not yet completed)
+      const diagDef = (CourseConfig.assessments || []).find((a) => a.type === "diagnostic");
+      const diagDone = diagDef && state.tests && state.tests[`${diagDef.id}-A`];
+      if (CourseConfig.features && CourseConfig.features.diagnostic && CourseConfig.features.diagnostic.enabled && diagDef && !diagDone) {
+        const diagCard = el("div", "alert alert-info row-between");
+        const dLeft = el("div", "stack-xs");
+        dLeft.appendChild(el("strong", "", `Start with the ${diagDef.itemCount || 20}-Question Placement Diagnostic`));
+        dLeft.appendChild(el("span", "", "Already know some ACT Math? Take the quick baseline check to automatically test out of mastered skills and target your highest-yield score gains."));
+        const dBtn = el("button", "btn btn-primary btn-sm", "Start Placement Diagnostic →");
+        dBtn.type = "button";
+        dBtn.addEventListener("click", () => {
+          activeTab = "assessments";
+          userInteracted = true;
+          launchInteractiveFormA(mainEl, diagDef);
+        });
+        diagCard.appendChild(dLeft);
+        diagCard.appendChild(dBtn);
+        intro.appendChild(diagCard);
+      }
+
       const stepsGrid = el("div", "session-steps");
 
       // Step 1: 5-Min Daily Warm-Up
@@ -1221,8 +1328,9 @@
       wrap.appendChild(top);
 
       // 1. Why It Matters & 2. Intuition
+      const labels = (CourseConfig && CourseConfig.lessonLabels) || {};
       const why = el("div", "card-subtle stack-xs");
-      why.appendChild(el("strong", "", "Why It Matters"));
+      why.appendChild(el("strong", "", labels.whyItMatters || "Why It Matters"));
       const wp = el("div", ""); renderRich(wp, lesson.whyItMatters); why.appendChild(wp);
       why.appendChild(el("strong", "", "Core Intuition"));
       const ip = el("div", ""); renderRich(ip, lesson.intuition); why.appendChild(ip);
@@ -1230,9 +1338,36 @@
 
       // 3. Key Rule & Steps
       const rule = el("div", "alert alert-info stack-xs");
-      rule.appendChild(el("strong", "", "Key Rule"));
+      rule.appendChild(el("strong", "", labels.keyRule || "Key Rule"));
       const kr = el("div", ""); renderRich(kr, lesson.keyRule); rule.appendChild(kr);
       wrap.appendChild(rule);
+
+      // Optional Digital Desmos / Paper TI-84 Fast-Path Callout
+      if (lesson.calculatorFastPath && (lesson.calculatorFastPath.desmos || lesson.calculatorFastPath.paper)) {
+        const isPaper = meta && meta.testFormat === "paper";
+        const fpBox = el("div", "card-subtle stack-xs");
+        const fpHead = el("div", "row-between");
+        fpHead.appendChild(el("strong", "", isPaper ? "Paper ACT Fast Path (TI-84 / Handheld)" : "Digital ACT Desmos Fast Path"));
+        fpHead.appendChild(el("span", "pill " + (isPaper ? "pill-slate" : "pill-indigo"), isPaper ? "Paper Track" : "Digital Track"));
+        fpBox.appendChild(fpHead);
+        const primaryText = isPaper
+          ? (lesson.calculatorFastPath.paper || lesson.calculatorFastPath.desmos)
+          : (lesson.calculatorFastPath.desmos || lesson.calculatorFastPath.paper);
+        const pLine = el("div", "");
+        renderRich(pLine, primaryText);
+        fpBox.appendChild(pLine);
+        const altText = isPaper ? lesson.calculatorFastPath.desmos : lesson.calculatorFastPath.paper;
+        if (altText) {
+          const altDet = el("details", "");
+          altDet.appendChild(el("summary", "muted", isPaper ? "Also see Digital ACT Desmos move" : "Also see Paper ACT (TI-84) move"));
+          const aLine = el("div", "");
+          aLine.style.marginTop = "0.35rem";
+          renderRich(aLine, altText);
+          altDet.appendChild(aLine);
+          fpBox.appendChild(altDet);
+        }
+        wrap.appendChild(fpBox);
+      }
 
       if (Array.isArray(lesson.steps) && lesson.steps.length > 0) {
         const ol = el("ol", "stack-xs");
@@ -1269,7 +1404,7 @@
       // 6. Common Traps & Error Debugger
       if (Array.isArray(lesson.traps) && lesson.traps.length > 0) {
         const tBox = el("div", "watchout-card stack-xs");
-        tBox.appendChild(el("strong", "", "Common Traps"));
+        tBox.appendChild(el("strong", "", labels.traps || "Common Traps"));
         lesson.traps.forEach((t) => {
           const row = el("div", "");
           renderRich(row, "• " + (typeof t === "string" ? t : (t.text || t.description || "")));
@@ -1295,7 +1430,10 @@
         wrap.appendChild(icHost);
       }
 
+      let lessonCompletedThisVisit = false;
       function markLessonComplete() {
+        if (lessonCompletedThisVisit) return;
+        lessonCompletedThisVisit = true;
         const sk = ensureSkillState(lesson.id);
         sk.lessonDone = true;
         if (sk.status < 1) sk.status = 1;
@@ -1402,8 +1540,13 @@
     function launchInteractiveFormA(mainEl, aDef) {
       mainEl.textContent = "";
       closeCalcDrawer();
+      assessmentActive = true;
+      userInteracted = true;
       const data = Engine.generateAssessment(aDef.id, "A");
-      if (!data) return;
+      if (!data) {
+        assessmentActive = false;
+        return;
+      }
 
       const baseItems = Array.isArray(data.items) ? data.items.slice() : [];
       const spiralTail = Spiral.buildUnitSpiralTail({ ...aDef, ...data, items: baseItems }, "A", CourseConfig, Engine);
@@ -1426,6 +1569,11 @@
         return { sec: sections[sections.length - 1], sIdx: sections.length - 1 };
       }
 
+      function isIndexLocked(idx) {
+        const sInf = sectionForIndex(idx);
+        return Boolean(sInf && (lockedSections.has(sInf.sIdx) || (sections && sInf.sIdx > activeSectionIdx && sections[activeSectionIdx].lockOnAdvance)));
+      }
+
       function renderItem() {
         mainEl.textContent = "";
         const item = allItems[currentIdx];
@@ -1442,8 +1590,19 @@
 
         const card = el("div", "card stack-md");
         const head = el("div", "row-between");
-        head.appendChild(el("h2", "", `${data.title || aDef.id} — Form A`));
-        head.appendChild(renderToolButtons(tools, true)); // isAssessment=true hides Desmos Tips & Tricks
+        head.appendChild(el("h2", "", `${data.title || aDef.id} — Form A (${currentIdx + 1}/${allItems.length})`));
+        const headRight = el("div", "row-wrap");
+        headRight.appendChild(renderToolButtons(tools, true)); // isAssessment=true hides Desmos Tips & Tricks
+        const exitBtn = el("button", "btn btn-ghost btn-sm", "Exit");
+        exitBtn.type = "button";
+        exitBtn.addEventListener("click", () => {
+          if (typeof window !== "undefined" && !window.confirm("Exit this assessment? Unsubmitted answers will be discarded.")) return;
+          assessmentActive = false;
+          closeCalcDrawer();
+          renderAssessmentsTab(mainEl);
+        });
+        headRight.appendChild(exitBtn);
+        head.appendChild(headRight);
         card.appendChild(head);
 
         if (secInfo) {
@@ -1467,11 +1626,11 @@
         // Mark & Skip Nav
         const nav = el("div", "assessment-nav");
         allItems.forEach((it, idx) => {
-          const sInf = sectionForIndex(idx);
-          const locked = sInf && (lockedSections.has(sInf.sIdx) || (sections && sInf.sIdx > activeSectionIdx && sections[activeSectionIdx].lockOnAdvance));
+          const locked = isIndexLocked(idx);
           const pill = el("button", "q-pill" + (idx === currentIdx ? " current" : "") + (answers[idx] ? " answered" : "") + (flagged.has(idx) ? " flagged" : ""), String(idx + 1));
           pill.type = "button";
           pill.disabled = Boolean(locked);
+          pill.dataset.idx = String(idx);
           pill.addEventListener("click", () => { currentIdx = idx; renderItem(); });
           nav.appendChild(pill);
         });
@@ -1479,6 +1638,15 @@
 
         if (item.isSpiral) {
           card.appendChild(el("span", "pill pill-spiral", "Spiral Review (Prior Units)"));
+        }
+
+        if (item.problem.stimulus) {
+          const stim = el("div", "card-subtle stack-xs");
+          if (item.problem.stimulus.title) stim.appendChild(el("strong", "", item.problem.stimulus.title));
+          const sb = el("div", "");
+          renderRich(sb, item.problem.stimulus.bodyText || "");
+          stim.appendChild(sb);
+          card.appendChild(stim);
         }
 
         const pDiv = el("div", "problem-prompt");
@@ -1502,6 +1670,7 @@
             const val = ch.id !== undefined ? ch.id : letter;
             const btn = el("button", "choice-btn" + (answers[currentIdx] === val ? " selected" : ""));
             btn.type = "button";
+            btn.dataset.val = String(val);
             btn.appendChild(el("strong", "", `${letter}.`));
             const sp = el("span", "");
             if (Widgets && typeof Widgets.renderChoiceContent === "function") {
@@ -1512,7 +1681,12 @@
               renderRich(sp, ch.label || "");
             }
             btn.appendChild(sp);
-            btn.addEventListener("click", () => { answers[currentIdx] = val; renderItem(); });
+            btn.addEventListener("click", () => {
+              answers[currentIdx] = val;
+              grid.querySelectorAll(".choice-btn").forEach((b) => b.classList.toggle("selected", b.dataset.val === String(val)));
+              const pill = nav.querySelector(`.q-pill[data-idx="${currentIdx}"]`);
+              if (pill) pill.classList.add("answered");
+            });
             grid.appendChild(btn);
           });
           card.appendChild(grid);
@@ -1521,38 +1695,113 @@
           inp.type = "text";
           inp.value = answers[currentIdx] || "";
           inp.placeholder = "Enter your answer...";
-          inp.addEventListener("input", () => { answers[currentIdx] = inp.value; });
+          inp.addEventListener("input", () => {
+            answers[currentIdx] = inp.value;
+            const pill = nav.querySelector(`.q-pill[data-idx="${currentIdx}"]`);
+            if (pill) pill.classList.toggle("answered", Boolean(inp.value.trim()));
+          });
           card.appendChild(inp);
         }
 
         const foot = el("div", "row-between");
+        const navBtns = el("div", "row-wrap");
+        const prevBtn = el("button", "btn btn-ghost btn-sm", "← Prev");
+        prevBtn.type = "button";
+        prevBtn.disabled = currentIdx === 0 || isIndexLocked(currentIdx - 1);
+        prevBtn.addEventListener("click", () => {
+          if (currentIdx > 0 && !isIndexLocked(currentIdx - 1)) {
+            currentIdx--;
+            renderItem();
+          }
+        });
+        const nextQBtn = el("button", "btn btn-secondary btn-sm", "Next →");
+        nextQBtn.type = "button";
+        nextQBtn.disabled = currentIdx >= allItems.length - 1 || isIndexLocked(currentIdx + 1);
+        nextQBtn.addEventListener("click", () => {
+          if (currentIdx < allItems.length - 1 && !isIndexLocked(currentIdx + 1)) {
+            currentIdx++;
+            renderItem();
+          }
+        });
         const flagBtn = el("button", "btn btn-amber btn-sm", flagged.has(currentIdx) ? "Unmark Review" : "Mark & Skip");
         flagBtn.type = "button";
         flagBtn.addEventListener("click", () => {
           if (flagged.has(currentIdx)) flagged.delete(currentIdx);
           else flagged.add(currentIdx);
-          if (currentIdx < allItems.length - 1) currentIdx++;
+          if (currentIdx < allItems.length - 1 && !isIndexLocked(currentIdx + 1)) currentIdx++;
           renderItem();
         });
+        navBtns.appendChild(prevBtn);
+        navBtns.appendChild(nextQBtn);
+        navBtns.appendChild(flagBtn);
+
         const submitBtn = el("button", "btn btn-primary", "Submit Form A");
         submitBtn.type = "button";
         submitBtn.addEventListener("click", () => {
+          const unanswered = answers.filter((a) => !String(a || "").trim()).length;
+          if (typeof window !== "undefined") {
+            const msg = unanswered > 0
+              ? `You have ${unanswered} unanswered question${unanswered === 1 ? "" : "s"}. Submit Form A anyway?`
+              : "Submit Form A for grading?";
+            if (!window.confirm(msg)) return;
+          }
+          assessmentActive = false;
           closeCalcDrawer();
           let score = 0;
           const domains = {};
+          const placedOutSkills = [];
+          const focusSkills = [];
+          const shouldSeed = aDef.type === "diagnostic" && CourseConfig.features && CourseConfig.features.diagnostic && CourseConfig.features.diagnostic.seedsMastery;
+
           allItems.forEach((it, idx) => {
             const gr = Engine.grade(it.problem, answers[idx]);
             const dom = it.readinessDomain || "GENERAL";
             if (!domains[dom]) domains[dom] = { correct: 0, total: 0 };
             domains[dom].total += 1;
+            const skId = it.skillId || (it.problem && it.problem.skillId);
             if (gr.status === "correct") {
               score += 1;
               domains[dom].correct += 1;
+              if (shouldSeed && skId) {
+                const skState = ensureSkillState(skId);
+                skState.status = 3;
+                skState.leitnerBox = Math.max(skState.leitnerBox || 0, 2);
+                skState.reps = Math.max(skState.reps || 0, 1);
+                skState.correct = Math.max(skState.correct || 0, 1);
+                skState.lastSeen = Date.now();
+                placedOutSkills.push(skId);
+              }
+            } else if (shouldSeed && skId) {
+              const skState = ensureSkillState(skId);
+              if (skState.status < 1) skState.status = 1;
+              skState.reps = Math.max(skState.reps || 0, 1);
+              skState.lastSeen = Date.now();
+              focusSkills.push(skId);
             }
           });
+
+          if (shouldSeed && focusSkills.length > 0) {
+            const firstFocus = skillIndex.get(focusSkills[0]);
+            if (firstFocus && firstFocus.unitId) {
+              meta.currentUnit = firstFocus.unitId;
+              activeSkillId = firstFocus.id;
+            }
+          }
+
+          const elapsedMs = Date.now() - startedAt;
           const accuracy = allItems.length > 0 ? score / allItems.length : 0;
+          const scaled = estimateScaledScore(score, allItems.length, aDef.scoreScale);
           const key = `${aDef.id}-A`;
-          state.tests[key] = { form: "A", score, total: allItems.length, accuracy, domains, recordedAt: Date.now() };
+          state.tests[key] = {
+            form: "A",
+            score,
+            total: allItems.length,
+            accuracy,
+            scaledScore: scaled ? scaled.est : null,
+            domains,
+            elapsedMs,
+            recordedAt: Date.now()
+          };
           persistLocal();
           Sync.enqueue(courseId, {
             device: "Desktop",
@@ -1560,21 +1809,67 @@
             subSkill: key,
             reps: allItems.length,
             accuracy,
-            elapsedMs: Date.now() - startedAt,
-            meta: { score, total: allItems.length, domains }
+            elapsedMs,
+            meta: { score, total: allItems.length, scaledScore: scaled ? scaled.est : null, domains }
           });
 
           mainEl.textContent = "";
           const resCard = el("div", "card stack-md");
           resCard.appendChild(el("h2", "", `${data.title || aDef.id} — Results`));
-          resCard.appendChild(el("p", "", `Score: ${score} / ${allItems.length} (${Math.round(accuracy * 100)}%)`));
-          const back = el("button", "btn btn-primary", "Back to Assessments");
+          resCard.appendChild(el("p", "", `Raw Score: ${score} / ${allItems.length} (${Math.round(accuracy * 100)}%)`));
+          if (scaled) {
+            const band = el("div", "alert alert-info");
+            band.appendChild(el("strong", "", `Estimated ACT Math Score Band: ${scaled.low}–${scaled.high} (Point est. ${scaled.est} / 36)`));
+            resCard.appendChild(band);
+          }
+          const avgSec = allItems.length > 0 ? Math.round(elapsedMs / 1000 / allItems.length) : 0;
+          const targetSec = aDef.timeLimitMinutes && allItems.length > 0
+            ? Math.round((aDef.timeLimitMinutes * 60) / allItems.length)
+            : null;
+          resCard.appendChild(el("p", "muted", `Average pace: ${avgSec}s / question${targetSec ? ` (Target: ${targetSec}s / question)` : ""}`));
+
+          const domEntries = Object.entries(domains);
+          if (domEntries.length > 0) {
+            const domBox = el("div", "card-subtle stack-xs");
+            domBox.appendChild(el("strong", "", "Domain Breakdown"));
+            const domLabels = new Map((CourseConfig.readinessDomains || []).map((d) => [d.id, d.label]));
+            domEntries.forEach(([domId, dStats]) => {
+              const pct = dStats.total > 0 ? Math.round((dStats.correct / dStats.total) * 100) : 0;
+              domBox.appendChild(el("div", "", `• ${domLabels.get(domId) || domId}: ${dStats.correct}/${dStats.total} (${pct}%)`));
+            });
+            resCard.appendChild(domBox);
+          }
+
+          if (shouldSeed) {
+            const pBox = el("div", "alert alert-success stack-xs");
+            pBox.appendChild(el("strong", "", `Placement Complete: Tested out of ${placedOutSkills.length} / ${allItems.length} diagnostic skills`));
+            if (focusSkills.length > 0) {
+              const nextSk = skillIndex.get(focusSkills[0]);
+              pBox.appendChild(el("div", "", `Recommended starting focus: ${focusSkills[0]}${nextSk ? ` — ${nextSk.title}` : ""}`));
+            } else {
+              pBox.appendChild(el("div", "", "Outstanding! You placed out of all diagnostic skills — jump straight into timed drills and Mock Exam 1."));
+            }
+            resCard.appendChild(pBox);
+          }
+
+          const btnRow = el("div", "row-wrap");
+          if (shouldSeed && focusSkills.length > 0) {
+            const startPlan = el("button", "btn btn-primary", "Start My Custom Plan →");
+            startPlan.type = "button";
+            startPlan.addEventListener("click", () => {
+              activeTab = "lesson";
+              renderWorkspace();
+            });
+            btnRow.appendChild(startPlan);
+          }
+          const back = el("button", "btn btn-secondary", "Back to Assessments");
           back.type = "button";
           back.addEventListener("click", () => renderAssessmentsTab(mainEl));
-          resCard.appendChild(back);
+          btnRow.appendChild(back);
+          resCard.appendChild(btnRow);
           mainEl.appendChild(resCard);
         });
-        foot.appendChild(flagBtn);
+        foot.appendChild(navBtns);
         foot.appendChild(submitBtn);
         card.appendChild(foot);
         mainEl.appendChild(card);
@@ -1750,7 +2045,9 @@
           left.textContent = `${p.skillId} (Seed ${p.seed}) — ${p.note || "No note"}`;
           const right = el("div", "row-wrap");
           const callLink = el("a", "btn btn-secondary btn-sm", "Open Call Pen");
-          callLink.href = p.reviewLink || Sync.buildReviewLink({ skillId: p.skillId, seed: p.seed });
+          callLink.href = Sync.buildReviewLink({ skillId: p.skillId, seed: p.seed, note: p.note });
+          callLink.target = "_blank";
+          callLink.rel = "noopener noreferrer";
           const resBtn = el("button", "btn btn-ghost btn-sm", "Resolve");
           resBtn.type = "button";
           resBtn.addEventListener("click", () => {
@@ -1981,8 +2278,19 @@
             bootWorkspace();
           } else {
             err.textContent = res.error || "Sign-in failed.";
+            if (res.mustChangePassword && res.changePasswordUrl) {
+              const a = el("a", "", " Change password →");
+              a.href = res.changePasswordUrl;
+              a.target = "_blank";
+              a.rel = "noopener noreferrer";
+              err.appendChild(a);
+            }
             err.classList.remove("hidden");
           }
+        }).catch(() => {
+          sub.disabled = false;
+          err.textContent = "Network error. Please check your connection and try again.";
+          err.classList.remove("hidden");
         });
       });
 
@@ -1999,6 +2307,36 @@
 
     let mobileCurriculumOpen = false;
     let accountMenuCloseBound = false;
+    let userInteracted = false;
+    let assessmentActive = false;
+
+    function resolveRootHref(file) {
+      const base = (SiteConfig && SiteConfig.homeUrl) ? SiteConfig.homeUrl.replace(/\/+$/, "") : "";
+      return `${base}/${file}`;
+    }
+
+    function syncHashRoute() {
+      if (typeof window === "undefined" || !window.history || !window.history.replaceState) return;
+      const hash = `#tab=${encodeURIComponent(activeTab)}&skill=${encodeURIComponent(activeSkillId || "")}`;
+      if (window.location.hash !== hash) {
+        try { window.history.replaceState(null, "", hash); } catch {}
+      }
+    }
+
+    function readHashRoute() {
+      if (typeof window === "undefined") return;
+      const raw = String(window.location.hash || "").replace(/^#/, "");
+      if (!raw) return;
+      const params = new URLSearchParams(raw);
+      const t = params.get("tab");
+      const s = params.get("skill");
+      if (t && ["today", "lesson", "practice", "assessments", "print", "mentor"].includes(t)) {
+        activeTab = t;
+      }
+      if (s && skillIndex.has(s)) {
+        activeSkillId = s;
+      }
+    }
 
     function bindAccountMenuDismiss() {
       if (accountMenuCloseBound || typeof document === "undefined") return;
@@ -2102,12 +2440,12 @@
 
       if (user && Sync.isStaff()) {
         const studentsLink = el("a", "account-panel-item", "Students");
-        studentsLink.href = "../../students.html";
+        studentsLink.href = resolveRootHref("students.html");
         panel.appendChild(studentsLink);
       }
       if (user && Sync.isAdmin && Sync.isAdmin()) {
         const adminLink = el("a", "account-panel-item", "Cloudflare Usage");
-        adminLink.href = "../../admin.html";
+        adminLink.href = resolveRootHref("admin.html");
         panel.appendChild(adminLink);
       }
 
@@ -2166,7 +2504,13 @@
         b.type = "button";
         if (activeTab === id) b.setAttribute("aria-current", "page");
         b.addEventListener("click", () => {
+          if (assessmentActive && typeof window !== "undefined") {
+            if (!window.confirm("Leave your active assessment? Unsubmitted answers will be lost.")) return;
+            assessmentActive = false;
+          }
+          userInteracted = true;
           activeTab = id;
+          syncHashRoute();
           renderWorkspace();
         });
         navInner.appendChild(b);
@@ -2214,11 +2558,17 @@
           b.appendChild(el("span", "", `${sk.id} ${sk.title}`));
           b.appendChild(el("span", `status-dot s${st}`));
           b.addEventListener("click", () => {
+            if (assessmentActive && typeof window !== "undefined") {
+              if (!window.confirm("Leave your active assessment? Unsubmitted answers will be lost.")) return;
+              assessmentActive = false;
+            }
+            userInteracted = true;
             activeSkillId = sk.id;
             meta.currentUnit = u.id;
             mobileCurriculumOpen = false;
             persistLocal();
-            if (activeTab === "today") activeTab = "lesson";
+            if (activeTab !== "lesson" && activeTab !== "practice") activeTab = "lesson";
+            syncHashRoute();
             renderWorkspace();
           });
           det.appendChild(b);
@@ -2249,6 +2599,7 @@
       }
       state = Sync.loadState(courseId);
       meta = Sync.loadMeta(courseId, CourseConfig);
+      readHashRoute();
       renderWorkspace();
       maybeOpenReviewOverlay();
       if (Sync.isAuthenticated()) {
@@ -2256,7 +2607,12 @@
           if (res && res.ok) {
             state = res.state;
             meta = res.meta;
-            renderWorkspace();
+            // Only re-render full workspace if user hasn't started working yet
+            if (!userInteracted && !assessmentActive) {
+              renderWorkspace();
+            } else {
+              updateSyncBanner(document.getElementById("cloud-sync-status"));
+            }
           } else {
             updateSyncBanner(document.getElementById("cloud-sync-status"));
           }

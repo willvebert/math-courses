@@ -16,11 +16,12 @@
     })();
   </script>
   <link rel="manifest" href="./manifest-drill.json">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <meta name="theme-color" content="#1d4ed8">
   <link rel="stylesheet" href="../../core/assets/katex/katex.min.css">
   <link rel="stylesheet" href="../../core/styles.css">
 </head>
-<body class="drill-surface">
+<body class="drill-body">
   <div id="drill-app"></div>
 
   <script src="../../core/assets/katex/katex.min.js"></script>
@@ -33,12 +34,5 @@
   <script src="./lessons-data.js"></script>
   <script src="./engine.js"></script>
   <script src="../../core/drill-app.js"></script>
-  <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./service-worker.js", { scope: "./" }).catch(() => {});
-      });
-    }
-  </script>
 </body>
 </html>

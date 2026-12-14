@@ -15,7 +15,7 @@
     shortTitle: "ACT Math",
     themeAccent: "#1d4ed8",
     defaultAngleMode: "deg",
-    desmosUrl: "https://www.desmos.com/testing/digital-act/graphing",
+    desmosUrl: "https://www.desmos.com/testing/act",
 
     lessonTemplate: "procedural",
     lessonLabels: {
@@ -55,6 +55,7 @@
       enableLiveStepChecker: true,
       enableRefresherLinks: true,
       enableChoiceElimination: true,
+      testFormatToggle: true,
       defaultTools: ["graphing-calc"],
       allowToolsInPractice: true
     },
@@ -135,31 +136,31 @@
     ],
 
     units: [
-      { id: "U0",  number: 0,  title: "ACT Playbook, Word Problems & Formulas", estimatedDays: 6, defaultWatchOuts: ["misread_target_expression", "word_unit_mismatch"] },
-      { id: "U1",  number: 1,  title: "Number & Quantity", estimatedDays: 5, defaultWatchOuts: ["abs_missing_neg_branch", "imaginary_power_cycle"] },
-      { id: "U2",  number: 2,  title: "Essential Skills: Rates, Ratios & Percents", estimatedDays: 5, defaultWatchOuts: ["percent_change_wrong_base", "avg_speed_arithmetic_mean"] },
-      { id: "U3",  number: 3,  title: "Linear Algebra & Systems", estimatedDays: 6, defaultWatchOuts: ["std_form_slope_sign", "ineq_neg_divide_no_flip"] },
-      { id: "U4",  number: 4,  title: "Expressions, Quadratics, Polynomials & Sequences", estimatedDays: 7, defaultWatchOuts: ["freshmans_dream_square", "extraneous_root_unchecked"] },
-      { id: "U5",  number: 5,  title: "Functions, Exponentials & Logarithms", estimatedDays: 6, defaultWatchOuts: ["horizontal_shift_sign_flip", "log_exp_base_swap"] },
-      { id: "U6",  number: 6,  title: "Plane Geometry: Angles, Triangles & Polygons", estimatedDays: 6, defaultWatchOuts: ["scale_factor_area_unsq", "polygon_angle_formula_off"] },
-      { id: "U7",  number: 7,  title: "Coordinate Geometry, Circles, Conics & 3D Solids", estimatedDays: 5, defaultWatchOuts: ["circle_radius_not_squared", "diameter_used_as_radius"] },
-      { id: "U8",  number: 8,  title: "Trigonometry", estimatedDays: 4, defaultWatchOuts: ["sohcahtoa_wrong_ref_angle", "trig_period_formula_swap"] },
-      { id: "U9",  number: 9,  title: "Statistics, Counting & Probability", estimatedDays: 5, defaultWatchOuts: ["conditional_prob_grand_total", "perm_vs_comb_order"] },
-      { id: "U10", number: 10, title: "Desmos Tips, Tricks & Hacks", estimatedDays: 5, defaultWatchOuts: ["desmos_complex_radian_trap", "desmos_tilde_single_root"] }
+      { id: "U0",  number: 0,  title: "ACT Playbook, Word Problems & Desmos Setup", estimatedDays: 6, defaultWatchOuts: ["misread_target_expression", "word_unit_mismatch", "desmos_tilde_single_root"] },
+      { id: "U2",  number: 1,  title: "Core Essential Skills: Rates, Ratios & Percents", estimatedDays: 4, defaultWatchOuts: ["percent_change_wrong_base", "avg_speed_arithmetic_mean"] },
+      { id: "U3",  number: 2,  title: "Linear Algebra, Systems & Desmos Sliders", estimatedDays: 5, defaultWatchOuts: ["std_form_slope_sign", "ineq_neg_divide_no_flip"] },
+      { id: "U6",  number: 3,  title: "Plane Geometry: Angles, Triangles & Polygons", estimatedDays: 5, defaultWatchOuts: ["scale_factor_area_unsq", "polygon_angle_formula_off"] },
+      { id: "U9",  number: 4,  title: "Statistics, Counting, Probability & Desmos Stats", estimatedDays: 5, defaultWatchOuts: ["conditional_prob_grand_total", "perm_vs_comb_order"] },
+      { id: "U4",  number: 5,  title: "Expressions, Quadratics, Polynomials & Equivalence", estimatedDays: 5, defaultWatchOuts: ["freshmans_dream_square", "extraneous_root_unchecked"] },
+      { id: "U5",  number: 6,  title: "Functions, Exponentials, Logs & Regressions", estimatedDays: 5, defaultWatchOuts: ["horizontal_shift_sign_flip", "log_exp_base_swap"] },
+      { id: "U7",  number: 7,  title: "Coordinate Geometry, Circles, Conics & 3D Solids", estimatedDays: 4, defaultWatchOuts: ["circle_radius_not_squared", "diameter_used_as_radius"] },
+      { id: "U1",  number: 8,  title: "Number & Quantity (30+ Tier): Radicals, Complex & Matrices", estimatedDays: 4, defaultWatchOuts: ["abs_missing_neg_branch", "imaginary_power_cycle", "desmos_complex_radian_trap"] },
+      { id: "U8",  number: 9,  title: "Trigonometry (30+ Tier)", estimatedDays: 4, defaultWatchOuts: ["sohcahtoa_wrong_ref_angle", "trig_period_formula_swap"] },
+      { id: "U10", number: 10, title: "Test-Day Speed Capstone: Beast Formula Drill", estimatedDays: 3, defaultWatchOuts: ["desmos_complex_radian_trap", "desmos_tilde_single_root"] }
     ],
 
     skillOrder: [
-      "U0.S1", "U0.S2", "U0.S3", "U0.S4", "U0.S5", "U0.S6",
-      "U1.S1", "U1.S2", "U1.S3", "U1.S4", "U1.S5",
+      "U0.S1", "U0.S2", "U0.S3", "U10.S1", "U10.S2", "U0.S5", "U0.S6",
       "U2.S1", "U2.S2", "U2.S3", "U2.S4", "U2.S5",
-      "U3.S1", "U3.S2", "U3.S3", "U3.S4", "U3.S5", "U3.S6",
-      "U4.S1", "U4.S2", "U4.S3", "U4.S4", "U4.S5", "U4.S6",
-      "U5.S1", "U5.S2", "U5.S3", "U5.S4", "U5.S5", "U5.S6",
+      "U3.S1", "U3.S2", "U3.S3", "U3.S4", "U3.S5", "U3.S6", "U10.S3",
       "U6.S1", "U6.S2", "U6.S3", "U6.S4", "U6.S5", "U6.S6",
+      "U9.S1", "U9.S2", "U9.S3", "U9.S4", "U9.S5", "U10.S8",
+      "U4.S1", "U4.S2", "U4.S3", "U4.S4", "U4.S5", "U4.S6", "U10.S5",
+      "U5.S1", "U5.S2", "U5.S3", "U5.S4", "U5.S5", "U5.S6", "U10.S4", "U10.S6",
       "U7.S1", "U7.S2", "U7.S3", "U7.S4", "U7.S5",
+      "U1.S1", "U1.S2", "U1.S3", "U1.S4", "U1.S5", "U10.S7",
       "U8.S1", "U8.S2", "U8.S3", "U8.S4",
-      "U9.S1", "U9.S2", "U9.S3", "U9.S4", "U9.S5",
-      "U10.S1", "U10.S2", "U10.S3", "U10.S4", "U10.S5", "U10.S6", "U10.S7", "U10.S8"
+      "U0.S4"
     ],
 
     skills: {
@@ -167,7 +168,7 @@
       "U0.S1": { unit: "U0", title: "Enhanced ACT Pacing & Two-Pass Strategy", itemSource: "procedural", mobileMode: "strategy", keypadPreset: "math", keypadRow: ["()", ",", "%", ":"], allowedTools: [], allowToolsInPractice: false, allowStepChecker: false, printVisual: "none", microLabId: "U0.M1", prereqs: [], actCategory: "META", prepProsLevel: 1 },
       "U0.S2": { unit: "U0", title: "Back-Solving & Plugging In Numbers", itemSource: "procedural", mobileMode: "strategy", keypadPreset: "math", keypadRow: ["()", ",", "x", "="], allowedTools: ["graphing-calc"], allowToolsInPractice: true, allowStepChecker: false, printVisual: "none", microLabId: null, prereqs: [], actCategory: "META", prepProsLevel: 1 },
       "U0.S3": { unit: "U0", title: "Smart Calculator & Graphing Shortcuts", itemSource: "procedural", mobileMode: "strategy", keypadPreset: "math", keypadRow: ["()", "^", ",", "x"], allowedTools: ["graphing-calc"], allowToolsInPractice: true, allowStepChecker: false, printVisual: "none", microLabId: null, prereqs: [], actCategory: "META", prepProsLevel: 2 },
-      "U0.S4": { unit: "U0", title: "Rapid Formula Recall (The Beast Drill)", itemSource: "procedural", mobileMode: "choice", keypadPreset: "math", keypadRow: ["()", "^", ",", "x"], allowedTools: [], allowToolsInPractice: false, allowStepChecker: false, printVisual: "none", microLabId: null, prereqs: [], actCategory: "META", prepProsLevel: 1 },
+      "U0.S4": { unit: "U10", title: "Rapid Formula Recall (The Beast Drill)", itemSource: "procedural", mobileMode: "choice", keypadPreset: "math", keypadRow: ["()", "^", ",", "x"], allowedTools: [], allowToolsInPractice: false, allowStepChecker: false, printVisual: "none", microLabId: null, prereqs: [], actCategory: "META", prepProsLevel: 2 },
       "U0.S5": { unit: "U0", title: "4-Step Word Problem Breakdown (T-G-U-M)", itemSource: "procedural", mobileMode: "strategy", keypadPreset: "math", keypadRow: ["()", ",", "%", ":"], allowedTools: [], allowToolsInPractice: false, allowStepChecker: false, printVisual: "none", microLabId: "U0.M2", prereqs: [], actCategory: "MDL", prepProsLevel: 1 },
       "U0.S6": { unit: "U0", title: "English-to-Math Translation & Hidden Equations", itemSource: "procedural", mobileMode: "choice", keypadPreset: "math", keypadRow: ["x", "=", "<", ">"], allowedTools: [], allowToolsInPractice: false, allowStepChecker: false, printVisual: "none", microLabId: null, prereqs: ["U0.S5"], actCategory: "MDL", prepProsLevel: 1 },
 
@@ -237,15 +238,15 @@
       "U9.S4": { unit: "U9", title: "Simple, Compound & Mutually Exclusive Probability", itemSource: "procedural", mobileMode: "keypad", keypadPreset: "math", keypadRow: ["%", "()", ",", "x"], allowedTools: ["graphing-calc"], allowToolsInPractice: true, allowStepChecker: false, printVisual: "none", microLabId: null, prereqs: ["REF.FRAC_PCT"], actCategory: "PHM-S", prepProsLevel: 2 },
       "U9.S5": { unit: "U9", title: "Conditional Probability, Two-Way Tables & Study Design", itemSource: "procedural", mobileMode: "choice", keypadPreset: "math", keypadRow: ["%", "()", ",", "x"], allowedTools: ["graphing-calc"], allowToolsInPractice: true, allowStepChecker: false, printVisual: "table", microLabId: null, prereqs: ["U9.S4"], actCategory: "PHM-S", prepProsLevel: 3 },
 
-      // Unit 10: Desmos Tips, Tricks & Hacks (8)
-      "U10.S1": { unit: "U10", title: "Tips: ACT Desmos Setup, Modes & Keyboard Speed", itemSource: "procedural", mobileMode: "strategy", keypadPreset: "math", keypadRow: ["()", ",", "%", ":"], allowedTools: ["graphing-calc"], allowToolsInPractice: true, allowStepChecker: false, printVisual: "none", microLabId: "U10.M1", prereqs: ["U0.S3"], actCategory: "DESMOS", prepProsLevel: 1 },
-      "U10.S2": { unit: "U10", title: "Hacks: Equation Solving (Split-Graph vs. Tilde ~)", itemSource: "procedural", mobileMode: "strategy", keypadPreset: "math", keypadRow: ["x", "y", "=", "()"], allowedTools: ["graphing-calc"], allowToolsInPractice: true, allowStepChecker: false, printVisual: "coord-8", microLabId: null, prereqs: ["U10.S1"], actCategory: "DESMOS", prepProsLevel: 1 },
-      "U10.S3": { unit: "U10", title: "Hacks: Systems, Half-Planes & Parameter Sliders", itemSource: "procedural", mobileMode: "choice", keypadPreset: "math", keypadRow: ["x", "y", "<", ">"], allowedTools: ["graphing-calc"], allowToolsInPractice: true, allowStepChecker: false, printVisual: "coord-8", microLabId: null, prereqs: ["U10.S2"], actCategory: "DESMOS", prepProsLevel: 2 },
-      "U10.S4": { unit: "U10", title: "Tricks: Gray Dots, Function Notation & Tables", itemSource: "procedural", mobileMode: "choice", keypadPreset: "math", keypadRow: ["()", ",", "x", "y"], allowedTools: ["graphing-calc"], allowToolsInPractice: true, allowStepChecker: false, printVisual: "coord-10", microLabId: null, prereqs: ["U10.S1"], actCategory: "DESMOS", prepProsLevel: 2 },
-      "U10.S5": { unit: "U10", title: "Hacks: 3-Way Equivalence & Literal Rearranging", itemSource: "procedural", mobileMode: "strategy", keypadPreset: "math", keypadRow: ["x", "y", "^", "()"], allowedTools: ["graphing-calc"], allowToolsInPractice: true, allowStepChecker: false, printVisual: "none", microLabId: null, prereqs: ["U10.S2"], actCategory: "DESMOS", prepProsLevel: 2 },
-      "U10.S6": { unit: "U10", title: "Hacks: Table Regressions & Multi-Constant ~", itemSource: "procedural", mobileMode: "choice", keypadPreset: "math", keypadRow: ["x", "y", "^", "()"], allowedTools: ["graphing-calc"], allowToolsInPractice: true, allowStepChecker: false, printVisual: "table", microLabId: "U10.M2", prereqs: ["U10.S4"], actCategory: "DESMOS", prepProsLevel: 3 },
-      "U10.S7": { unit: "U10", title: "Tricks: Number Theory, Complex Mode, Lists & Counting", itemSource: "procedural", mobileMode: "choice", keypadPreset: "math", keypadRow: ["i", "!", "()", ","], allowedTools: ["graphing-calc"], allowToolsInPractice: true, allowStepChecker: false, printVisual: "none", microLabId: null, prereqs: ["U10.S1"], actCategory: "DESMOS", prepProsLevel: 3 },
-      "U10.S8": { unit: "U10", title: "Tricks: Circles, distance/midpoint & Stats Built-Ins", itemSource: "procedural", mobileMode: "choice", keypadPreset: "math", keypadRow: ["()", ",", "x", "y"], allowedTools: ["graphing-calc"], allowToolsInPractice: true, allowStepChecker: false, printVisual: "coord-10", microLabId: null, prereqs: ["U10.S4"], actCategory: "DESMOS", prepProsLevel: 2 }
+      // Folded Desmos Skills (mapped just-in-time into matching units; hidden on Paper ACT mobile drills)
+      "U10.S1": { unit: "U0", title: "Tips: ACT Desmos Setup, Modes & Keyboard Speed", itemSource: "procedural", mobileMode: "strategy", keypadPreset: "math", keypadRow: ["()", ",", "%", ":"], allowedTools: ["graphing-calc"], allowToolsInPractice: true, allowStepChecker: false, printVisual: "none", microLabId: "U10.M1", prereqs: ["U0.S3"], actCategory: "DESMOS", prepProsLevel: 1 },
+      "U10.S2": { unit: "U0", title: "Hacks: Equation Solving (Split-Graph vs. Tilde ~)", itemSource: "procedural", mobileMode: "strategy", keypadPreset: "math", keypadRow: ["x", "y", "=", "()"], allowedTools: ["graphing-calc"], allowToolsInPractice: true, allowStepChecker: false, printVisual: "coord-8", microLabId: null, prereqs: ["U10.S1"], actCategory: "DESMOS", prepProsLevel: 1 },
+      "U10.S3": { unit: "U3", title: "Hacks: Systems, Half-Planes & Parameter Sliders", itemSource: "procedural", mobileMode: "choice", keypadPreset: "math", keypadRow: ["x", "y", "<", ">"], allowedTools: ["graphing-calc"], allowToolsInPractice: true, allowStepChecker: false, printVisual: "coord-8", microLabId: null, prereqs: ["U10.S2", "U3.S5"], actCategory: "DESMOS", prepProsLevel: 2 },
+      "U10.S4": { unit: "U5", title: "Tricks: Gray Dots, Function Notation & Tables", itemSource: "procedural", mobileMode: "choice", keypadPreset: "math", keypadRow: ["()", ",", "x", "y"], allowedTools: ["graphing-calc"], allowToolsInPractice: true, allowStepChecker: false, printVisual: "coord-10", microLabId: null, prereqs: ["U10.S1", "U5.S1"], actCategory: "DESMOS", prepProsLevel: 2 },
+      "U10.S5": { unit: "U4", title: "Hacks: 3-Way Equivalence & Literal Rearranging", itemSource: "procedural", mobileMode: "strategy", keypadPreset: "math", keypadRow: ["x", "y", "^", "()"], allowedTools: ["graphing-calc"], allowToolsInPractice: true, allowStepChecker: false, printVisual: "none", microLabId: null, prereqs: ["U10.S2", "U4.S1"], actCategory: "DESMOS", prepProsLevel: 2 },
+      "U10.S6": { unit: "U5", title: "Hacks: Table Regressions & Multi-Constant ~", itemSource: "procedural", mobileMode: "choice", keypadPreset: "math", keypadRow: ["x", "y", "^", "()"], allowedTools: ["graphing-calc"], allowToolsInPractice: true, allowStepChecker: false, printVisual: "table", microLabId: "U10.M2", prereqs: ["U10.S4", "U5.S5"], actCategory: "DESMOS", prepProsLevel: 3 },
+      "U10.S7": { unit: "U1", title: "Tricks: Number Theory, Complex Mode, Lists & Counting", itemSource: "procedural", mobileMode: "choice", keypadPreset: "math", keypadRow: ["i", "!", "()", ","], allowedTools: ["graphing-calc"], allowToolsInPractice: true, allowStepChecker: false, printVisual: "none", microLabId: null, prereqs: ["U10.S1", "U1.S4"], actCategory: "DESMOS", prepProsLevel: 3 },
+      "U10.S8": { unit: "U9", title: "Tricks: Circles, distance/midpoint & Stats Built-Ins", itemSource: "procedural", mobileMode: "choice", keypadPreset: "math", keypadRow: ["()", ",", "x", "y"], allowedTools: ["graphing-calc"], allowToolsInPractice: true, allowStepChecker: false, printVisual: "coord-10", microLabId: null, prereqs: ["U10.S1", "U9.S1"], actCategory: "DESMOS", prepProsLevel: 2 }
     },
 
     assessments: [
@@ -272,7 +273,7 @@
       { id: "A", label: "Algebra & Quadratics", units: ["U3", "U4"], finalItemCount: 10, isCore: true },
       { id: "F", label: "Functions & Logarithms", units: ["U5"], finalItemCount: 8, isCore: true },
       { id: "G", label: "Geometry & Trigonometry", units: ["U6", "U7", "U8"], finalItemCount: 9, isCore: true },
-      { id: "S", label: "Statistics & Probability", units: ["U9"], finalItemCount: 6, isCore: false }
+      { id: "S", label: "Statistics & Probability", units: ["U9"], finalItemCount: 6, isCore: true }
     ],
 
     placementRubric: {

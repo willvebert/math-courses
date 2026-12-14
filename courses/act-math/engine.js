@@ -372,20 +372,39 @@
   }
 
   function findCounterexample(canonExpr, userExpr, varName = "x") {
+    let validChecks = 0;
     for (const x of COUNTEREXAMPLE_PROBES) {
       const cVal = safeEvalExpr(canonExpr, { [varName]: x });
       const uVal = safeEvalExpr(userExpr, { [varName]: x });
-      if (Number.isFinite(cVal) && Number.isFinite(uVal) && Math.abs(cVal - uVal) > 1e-5) {
-        return {
-          variable: varName,
-          value: x,
-          expected: Number(cVal.toFixed(4)),
-          got: Number(uVal.toFixed(4)),
-          message: `Counterexample at $${varName} = ${x}$: target evaluates to $${Number(cVal.toFixed(3))}$, while your expression evaluates to $${Number(uVal.toFixed(3))}$.`
-        };
+      if (Number.isFinite(cVal) && Number.isFinite(uVal)) {
+        validChecks++;
+        if (Math.abs(cVal - uVal) > 1e-5) {
+          return {
+            variable: varName,
+            value: x,
+            expected: Number(cVal.toFixed(4)),
+            got: Number(uVal.toFixed(4)),
+            message: `Counterexample at $${varName} = ${x}$: target evaluates to $${Number(cVal.toFixed(3))}$, while your expression evaluates to $${Number(uVal.toFixed(3))}$.`
+          };
+        }
       }
     }
+    if (validChecks < 3) {
+      return {
+        invalid: true,
+        message: "Could not evaluate your expression. Check parentheses, operators, and variable names."
+      };
+    }
     return null;
+  }
+
+  function fmtPiFracLatex(n, d) {
+    const f = simpFrac(n, d);
+    if (f.n === 0) return "0";
+    const sign = f.n < 0 ? "-" : "";
+    const an = Math.abs(f.n);
+    if (f.d === 1) return an === 1 ? `${sign}\\pi` : `${sign}${an}\\pi`;
+    return `${sign}\\frac{${an === 1 ? "" : an}\\pi}{${f.d}}`;
   }
 
   // =========================================================================
@@ -427,11 +446,19 @@
     }
 
     // Deterministic safety fill if any distractor collided
+    const formatVal = typeof opts.formatVal === "function"
+      ? opts.formatVal
+      : (v) => fmtNumberLatex(v) + unitSuffix;
     let bump = 1;
     while (items.length < 4 && bump < 50) {
-      const candidate = Number(correctVal) + (bump % 2 === 0 ? bump : -bump);
+      const delta = opts.positiveOnly ? bump : (bump % 2 === 0 ? bump : -bump);
+      const candidate = Number(correctVal) + delta;
+      if (opts.positiveOnly && candidate <= 0) {
+        bump++;
+        continue;
+      }
       const key = candidate.toFixed(6);
-      const lx = fmtNumberLatex(candidate) + unitSuffix;
+      const lx = formatVal(candidate);
       if (!usedVals.has(key) && !usedLabels.has(lx)) {
         usedVals.add(key);
         usedLabels.add(lx);
@@ -450,7 +477,7 @@
     // Enhanced ACT standard: strictly ascending numeric order
     items.sort((a, b) => a.val - b.val);
     const ids = ["A", "B", "C", "D"];
-    return items.map((it, idx) => ({
+    const out = items.map((it, idx) => ({
       id: ids[idx],
       label: it.label,
       latex: it.latex,
@@ -458,11 +485,13 @@
       misconceptionTag: it.misconceptionTag,
       feedback: it.feedback
     }));
+    out._isNumericOrdered = true;
+    return out;
   }
 
-  function makeOrderedChoices(entries) {
+  function makeOrderedChoices(entries, opts = {}) {
     const ids = ["A", "B", "C", "D"];
-    return entries.slice(0, 4).map((e, idx) => ({
+    const out = entries.slice(0, 4).map((e, idx) => ({
       id: ids[idx],
       label: e.label || e.latex || "",
       latex: e.latex !== undefined ? e.latex : null,
@@ -470,6 +499,8 @@
       misconceptionTag: e.isCorrect ? null : (e.tag || e.misconceptionTag || "misread_target_expression"),
       feedback: e.isCorrect ? "Correct." : (e.feedback || "Review the rule and check each sign or constraint.")
     }));
+    out._preserveOrder = Boolean(opts && opts.preserveOrder);
+    return out;
   }
 
   function findCorrectChoice(choices) {
@@ -502,8 +533,15 @@
     const unit = skillId.split(".")[0];
     const allowedTools = resolveTools(skillId, surface);
     const mode = spec.mode || (spec.choices ? "choice" : "keypad");
-    const choices = spec.choices || null;
+    let choices = spec.choices || null;
     let answer = spec.answer;
+
+    // Deterministically shuffle non-numeric-ordered choices so answer letters are evenly balanced across A–D
+    if (Array.isArray(choices) && choices.length > 1 && !choices._isNumericOrdered && !choices._preserveOrder) {
+      const shufRng = createRng((Number(seed) || 1) ^ hashSeed(`shuf:${skillId}:${spec.variant || ""}`));
+      const ids = ["A", "B", "C", "D"];
+      choices = shufRng.shuffle(choices).map((c, idx) => Object.assign({}, c, { id: ids[idx] || String.fromCharCode(65 + idx) }));
+    }
 
     if ((mode === "choice" || mode === "strategy") && choices) {
       const corr = findCorrectChoice(choices);
@@ -511,7 +549,7 @@
         answer = {
           type: "choice",
           canonical: corr ? corr.id : "A",
-          latex: corr ? corr.latex : "A"
+          latex: corr ? (corr.latex || corr.label) : "A"
         };
       }
     }
@@ -538,6 +576,7 @@
       answerCanonicalMobile: spec.answerCanonicalMobile !== undefined
         ? String(spec.answerCanonicalMobile)
         : String(answer.canonical),
+      stepCheckVarValue: spec.stepCheckVarValue !== undefined ? spec.stepCheckVarValue : null,
       tolerance: spec.tolerance || null,
       hints: spec.hints || [
         "Identify the exact target quantity first before writing any equations.",
@@ -804,6 +843,9 @@
         }
         return { status: "correct", nudgeCode: null, feedback: "Correct!", misconceptionTag: null, normalizedInput: input, counterexample: null };
       }
+      if (ce && ce.invalid) {
+        return { status: "invalid", nudgeCode: null, feedback: ce.message, misconceptionTag: null, normalizedInput: input, counterexample: null };
+      }
       return {
         status: "incorrect",
         nudgeCode: null,
@@ -833,10 +875,17 @@
     if (raw.includes("=")) {
       const parts = raw.split("=");
       if (parts.length !== 2) return { status: "unparsed", message: "Could not parse step; continue working." };
-      const cRat = MathTypes.Rational.parse(problem.answer.canonical);
-      if (cRat) {
-        const lhs = safeEvalExpr(parts[0], { x: cRat.value });
-        const rhs = safeEvalExpr(parts[1], { x: cRat.value });
+      const xVal = (problem.stepCheckVarValue !== null && problem.stepCheckVarValue !== undefined && Number.isFinite(Number(problem.stepCheckVarValue)))
+        ? Number(problem.stepCheckVarValue)
+        : (() => {
+            const mRat = MathTypes.Rational.parse(problem.answerCanonicalMobile);
+            if (mRat) return mRat.value;
+            const cRat = MathTypes.Rational.parse(problem.answer.canonical);
+            return cRat ? cRat.value : null;
+          })();
+      if (xVal !== null) {
+        const lhs = safeEvalExpr(parts[0], { x: xVal });
+        const rhs = safeEvalExpr(parts[1], { x: xVal });
         if (Number.isFinite(lhs) && Number.isFinite(rhs)) {
           if (Math.abs(lhs - rhs) < 1e-4) {
             return { status: "equivalent", message: "This step is consistent with the solution." };
@@ -849,6 +898,7 @@
     if (problem.answer.type === "expression") {
       const ce = findCounterexample(problem.answer.canonical, raw, (problem.answer.variables && problem.answer.variables[0]) || "x");
       if (!ce) return { status: "equivalent", message: "Equivalent intermediate expression." };
+      if (ce.invalid) return { status: "unparsed", message: ce.message };
       return { status: "mismatch", message: ce.message };
     }
     return { status: "unparsed", message: "Step format not recognized — continue to your final answer." };
@@ -1006,6 +1056,42 @@
           { label: "Type csc(x) and sec(x) into Desmos to approximate the curve.", tag: "misread_target_expression", feedback: "Reciprocal trig functions are disabled on ACT Desmos and unrelated to this equation." }
         ]),
         hints: ["A polynomial equal to an exponential cannot be solved by elementary algebra.", "Splitting into $y = \\text{LHS}$ and $y = \\text{RHS}$ shows every real intersection."]
+      },
+      {
+        variant: "fraction_conversion_shortcut",
+        promptText: "After simplifying a rational expression you get $0.4375$, and all 4 answer choices are reduced fractions. What is the fastest calculator move?",
+        promptLatex: "0.4375 \\rightarrow \\frac{a}{b}",
+        choices: makeOrderedChoices([
+          { label: "Click the Desmos fraction-toggle icon (or press MATH → Frac on a TI-84) to convert 0.4375 directly to 7/16.", isCorrect: true },
+          { label: "Graph y = 0.4375x and trace to x = 100.", tag: "misread_target_expression", feedback: "Using the built-in fraction toggle takes 1 click instead of graphing." },
+          { label: "Test all 4 denominators by long division on scratch paper.", tag: "misread_target_expression", feedback: "Long division wastes 30+ seconds when the fraction button is instantaneous." },
+          { label: "Round 0.4375 to 0.44 and pick the closest fraction by eye.", tag: "misread_target_expression", feedback: "Rounding risks picking an adjacent distractor fraction." }
+        ]),
+        hints: ["Both ACT Desmos and TI-84 have a 1-tap decimal-to-fraction converter.", "Use the fraction toggle icon on the left of the Desmos expression line or MATH → Frac on a TI-84."]
+      },
+      {
+        variant: "handheld_cas_policy",
+        promptText: "A student taking the paper ACT wants to bring a graphing calculator. Which calculator choice follows official ACT calculator policy?",
+        promptLatex: "\\text{ACT Approved Handheld Policy}",
+        choices: makeOrderedChoices([
+          { label: "A TI-84 Plus CE or non-CAS TI-Nspire (no Computer Algebra System).", isCorrect: true },
+          { label: "A TI-89 Titanium or TI-Nspire CX CAS for symbolic factoring.", tag: "misread_target_expression", feedback: "All CAS calculators (TI-89, TI-92, TI-Nspire CAS, HP Prime) are strictly prohibited on the ACT." },
+          { label: "The Desmos app on a smartphone placed in Airplane Mode.", tag: "misread_target_expression", feedback: "Phones and tablets are strictly banned; built-in Desmos is available only on the online ACT." },
+          { label: "A calculator with a built-in QWERTY keyboard.", tag: "misread_target_expression", feedback: "Calculators with QWERTY letter keyboards are prohibited on the ACT." }
+        ]),
+        hints: ["ACT bans Computer Algebra Systems (CAS), QWERTY keyboards, and phones/tablets.", "TI-84 family and non-CAS TI-Nspire are the standard approved handhelds."]
+      },
+      {
+        variant: "angle_mode_check",
+        promptText: "You are about to evaluate $\\sin\\left(\\frac{5\\pi}{6}\\right)$ on Question $34$. What must you check before pressing Enter on ACT Desmos or a TI-84?",
+        promptLatex: "\\sin\\left(\\frac{5\\pi}{6}\\right)",
+        choices: makeOrderedChoices([
+          { label: "Switch angle mode from Degrees (ACT default) to Radians because π appears inside the trig function.", isCorrect: true },
+          { label: "Stay in Degrees because ACT Desmos automatically detects π.", tag: "desmos_complex_radian_trap", feedback: "ACT Desmos opens in Degrees and treats 5π/6 as ~2.62 degrees unless you switch to Radians!" },
+          { label: "Turn Complex Mode ON so π evaluates exactly.", tag: "desmos_complex_radian_trap", feedback: "Complex Mode is for imaginary numbers i and is unnecessary for real trig." },
+          { label: "Type csc(5π/6) instead to bypass angle mode.", tag: "misread_target_expression", feedback: "csc is disabled on ACT Desmos and still depends on angle mode." }
+        ]),
+        hints: ["ACT Testing Desmos opens in Degrees by default.", "Whenever π or 'radians' appears in a trig problem, switch the wrench menu (or TI-84 MODE) to Radians."]
       }
     ];
     const c = rng.pick(cases);
@@ -1441,11 +1527,11 @@
       ]),
       hints: [
         `Split $|${fmtLinearLatex(a, b)}| = ${c}$ into $+${c}$ and $-${c}$.`,
-        `Add both solutions: $${r1} + ${r2} = ${sumRoots}$.`
+        `Add both solutions: $${r1} + (${r2}) = ${sumRoots}$.`
       ],
       steps: [
         { latex: `${fmtLinearLatex(a, b)} = \\pm ${c}`, annotation: "Write both the positive and negative branches." },
-        { latex: `x = ${r2} \\text{ or } x = ${r1} \\implies ${r1} + ${r2} = ${sumRoots}`, annotation: "Sum both solutions." }
+        { latex: `x = ${r2} \\text{ or } x = ${r1} \\implies ${r1} + (${r2}) = ${sumRoots}`, annotation: "Sum both solutions." }
       ]
     });
   };
@@ -1483,9 +1569,11 @@
         ]
       });
     }
-    // Simplify exact radical sqrt(k^2 * m)
-    const k = rng.pick([2, 3, 4, 5, 6]);
-    const m = rng.pick([2, 3, 5, 7]);
+    // Simplify exact radical sqrt(k^2 * m) — enforce k !== m and square-free distractors
+    const k = rng.pick([2, 3, 5, 6]);
+    const mPool = [2, 3, 5, 7].filter((v) => v !== k);
+    const m = rng.pick(mPool);
+    const altRad = rng.pick([2, 3, 5, 6, 7, 10].filter((v) => v !== m && v !== k));
     const n = k * k * m;
     return finalizeProblem("U1.S3", seed, surface, {
       mode: "choice",
@@ -1497,7 +1585,7 @@
         { label: `${k}√${m}`, latex: `${k}\\sqrt{${m}}`, isCorrect: true },
         { label: `${m}√${k}`, latex: `${m}\\sqrt{${k}}`, tag: "misread_target_expression", feedback: `Pull out the square root of the perfect square (${k}² -> ${k}), leaving ${m} inside.` },
         { label: `${k * k}√${m}`, latex: `${k * k}\\sqrt{${m}}`, tag: "misread_target_expression", feedback: `Remember to take the square root of ${k * k} when moving it outside the radical.` },
-        { label: `${k}√${m * 2}`, latex: `${k}\\sqrt{${m * 2}}`, tag: "misread_target_expression", feedback: `Check your factoring: ${n} = ${k * k} × ${m}.` }
+        { label: `${k}√${altRad}`, latex: `${k}\\sqrt{${altRad}}`, tag: "misread_target_expression", feedback: `Check your factoring: ${n} = ${k * k} × ${m}.` }
       ]),
       hints: [
         `Factor out the largest perfect square dividing $${n}$.`,
@@ -1810,7 +1898,7 @@
           { val: trapAddBack, latex: fmtMoneyLatex(trapAddBack), tag: "percent_change_wrong_base", feedback: `Adding ${disc}% of the discounted price uses the wrong base.` },
           { val: sale + disc, latex: fmtMoneyLatex(sale + disc), tag: "percent_change_wrong_base", feedback: "A percent discount is multiplicative, not subtracting a flat dollar amount." },
           { val: orig + 20, latex: fmtMoneyLatex(orig + 20), tag: "percent_change_wrong_base", feedback: `Divide ${sale} by ${mult} to recover the original price.` }
-        ]) : null,
+        ], { formatVal: fmtMoneyLatex, positiveOnly: true }) : null,
         hints: [
           `A $${disc}\\%$ discount leaves $${100 - disc}\\%$ of the original price $P$: $${mult}P = ${sale}$.`,
           `Divide both sides by $${mult}$: $P = \\frac{${sale}}{${mult}} = ${orig}$.`
@@ -1839,7 +1927,7 @@
         { val: 100 + r1 - r2, latex: fmtMoneyLatex(100 + r1 - r2), tag: "successive_percent_added", feedback: "Never add/subtract successive percents! Multiply the multipliers (1 + r₁)(1 - r₂)." },
         { val: 100 + r1 + r2, latex: fmtMoneyLatex(100 + r1 + r2), tag: "successive_percent_added", feedback: "Tuesday was a decrease, not an increase." },
         { val: endVal - 4, latex: fmtMoneyLatex(endVal - 4), tag: "successive_percent_added", feedback: `Compute 100 × ${(1 + r1 / 100).toFixed(2)} × ${(1 - r2 / 100).toFixed(2)} = ${endVal}.` }
-      ]) : null,
+      ], { formatVal: fmtMoneyLatex, positiveOnly: true }) : null,
       hints: [
         "Multiply successive percent multipliers instead of adding/subtracting percents.",
         `$100 \\times ${(1 + r1 / 100).toFixed(2)} \\times ${(1 - r2 / 100).toFixed(2)} = ${endVal}$.`
@@ -1996,7 +2084,7 @@
   GENERATORS["U3.S2"] = function (rng, seed, surface) {
     // Negative-divide inequality sign flip
     const a = rng.int(2, 6);
-    const sol = rng.int(-5, 5);
+    const sol = rng.nonZeroInt(-5, 5);
     const b = rng.nonZeroInt(-8, 8);
     const rhs = -a * sol + b;
     const isGt = rng.int(0, 1) === 0;
@@ -2014,8 +2102,8 @@
         type: "number-line",
         min: sol - 4,
         max: sol + 4,
-        points: [{ value: sol, filled: !isGt, label: String(sol) }],
-        rays: [{ start: sol, dir: isGt ? "left" : "right", filled: !isGt }]
+        points: [{ value: sol, open: isGt, label: String(sol) }],
+        intervals: [{ from: isGt ? "-inf" : sol, to: isGt ? sol : "inf" }]
       },
       choices: makeOrderedChoices([
         { label: `x ${isGt ? "<" : ">="} ${sol}`, latex: `x ${flippedSign} ${sol}`, isCorrect: true },
@@ -2035,9 +2123,9 @@
   };
 
   GENERATORS["U3.S3"] = function (rng, seed, surface) {
-    // Standard form Ax + By = C -> slope or perpendicular slope
+    // Standard form Ax + By = C -> slope or perpendicular slope (ensure a !== b so slope != ±1)
     const A = rng.int(2, 7);
-    const B = rng.int(2, 7);
+    const B = rng.pick([2, 3, 4, 5, 6, 7].filter((v) => v !== A));
     const g = gcd(A, B);
     const a = A / g;
     const b = B / g;
@@ -2047,15 +2135,16 @@
     const ansStr = fracStr(ansFrac.n, ansFrac.d);
     const ansLatex = fracLatex(ansFrac.n, ansFrac.d);
     const isChoice = surface === "desktop";
+    const eqLatex = `${a === 1 ? "" : a}x + ${b === 1 ? "" : b}y = ${C}`;
 
     return finalizeProblem("U3.S3", seed, surface, {
       mode: isChoice ? "choice" : "keypad",
       variant: askPerp ? "std_form_perp_slope" : "std_form_slope",
       refresherId: "REF.LINEAR_FORMS",
       promptText: askPerp
-        ? `In the standard $(x,y)$ coordinate plane, what is the slope of any line **perpendicular** to the line $${a}x + ${b}y = ${C}$?`
-        : `In the standard $(x,y)$ coordinate plane, what is the slope of the line $${a}x + ${b}y = ${C}$?`,
-      promptLatex: `${a}x + ${b}y = ${C}`,
+        ? `In the standard $(x,y)$ coordinate plane, what is the slope of any line **perpendicular** to the line $${eqLatex}$?`
+        : `In the standard $(x,y)$ coordinate plane, what is the slope of the line $${eqLatex}$?`,
+      promptLatex: eqLatex,
       answer: isChoice ? undefined : { type: "rational", canonical: ansStr, latex: ansLatex },
       answerCanonicalMobile: ansStr,
       misconceptions: [
@@ -2383,9 +2472,10 @@
     // Rational & Radical equations: >= 40% extraneous-root items and ~15% ∅ (no solution) cases
     const roll = rng.next();
     if (roll < 0.20) {
-      // ~20% No Solution (∅): sqrt(x + k) = -m
-      const k = rng.int(2, 9);
+      // ~20% No Solution (∅): sqrt(x + k) = -m (guard fakeX !== 0 and distinct distractors)
       const m = rng.int(2, 6);
+      const kPool = [2, 3, 5, 6, 7, 8].filter((v) => m * m - v !== 0 && m * m - v !== m + v && -(m * m - v) !== m + v);
+      const k = rng.pick(kPool);
       const fakeX = m * m - k;
       const isChoice = surface === "desktop";
       return finalizeProblem("U4.S5", seed, surface, {
@@ -2745,9 +2835,10 @@
         ]
       });
     }
-    // Rational function vertical asymptote
+    // Rational function vertical asymptote (ensure h !== ±a)
     const a = rng.pick([2, 3, 4]);
-    const h = rng.nonZeroInt(-6, 6);
+    const hPool = [-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6].filter((v) => Math.abs(v) !== a);
+    const h = rng.pick(hPool);
     const denomLatex = h > 0 ? `x - ${h}` : `x + ${-h}`;
     return finalizeProblem("U5.S4", seed, surface, {
       mode: "choice",
@@ -2939,10 +3030,10 @@
       answer: isChoice ? undefined : { type: "number", canonical: String(ans), latex: `${ans}^\\circ` },
       answerCanonicalMobile: String(ans),
       choices: isChoice ? makeNumericChoices(ans, `${ans}^\\circ`, [
-        { val: askObtuse ? acute : obtuse, tag: "misread_target_expression", feedback: askObtuse ? "Same-side interior angles are SUPPLEMENTARY (sum to 180°), not equal." : "Alternate interior angles are CONGRUENT (equal), not supplementary." },
-        { val: 90 - acute, tag: "misread_target_expression", feedback: "Parallel-line angle pairs sum to 180° (supplementary), not 90°." },
-        { val: ans + 10, tag: "misread_target_expression", feedback: "Every angle formed by a transversal across parallel lines is either θ or 180° - θ." }
-      ]) : null,
+        { val: askObtuse ? acute : obtuse, latex: `${askObtuse ? acute : obtuse}^\\circ`, tag: "misread_target_expression", feedback: askObtuse ? "Same-side interior angles are SUPPLEMENTARY (sum to 180°), not equal." : "Alternate interior angles are CONGRUENT (equal), not supplementary." },
+        { val: 90 - acute, latex: `${90 - acute}^\\circ`, tag: "misread_target_expression", feedback: "Parallel-line angle pairs sum to 180° (supplementary), not 90°." },
+        { val: ans + 10, latex: `${ans + 10}^\\circ`, tag: "misread_target_expression", feedback: "Every angle formed by a transversal across parallel lines is either θ or 180° - θ." }
+      ], { unitSuffix: "^\\circ", positiveOnly: true }) : null,
       hints: [
         "When a transversal crosses two parallel lines, all acute angles are equal ($" + acute + "^\\circ$) and all obtuse angles are equal ($180^\\circ - " + acute + "^\\circ = " + obtuse + "^\\circ$).",
         askObtuse ? `Co-interior angles sum to $180^\\circ$: $180 - ${acute} = ${obtuse}$.` : `Alternate interior angles are equal: $${acute}^\\circ$.`
@@ -3314,8 +3405,62 @@
   };
 
   GENERATORS["U7.S5"] = function (rng, seed, surface) {
+    const sub = rng.int(0, 2);
+    if (sub === 1) {
+      // Cylinder volume vs radius/diameter trap
+      const r = rng.int(3, 7);
+      const h = rng.int(4, 11);
+      const d = 2 * r;
+      const coeff = r * r * h;
+      return finalizeProblem("U7.S5", seed, surface, {
+        mode: "choice",
+        variant: "cylinder_volume_diameter_trap",
+        promptText: `A right circular cylinder has a base diameter of $${d}$ centimeters and a height of $${h}$ centimeters. What is the volume, in cubic centimeters, of the cylinder?`,
+        promptLatex: `d = ${d}\\text{ cm}, \\; h = ${h}\\text{ cm}`,
+        svgData: { type: "solid-3d", kind: "cylinder", radius: r, height: h },
+        choices: makeNumericChoices(coeff, `${coeff}\\pi`, [
+          { val: d * d * h, latex: `${d * d * h}\\pi`, tag: "diameter_used_as_radius", feedback: `Divide diameter ${d} by 2 to get radius r = ${r} before squaring!` },
+          { val: 2 * r * h, latex: `${2 * r * h}\\pi`, tag: "misread_target_expression", feedback: `${2 * r * h}π is the lateral surface area (2πrh), not the volume (πr²h).` },
+          { val: r * h, latex: `${r * h}\\pi`, tag: "misread_target_expression", feedback: "Remember to square the radius in V = πr²h." }
+        ], { formatVal: (v) => `${fmtNumberLatex(v)}\\pi`, positiveOnly: true }),
+        hints: [
+          `Diameter $d = ${d}$ gives radius $r = ${r}$.`,
+          `$V = \\pi r^2 h = \\pi(${r})^2(${h}) = ${coeff}\\pi$.`
+        ],
+        steps: [
+          { latex: `r = \\frac{${d}}{2} = ${r}`, annotation: "Convert diameter to radius." },
+          { latex: `V = \\pi(${r})^2(${h}) = ${coeff}\\pi`, annotation: "Compute cylinder volume." }
+        ]
+      });
+    }
+    if (sub === 2) {
+      // Rectangular prism surface area
+      const l = rng.int(4, 9);
+      const w = rng.int(3, 7);
+      const h = rng.int(2, 6);
+      const sa = 2 * (l * w + l * h + w * h);
+      const vol = l * w * h;
+      return finalizeProblem("U7.S5", seed, surface, {
+        mode: "choice",
+        variant: "prism_surface_area",
+        promptText: `A closed rectangular shipping box has length $${l}$ inches, width $${w}$ inches, and height $${h}$ inches. What is the total surface area, in square inches, of the box?`,
+        promptLatex: `\\ell = ${l}, \\; w = ${w}, \\; h = ${h}`,
+        choices: makeNumericChoices(sa, String(sa), [
+          { val: sa / 2, tag: "misread_target_expression", feedback: "A closed box has 6 faces (2 of each pair), not 3 faces!" },
+          { val: vol, tag: "misread_target_expression", feedback: `${vol} is the VOLUME (lwh), not the surface area.` },
+          { val: 4 * (l + w + h), tag: "misread_target_expression", feedback: `${4 * (l + w + h)} is the sum of edge lengths, not surface area.` }
+        ], { positiveOnly: true }),
+        hints: [
+          "Surface area of a rectangular prism is $2(\\ell w + \\ell h + wh)$.",
+          `$2(${l}\\cdot${w} + ${l}\\cdot${h} + ${w}\\cdot${h}) = 2(${l * w + l * h + w * h}) = ${sa}$.`
+        ],
+        steps: [
+          { latex: `SA = 2(${l * w} + ${l * h} + ${w * h}) = ${sa}`, annotation: "Sum all 6 rectangular faces." }
+        ]
+      });
+    }
     // Inscribed sphere inside cube (Enhanced ACT archetype + official (Note: ...))
-    const r = rng.pick([3, 6]);
+    const r = rng.pick([3, 6, 9]);
     const edge = 2 * r;
     const cubeVol = edge * edge * edge;
     const sphereCoeff = (4 * r * r * r) / 3;
@@ -3329,7 +3474,7 @@
         { val: (4 * edge * edge * edge) / 3, latex: `${(4 * edge * edge * edge) / 3}\\pi`, tag: "diameter_used_as_radius", feedback: `The cube edge (${edge}) equals the sphere's DIAMETER, so r = ${r}!` },
         { val: 4 * r * r, latex: `${4 * r * r}\\pi`, tag: "misread_target_expression", feedback: `${4 * r * r}π is the surface area (4πr²), not the volume (4/3 πr³).` },
         { val: cubeVol, latex: `${cubeVol}`, tag: "misread_target_expression", feedback: `${cubeVol} is the volume of the cube, not the inscribed sphere.` }
-      ]),
+      ], { formatVal: (v) => `${fmtNumberLatex(v)}\\pi`, positiveOnly: true }),
       hints: [
         `A sphere tangent to all 6 faces of a cube has diameter equal to the cube's edge: $d = ${edge} \\implies r = ${r}$.`,
         `$V = \\frac{4}{3}\\pi(${r})^3 = ${sphereCoeff}\\pi$.`
@@ -3433,17 +3578,17 @@
       { deg: 300, num: 5, den: 3 }
     ];
     const p = rng.pick(pairs);
-    const ansLatex = `\\frac{${p.num}\\pi}{${p.den}}`;
+    const ansLatex = fmtPiFracLatex(p.num, p.den);
     return finalizeProblem("U8.S2", seed, surface, {
       mode: "choice",
       variant: "deg_to_rad",
       promptText: `What is the radian measure equivalent to $${p.deg}^\\circ$?`,
       promptLatex: `${p.deg}^\\circ = \\;?\\text{ radians}`,
       choices: makeNumericChoices(p.num / p.den, ansLatex, [
-        { val: p.den / p.num, latex: `\\frac{${p.den}\\pi}{${p.num}}`, tag: "misread_target_expression", feedback: "Multiply degrees by π/180° and reduce carefully." },
-        { val: p.num / (2 * p.den), latex: `\\frac{${p.num}\\pi}{${2 * p.den}}`, tag: "misread_target_expression", feedback: "Divide by 180°, not 360°." },
-        { val: (p.num + 1) / p.den, latex: `\\frac{${p.num + 1}\\pi}{${p.den}}`, tag: "misread_target_expression", feedback: `Simplify ${p.deg}/180 = ${p.num}/${p.den}.` }
-      ]),
+        { val: p.den / p.num, latex: fmtPiFracLatex(p.den, p.num), tag: "misread_target_expression", feedback: "Multiply degrees by π/180° and reduce carefully." },
+        { val: p.num / (2 * p.den), latex: fmtPiFracLatex(p.num, 2 * p.den), tag: "misread_target_expression", feedback: "Divide by 180°, not 360°." },
+        { val: (p.num + 1) / p.den, latex: fmtPiFracLatex(p.num + 1, p.den), tag: "misread_target_expression", feedback: `Simplify ${p.deg}/180 = ${p.num}/${p.den}.` }
+      ], { formatVal: (v) => fmtPiFracLatex(Math.round(v * 12), 12), positiveOnly: true }),
       hints: [
         "Multiply by $\\frac{\\pi}{180^\\circ}$ to convert degrees to radians.",
         `$${p.deg} \\cdot \\frac{\\pi}{180} = ${ansLatex}$. (When evaluating trig of radians in ACT Desmos, switch the wrench menu to **Radians**.)`
@@ -3482,22 +3627,21 @@
   };
 
   GENERATORS["U8.S4"] = function (rng, seed, surface) {
-    // Period of y = A sin(Bx) + D
-    const A = rng.int(2, 6);
+    // Period of y = A sin(Bx) + D (ensure A !== B so 2/A !== 2/B)
     const B = rng.pick([2, 3, 4, 6]);
+    const A = rng.pick([2, 3, 4, 5, 6].filter((v) => v !== B && v !== 2 * B));
     const D = rng.nonZeroInt(-4, 5);
-    const perFrac = simpFrac(2, B);
-    const perLatex = perFrac.d === 1 ? (perFrac.n === 1 ? "\\pi" : `${perFrac.n}\\pi`) : `\\frac{${perFrac.n === 1 ? "" : perFrac.n}\\pi}{${perFrac.d}}`;
+    const perLatex = fmtPiFracLatex(2, B);
     return finalizeProblem("U8.S4", seed, surface, {
       mode: "choice",
       variant: "trig_wave_period",
       promptText: `What is the period, in radians, of the function $y = ${A}\\sin(${B}x) ${D > 0 ? "+ " + D : "- " + (-D)}$?`,
       promptLatex: `y = ${A}\\sin(${B}x) ${D > 0 ? "+ " + D : "- " + (-D)}`,
       choices: makeNumericChoices(2 / B, perLatex, [
-        { val: 2 * B, latex: `${2 * B}\\pi`, tag: "trig_period_formula_swap", feedback: "Period is 2π / |B|, NOT 2π · |B|!" },
-        { val: 2 / A, latex: `\\frac{2\\pi}{${A}}`, tag: "trig_period_formula_swap", feedback: `${A} is the amplitude; use B = ${B} for the period.` },
-        { val: 1 / B, latex: `\\frac{\\pi}{${B}}`, tag: "trig_period_formula_swap", feedback: "The period of sine and cosine is 2π/|B| (π/|B| is for tangent)." }
-      ]),
+        { val: 2 * B, latex: fmtPiFracLatex(2 * B, 1), tag: "trig_period_formula_swap", feedback: "Period is 2π / |B|, NOT 2π · |B|!" },
+        { val: 2 / A, latex: fmtPiFracLatex(2, A), tag: "trig_period_formula_swap", feedback: `${A} is the amplitude; use B = ${B} for the period.` },
+        { val: 1 / B, latex: fmtPiFracLatex(1, B), tag: "trig_period_formula_swap", feedback: "The period of sine and cosine is 2π/|B| (π/|B| is for tangent)." }
+      ], { formatVal: (v) => fmtPiFracLatex(Math.round(v * 12), 12), positiveOnly: true }),
       hints: [
         "For $y = A\\sin(Bx) + D$, amplitude $= |A|$, midline $= D$, and period $= \\frac{2\\pi}{|B|}$.",
         `Substitute $B = ${B}$: $\\text{Period} = \\frac{2\\pi}{${B}} = ${perLatex}$. (If graphing this in ACT Desmos, switch the wrench menu to **Radians**.)`
@@ -3813,7 +3957,7 @@
     return finalizeProblem("U10.S3", seed, surface, {
       mode: "choice",
       variant: "desmos_slider_parallel",
-      promptText: `You graph $y = ${m}x + 3$ and ${k}y = cx - 5$ with a slider for $c$ in ACT Testing Desmos. For what value of $c$ are the two lines **parallel** (zero intersections)?`,
+      promptText: `You graph $y = ${m}x + 3$ and $${k}y = cx - 5$ with a slider for $c$ in ACT Testing Desmos. For what value of $c$ are the two lines **parallel** (zero intersections)?`,
       promptLatex: `y = ${m}x + 3, \\quad ${k}y = cx - 5`,
       choices: makeNumericChoices(target, String(target), [
         { val: m, tag: "misread_target_expression", feedback: `Divide the second equation by ${k}: slope is c/${k}, so c/${k} = ${m} gives c = ${target}.` },

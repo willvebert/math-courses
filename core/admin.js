@@ -141,10 +141,15 @@
     menu.appendChild(panel);
     slot.appendChild(menu);
 
-    document.addEventListener("pointerdown", function (e) {
-      if (menu.open && !menu.contains(e.target)) menu.open = false;
-    }, true);
+    const subnav = document.querySelector(".staff-subnav");
+    if (subnav) subnav.classList.remove("hidden");
   }
+
+  document.addEventListener("pointerdown", function (e) {
+    const slot = $("admin-user-slot");
+    const menu = slot && slot.querySelector("details");
+    if (menu && menu.open && !menu.contains(e.target)) menu.open = false;
+  }, true);
 
   function showGate(title, message) {
     $("admin-metrics-card").classList.add("hidden");
@@ -292,34 +297,35 @@
         "metric-site-request-note",
         `${formatCount(metrics.siteErrors)} errors today · ${metrics.todayUtc} UTC (${metrics.workerName || "math-courses"})`
       );
+      const limits = metrics.limits || { workerRequests: 100000, d1RowsRead: 5000000, d1RowsWritten: 100000 };
       setMetric(
         "metric-account-requests",
         metrics.accountRequests,
         "metric-account-request-note",
-        `${percent(metrics.accountRequests, metrics.limits.workerRequests).toFixed(1)}% of ${formatCount(metrics.limits.workerRequests)} daily requests`
+        `${percent(metrics.accountRequests, limits.workerRequests).toFixed(1)}% of ${formatCount(limits.workerRequests)} daily requests`
       );
       setMetric(
         "metric-rows-read",
         metrics.d1RowsRead,
         "metric-rows-read-note",
-        `${percent(metrics.d1RowsRead, metrics.limits.d1RowsRead).toFixed(2)}% of ${formatCount(metrics.limits.d1RowsRead)} daily rows`
+        `${percent(metrics.d1RowsRead, limits.d1RowsRead).toFixed(2)}% of ${formatCount(limits.d1RowsRead)} daily rows`
       );
       setMetric(
         "metric-rows-written",
         metrics.d1RowsWritten,
         "metric-rows-written-note",
-        `${percent(metrics.d1RowsWritten, metrics.limits.d1RowsWritten).toFixed(2)}% of ${formatCount(metrics.limits.d1RowsWritten)} daily rows`
+        `${percent(metrics.d1RowsWritten, limits.d1RowsWritten).toFixed(2)}% of ${formatCount(limits.d1RowsWritten)} daily rows`
       );
 
-      setMeter("meter-worker", metrics.accountRequests, metrics.limits.workerRequests);
-      setMeter("meter-read", metrics.d1RowsRead, metrics.limits.d1RowsRead);
-      setMeter("meter-write", metrics.d1RowsWritten, metrics.limits.d1RowsWritten);
+      setMeter("meter-worker", metrics.accountRequests, limits.workerRequests);
+      setMeter("meter-read", metrics.d1RowsRead, limits.d1RowsRead);
+      setMeter("meter-write", metrics.d1RowsWritten, limits.d1RowsWritten);
 
       renderAlerts(metrics);
       drawUsageChart(metrics.history, metrics.todayUtc);
 
       const at = new Date(metrics.fetchedAt);
-      if ($("usage-updated")) {
+      if ($("usage-updated") && !Number.isNaN(at.getTime())) {
         $("usage-updated").textContent =
           "Last checked " +
           at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) +
@@ -330,9 +336,14 @@
         "success"
       );
     } catch (err) {
-      $("admin-access-gate").classList.add("hidden");
-      $("admin-metrics-card").classList.remove("hidden");
-      usageNotice((err && err.message) || "Could not load usage statistics.", "error");
+      const slot = $("admin-user-slot");
+      if (slot && slot.childElementCount > 0) {
+        $("admin-access-gate").classList.add("hidden");
+        $("admin-metrics-card").classList.remove("hidden");
+        usageNotice((err && err.message) || "Could not load usage statistics.", "error");
+      } else {
+        showGate("Connection error", (err && err.message) || "Could not load usage statistics.");
+      }
     } finally {
       if (btn) btn.disabled = false;
     }

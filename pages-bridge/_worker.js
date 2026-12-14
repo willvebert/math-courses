@@ -23,6 +23,17 @@ export default {
         }
       );
     }
-    return env.MATH_COURSES.fetch(request);
+    try {
+      return await env.MATH_COURSES.fetch(request);
+    } catch (err) {
+      console.error("Pages bridge upstream error:", err && err.message ? err.message : "Unknown error");
+      return new Response("Upstream learning service temporarily unavailable.", {
+        status: 502,
+        headers: {
+          "Cache-Control": "no-store",
+          "Content-Type": "text/plain; charset=utf-8"
+        }
+      });
+    }
   }
 };

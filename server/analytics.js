@@ -147,7 +147,8 @@ async function requestMetrics(env, now = new Date(), fetcher = fetch) {
       Accept: "application/json",
       "Content-Type": "application/json"
     },
-    body: JSON.stringify({ query: QUERY, variables })
+    body: JSON.stringify({ query: QUERY, variables }),
+    signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined
   });
 
   if (!response.ok) {

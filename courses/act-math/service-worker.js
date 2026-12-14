@@ -7,7 +7,7 @@
  * - Network-first for navigations and mutable JS/CSS; cache-first for immutable KaTeX/vendor assets.
  * - Strictly network-only for /api/* and all cross-origin hosts (including www.desmos.com).
  */
-const CACHE_NAME = "vdm-act-math-v3";
+const CACHE_NAME = "vdm-act-math-v4";
 
 const IMMUTABLE_PATHS = [
   "/core/assets/katex/",
@@ -36,7 +36,16 @@ const PRECACHE_URLS = [
   "../../core/vendor/qr-svg.min.js",
   "../../core/assets/katex/katex.min.css",
   "../../core/assets/katex/katex.min.js",
-  "../../core/assets/katex/contrib/mhchem.min.js"
+  "../../core/assets/katex/contrib/mhchem.min.js",
+  "../../core/assets/katex/fonts/KaTeX_Main-Regular.woff2",
+  "../../core/assets/katex/fonts/KaTeX_Main-Bold.woff2",
+  "../../core/assets/katex/fonts/KaTeX_Main-Italic.woff2",
+  "../../core/assets/katex/fonts/KaTeX_Math-Italic.woff2",
+  "../../core/assets/katex/fonts/KaTeX_AMS-Regular.woff2",
+  "../../core/assets/katex/fonts/KaTeX_Size1-Regular.woff2",
+  "../../core/assets/katex/fonts/KaTeX_Size2-Regular.woff2",
+  "./assets/icon-192.png",
+  "./assets/icon-512.png"
 ];
 
 async function cleanResponse(resp) {
@@ -50,7 +59,7 @@ async function cleanResponse(resp) {
 }
 
 function isImmutable(pathname) {
-  return IMMUTABLE_PATHS.some((prefix) => pathname.includes(prefix));
+  return IMMUTABLE_PATHS.some((prefix) => pathname.startsWith(prefix));
 }
 
 self.addEventListener("install", (event) => {
@@ -60,7 +69,8 @@ self.addEventListener("install", (event) => {
       Promise.allSettled(
         PRECACHE_URLS.map(async (u) => {
           try {
-            const resp = await fetch(u, { cache: "no-cache" });
+            const cacheMode = u.includes("/assets/katex/") || u.includes("/vendor/") ? "default" : "no-cache";
+            const resp = await fetch(u, { cache: cacheMode });
             if (resp && resp.ok && resp.type === "basic") {
               const cleaned = await cleanResponse(resp);
               await cache.put(u, cleaned);
@@ -107,14 +117,16 @@ self.addEventListener("fetch", (event) => {
   if (req.mode === "navigate") {
     event.respondWith(
       fetch(req).then(async (resp) => {
-        if (resp && resp.ok && resp.type === "basic" && !resp.redirected) {
-          const clone = resp.clone();
+        const safeResp = resp && resp.redirected ? await cleanResponse(resp) : resp;
+        if (safeResp && safeResp.ok && safeResp.type === "basic") {
+          const clone = safeResp.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(req, clone)).catch(() => {});
         }
-        return resp;
+        return safeResp;
       }).catch(async () => {
+        const isDrill = url.pathname.endsWith("/drill.html");
         const cached = await caches.match(req, { ignoreSearch: true })
-          || await caches.match("./", { ignoreSearch: true });
+          || await caches.match(isDrill ? "./drill.html" : "./", { ignoreSearch: true });
         return cached ? cleanResponse(cached) : Response.error();
       })
     );
@@ -132,7 +144,7 @@ self.addEventListener("fetch", (event) => {
             caches.open(CACHE_NAME).then((cache) => cache.put(req, cleaned)).catch(() => {});
           }
           return resp;
-        });
+        }).catch(() => Response.error());
       })
     );
     return;

@@ -108,7 +108,7 @@
     traps: [{ text: "Plugging diameter into $\\pi r^2$. Numeric proof: diameter $10$ has $r = 5$ and area $25\\pi$, not $100\\pi$.", numericProof: "π(5)² = 25π ≠ π(10)² = 100π" }],
     errorDebugger: {
       prompt: "Spot the mistake in finding the area of a circle with diameter 16 cm.",
-      lines: ["Line 1: Given diameter d = 16", "Line 2: Area = π(16)^2", "Line 3: Area = 256π sq cm"],
+      lines: ["Given diameter d = 16", "Area = π(16)^2", "Area = 256π sq cm"],
       errorLineIndex: 1,
       reasons: [
         { label: "Plugged the diameter (16) directly into πr² instead of r = 8.", correct: true, feedback: "Area = π(8)² = 64π sq cm." },
@@ -153,7 +153,7 @@
     traps: [{ text: "Reading $r^2$ as the radius. Numeric proof: in $x^2 + y^2 = 25$, the point $(5, 0)$ lies on the circle, so $r = 5$, not $25$.", numericProof: "5² + 0² = 25 -> r = 5 ≠ 25" }],
     errorDebugger: {
       prompt: "Find the mistake in reading the center and radius of $(x - 4)^2 + (y + 1)^2 = 16$.",
-      lines: ["Line 1: Center is (4, -1)", "Line 2: Right-hand side is 16", "Line 3: Therefore the radius is 16"],
+      lines: ["Center is (4, -1)", "Right-hand side is 16", "Therefore the radius is 16"],
       errorLineIndex: 2,
       reasons: [
         { label: "Read r² = 16 directly as the radius instead of taking √16 = 4.", correct: true, feedback: "The right-hand side is r², so r = 4." },
@@ -282,7 +282,7 @@
     traps: [{ text: "Multiplying instead of dividing when the unknown is in the denominator. Numeric proof: $\\tan 70^\\circ = \\frac{9}{AC} \\implies AC = \\frac{9}{\\tan 70^\\circ} \\approx 3.28$, not $9\\tan 70^\\circ \\approx 24.7$.", numericProof: "9/tan(70°) ≈ 3.28 ≠ 9·tan(70°) ≈ 24.7" }],
     errorDebugger: {
       prompt: "Find the mistake in solving $\\sin 40^\\circ = \\frac{8}{x}$ for the hypotenuse $x$.",
-      lines: ["Line 1: sin 40° = 8 / x", "Line 2: x = 8 · sin 40°", "Line 3: x ≈ 5.14"],
+      lines: ["sin 40° = 8 / x", "x = 8 · sin 40°", "x ≈ 5.14"],
       errorLineIndex: 1,
       reasons: [
         { label: "Multiplied instead of dividing: x = 8 / sin 40° ≈ 12.45 (hypotenuse must be > 8!).", correct: true, feedback: "Sanity check: hypotenuse MUST exceed leg 8!" },
@@ -407,7 +407,7 @@
     traps: [{ text: "Computing period as $2\\pi B$ instead of $2\\pi/B$. Numeric proof: $\\sin(2x)$ completes a full cycle at $x = \\pi$ ($2(\\pi) = 2\\pi$), not $4\\pi$.", numericProof: "2(π) = 2π -> period is π, not 4π" }],
     errorDebugger: {
       prompt: "Find the mistake in finding the period of $y = 3\\cos(4x) + 1$.",
-      lines: ["Line 1: Identify A = 3, B = 4, D = 1", "Line 2: Period = 2π · B", "Line 3: Period = 8π"],
+      lines: ["Identify A = 3, B = 4, D = 1", "Period = 2π · B", "Period = 8π"],
       errorLineIndex: 1,
       reasons: [
         { label: "Multiplied 2π by B instead of dividing: Period = 2π / 4 = π/2.", correct: true, feedback: "Larger B compresses the wave horizontally." },
@@ -456,7 +456,11 @@
         ]
       }
     ],
-    traps: [{ text: "Thinking adding $+k$ increases standard deviation. Numeric proof: $\{1, 2, 3\}$ and $\{11, 12, 13\}$ both have range $2$ and identical SD $= 1$.", numericProof: "Range({1,2,3}) = Range({11,12,13}) = 2" }],
+    traps: [{ text: "Thinking adding $+k$ increases standard deviation. Numeric proof: $\\{1, 2, 3\\}$ and $\\{11, 12, 13\\}$ both have range $2$ and identical sample SD $= 1$.", numericProof: "Range({1,2,3}) = Range({11,12,13}) = 2" }],
+    calculatorFastPath: {
+      desmos: "Digital ACT: Assign `L = [10, 14, 18, 22, 26]` and run `mean(L)`, `median(L)`, `stdev(L)` (sample) or `stdevp(L)` (population). Never type disabled `mad(L)` or `cov()`.",
+      paper: "Paper ACT (TI-84): Enter data via `STAT → Edit` into `L1`, then run `STAT → CALC → 1-Var Stats` for mean (`x̄`), sample SD (`Sx`), population SD (`σx`), and median (`Med`)."
+    },
     refresherCard: { title: "Center & Spread Card", bullets: ["Adding +k shifts mean/median by +k; range/IQR/SD stay unchanged.", "Normal rule: 68% in μ ± 1σ; 95% in μ ± 2σ.", "In ACT Desmos, use mean(), median(), stdev()—never mad()."] }
   });
 
@@ -615,7 +619,7 @@
     traps: [{ text: "Dividing by the grand total on a conditional probability question. Numeric proof: $15/40 = 3/8 = 0.375$, whereas $15/100 = 0.15$.", numericProof: "15/40 = 0.375 ≠ 15/100 = 0.15" }],
     errorDebugger: {
       prompt: "Find the mistake in computing P(Likes Music | Plays Sport) when 18 play both, 30 play sport, and 80 students were surveyed.",
-      lines: ["Line 1: Students who play both = 18", "Line 2: Total students surveyed = 80", "Line 3: P(Music | Sport) = 18 / 80 = 9/40"],
+      lines: ["Students who play both = 18", "Total students surveyed = 80", "P(Music | Sport) = 18 / 80 = 9/40"],
       errorLineIndex: 1,
       reasons: [
         { label: "Used the grand total (80) instead of the 'Given Sport' subgroup total (30).", correct: true, feedback: "P(Music | Sport) = 18/30 = 3/5." },
@@ -659,9 +663,9 @@
         title: "Worked Example 2: Switching to Radians",
         mode: "predict",
         prompt: "You need to graph $y = 2\\sin(x)$ for $0 \\le x \\le 2\\pi$. What wrench step comes first?",
-        promptLatex: "\\text{Wrench} \\to \\text{Radians}",
+        promptLatex: "y = 2\\sin(x),\\quad 0 \\le x \\le 2\\pi",
         steps: [
-          { latex: "\\text{Switch from Degrees (default) to Radians}", annotation: "Always switch back to Degrees afterward if needed." }
+          { latex: "\\text{Wrench Menu} \\to \\text{Switch from Degrees (default) to Radians}", annotation: "Always switch back to Degrees afterward if your next trig question uses degrees." }
         ]
       }
     ],
@@ -706,6 +710,20 @@
       }
     ],
     traps: [{ text: "Using `LHS ~ RHS` on a quadratic or absolute-value equation. Numeric proof: $|x - 2| = 5$ has two roots ($-3$ and $7$), but `~` reports only one.", numericProof: "|x - 2| = 5 has 2 roots (-3, 7); ~ gives 1" }],
+    errorDebugger: {
+      prompt: "Find the mistake in finding the SUM of all real solutions to $|x - 2| = 5$ in ACT Testing Desmos.",
+      lines: ["Type |x1 - 2| ~ 5 into Line 1 of Desmos", "Read the single regression output x1 = 7", "Conclude the sum of all solutions is 7"],
+      errorLineIndex: 0,
+      reasons: [
+        { label: "Tilde (~) regression returns only ONE numeric root and misses x = -3.", correct: true, feedback: "Exact catch! Always split-graph y = |x - 2| and y = 5 to see BOTH gray intersection dots (-3 and 7)." },
+        { label: "Desmos cannot evaluate absolute value bars.", correct: false, feedback: "Desmos supports |...| and abs(...) natively." }
+      ],
+      counterexample: "Split-graphing shows intersections at x = -3 and x = 7, so the true sum is -3 + 7 = 4, not 7."
+    },
+    calculatorFastPath: {
+      desmos: "Digital ACT: Replace any non-`x` letter (`p, t, w`) with `x`, then graph `y = LHS(x)` and `y = RHS(x)` on two separate lines and click EVERY gray intersection dot.",
+      paper: "Paper ACT (TI-84): Enter `Y1 = LHS(X)` and `Y2 = RHS(X)`, press `GRAPH`, and run `2nd → CALC → 5:intersect` near each crossing (or solve algebraically when faster)."
+    },
     refresherCard: { title: "Split-Graph vs. Tilde Card", bullets: ["Swap non-x variables to x before graphing.", "y = LHS and y = RHS shows ALL real intersections.", "Tilde (~) returns only 1 root—avoid on multi-root equations."] }
   });
 
@@ -901,13 +919,28 @@
         title: "Worked Example 2: Complex Mode Reset Checklist",
         mode: "predict",
         prompt: "After computing $(3 + 4i)/(1 - 2i)$ in Complex Mode, what two clicks protect your next trig problem?",
-        promptLatex: "\\text{Complex OFF} \\to \\text{Click Degrees}",
+        promptLatex: "\\frac{3 + 4i}{1 - 2i} \\quad \\text{(Complex Mode ON)}",
         steps: [
+          { latex: "\\text{Wrench} \\to \\text{Complex Mode OFF} \\to \\text{Click Degrees}", annotation: "Turning Complex Mode OFF does NOT auto-revert to Degrees." },
           { latex: "\\text{Verify } \\sin(30) = 0.5", annotation: "Confirms Degrees is restored." }
         ]
       }
     ],
     traps: [{ text: "Leaving ACT Desmos in Radians after Complex Mode. Numeric proof: `sin(30)` gives $0.5$ in Degrees but $-0.988$ if left in Radians.", numericProof: "sin(30°) = 0.5 ≠ sin(30 rad) ≈ -0.988" }],
+    errorDebugger: {
+      prompt: "Find the mistake after a student evaluates (3 + 4i)/(1 - 2i) and moves to a right-triangle trig question.",
+      lines: ["Open Wrench -> turn Complex Mode ON (forces Radians)", "Compute (3 + 4i)/(1 - 2i) = -1 + 2i", "Turn Complex Mode OFF and immediately type 10 * sin(30) for the next question"],
+      errorLineIndex: 2,
+      reasons: [
+        { label: "Turning Complex Mode OFF leaves ACT Desmos stuck in Radians unless you manually click Degrees.", correct: true, feedback: "Exact catch! Always click Degrees after turning Complex Mode OFF and sanity-check sin(30) = 0.5." },
+        { label: "Complex Mode cannot divide two complex numbers.", correct: false, feedback: "Complex Mode handles (a+bi)/(c+di) cleanly." }
+      ],
+      counterexample: "In Radians, 10 * sin(30) = -9.88 instead of 5!"
+    },
+    calculatorFastPath: {
+      desmos: "Digital ACT: Use `lcm`, `gcd`, `mod`, `nCr`, `nPr`, and row-by-row lists `[...]` for matrix add/sub. For Complex Mode (`i`), ALWAYS click **Degrees** after turning it OFF.",
+      paper: "Paper ACT (TI-84): Use `2nd → .` for `i` (never changes Degree mode!), `2nd → x⁻¹ (MATRIX)` for full matrix ops & `det(`, and `MATH → PROB` for `nPr`/`nCr`/`!`."
+    },
     refresherCard: { title: "Complex, Lists & Counting Card", bullets: ["Active: lcm, gcd, mod, nCr, nPr, !, row-by-row lists.", "No Matrix Calculator on ACT Desmos—use lists for add/sub and hand for det/products.", "CRITICAL: Complex Mode OFF -> manually click Degrees!"] }
   });
 
@@ -941,8 +974,9 @@
         title: "Worked Example 2: Built-In Distance & Midpoint",
         mode: "predict",
         prompt: "How do you compute the midpoint of $(-4, 9)$ and $(8, -3)$ in ACT Desmos?",
-        promptLatex: "\\operatorname{midpoint}((-4, 9),\\; (8, -3))",
+        promptLatex: "A(-4, 9),\\quad B(8, -3)",
         steps: [
+          { latex: "\\operatorname{midpoint}((-4, 9),\\; (8, -3))", annotation: "Type midpoint() with both coordinate pairs in parentheses." },
           { latex: "(2, 3)", annotation: "Returns the exact ordered pair directly." }
         ]
       }

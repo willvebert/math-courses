@@ -28,11 +28,35 @@ const MAX_STATE_BYTES = 1_500_000;
 const MAX_EVENTS_BATCH = 200;
 const PRACTICE_CHANGE_PW_URL = "https://practice.vebertdoesmath.com/change-password";
 
-// Bounded per-isolate authorization cache for routine learner sync endpoints.
-// Sensitive routes (/api/auth/me, /api/staff/*, /api/admin/*) always verify D1.
-const AUTH_CACHE_TTL_MS = 5 * 60 * 1000;
+// Bounded per-isolate authorization cache for routine read-only learner endpoints.
+// Sensitive routes (/api/auth/me, /api/staff/*, /api/admin/*) and write endpoints always verify D1.
+const AUTH_CACHE_TTL_MS = 60 * 1000;
 const AUTH_CACHE_MAX_ENTRIES = 512;
 const authCache = new Map();
+const MAX_EVENT_META_BYTES = 4096;
+const VALID_REVIEW_LINK = /^(\?review=[^\s<>"]+)?$/;
+
+function decodePathParam(raw) {
+  try {
+    return decodeURIComponent(String(raw || ""));
+  } catch {
+    return null;
+  }
+}
+
+async function assertTargetStudent(env, targetUserId, actorRole) {
+  const row = await env.DB.prepare(
+    "SELECT id, role, staff_role FROM users WHERE id = ? LIMIT 1"
+  ).bind(targetUserId).first();
+  if (!row) {
+    return { ok: false, status: 404, error: "Student not found." };
+  }
+  const targetRole = effectiveRole(row);
+  if (targetRole !== "student" && actorRole !== "admin") {
+    return { ok: false, status: 403, error: "Cannot access or modify non-student accounts." };
+  }
+  return { ok: true, row, targetRole };
+}
 
 // 10-minute per-isolate cache for admin active-student / snapshot counts.
 const ADMIN_COUNTS_CACHE_MS = 10 * 60 * 1000;
@@ -447,12 +471,17 @@ async function verifyTurnstile(env, token, remoteIp) {
   try {
     const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
       method: "POST",
-      body: form
+      body: form,
+      signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined
     });
-    if (!res.ok) return false;
+    if (!res.ok) {
+      console.warn("Turnstile verification HTTP error:", res.status);
+      return false;
+    }
     const data = await res.json();
     return Boolean(data && data.success);
-  } catch {
+  } catch (err) {
+    console.warn("Turnstile verification failed:", err && err.message ? err.message : "Network error");
     return false;
   }
 }
@@ -823,16 +852,23 @@ function buildEventInsertStatements(env, userId, events, now) {
     const device = VALID_DEVICES.has(ev.device) ? ev.device : "Desktop";
     if (!VALID_COURSE_ID.test(courseId) || !VALID_EVENT_TYPES.has(eventType)) continue;
 
-    const id = String(ev.eventId || ev.id || "").trim() || randomId(16);
+    const id = (String(ev.eventId || ev.id || "").trim() || randomId(16)).slice(0, 128);
     const subSkill = String(ev.subSkill || "").slice(0, 128);
     const reps = Number.isFinite(Number(ev.reps)) ? Math.max(0, Math.floor(Number(ev.reps))) : 0;
-    const accuracy = (ev.accuracy === null || ev.accuracy === undefined || ev.accuracy === "")
+    const rawAcc = (ev.accuracy === null || ev.accuracy === undefined || ev.accuracy === "")
       ? null
-      : Math.max(0, Math.min(1, Number(ev.accuracy)));
+      : Number(ev.accuracy);
+    const accuracy = (rawAcc !== null && Number.isFinite(rawAcc))
+      ? Math.max(0, Math.min(1, rawAcc))
+      : null;
     const topMisconception = String(ev.topMisconception || "").slice(0, 128);
-    const reviewLink = String(ev.reviewLink || "").slice(0, 512);
+    const rawReviewLink = String(ev.reviewLink || "").trim().slice(0, 512);
+    const reviewLink = VALID_REVIEW_LINK.test(rawReviewLink) ? rawReviewLink : "";
     const elapsedMs = Number.isFinite(Number(ev.elapsedMs)) ? Math.max(0, Math.floor(Number(ev.elapsedMs))) : 0;
-    const metaJson = JSON.stringify(ev.meta && typeof ev.meta === "object" ? ev.meta : {});
+    let metaJson = JSON.stringify(ev.meta && typeof ev.meta === "object" ? ev.meta : {});
+    if (metaJson.length > MAX_EVENT_META_BYTES) {
+      metaJson = JSON.stringify({ truncated: true });
+    }
     const createdAt = Number.isFinite(Number(ev.createdAt)) ? Math.floor(Number(ev.createdAt)) : now;
 
     stmts.push(
@@ -1284,6 +1320,9 @@ async function handleStaffStudentSnapshot(request, env, auth, targetUserId) {
   if (!studentRow) {
     return jsonResponse({ error: "Student not found." }, 404, env);
   }
+  if (effectiveRole(studentRow) !== "student" && auth.user.role !== "admin") {
+    return jsonResponse({ error: "Cannot access non-student accounts." }, 403, env);
+  }
 
   const syncedCourses = (coursesBatch && Array.isArray(coursesBatch.results) ? coursesBatch.results : []).map((c) => ({
     courseId: c.course_id,
@@ -1369,6 +1408,11 @@ async function handleStaffUpdateGoal(request, env, auth, targetUserId) {
     return jsonResponse({ error: "Invalid courseId." }, 400, env);
   }
 
+  const targetCheck = await assertTargetStudent(env, targetUserId, auth.user.role);
+  if (!targetCheck.ok) {
+    return jsonResponse({ error: targetCheck.error }, targetCheck.status, env);
+  }
+
   const now = Date.now();
   const row = await env.DB.prepare(
     "SELECT state_json, meta_json, revision, updated_at FROM learning_course_state WHERE user_id = ? AND course_id = ? LIMIT 1"
@@ -1389,6 +1433,7 @@ async function handleStaffUpdateGoal(request, env, auth, targetUserId) {
 
   if (body.weeklyGoal !== undefined) {
     meta.weeklyGoal = String(body.weeklyGoal).slice(0, 240);
+    meta.weeklyGoalUpdatedAt = now;
   }
   if (body.resolvePinId && Array.isArray(state.pins)) {
     for (const pin of state.pins) {
@@ -1403,12 +1448,18 @@ async function handleStaffUpdateGoal(request, env, auth, targetUserId) {
   const stateJson = JSON.stringify(state);
   const metaJson = JSON.stringify(meta);
 
+  const headers = auth.renewCookie ? { "Set-Cookie": auth.renewCookie } : {};
+
   if (!row) {
-    await env.DB.prepare(
-      `INSERT INTO learning_course_state (user_id, course_id, state_json, meta_json, revision, updated_at)
+    const insRes = await env.DB.prepare(
+      `INSERT OR IGNORE INTO learning_course_state (user_id, course_id, state_json, meta_json, revision, updated_at)
        VALUES (?, ?, ?, ?, 1, ?)`
     ).bind(targetUserId, courseId, stateJson, metaJson, now).run();
-    return jsonResponse({ ok: true, revision: 1, updatedAt: now, state, meta }, 200, env);
+    const insChanges = insRes && insRes.meta ? Number(insRes.meta.changes) : 0;
+    if (insChanges === 0) {
+      return jsonResponse({ conflict: true }, 409, env, headers);
+    }
+    return jsonResponse({ ok: true, revision: 1, updatedAt: now, state, meta }, 200, env, headers);
   }
 
   const nextRev = currentRev + 1;
@@ -1428,10 +1479,9 @@ async function handleStaffUpdateGoal(request, env, auth, targetUserId) {
 
   const changes = batchRes[1] && batchRes[1].meta ? Number(batchRes[1].meta.changes) : 0;
   if (changes === 0) {
-    return jsonResponse({ conflict: true }, 409, env);
+    return jsonResponse({ conflict: true }, 409, env, headers);
   }
 
-  const headers = auth.renewCookie ? { "Set-Cookie": auth.renewCookie } : {};
   return jsonResponse({ ok: true, revision: nextRev, updatedAt: now, state, meta }, 200, env, headers);
 }
 
@@ -1447,6 +1497,16 @@ async function handleStaffNotes(request, env, auth) {
   const headers = auth.renewCookie ? { "Set-Cookie": auth.renewCookie } : {};
 
   if (body.action === "deactivate" && body.noteId) {
+    const noteRow = await env.DB.prepare(
+      "SELECT id, user_id, author_id FROM learning_mentor_notes WHERE id = ? LIMIT 1"
+    ).bind(String(body.noteId)).first();
+    if (!noteRow) {
+      return jsonResponse({ error: "Note not found." }, 404, env, headers);
+    }
+    const targetCheck = await assertTargetStudent(env, noteRow.user_id, auth.user.role);
+    if (!targetCheck.ok) {
+      return jsonResponse({ error: targetCheck.error }, targetCheck.status, env, headers);
+    }
     await env.DB.prepare(
       "UPDATE learning_mentor_notes SET active = 0 WHERE id = ?"
     ).bind(String(body.noteId)).run();
@@ -1462,6 +1522,10 @@ async function handleStaffNotes(request, env, auth) {
   }
   if (courseId !== "ALL" && !VALID_COURSE_ID.test(courseId)) {
     return jsonResponse({ error: "Invalid courseId." }, 400, env);
+  }
+  const targetCheck = await assertTargetStudent(env, userId, auth.user.role);
+  if (!targetCheck.ok) {
+    return jsonResponse({ error: targetCheck.error }, targetCheck.status, env, headers);
   }
 
   const now = Date.now();
@@ -1498,6 +1562,10 @@ async function handleStaffPortfolio(request, env, auth) {
   const courseId = String(body.courseId || "").trim();
   if (!userId || !VALID_COURSE_ID.test(courseId)) {
     return jsonResponse({ error: "userId and valid courseId are required." }, 400, env);
+  }
+  const targetCheck = await assertTargetStudent(env, userId, auth.user.role);
+  if (!targetCheck.ok) {
+    return jsonResponse({ error: targetCheck.error }, targetCheck.status, env);
   }
 
   const assessmentKey = String(body.assessmentKey || "FINAL-PORTFOLIO").slice(0, 64);
@@ -1551,19 +1619,22 @@ async function handleStaffPortfolio(request, env, auth) {
     now
   );
 
+  const headers = auth.renewCookie ? { "Set-Cookie": auth.renewCookie } : {};
   let nextRev = 1;
   if (!row) {
-    await env.DB.batch([
-      env.DB.prepare(
-        `INSERT INTO learning_course_state (user_id, course_id, state_json, meta_json, revision, updated_at)
-         VALUES (?, ?, ?, ?, 1, ?)`
-      ).bind(userId, courseId, stateJson, metaJson, now),
-      eventStmt
-    ]);
+    const insRes = await env.DB.prepare(
+      `INSERT OR IGNORE INTO learning_course_state (user_id, course_id, state_json, meta_json, revision, updated_at)
+       VALUES (?, ?, ?, ?, 1, ?)`
+    ).bind(userId, courseId, stateJson, metaJson, now).run();
+    const insChanges = insRes && insRes.meta ? Number(insRes.meta.changes) : 0;
+    if (insChanges === 0) {
+      return jsonResponse({ conflict: true, error: "Concurrent update detected. Please retry." }, 409, env, headers);
+    }
+    await eventStmt.run();
   } else {
     const currentRev = Number(row.revision);
     nextRev = currentRev + 1;
-    await env.DB.batch([
+    const batchRes = await env.DB.batch([
       env.DB.prepare(
         `INSERT OR REPLACE INTO learning_course_state_backup (user_id, course_id, state_json, meta_json, revision, updated_at)
          SELECT user_id, course_id, state_json, meta_json, revision, updated_at
@@ -1574,12 +1645,15 @@ async function handleStaffPortfolio(request, env, auth) {
         `UPDATE learning_course_state
          SET state_json = ?, meta_json = ?, revision = ?, updated_at = ?
          WHERE user_id = ? AND course_id = ? AND revision = ?`
-      ).bind(stateJson, metaJson, nextRev, now, userId, courseId, currentRev),
-      eventStmt
+      ).bind(stateJson, metaJson, nextRev, now, userId, courseId, currentRev)
     ]);
+    const changes = batchRes[1] && batchRes[1].meta ? Number(batchRes[1].meta.changes) : 0;
+    if (changes === 0) {
+      return jsonResponse({ conflict: true, error: "Concurrent update detected. Please retry." }, 409, env, headers);
+    }
+    await eventStmt.run();
   }
 
-  const headers = auth.renewCookie ? { "Set-Cookie": auth.renewCookie } : {};
   return jsonResponse({ ok: true, revision: nextRev, record }, 200, env, headers);
 }
 
@@ -1654,99 +1728,119 @@ async function handleAdminUsage(request, env, auth) {
 
 export default {
   async fetch(request, env, ctx) {
-    const url = new URL(request.url);
-    const { pathname } = url;
-    const method = request.method.toUpperCase();
+    try {
+      const url = new URL(request.url);
+      const { pathname } = url;
+      const method = request.method.toUpperCase();
 
-    // 1. Strictly block private repository paths
-    if (isPrivatePath(pathname)) {
-      return new Response("Not Found", {
-        status: 404,
-        headers: { "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" }
-      });
-    }
-
-    // 2. Non-API static requests fall through to Cloudflare Static Assets
-    if (!pathname.startsWith("/api/")) {
-      if (env && env.ASSETS && typeof env.ASSETS.fetch === "function") {
-        return env.ASSETS.fetch(request);
-      }
-      return new Response("Not Found", { status: 404 });
-    }
-
-    // 3. Auth endpoints (unauthenticated allowed)
-    if (pathname === "/api/auth/me" && method === "GET") {
-      return handleAuthMe(request, env);
-    }
-    if (pathname === "/api/auth/login" && method === "POST") {
-      return handleAuthLogin(request, env);
-    }
-    if (pathname === "/api/auth/logout" && method === "POST") {
-      return handleAuthLogout(request, env);
-    }
-
-    // 4. All remaining /api/* endpoints require a verified D1 session.
-    // Sensitive staff/admin routes always verify against D1 directly;
-    // routine learner sync routes may reuse the 5-minute per-isolate authCache.
-    const verifyDatabase = pathname.startsWith("/api/staff/") || pathname.startsWith("/api/admin/");
-    const auth = await authenticateRequest(request, env, { verifyDatabase });
-    if (!auth.authenticated || !auth.user) {
-      return jsonResponse({ error: "Authentication required." }, 401, env);
-    }
-
-    // 5. Learner endpoints
-    if (pathname === "/api/learning/sync" && method === "POST") {
-      return handleLearningSync(request, env, auth);
-    }
-    if (pathname === "/api/learning/state" && method === "GET") {
-      return handleGetLearningState(request, env, auth);
-    }
-    if (pathname === "/api/learning/state" && method === "PUT") {
-      return handlePutLearningState(request, env, auth);
-    }
-    if (pathname === "/api/learning/events" && method === "POST") {
-      return handlePostLearningEvents(request, env, auth);
-    }
-    const dismissMatch = pathname.match(/^\/api\/learning\/notes\/([^/]+)\/dismiss$/);
-    if (dismissMatch && method === "POST") {
-      return handleDismissNote(request, env, auth, decodeURIComponent(dismissMatch[1]));
-    }
-
-    // 6. Admin-only endpoints (strictly 403 for students and tutors)
-    if (pathname.startsWith("/api/admin/")) {
-      if (!isAdmin(auth.user)) {
-        return jsonResponse({ error: "Administrator access required." }, 403, env);
-      }
-      if (pathname === "/api/admin/usage" && method === "GET") {
-        return handleAdminUsage(request, env, auth);
-      }
-    }
-
-    // 7. Staff / Tutor endpoints (strictly 403 for students)
-    if (pathname.startsWith("/api/staff/")) {
-      if (!isStaff(auth.user)) {
-        return jsonResponse({ error: "Tutor or admin privileges required." }, 403, env);
+      // 1. Strictly block private repository paths
+      if (isPrivatePath(pathname)) {
+        return new Response("Not Found", {
+          status: 404,
+          headers: { "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" }
+        });
       }
 
-      if (pathname === "/api/staff/learning/roster" && method === "GET") {
-        return handleStaffRoster(request, env, auth);
+      // 2. Non-API static requests fall through to Cloudflare Static Assets
+      if (!pathname.startsWith("/api/")) {
+        if (env && env.ASSETS && typeof env.ASSETS.fetch === "function") {
+          return env.ASSETS.fetch(request);
+        }
+        return new Response("Not Found", { status: 404 });
       }
-      const studentMatch = pathname.match(/^\/api\/staff\/learning\/student\/([^/]+)$/);
-      if (studentMatch && method === "GET") {
-        return handleStaffStudentSnapshot(request, env, auth, decodeURIComponent(studentMatch[1]));
-      }
-      const goalMatch = pathname.match(/^\/api\/staff\/learning\/student\/([^/]+)\/goal$/);
-      if (goalMatch && method === "PUT") {
-        return handleStaffUpdateGoal(request, env, auth, decodeURIComponent(goalMatch[1]));
-      }
-      if (pathname === "/api/staff/learning/notes" && method === "POST") {
-        return handleStaffNotes(request, env, auth);
-      }
-      if (pathname === "/api/staff/learning/portfolio" && method === "POST") {
-        return handleStaffPortfolio(request, env, auth);
-      }
-    }
 
-    return jsonResponse({ error: "API route not found." }, 404, env);
+      // 3. Auth endpoints (unauthenticated allowed)
+      if (pathname === "/api/auth/me" && method === "GET") {
+        return await handleAuthMe(request, env);
+      }
+      if (pathname === "/api/auth/login" && method === "POST") {
+        return await handleAuthLogin(request, env);
+      }
+      if (pathname === "/api/auth/logout" && method === "POST") {
+        return await handleAuthLogout(request, env);
+      }
+
+      // 4. All remaining /api/* endpoints require a verified D1 session.
+      // Staff/admin routes and write endpoints always verify against D1 directly;
+      // read-only learner routes may reuse the 60s per-isolate authCache.
+      const verifyDatabase = pathname.startsWith("/api/staff/")
+        || pathname.startsWith("/api/admin/")
+        || method !== "GET";
+      const auth = await authenticateRequest(request, env, { verifyDatabase });
+      if (!auth.authenticated || !auth.user) {
+        return jsonResponse({ error: "Authentication required." }, 401, env);
+      }
+      if (auth.user.mustChangePassword) {
+        return jsonResponse({
+          error: "Password change required before accessing learning data.",
+          mustChangePassword: true,
+          changePasswordUrl: PRACTICE_CHANGE_PW_URL
+        }, 403, env);
+      }
+
+      // 5. Learner endpoints
+      if (pathname === "/api/learning/sync" && method === "POST") {
+        return await handleLearningSync(request, env, auth);
+      }
+      if (pathname === "/api/learning/state" && method === "GET") {
+        return await handleGetLearningState(request, env, auth);
+      }
+      if (pathname === "/api/learning/state" && method === "PUT") {
+        return await handlePutLearningState(request, env, auth);
+      }
+      if (pathname === "/api/learning/events" && method === "POST") {
+        return await handlePostLearningEvents(request, env, auth);
+      }
+      const dismissMatch = pathname.match(/^\/api\/learning\/notes\/([^/]+)\/dismiss$/);
+      if (dismissMatch && method === "POST") {
+        const noteId = decodePathParam(dismissMatch[1]);
+        if (!noteId) return jsonResponse({ error: "Invalid note ID." }, 400, env);
+        return await handleDismissNote(request, env, auth, noteId);
+      }
+
+      // 6. Admin-only endpoints (strictly 403 for students and tutors)
+      if (pathname.startsWith("/api/admin/")) {
+        if (!isAdmin(auth.user)) {
+          return jsonResponse({ error: "Administrator access required." }, 403, env);
+        }
+        if (pathname === "/api/admin/usage" && method === "GET") {
+          return await handleAdminUsage(request, env, auth);
+        }
+      }
+
+      // 7. Staff / Tutor endpoints (strictly 403 for students)
+      if (pathname.startsWith("/api/staff/")) {
+        if (!isStaff(auth.user)) {
+          return jsonResponse({ error: "Tutor or admin privileges required." }, 403, env);
+        }
+
+        if (pathname === "/api/staff/learning/roster" && method === "GET") {
+          return await handleStaffRoster(request, env, auth);
+        }
+        const studentMatch = pathname.match(/^\/api\/staff\/learning\/student\/([^/]+)$/);
+        if (studentMatch && method === "GET") {
+          const targetId = decodePathParam(studentMatch[1]);
+          if (!targetId) return jsonResponse({ error: "Invalid student ID." }, 400, env);
+          return await handleStaffStudentSnapshot(request, env, auth, targetId);
+        }
+        const goalMatch = pathname.match(/^\/api\/staff\/learning\/student\/([^/]+)\/goal$/);
+        if (goalMatch && method === "PUT") {
+          const targetId = decodePathParam(goalMatch[1]);
+          if (!targetId) return jsonResponse({ error: "Invalid student ID." }, 400, env);
+          return await handleStaffUpdateGoal(request, env, auth, targetId);
+        }
+        if (pathname === "/api/staff/learning/notes" && method === "POST") {
+          return await handleStaffNotes(request, env, auth);
+        }
+        if (pathname === "/api/staff/learning/portfolio" && method === "POST") {
+          return await handleStaffPortfolio(request, env, auth);
+        }
+      }
+
+      return jsonResponse({ error: "API route not found." }, 404, env);
+    } catch (err) {
+      console.error("Unhandled Worker error:", err && err.message ? err.message : "Unknown error");
+      return jsonResponse({ error: "Internal server error." }, 500, env);
+    }
   }
 };

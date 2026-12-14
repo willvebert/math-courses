@@ -174,8 +174,10 @@
     return {
       currentUnit: firstUnit,
       weeklyGoal: "",
+      weeklyGoalUpdatedAt: 0,
       onboardingDone: false,
-      scratchpadOpen: false
+      scratchpadOpen: false,
+      testFormat: "digital"
     };
   }
 
@@ -341,11 +343,26 @@
     const def = defaultMeta(courseConfig);
     const l = localMeta && typeof localMeta === "object" ? localMeta : {};
     const r = remoteMeta && typeof remoteMeta === "object" ? remoteMeta : {};
+    const lGoalTs = Number(l.weeklyGoalUpdatedAt) || 0;
+    const rGoalTs = Number(r.weeklyGoalUpdatedAt) || 0;
+    let weeklyGoal = "";
+    let weeklyGoalUpdatedAt = Math.max(lGoalTs, rGoalTs);
+    if (rGoalTs > lGoalTs) {
+      weeklyGoal = String(r.weeklyGoal || "");
+    } else if (lGoalTs > rGoalTs) {
+      weeklyGoal = String(l.weeklyGoal || "");
+    } else {
+      weeklyGoal = r.weeklyGoal !== undefined && r.weeklyGoal !== "" ? String(r.weeklyGoal) : String(l.weeklyGoal || "");
+    }
     return {
       currentUnit: l.currentUnit || r.currentUnit || def.currentUnit,
-      weeklyGoal: r.weeklyGoal || l.weeklyGoal || "",
+      weeklyGoal,
+      weeklyGoalUpdatedAt,
       onboardingDone: Boolean(l.onboardingDone || r.onboardingDone),
-      scratchpadOpen: Boolean(l.scratchpadOpen ?? r.scratchpadOpen ?? false)
+      scratchpadOpen: Boolean(l.scratchpadOpen ?? r.scratchpadOpen ?? false),
+      testFormat: (l.testFormat === "paper" || l.testFormat === "digital")
+        ? l.testFormat
+        : ((r.testFormat === "paper" || r.testFormat === "digital") ? r.testFormat : def.testFormat)
     };
   }
 
@@ -849,19 +866,29 @@
         if (res.data.authenticated && res.data.user) {
           currentUser = res.data.user;
           setGuestMode(false);
-          writeJson(LAST_SESSION_KEY, currentUser);
+          writeJson(LAST_SESSION_KEY, { ...currentUser, _cachedAt: Date.now() });
           return { authenticated: true, user: currentUser, turnstileSiteKey: lastTurnstileSiteKey };
         }
         currentUser = null;
         storageAdapter.removeItem(LAST_SESSION_KEY);
         return { authenticated: false, user: null, turnstileSiteKey: lastTurnstileSiteKey };
       }
+      if (res.status >= 500) {
+        const cached = readJson(LAST_SESSION_KEY, null);
+        const maxAgeMs = 7 * 24 * 60 * 60 * 1000;
+        if (cached && cached.id && (!cached._cachedAt || (Date.now() - cached._cachedAt) < maxAgeMs)) {
+          currentUser = cached;
+          emitStatus("offline");
+          return { authenticated: true, user: currentUser, offline: true, turnstileSiteKey: lastTurnstileSiteKey };
+        }
+      }
       currentUser = null;
       return { authenticated: false, user: null, turnstileSiteKey: lastTurnstileSiteKey };
     } catch {
-      // Offline PWA boot fallback: reuse last verified non-sensitive identity until reconnect
+      // Offline PWA boot fallback: reuse last verified non-sensitive identity (bounded TTL) until reconnect
       const cached = readJson(LAST_SESSION_KEY, null);
-      if (cached && cached.id) {
+      const maxAgeMs = 7 * 24 * 60 * 60 * 1000;
+      if (cached && cached.id && (!cached._cachedAt || (Date.now() - cached._cachedAt) < maxAgeMs)) {
         currentUser = cached;
         emitStatus("offline");
         return { authenticated: true, user: currentUser, offline: true, turnstileSiteKey: lastTurnstileSiteKey };
@@ -878,7 +905,7 @@
     if (res.ok && res.data && res.data.authenticated && res.data.user) {
       currentUser = res.data.user;
       setGuestMode(false);
-      writeJson(LAST_SESSION_KEY, currentUser);
+      writeJson(LAST_SESSION_KEY, { ...currentUser, _cachedAt: Date.now() });
       return res.data;
     }
     return {
@@ -890,6 +917,7 @@
   }
 
   async function logout() {
+    const prevUid = currentUser && currentUser.id ? String(currentUser.id) : null;
     try {
       await apiFetch("/api/auth/logout", { method: "POST" });
     } catch {
@@ -898,8 +926,28 @@
     currentUser = null;
     mentorNotesByCourse.clear();
     storageAdapter.removeItem(LAST_SESSION_KEY);
+    // Clean up account-scoped localStorage keys on explicit sign-out for shared-device safety
+    if (prevUid && typeof window !== "undefined" && window.localStorage) {
+      try {
+        const suffix = `_acct_${prevUid}_v1`;
+        const toRemove = [];
+        for (let i = 0; i < window.localStorage.length; i++) {
+          const k = window.localStorage.key(i);
+          if (k && k.startsWith("vdm_") && k.endsWith(suffix)) toRemove.push(k);
+        }
+        toRemove.forEach((k) => storageAdapter.removeItem(k));
+      } catch {
+        // Ignore storage enumeration failures
+      }
+    }
     setGuestMode(false);
     emitStatus("idle");
+  }
+
+  let localWriteSeq = 0;
+  function bumpLocalWriteSeq() {
+    localWriteSeq += 1;
+    return localWriteSeq;
   }
 
   function loadState(courseId, userId) {
@@ -914,6 +962,7 @@
       norm._sync.dirty = true;
       norm._sync.updatedAt = Date.now();
     }
+    bumpLocalWriteSeq();
     writeJson(stateKey(courseId, uid), norm);
     return norm;
   }
@@ -927,6 +976,7 @@
 
   function saveMeta(courseId, meta, userId) {
     const uid = getActiveUserId(userId);
+    bumpLocalWriteSeq();
     writeJson(metaKey(courseId, uid), meta);
     const st = loadState(courseId, uid);
     st._sync.dirty = true;
@@ -1066,7 +1116,7 @@
       finalMeta = mergeMeta(localMeta, res.data.meta || {}, courseConfig);
     } else if (remoteRev > 0) {
       finalState = remoteState;
-      finalMeta = mergeMeta(res.data.meta || {}, localMeta, courseConfig);
+      finalMeta = mergeMeta(localMeta, res.data.meta || {}, courseConfig);
     } else {
       finalState = local;
       finalMeta = localMeta;
@@ -1085,17 +1135,39 @@
     };
   }
 
-  let syncInFlight = null;
+  const syncInFlightByCourse = new Map();
+  const syncRescheduleByCourse = new Map();
+  const syncRetryCountByCourse = new Map();
+  const syncRetryTimerByCourse = new Map();
   const lastSyncAtByCourse = new Map();
+
+  function scheduleSyncRetry(courseId, courseConfig) {
+    if (typeof setTimeout !== "function") return;
+    const prevTimer = syncRetryTimerByCourse.get(courseId);
+    if (prevTimer) clearTimeout(prevTimer);
+    const count = Math.min(5, (syncRetryCountByCourse.get(courseId) || 0) + 1);
+    syncRetryCountByCourse.set(courseId, count);
+    const delayMs = Math.min(60_000, 2000 * Math.pow(2, count - 1));
+    const timer = setTimeout(() => {
+      syncRetryTimerByCourse.delete(courseId);
+      if (isAuthenticated()) syncNow(courseId, courseConfig).catch(() => {});
+    }, delayMs);
+    syncRetryTimerByCourse.set(courseId, timer);
+  }
 
   async function syncNow(courseId, courseConfig) {
     if (!isAuthenticated()) return { ok: false, unauthenticated: true };
-    if (syncInFlight) return syncInFlight;
+    const existing = syncInFlightByCourse.get(courseId);
+    if (existing) {
+      syncRescheduleByCourse.set(courseId, true);
+      return existing;
+    }
 
     emitStatus("syncing");
-    syncInFlight = (async () => {
+    const runPromise = (async () => {
       try {
         const uid = currentUser.id;
+        const startWriteSeq = localWriteSeq;
         let state = loadState(courseId, uid);
         let meta = loadMeta(courseId, courseConfig, uid);
         const queuedEvents = getQueue(courseId, uid);
@@ -1135,8 +1207,10 @@
 
         // Single clean retry after monotonic merge on 409 revision conflict
         if (res.status === 409 && res.data) {
-          const mergedState = mergeStates(state, res.data.state || {});
-          const mergedMeta = mergeMeta(meta, res.data.meta || {}, courseConfig);
+          const latestLocal = loadState(courseId, uid);
+          const latestMeta = loadMeta(courseId, courseConfig, uid);
+          const mergedState = mergeStates(latestLocal, res.data.state || {});
+          const mergedMeta = mergeMeta(latestMeta, res.data.meta || {}, courseConfig);
           const serverRev = Number(res.data.revision) || 0;
           mergedState._sync = { revision: serverRev, updatedAt: Date.now(), dirty: true };
           writeJson(stateKey(courseId, uid), mergedState);
@@ -1155,15 +1229,30 @@
 
         if (res.ok && res.data) {
           const d = res.data;
-          let finalState = state;
-          let finalMeta = meta;
+          const hadConcurrentLocalWrites = localWriteSeq !== startWriteSeq;
+          const latestLocal = hadConcurrentLocalWrites ? loadState(courseId, uid) : state;
+          const latestMeta = hadConcurrentLocalWrites ? loadMeta(courseId, courseConfig, uid) : meta;
+
+          let finalState = latestLocal;
+          let finalMeta = latestMeta;
+          const serverRev = Number(d.revision) || baseRevision;
 
           if (dirty) {
-            finalState._sync = {
-              revision: Number(d.revision) || baseRevision,
-              updatedAt: Number(d.updatedAt) || Date.now(),
-              dirty: false
-            };
+            if (hadConcurrentLocalWrites) {
+              finalState = mergeStates(latestLocal, state);
+              finalState._sync = {
+                revision: serverRev,
+                updatedAt: Date.now(),
+                dirty: true
+              };
+              syncRescheduleByCourse.set(courseId, true);
+            } else {
+              finalState._sync = {
+                revision: serverRev,
+                updatedAt: Number(d.updatedAt) || Date.now(),
+                dirty: false
+              };
+            }
           } else if (!d.unchanged && d.state) {
             const remoteRev = Number(d.revision) || 0;
             const remoteState = normalizeState(d.state);
@@ -1172,9 +1261,15 @@
               updatedAt: Number(d.updatedAt) || 0,
               dirty: false
             };
-            if (remoteRev > 0) {
+            if (hadConcurrentLocalWrites || latestLocal._sync.revision > remoteRev) {
+              finalState = mergeStates(latestLocal, remoteState);
+              finalState._sync.revision = Math.max(latestLocal._sync.revision, remoteRev);
+              finalState._sync.dirty = hadConcurrentLocalWrites || Boolean(latestLocal._sync.dirty);
+              finalMeta = mergeMeta(latestMeta, d.meta || {}, courseConfig);
+              if (finalState._sync.dirty) syncRescheduleByCourse.set(courseId, true);
+            } else if (remoteRev > 0) {
               finalState = remoteState;
-              finalMeta = mergeMeta(d.meta || {}, meta, courseConfig);
+              finalMeta = mergeMeta(latestMeta, d.meta || {}, courseConfig);
             }
           }
 
@@ -1183,6 +1278,7 @@
           if (d.mentorNote !== undefined) {
             mentorNotesByCourse.set(courseId, d.mentorNote || null);
           }
+          syncRetryCountByCourse.delete(courseId);
           lastSyncAtByCourse.set(courseId, Date.now());
           emitStatus("synced");
           return {
@@ -1194,16 +1290,31 @@
           };
         }
 
+        if (res.status === 413 && queuedEvents.length > 0) {
+          // Flush events independently even if state snapshot is oversized
+          await flushQueue(courseId).catch(() => {});
+        }
+        if (res.status >= 500 || res.status === 429 || res.status === 409) {
+          scheduleSyncRetry(courseId, courseConfig);
+        }
         emitStatus("error");
         return { ok: false, status: res.status };
       } catch {
         emitStatus("offline");
+        scheduleSyncRetry(courseId, courseConfig);
         return { ok: false, offline: true };
       } finally {
-        syncInFlight = null;
+        syncInFlightByCourse.delete(courseId);
+        if (syncRescheduleByCourse.get(courseId)) {
+          syncRescheduleByCourse.delete(courseId);
+          if (isAuthenticated()) {
+            setTimeout(() => { syncNow(courseId, courseConfig).catch(() => {}); }, 150);
+          }
+        }
       }
     })();
-    return syncInFlight;
+    syncInFlightByCourse.set(courseId, runPromise);
+    return runPromise;
   }
 
   function bindAutoSync(courseId, courseConfig, onUpdate) {
@@ -1227,12 +1338,25 @@
         trigger(false);
       }
     };
+    const onStorage = (ev) => {
+      if (!ev || !ev.key) return;
+      if (ev.key === LAST_SESSION_KEY && !ev.newValue) {
+        currentUser = null;
+        emitStatus("idle");
+        return;
+      }
+      if (ev.key.startsWith(`vdm_state_${courseId}_`) && typeof onUpdate === "function") {
+        onUpdate({ ok: true, crossTab: true, state: loadState(courseId), meta: loadMeta(courseId, courseConfig) });
+      }
+    };
     window.addEventListener("online", onOnline);
+    window.addEventListener("storage", onStorage);
     if (typeof document !== "undefined") {
       document.addEventListener("visibilitychange", onVisibility);
     }
     return () => {
       window.removeEventListener("online", onOnline);
+      window.removeEventListener("storage", onStorage);
       if (typeof document !== "undefined") {
         document.removeEventListener("visibilitychange", onVisibility);
       }

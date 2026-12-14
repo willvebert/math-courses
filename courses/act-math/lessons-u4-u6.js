@@ -68,7 +68,7 @@
     traps: [{ text: "Expanding $(a + b)^2$ as $a^2 + b^2$. Numeric proof: $(3 + 4)^2 = 49$, whereas $3^2 + 4^2 = 25$.", numericProof: "(3 + 4)² = 49 ≠ 9 + 16 = 25" }],
     errorDebugger: {
       prompt: "Find the mistake in expanding $(2x + 5)^2$.",
-      lines: ["Line 1: (2x + 5)^2 = (2x)^2 + 5^2", "Line 2: = 4x^2 + 25"],
+      lines: ["(2x + 5)^2 = (2x)^2 + 5^2", "= 4x^2 + 25"],
       errorLineIndex: 0,
       reasons: [
         { label: "Distributed the exponent across addition and dropped the middle 2(2x)(5) = 20x term.", correct: true, feedback: "(2x + 5)² = 4x² + 20x + 25." },
@@ -153,7 +153,7 @@
     traps: [{ text: "Flipping the sign of $h$ when reading $(x - h)^2 + k$. Numeric proof: at $x = 3$, $(x - 3)^2 + 5 = 5$ (minimum), whereas at $x = -3$, $(-3 - 3)^2 + 5 = 41$.", numericProof: "x = 3 gives min 5 vs x = -3 gives 41" }],
     errorDebugger: {
       prompt: "Find the mistake in reading the vertex of $y = (x - 5)^2 + 3$.",
-      lines: ["Line 1: Compare to a(x - h)^2 + k", "Line 2: See -5 inside and +3 outside", "Line 3: Vertex is (-5, 3)"],
+      lines: ["Compare to a(x - h)^2 + k", "See -5 inside and +3 outside", "Vertex is (-5, 3)"],
       errorLineIndex: 2,
       reasons: [
         { label: "Forgot to flip the sign inside (x - h)²: the vertex is (+5, 3).", correct: true, feedback: "x = +5 zeros out (x - 5)²." },
@@ -245,7 +245,7 @@
     traps: [{ text: "Keeping both roots after squaring. Numeric proof: in $\\sqrt{x+3} = x - 3$, $x = 1$ gives $\\sqrt{4} = 2 \\ne 1 - 3 = -2$.", numericProof: "√4 = 2 ≠ -2 (x = 1 is extraneous)" }],
     errorDebugger: {
       prompt: "Find the mistake in solving $\\sqrt{x + 2} = x - 4$.",
-      lines: ["Line 1: x + 2 = x^2 - 8x + 16", "Line 2: x^2 - 9x + 14 = 0 -> (x - 7)(x - 2) = 0", "Line 3: Both x = 2 and x = 7 are solutions"],
+      lines: ["x + 2 = x^2 - 8x + 16", "x^2 - 9x + 14 = 0 -> (x - 7)(x - 2) = 0", "Both x = 2 and x = 7 are solutions"],
       errorLineIndex: 2,
       reasons: [
         { label: "Failed to check x = 2 in the original equation (2 - 4 = -2 < 0, extraneous).", correct: true, feedback: "Only x = 7 is valid because √9 = 3 = 7 - 4." },
@@ -408,7 +408,7 @@
     traps: [{ text: "Shifting $f(x - h)$ left instead of right. Numeric proof: $y = (x - 3)^2$ hits $0$ at $x = +3$ (right), not $x = -3$.", numericProof: "(3 - 3)² = 0 confirms right shift" }],
     errorDebugger: {
       prompt: "Find the error in writing the equation of $y = f(x)$ shifted left 3 and up 6.",
-      lines: ["Line 1: Left 3 means subtract 3 inside -> f(x - 3)", "Line 2: Up 6 means add 6 outside -> + 6", "Line 3: y = f(x - 3) + 6"],
+      lines: ["Left 3 means subtract 3 inside -> f(x - 3)", "Up 6 means add 6 outside -> + 6", "y = f(x - 3) + 6"],
       errorLineIndex: 0,
       reasons: [
         { label: "Horizontal shifts are opposite the visible sign: left 3 is f(x + 3), not f(x - 3).", correct: true, feedback: "y = f(x + 3) + 6 moves (0,0) to (-3, 6)." },
@@ -534,7 +534,7 @@
     traps: [{ text: "Swapping base and exponent or dividing $x/b$. Numeric proof: $\\log_2(16) = 4$ ($2^4=16$), not $16/2 = 8$.", numericProof: "2⁴ = 16 -> log₂(16) = 4 ≠ 8" }],
     errorDebugger: {
       prompt: "Find the mistake in solving $\\log_4(x) = 3$.",
-      lines: ["Line 1: Convert log_4(x) = 3 to exponential form", "Line 2: x = 3^4", "Line 3: x = 81"],
+      lines: ["Convert log_4(x) = 3 to exponential form", "x = 3^4", "x = 81"],
       errorLineIndex: 1,
       reasons: [
         { label: "Swapped base 4 and exponent 3: it must be x = 4³ = 64.", correct: true, feedback: "The subscript base (4) ALWAYS remains the base in exponential form." },
@@ -661,7 +661,7 @@
     traps: [{ text: "Multiplying area by $k$ instead of $k^2$. Numeric proof: scaling a $10\\text{ in}^2$ triangle by $k = 3$ gives $90\\text{ in}^2$, not $30\\text{ in}^2$.", numericProof: "10 × 3² = 90 ≠ 10 × 3 = 30" }],
     errorDebugger: {
       prompt: "Find the mistake in scaling the area of a polygon by linear factor $k = 4$.",
-      lines: ["Line 1: Original area = 15 sq cm, linear scale factor k = 4", "Line 2: New area = 15 × 4", "Line 3: New area = 60 sq cm"],
+      lines: ["Original area = 15 sq cm, linear scale factor k = 4", "New area = 15 × 4", "New area = 60 sq cm"],
       errorLineIndex: 1,
       reasons: [
         { label: "Used linear scale factor k = 4 instead of area factor k² = 16.", correct: true, feedback: "New area = 15 × 4² = 15 × 16 = 240 sq cm." },
@@ -751,7 +751,7 @@
     traps: [{ text: "Using $180n$ instead of $180(n - 2)$. Numeric proof: for a square ($n = 4$), $180(4 - 2) = 360^\\circ$, not $180(4) = 720^\\circ$.", numericProof: "180(4 - 2) = 360° ≠ 720°" }],
     errorDebugger: {
       prompt: "Find the error in computing the interior angle sum of an octagon ($n = 8$).",
-      lines: ["Line 1: An octagon has n = 8 sides", "Line 2: Interior angle sum = 180 × 8", "Line 3: Sum = 1440°"],
+      lines: ["An octagon has n = 8 sides", "Interior angle sum = 180 × 8", "Sum = 1440°"],
       errorLineIndex: 1,
       reasons: [
         { label: "Forgot to subtract 2 before multiplying by 180°: 180(8 - 2) = 1080°.", correct: true, feedback: "An n-gon splits into (n - 2) triangles." },

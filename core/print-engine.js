@@ -107,6 +107,14 @@
     return item;
   }
 
+  let afterPrintBound = false;
+  function cleanupPrintHost() {
+    if (typeof document === "undefined") return;
+    document.body.classList.remove("is-printing-sheet");
+    const host = document.getElementById("vdm-print-host");
+    if (host) host.textContent = "";
+  }
+
   function openPrintContainer(rootNode, targetContainer) {
     if (targetContainer) {
       targetContainer.textContent = "";
@@ -114,6 +122,10 @@
       return rootNode;
     }
     if (typeof document === "undefined") return rootNode;
+    if (typeof window !== "undefined" && !afterPrintBound) {
+      afterPrintBound = true;
+      window.addEventListener("afterprint", cleanupPrintHost);
+    }
     let host = document.getElementById("vdm-print-host");
     if (!host) {
       host = el("div", "print-sheet");
@@ -122,6 +134,7 @@
     }
     host.textContent = "";
     host.appendChild(rootNode);
+    document.body.classList.add("is-printing-sheet");
     if (typeof window !== "undefined" && typeof window.print === "function") {
       window.print();
     }

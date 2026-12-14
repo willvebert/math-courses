@@ -282,6 +282,7 @@ input[type="text"],
 input[type="password"],
 input[type="email"],
 input[type="number"],
+input[type="search"],
 textarea,
 select {
   width: 100%;
@@ -296,9 +297,21 @@ select {
 
 input:focus,
 textarea:focus,
-select:focus {
+select:focus,
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible {
   outline: 2px solid var(--accent-teal);
-  outline-offset: 1px;
+  outline-offset: 2px;
+}
+
+code.inline-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.88em;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  padding: 0.08rem 0.32rem;
 }
 
 .checkbox-row {
@@ -1410,6 +1423,7 @@ select:focus {
 .sci-key:hover { background: var(--bg-subtle); }
 .sci-key.op { background: var(--tint-indigo); color: var(--accent-indigo); }
 .sci-key.eq { background: var(--accent-teal); color: #ffffff; }
+[data-theme="dark"] .sci-key.eq { color: #0b1b19; }
 
 /* ---------------------------------------------------------------------------
  * B10 Call Pen (`?review=`) & Modals
@@ -1474,11 +1488,18 @@ select:focus {
  * Mobile Fluency PWA (`core/drill-app.js` — 360px-480px portrait 100dvh)
  * --------------------------------------------------------------------------- */
 
-body.drill-body {
+body.drill-body,
+body.drill-surface {
   min-height: 100dvh;
   display: flex;
   justify-content: center;
   background: var(--bg-canvas);
+}
+
+#drill-app {
+  width: 100%;
+  display: flex;
+  justify-content: center;
 }
 
 .drill-shell {
@@ -1590,6 +1611,10 @@ body.drill-body {
  * Print Engine (`core/print-engine.js` & `@media print`)
  * --------------------------------------------------------------------------- */
 
+#vdm-print-host {
+  display: none;
+}
+
 .print-sheet {
   background: #ffffff;
   color: #000000;
@@ -1643,6 +1668,8 @@ body.drill-body {
     color: #000000 !important;
   }
 
+  body.is-printing-sheet #study-desk-app,
+  body.is-printing-sheet #drill-app,
   .no-print,
   #calc,
   .topbar,
@@ -1650,6 +1677,10 @@ body.drill-body {
   .mentor-note-banner,
   .sw-update-toast {
     display: none !important;
+  }
+
+  body.is-printing-sheet #vdm-print-host {
+    display: block !important;
   }
 
   .print-item {

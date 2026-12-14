@@ -94,9 +94,9 @@
         title: "Worked Example 2: Back-Solving Ascending Choices",
         mode: "predict",
         prompt: "Choices are 12, 16, 20, 24 for $2x - 5 = 35$. Start at B (16) or C (20).",
-        promptLatex: "2(20) - 5 = 35",
+        promptLatex: "2x - 5 = 35 \\quad \\text{(Choices: } 12,\\; 16,\\; 20,\\; 24\\text{)}",
         steps: [
-          { latex: "2(20) - 5 = 40 - 5 = 35", annotation: "Testing C (20) hits 35 on the very first check." }
+          { latex: "\\text{Test C }(x = 20):\\; 2(20) - 5 = 40 - 5 = 35", annotation: "Testing C (20) hits 35 on the very first check—no need to test A or D." }
         ]
       }
     ],
@@ -105,6 +105,10 @@
   });
 
   def("U0.S3", "U0", "Smart Calculator & Graphing Shortcuts", {
+    calculatorFastPath: {
+      desmos: "Digital ACT: Open Desmos (Degrees default) for nonlinear intersections (`y = LHS`, `y = RHS`), regressions (`y1 ~ m*x1 + b`), and fraction conversion (click the fraction icon). Never type disabled `sec`/`csc`/`cot` or `mad`/`cov`.",
+      paper: "Paper ACT (TI-84 / non-CAS): Use `MATH → Frac` for exact fractions, `Y=` + `2nd → CALC → intersect` for nonlinear crossings, `STAT → CALC` for regressions, and confirm `MODE → DEGREE` before any trig."
+    },
     contrastCard: {
       title: "When Mental Algebra Wins vs. When ACT Desmos Wins",
       left: { label: "Mental / Paper Wins (<15s)", latex: "3x + 7 = 22", summary: "2-step linear equations, simple fractions, and memorized Beast formulas are 3x faster by hand than typing." },
@@ -209,17 +213,18 @@
       {
         title: "Worked Example 2: Sanity Check on Magnitude",
         mode: "predict",
-        prompt: "A student gets 95 dollars for the 3-year gym membership above. What sanity check catches the bug immediately?",
-        promptLatex: "35 + 20(3) = 95\\text{ vs. } 35 + 20(36) = 755",
+        prompt: "A student gets 95 dollars for the 3-year gym membership ($35 fee + $20/month). What sanity check catches the bug immediately?",
+        promptLatex: "\\text{Fee } = 35,\\quad \\text{Rate } = 20/\\text{mo},\\quad \\text{Time } = 3\\text{ years}",
         steps: [
-          { latex: "20 \\times 12 = 240\\text{ dollars/year} \\implies 3\\text{ years} > 700", annotation: "95 dollars is less than half of one year—unit mismatch caught!" }
+          { latex: "20 \\times 12 = 240\\text{ dollars/year} \\implies 3\\text{ years} > 700", annotation: "95 dollars is less than half of one year—unit mismatch caught!" },
+          { latex: "35 + 20(36) = 755\\text{ dollars}", annotation: "Always convert 3 years = 36 months before substituting." }
         ]
       }
     ],
     traps: [{ text: "Plugging years directly into a per-month rate. Numeric proof: $35 + 20(3) = 95$ instead of $35 + 20(36) = 755$.", numericProof: "35 + 20(3) = 95 vs 35 + 20(36) = 755" }],
     errorDebugger: {
       prompt: "Find the mistake in finding the 2-year cost of a 40-dollar fee plus 15 dollars/month plan.",
-      lines: ["Line 1: Fixed fee b = 40, rate m = 15/month", "Line 2: C = 40 + 15t", "Line 3: Substitute t = 2: C = 40 + 15(2) = 70"],
+      lines: ["Fixed fee b = 40, rate m = 15/month", "C = 40 + 15t", "Substitute t = 2: C = 40 + 15(2) = 70"],
       errorLineIndex: 2,
       reasons: [
         { label: "Substituted 2 years into a monthly variable instead of 24 months.", correct: true, feedback: "Exact catch! Convert 2 years = 24 months before substituting." },
@@ -261,17 +266,18 @@
       {
         title: "Worked Example 2: Setup-Only Overtime Pay",
         mode: "predict",
-        prompt: "Pay is 16 dollars/hr for the first 40 hours and 24 dollars/hr for hours over 40. Write total pay for h > 40 hours.",
-        promptLatex: "16(40) + 24(h - 40)",
+        prompt: "Pay is 16 dollars/hr for the first 40 hours and 24 dollars/hr for hours over 40. Write total pay for $h > 40$ hours.",
+        promptLatex: "\\text{Regular: } 16/\\text{hr (first } 40\\text{ hr)},\\quad \\text{Overtime: } 24/\\text{hr (over } 40\\text{)}",
         steps: [
-          { latex: "h = 41 \\implies 16(40) + 24(1) = 664", annotation: "Only (h - 40) hours earn the overtime rate." }
+          { latex: "\\text{Regular pay} = 16(40),\\quad \\text{Overtime hours} = h - 40", annotation: "Only hours beyond 40 earn the overtime rate." },
+          { latex: "16(40) + 24(h - 40) \\quad (h = 41 \\implies 664)", annotation: "Concrete check at h = 41 confirms the setup." }
         ]
       }
     ],
     traps: [{ text: "Writing $A - B$ for '$A$ less than $B$'. Numeric proof: $4$ less than $10$ is $10 - 4 = 6$, not $4 - 10 = -6$.", numericProof: "10 - 4 = 6 ≠ 4 - 10 = -6" }],
     errorDebugger: {
       prompt: "Spot the translation error for: 'A budget of at most 200 dollars for a 50-dollar fee plus 10 dollars per ticket t.'",
-      lines: ["Line 1: Total cost = 10t + 50", "Line 2: 'at most 200' translates to >= 200", "Line 3: 10t + 50 >= 200"],
+      lines: ["Total cost = 10t + 50", "'at most 200' translates to >= 200", "10t + 50 >= 200"],
       errorLineIndex: 1,
       reasons: [
         { label: "'At most 200' means 200 is the upper ceiling (≤ 200), not ≥ 200.", correct: true, feedback: "Correct! At most = ≤, at least = ≥." },
@@ -365,7 +371,7 @@
     traps: [{ text: "Solving only the positive branch. Numeric proof: $|x - 4| = 6$ has solutions $10$ and $-2$; dropping $-2$ gives sum $10$ instead of $8$.", numericProof: "10 + (-2) = 8 ≠ 10" }],
     errorDebugger: {
       prompt: "Find the bug in solving $|3x - 9| = 12$.",
-      lines: ["Line 1: 3x - 9 = 12", "Line 2: 3x = 21", "Line 3: The only solution is x = 7"],
+      lines: ["3x - 9 = 12", "3x = 21", "The only solution is x = 7"],
       errorLineIndex: 2,
       reasons: [
         { label: "Dropped the negative branch 3x - 9 = -12 (which gives x = -1).", correct: true, feedback: "Always solve BOTH +12 and -12." },
@@ -451,7 +457,7 @@
     traps: [{ text: "Writing $(a+bi)(a-bi) = a^2 - b^2$ by forgetting $i^2 = -1$. Numeric proof: $(3+2i)(3-2i) = 9 - 4(-1) = 13$, not $5$.", numericProof: "9 - 4(-1) = 13 ≠ 5" }],
     errorDebugger: {
       prompt: "Spot the error in simplifying $(2 + 5i)(2 - 5i)$.",
-      lines: ["Line 1: (2 + 5i)(2 - 5i) = 4 - 25i^2", "Line 2: Substitute i^2 = 1 -> 4 - 25(1)", "Line 3: Answer = -21"],
+      lines: ["(2 + 5i)(2 - 5i) = 4 - 25i^2", "Substitute i^2 = 1 -> 4 - 25(1)", "Answer = -21"],
       errorLineIndex: 1,
       reasons: [
         { label: "Substituted i² = +1 instead of i² = -1.", correct: true, feedback: "i² = -1, so 4 - 25(-1) = 4 + 25 = 29." },
@@ -496,7 +502,7 @@
     traps: [{ text: "Adding $ad + bc$ instead of subtracting $ad - bc$. Numeric proof: for $\\begin{bmatrix}4&3\\\\2&5\\end{bmatrix}$, $\\det = 20 - 6 = 14$, not $26$.", numericProof: "4(5) - 3(2) = 14 ≠ 26" }],
     errorDebugger: {
       prompt: "Find the mistake in checking whether a 2×3 matrix times a 2×3 matrix is defined.",
-      lines: ["Line 1: Dimensions are (2 × 3) and (2 × 3)", "Line 2: Both matrices have the exact same size", "Line 3: Therefore their matrix product is a 2 × 3 matrix"],
+      lines: ["Dimensions are (2 × 3) and (2 × 3)", "Both matrices have the exact same size", "Therefore their matrix product is a 2 × 3 matrix"],
       errorLineIndex: 2,
       reasons: [
         { label: "Inner dimensions are 3 and 2, which do NOT match—the product is undefined.", correct: true, feedback: "Same size allows matrix ADDITION, not multiplication!" },
@@ -549,7 +555,7 @@
     traps: [{ text: "Dividing the total by one part instead of the sum of parts. Numeric proof: for ratio $3:5$ and total $40$, brass is $\\frac{3}{8}(40) = 15$, not $\\frac{3}{5}(40) = 24$.", numericProof: "(3/8)(40) = 15 ≠ (3/5)(40) = 24" }],
     errorDebugger: {
       prompt: "Find the mistake in finding red marbles when red:blue = 2:3 and total = 50.",
-      lines: ["Line 1: Ratio of red to blue is 2:3", "Line 2: Red = (2/3) × 50", "Line 3: Red ≈ 33.3"],
+      lines: ["Ratio of red to blue is 2:3", "Red = (2/3) × 50", "Red ≈ 33.3"],
       errorLineIndex: 1,
       reasons: [
         { label: "Used part-to-part denominator 3 instead of total parts 2 + 3 = 5.", correct: true, feedback: "Red is 2/5 of the total: (2/5)(50) = 20." },
@@ -636,7 +642,7 @@
     traps: [{ text: "Adding successive percents. Numeric proof: $+20\\%$ then $-20\\%$ gives $(1.2)(0.8) = 0.96$ ($-4\\%$), not $0\\%$.", numericProof: "(1.20)(0.80) = 0.96 ≠ 1.00" }],
     errorDebugger: {
       prompt: "Find the mistake in recovering the original price of a 75-dollar item after a 25% discount.",
-      lines: ["Line 1: Sale price = 75 after 25% off", "Line 2: Add back 25% of 75: 75 × 1.25", "Line 3: Original price = 93.75"],
+      lines: ["Sale price = 75 after 25% off", "Add back 25% of 75: 75 × 1.25", "Original price = 93.75"],
       errorLineIndex: 1,
       reasons: [
         { label: "Took 25% of the discounted price instead of dividing by (1 - 0.25) = 0.75.", correct: true, feedback: "0.75P = 75 gives P = 100 dollars." },
@@ -729,7 +735,7 @@
     traps: [{ text: "Averaging the two speeds directly. Numeric proof: $40$ mph out and $60$ mph back gives $240/5 = 48$ mph, not $(40+60)/2 = 50$ mph.", numericProof: "240 / 5 = 48 ≠ 50" }],
     errorDebugger: {
       prompt: "Spot the flaw in computing round-trip average speed for 90 miles out at 30 mph and 90 miles back at 45 mph.",
-      lines: ["Line 1: Outbound speed = 30 mph, return speed = 45 mph", "Line 2: Average speed = (30 + 45) / 2", "Line 3: Average speed = 37.5 mph"],
+      lines: ["Outbound speed = 30 mph, return speed = 45 mph", "Average speed = (30 + 45) / 2", "Average speed = 37.5 mph"],
       errorLineIndex: 1,
       reasons: [
         { label: "Averaged speeds instead of dividing Total Distance (180) by Total Time (3 + 2 = 5 hr).", correct: true, feedback: "180 / 5 = 36 mph." },
@@ -823,7 +829,7 @@
     traps: [{ text: "Forgetting to flip the sign when dividing by a negative. Numeric proof: in $-2x > 6$, $x = -4$ works ($8 > 6$), so $x < -3$, not $x > -3$.", numericProof: "-2(-4) = 8 > 6 confirms x < -3" }],
     errorDebugger: {
       prompt: "Find the mistake in solving $-3x + 5 > 14$.",
-      lines: ["Line 1: -3x > 9", "Line 2: Divide both sides by -3", "Line 3: x > -3"],
+      lines: ["-3x > 9", "Divide both sides by -3", "x > -3"],
       errorLineIndex: 2,
       reasons: [
         { label: "Divided by -3 without flipping '>' to '<'.", correct: true, feedback: "Dividing by a negative reverses the sign: x < -3." },
@@ -869,7 +875,7 @@
     traps: [{ text: "Dropping the negative sign in $m = -A/B$ or forgetting to flip the sign for perpendicular lines. Numeric proof: $2x + 3y = 6$ has slope $-2/3$, perpendicular slope $+3/2$, and $(-2/3)(3/2) = -1$.", numericProof: "(-2/3)(3/2) = -1" }],
     errorDebugger: {
       prompt: "Find the error in finding the perpendicular slope to $4x + 5y = 20$.",
-      lines: ["Line 1: Standard form 4x + 5y = 20 has slope m = -4/5", "Line 2: Take the reciprocal for perpendicular slope", "Line 3: m_perp = -5/4"],
+      lines: ["Standard form 4x + 5y = 20 has slope m = -4/5", "Take the reciprocal for perpendicular slope", "m_perp = -5/4"],
       errorLineIndex: 2,
       reasons: [
         { label: "Took the reciprocal without flipping the sign (must be +5/4).", correct: true, feedback: "Perpendicular slopes satisfy m₁ · m₂ = -1, so +5/4 is required." },

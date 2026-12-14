@@ -136,10 +136,17 @@
       const spiralCfg = Spiral.getConfig(CourseConfig);
       const curUnit = meta.currentUnit || (CourseConfig.units && CourseConfig.units[0] ? CourseConfig.units[0].id : "");
       const currentUnitSkills = allSkills.filter((s) => s.unitId === curUnit);
+      const isPaper = meta && meta.testFormat === "paper";
+      const allowSkill = (skId) => {
+        if (!isPaper) return true;
+        const info = skillMap.get(skId);
+        return !info || info.actCategory !== "DESMOS";
+      };
+
       const priorDue = Spiral.selectDueSkills(state, CourseConfig, {
-        limit: 8,
+        limit: 12,
         excludeUnit: curUnit
-      });
+      }).filter((d) => allowSkill(d.skillId));
 
       const useCumulative = mode === "sprint"
         ? (sprintScope === "spiral" && priorDue.length > 0)
@@ -155,13 +162,27 @@
         }
       }
 
-      const pool = currentUnitSkills.length > 0 ? currentUnitSkills : allSkills;
+      const filteredUnit = currentUnitSkills.filter((s) => allowSkill(s.id));
+      const filteredAll = allSkills.filter((s) => allowSkill(s.id));
+      const pool = filteredUnit.length > 0 ? filteredUnit : (filteredAll.length > 0 ? filteredAll : allSkills);
       if (pool.length === 0) return null;
       const pick = pool[(drillSetReps + sprintReps) % pool.length];
       return { skillId: pick.id, isSpiral: false };
     }
 
+    let submitting = false;
+    let nextProblemTimerId = null;
+
+    function clearNextProblemTimer() {
+      if (nextProblemTimerId !== null) {
+        window.clearTimeout(nextProblemTimerId);
+        nextProblemTimerId = null;
+      }
+    }
+
     function loadNextProblem() {
+      clearNextProblemTimer();
+      submitting = false;
       rawAnswer = "";
       selectedChoice = null;
       eliminatedChoices = new Set();
@@ -209,6 +230,8 @@
 
     function finishSprint() {
       stopSprint();
+      clearNextProblemTimer();
+      submitting = true;
       const day = new Date().toISOString().slice(0, 10);
       if (!state.dailyLog[day]) state.dailyLog[day] = { reps: 0, correct: 0, minutes: 0, lessons: 0, sprints: 0 };
       state.dailyLog[day].sprints += 1;
@@ -243,10 +266,9 @@
     }
 
     function submitAnswer(feedbackEl) {
-      if (!currentProblem || !Engine) return;
-      const input = (Array.isArray(currentProblem.choices) && currentProblem.choices.length > 0)
-        ? selectedChoice
-        : rawAnswer;
+      if (!currentProblem || !Engine || submitting) return;
+      const isChoiceMode = Array.isArray(currentProblem.choices) && currentProblem.choices.length > 0;
+      const input = isChoiceMode ? selectedChoice : rawAnswer;
       const res = Engine.grade(currentProblem, input);
       feedbackEl.classList.remove("hidden", "alert-success", "alert-error", "alert-warn");
 
@@ -256,7 +278,13 @@
         return;
       }
 
+      submitting = true;
       blindRevealed = true;
+      const badgeEl = document.getElementById("drill-skill-badge");
+      if (badgeEl && currentProblem.skillId) {
+        badgeEl.textContent = currentProblem.skillId;
+      }
+
       const sk = ensureSkill(currentProblem.skillId);
       sk.reps += 1;
       sk.lastSeen = Date.now();
@@ -268,7 +296,13 @@
       if (res.status === "correct") {
         sk.correct += 1;
         sk.streak += 1;
+        sk.bestStreak = Math.max(sk.bestStreak || 0, sk.streak);
         sk.leitnerBox = Math.min(3, (sk.leitnerBox || 0) + 1);
+        if (sk.streak >= 4 || (sk.leitnerBox >= 3 && sk.correct >= 3)) {
+          sk.status = 3;
+        } else if ((sk.status || 0) < 2) {
+          sk.status = 2;
+        }
         state.dailyLog[day].correct += 1;
         if (mode === "sprint") { sprintScore++; sprintReps++; }
         else { drillSetCorrect++; drillSetReps++; }
@@ -277,6 +311,7 @@
       } else {
         sk.streak = 0;
         sk.leitnerBox = Math.max(0, (sk.leitnerBox || 0) - 1);
+        if ((sk.status || 0) === 0) sk.status = 1;
         if (res.misconceptionTag) {
           sk.misconceptions[res.misconceptionTag] = (sk.misconceptions[res.misconceptionTag] || 0) + 1;
         }
@@ -303,7 +338,8 @@
         drillStartMs = Date.now();
       }
 
-      window.setTimeout(() => loadNextProblem(), mode === "sprint" ? 280 : 650);
+      clearNextProblemTimer();
+      nextProblemTimerId = window.setTimeout(() => loadNextProblem(), mode === "sprint" ? 280 : 650);
     }
 
     function renderMobileWordBreakdown(scaffold) {
@@ -357,6 +393,18 @@
         right.appendChild(sprintBtn);
       }
 
+      const themeBtn = el("button", "btn btn-ghost btn-sm", document.documentElement.getAttribute("data-theme") === "dark" ? "Light" : "Dark");
+      themeBtn.type = "button";
+      themeBtn.setAttribute("aria-label", "Toggle color theme");
+      themeBtn.addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+        const next = cur === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        try { localStorage.setItem("vdm_global_v1", JSON.stringify({ theme: next })); } catch {}
+        themeBtn.textContent = next === "dark" ? "Light" : "Dark";
+      });
+      right.appendChild(themeBtn);
+
       const deskLink = el("a", "btn btn-ghost btn-sm", "← Desk");
       deskLink.href = "./";
       right.appendChild(deskLink);
@@ -400,7 +448,9 @@
       // Badge row: blind Mixed Review pill vs skill pill
       const badgeRow = el("div", "row-between");
       const showBlind = currentIsSpiral && spiralCfg.blindBadge && !blindRevealed;
-      badgeRow.appendChild(el("span", showBlind ? "pill pill-spiral" : "pill pill-teal", showBlind ? "Mixed Review" : currentProblem.skillId));
+      const skillBadge = el("span", showBlind ? "pill pill-spiral" : "pill pill-teal", showBlind ? "Mixed Review" : currentProblem.skillId);
+      skillBadge.id = "drill-skill-badge";
+      badgeRow.appendChild(skillBadge);
 
       // Pin button + quick-tap chips
       const pinDetails = el("details", "");
@@ -411,25 +461,32 @@
         const cb = el("button", "btn btn-amber btn-sm", chip);
         cb.type = "button";
         cb.addEventListener("click", () => {
+          const isCh = Array.isArray(currentProblem.choices) && currentProblem.choices.length > 0;
+          const ansVal = isCh ? String(selectedChoice || "") : rawAnswer;
           const link = Sync.buildReviewLink({
             skillId: currentProblem.skillId,
             seed: currentProblem.seed,
             surface: "mobile",
-            ans: rawAnswer,
+            ans: ansVal,
             note: chip
           });
-          state.pins.unshift({
-            id: `pin_${Date.now().toString(36)}`,
-            skillId: currentProblem.skillId,
-            seed: currentProblem.seed,
-            note: chip,
-            reviewLink: link,
-            resolved: false,
-            createdAt: Date.now()
-          });
-          Sync.saveState(courseId, state);
-          Sync.enqueue(courseId, { device: "Phone", eventType: "Pin", subSkill: currentProblem.skillId, reviewLink: link });
+          const dup = state.pins.some((p) => !p.resolved && p.skillId === currentProblem.skillId && p.seed === currentProblem.seed);
+          if (!dup) {
+            state.pins.unshift({
+              id: `pin_${Date.now().toString(36)}`,
+              skillId: currentProblem.skillId,
+              seed: currentProblem.seed,
+              note: chip,
+              reviewLink: link,
+              resolved: false,
+              createdAt: Date.now()
+            });
+            Sync.saveState(courseId, state);
+            Sync.enqueue(courseId, { device: "Phone", eventType: "Pin", subSkill: currentProblem.skillId, reviewLink: link });
+          }
           pinDetails.open = false;
+          const sum = pinDetails.querySelector("summary");
+          if (sum) sum.textContent = "Pinned ✓";
         });
         chipWrap.appendChild(cb);
       });
@@ -477,7 +534,7 @@
         currentProblem.choices.forEach((ch, idx) => {
           const letter = String.fromCharCode(65 + idx);
           const row = el("div", "choice-row");
-          const btn = el("button", "choice-btn");
+          const btn = el("button", "choice-btn" + (eliminatedChoices.has(idx) ? " choice-eliminated" : ""));
           btn.type = "button";
           btn.appendChild(el("strong", "", `${letter}.`));
           const lbl = el("span", "");
@@ -490,6 +547,7 @@
           }
           btn.appendChild(lbl);
           btn.addEventListener("click", () => {
+            if (submitting) return;
             grid.querySelectorAll(".choice-btn").forEach((b) => b.classList.remove("selected"));
             btn.classList.add("selected");
             selectedChoice = ch.id !== undefined ? ch.id : letter;
@@ -497,6 +555,7 @@
           });
           const strike = el("button", "choice-strike-btn", "✕");
           strike.type = "button";
+          strike.setAttribute("aria-label", `Eliminate choice ${letter}`);
           strike.addEventListener("click", () => {
             if (eliminatedChoices.has(idx)) {
               eliminatedChoices.delete(idx);
@@ -540,9 +599,11 @@
         dock.appendChild(extraGrid);
 
         const mainGrid = el("div", "keypad-main-grid");
+        const KEY_LABELS = { "⌫": "Backspace", "✓": "Submit answer", "()": "Parentheses" };
         MATH_KEYPAD.forEach((tok) => {
           const b = el("button", "k-btn" + (tok === "✓" ? " k-submit" : ""), tok);
           b.type = "button";
+          if (KEY_LABELS[tok]) b.setAttribute("aria-label", KEY_LABELS[tok]);
           b.addEventListener("click", () => {
             if (tok === "⌫") {
               rawAnswer = rawAnswer.slice(0, -1);
@@ -587,13 +648,24 @@
         e.preventDefault();
         err.classList.add("hidden");
         sub.disabled = true;
-        Sync.login({ identifier: idIn.value.trim(), password: pwIn.value, rememberMe: true }).then((res) => {
+        Sync.login({ identifier: idIn.value.trim(), password: pwIn.value, rememberMe: false }).then((res) => {
           sub.disabled = false;
           if (res.authenticated && res.user) bootDrill();
           else {
             err.textContent = res.error || "Sign-in failed.";
+            if (res.mustChangePassword && res.changePasswordUrl) {
+              const a = el("a", "", " Change password →");
+              a.href = res.changePasswordUrl;
+              a.target = "_blank";
+              a.rel = "noopener noreferrer";
+              err.appendChild(a);
+            }
             err.classList.remove("hidden");
           }
+        }).catch(() => {
+          sub.disabled = false;
+          err.textContent = "Network error. Please check your connection and try again.";
+          err.classList.remove("hidden");
         });
       });
       card.appendChild(form);

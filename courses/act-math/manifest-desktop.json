@@ -1,10 +1,15 @@
 {
+  "id": "/courses/act-math/",
   "name": "ACT Math Skills — Vebert Does Math",
   "short_name": "ACT Math",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f8fafc",
   "theme_color": "#1d4ed8",
-  "description": "Enhanced ACT Math Skills self-study platform: 11 units, 62 sub-skills, 18 Micro-Labs & ACT Desmos mastery."
+  "description": "Enhanced ACT Math Skills self-study platform: score-gain curriculum, 18 Micro-Labs & Digital Desmos / Paper TI-84 mastery.",
+  "icons": [
+    { "src": "./assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
 }

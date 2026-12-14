@@ -476,6 +476,91 @@ function runAllAssertions(courseDir) {
     }
   });
 
+  // -------------------------------------------------------------------------
+  // ASSERTION 7: Adversarial Engine, Entropy, Garbage-Grading & Visual Schema Integrity
+  // -------------------------------------------------------------------------
+  runCheck(7, "Adversarial Choice Uniqueness, Entropy, Garbage Grading & Visual Schema", (errors) => {
+    const GARBAGE = ["asdfghjkl", "(((", "1/0", ""];
+    for (const sk of flatSkills) {
+      let dupReported = false;
+      let garbageReported = false;
+      let visualReported = false;
+      for (let s = 1; s <= 40; s++) {
+        const seed = hashSeed(`${CourseConfig.id}:adv:${sk.id}:${s}`);
+        const prob = Engine.generate(sk.id, seed, { surface: "desktop" });
+        if (!prob) continue;
+
+        // 1. Choice uniqueness check
+        if (!dupReported && Array.isArray(prob.choices) && prob.choices.length > 0) {
+          const labels = prob.choices.map((c) => String(c.latex || c.label || "").trim());
+          if (new Set(labels).size !== labels.length) {
+            errors.push(`Duplicate answer choices in ${sk.id} (seed ${seed}): ${JSON.stringify(labels)}`);
+            dupReported = true;
+          }
+        }
+
+        // 2. Garbage input must never grade as "correct"
+        if (!garbageReported) {
+          for (const g of GARBAGE) {
+            const gr = Engine.grade(prob, g);
+            if (gr && gr.status === "correct") {
+              errors.push(`Garbage input ${JSON.stringify(g)} graded as "correct" on ${sk.id} (seed ${seed}).`);
+              garbageReported = true;
+              break;
+            }
+          }
+        }
+
+        // 3. Visual contract check (number-line must not emit legacy `rays` without `intervals`)
+        if (!visualReported && prob.svgData && prob.svgData.type === "number-line") {
+          if (prob.svgData.rays && !prob.svgData.intervals) {
+            errors.push(`Visual contract mismatch in ${sk.id}: number-line emits "rays" instead of "intervals".`);
+            visualReported = true;
+          }
+        }
+      }
+    }
+
+    // 4. Assessment-level checks: zero verbatim duplicates + balanced A–D entropy
+    if (typeof Engine.generateAssessment === "function") {
+      for (const aDef of (CourseConfig.assessments || [])) {
+        for (const form of (aDef.forms || ["A"])) {
+          const built = Engine.generateAssessment(aDef.id, form);
+          if (!built || !Array.isArray(built.items)) continue;
+          const seenPrompts = new Set();
+          const letterCounts = { A: 0, B: 0, C: 0, D: 0 };
+          let choiceItems = 0;
+          for (const it of built.items) {
+            const p = it.problem || it;
+            const sig = `${p.promptText || ""}||${p.promptLatex || ""}`;
+            if (seenPrompts.has(sig)) {
+              errors.push(`Duplicate prompt inside assessment ${aDef.id} Form ${form}: ${String(p.promptText).slice(0, 70)}`);
+            }
+            seenPrompts.add(sig);
+
+            if (Array.isArray(p.choices) && p.choices.length > 0) {
+              const labels = p.choices.map((c) => String(c.latex || c.label || "").trim());
+              if (new Set(labels).size !== labels.length) {
+                errors.push(`Duplicate choices in assessment ${aDef.id} Form ${form} (${p.skillId}): ${JSON.stringify(labels)}`);
+              }
+              const corr = p.choices.find((c) => c.isCorrect);
+              if (corr && letterCounts[corr.id] !== undefined) {
+                letterCounts[corr.id]++;
+                choiceItems++;
+              }
+            }
+          }
+          if (choiceItems >= 12) {
+            const maxShare = Math.max(...Object.values(letterCounts)) / choiceItems;
+            if (maxShare > 0.60) {
+              errors.push(`Severe answer-letter bias in ${aDef.id} Form ${form}: ${JSON.stringify(letterCounts)} (${Math.round(maxShare * 100)}% max)`);
+            }
+          }
+        }
+      }
+    }
+  });
+
   return results;
 }
 
