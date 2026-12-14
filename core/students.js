@@ -158,21 +158,57 @@
     slot.textContent = "";
     if (!user) return;
 
-    slot.appendChild(el("span", "account-name", user.displayName || user.username));
-    slot.appendChild(
-      el("span", "pill pill-indigo", user.role === "admin" ? "Admin" : (cfg.mentorLabel || "Tutor"))
-    );
+    const menu = el("details", "workspace-account-menu");
+    menu.appendChild(el("summary", "", user.displayName || user.username || "Account"));
+    const panel = el("div", "workspace-account-panel");
 
-    const signOutBtn = el("button", "btn btn-ghost btn-sm", "Sign Out");
+    const head = el("div", "workspace-account-header");
+    head.appendChild(el("strong", "", user.displayName || user.username));
+    head.appendChild(el("span", "pill pill-indigo", user.role === "admin" ? "Admin" : (cfg.mentorLabel || "Tutor")));
+    panel.appendChild(head);
+
+    const hubLink = el("a", "account-panel-item", "Course Hub");
+    hubLink.href = "./index.html?catalog=1";
+    panel.appendChild(hubLink);
+
+    const themeItem = el("button", "account-panel-item", (document.documentElement.getAttribute("data-theme") || "light") === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode");
+    themeItem.type = "button";
+    themeItem.addEventListener("click", () => {
+      const next = (document.documentElement.getAttribute("data-theme") || "light") === "dark" ? "light" : "dark";
+      if (Sync && typeof Sync.setTheme === "function") Sync.setTheme(next);
+      else document.documentElement.setAttribute("data-theme", next);
+      themeItem.textContent = next === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode";
+      menu.open = false;
+    });
+    panel.appendChild(themeItem);
+
+    if (cfg.practiceSiteUrl) {
+      const settingsLink = el("a", "account-panel-item", "Account settings ↗");
+      settingsLink.href = cfg.practiceSiteUrl.replace(/\/+$/, "") + "/change-password";
+      settingsLink.target = "_blank";
+      settingsLink.rel = "noopener noreferrer";
+      panel.appendChild(settingsLink);
+    }
+
+    panel.appendChild(el("div", "account-panel-divider"));
+    const signOutBtn = el("button", "account-panel-item", "Sign out");
     signOutBtn.type = "button";
     signOutBtn.addEventListener("click", () => {
+      menu.open = false;
       if (Sync && typeof Sync.logout === "function") {
         Sync.logout().finally(() => window.location.replace("./index.html?catalog=1"));
       } else {
         window.location.replace("./index.html?catalog=1");
       }
     });
-    slot.appendChild(signOutBtn);
+    panel.appendChild(signOutBtn);
+
+    menu.appendChild(panel);
+    slot.appendChild(menu);
+
+    document.addEventListener("pointerdown", (e) => {
+      if (menu.open && !menu.contains(e.target)) menu.open = false;
+    }, true);
 
     if ($("staff-subnav")) $("staff-subnav").classList.remove("hidden");
     if ($("nav-admin-usage")) {

@@ -1,9 +1,20 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>ACT Math Skills — Vebert Does Math</title>
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem("vdm_global_v1");
+        var theme = raw ? (JSON.parse(raw).theme || "light") : "light";
+        document.documentElement.setAttribute("data-theme", theme === "dark" ? "dark" : "light");
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
   <link rel="manifest" href="./manifest-desktop.json">
   <meta name="theme-color" content="#1d4ed8">
   <link rel="stylesheet" href="../../core/assets/katex/katex.min.css">

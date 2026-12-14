@@ -1968,22 +1968,74 @@
       container.appendChild(gate);
     }
 
+    let mobileCurriculumOpen = false;
+    let accountMenuCloseBound = false;
+
+    function bindAccountMenuDismiss() {
+      if (accountMenuCloseBound || typeof document === "undefined") return;
+      accountMenuCloseBound = true;
+      function closeOutside(e) {
+        document.querySelectorAll(".workspace-account-menu[open]").forEach((menu) => {
+          if (!menu.contains(e.target)) menu.open = false;
+        });
+      }
+      document.addEventListener("pointerdown", closeOutside, true);
+      document.addEventListener("click", closeOutside, true);
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          const menu = document.querySelector(".workspace-account-menu[open]");
+          if (menu) {
+            menu.open = false;
+            const sum = menu.querySelector("summary");
+            if (sum) sum.focus();
+          }
+        }
+      }, true);
+      window.addEventListener("pagehide", () => {
+        document.querySelectorAll(".workspace-account-menu[open]").forEach((m) => { m.open = false; });
+      });
+    }
+
+    function updateSyncBanner(bannerEl) {
+      if (!bannerEl || !Sync || typeof Sync.getSyncStatus !== "function") return;
+      const st = Sync.getSyncStatus();
+      bannerEl.textContent = "";
+      if (st === "offline" || st === "error") {
+        bannerEl.classList.remove("hidden");
+        const msg = st === "offline"
+          ? "Offline mode — your work is saved on this device and will sync automatically when you reconnect."
+          : "Cloud sync paused — your work is saved locally. Tap Retry to sync now.";
+        bannerEl.appendChild(el("span", "", msg));
+        const retryBtn = el("button", "btn btn-secondary btn-sm", "Retry sync");
+        retryBtn.type = "button";
+        retryBtn.addEventListener("click", () => {
+          retryBtn.disabled = true;
+          Sync.syncNow(courseId, CourseConfig).then((res) => {
+            if (res && res.state) state = res.state;
+            if (res && res.meta) meta = res.meta;
+            updateSyncBanner(bannerEl);
+          }).catch(() => {
+            updateSyncBanner(bannerEl);
+          });
+        });
+        bannerEl.appendChild(retryBtn);
+      } else {
+        bannerEl.classList.add("hidden");
+      }
+    }
+
     function renderWorkspace() {
+      bindAccountMenuDismiss();
       container.textContent = "";
       const user = Sync.getUser();
 
-      // Topbar
+      // Practice-Aligned Two-Row Topbar
       const topbar = el("header", "topbar no-print");
       const inner = el("div", "topbar-inner");
       const brand = el("div", "brand-cluster");
       const mark = el("span", "brand-mark");
       mark.setAttribute("aria-hidden", "true");
       brand.appendChild(mark);
-      if (SiteConfig.homeUrl) {
-        const home = el("a", "btn btn-ghost btn-sm", "← Switch Course");
-        home.href = SiteConfig.homeUrl + (SiteConfig.homeUrl.includes("?") ? "&" : "?") + "catalog=1";
-        brand.appendChild(home);
-      }
       const titleWrap = el("div", "");
       titleWrap.appendChild(el("div", "brand-title", CourseConfig.title || "Course"));
       titleWrap.appendChild(el("div", "brand-sub", SiteConfig.siteName || "Vebert Does Math"));
@@ -1998,85 +2050,130 @@
         acct.appendChild(pLink);
       }
 
-      const syncBtn = el("button", "sync-pill", `Sync: ${Sync.getSyncStatus()}`);
-      syncBtn.type = "button";
-      syncBtn.addEventListener("click", () => {
-        Sync.syncNow(courseId, CourseConfig).then((res) => {
-          if (res && res.state) state = res.state;
-          if (res && res.meta) meta = res.meta;
-          syncBtn.textContent = `Sync: ${Sync.getSyncStatus()}`;
-        });
-      });
-      acct.appendChild(syncBtn);
+      // Single Practice-aligned Account Dropdown Menu (replaces scattered topbar controls)
+      const menu = el("details", "workspace-account-menu");
+      const summary = el("summary", "", user ? (user.displayName || user.username || "Account") : "Menu");
+      menu.appendChild(summary);
+      const panel = el("div", "workspace-account-panel");
 
-      const expBtn = el("button", "btn btn-ghost btn-sm", "Export .json");
-      expBtn.type = "button";
-      expBtn.addEventListener("click", () => {
-        const blob = new Blob([Sync.exportBackupJson(courseId, CourseConfig)], { type: "application/json" });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = `${courseId}-backup.json`;
-        a.click();
-      });
-      acct.appendChild(expBtn);
+      if (user) {
+        const head = el("div", "workspace-account-header");
+        head.appendChild(el("strong", "", user.displayName || user.username));
+        if (Sync.isStaff()) {
+          head.appendChild(el("span", "pill pill-indigo", user.role === "admin" ? "Admin" : (SiteConfig.mentorLabel || "Tutor")));
+        }
+        panel.appendChild(head);
+      }
 
-      const impInput = el("input", "hidden");
-      impInput.type = "file";
-      impInput.accept = "application/json";
-      impInput.addEventListener("change", () => {
-        const file = impInput.files && impInput.files[0];
-        if (!file) return;
-        file.text().then((txt) => {
-          state = Sync.importBackupJson(courseId, txt, CourseConfig);
-          renderWorkspace();
-        });
-      });
-      const impBtn = el("button", "btn btn-ghost btn-sm", "Import .json");
-      impBtn.type = "button";
-      impBtn.addEventListener("click", () => impInput.click());
-      acct.appendChild(impInput);
-      acct.appendChild(impBtn);
+      if (SiteConfig.homeUrl) {
+        const home = el("a", "account-panel-item", "Switch Course");
+        home.href = SiteConfig.homeUrl + (SiteConfig.homeUrl.includes("?") ? "&" : "?") + "catalog=1";
+        panel.appendChild(home);
+      }
 
-      const themeBtn = el("button", "btn btn-ghost btn-sm", Sync.getTheme() === "dark" ? "Light" : "Dark");
+      if (user && Sync.isStaff()) {
+        const studentsLink = el("a", "account-panel-item", "Students");
+        studentsLink.href = "../../students.html";
+        panel.appendChild(studentsLink);
+      }
+      if (user && Sync.isAdmin && Sync.isAdmin()) {
+        const adminLink = el("a", "account-panel-item", "Cloudflare Usage");
+        adminLink.href = "../../admin.html";
+        panel.appendChild(adminLink);
+      }
+
+      const themeBtn = el("button", "account-panel-item", Sync.getTheme() === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode");
       themeBtn.type = "button";
       themeBtn.addEventListener("click", () => {
         Sync.setTheme(Sync.getTheme() === "dark" ? "light" : "dark");
-        themeBtn.textContent = Sync.getTheme() === "dark" ? "Light" : "Dark";
+        themeBtn.textContent = Sync.getTheme() === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode";
+        menu.open = false;
       });
-      acct.appendChild(themeBtn);
+      panel.appendChild(themeBtn);
+
+      if (user && SiteConfig.practiceSiteUrl) {
+        const settingsLink = el("a", "account-panel-item", "Account settings ↗");
+        settingsLink.href = SiteConfig.practiceSiteUrl.replace(/\/+$/, "") + "/change-password";
+        settingsLink.target = "_blank";
+        settingsLink.rel = "noopener noreferrer";
+        panel.appendChild(settingsLink);
+      }
 
       if (user) {
-        acct.appendChild(el("span", "account-name", user.displayName || user.username));
-        if (Sync.isStaff()) {
-          const studentsLink = el("a", "btn btn-ghost btn-sm", "Students");
-          studentsLink.href = "../../students.html";
-          acct.appendChild(studentsLink);
-        }
-        if (Sync.isAdmin && Sync.isAdmin()) {
-          const adminLink = el("a", "btn btn-ghost btn-sm", "Usage");
-          adminLink.href = "../../admin.html";
-          acct.appendChild(adminLink);
-        }
-        if (Sync.isStaff()) {
-          acct.appendChild(el("span", "pill pill-indigo", user.role === "admin" ? "Admin" : (SiteConfig.mentorLabel || "Tutor")));
-        }
-        const outBtn = el("button", "btn btn-ghost btn-sm", "Sign Out");
+        panel.appendChild(el("div", "account-panel-divider"));
+        const outBtn = el("button", "account-panel-item", "Sign out");
         outBtn.type = "button";
         outBtn.addEventListener("click", () => {
+          menu.open = false;
           if (unbindAutoSync) unbindAutoSync();
           Sync.logout().finally(() => renderAuthGate(null));
         });
-        acct.appendChild(outBtn);
+        panel.appendChild(outBtn);
       }
+
+      menu.appendChild(panel);
+      acct.appendChild(menu);
 
       inner.appendChild(brand);
       inner.appendChild(acct);
       topbar.appendChild(inner);
+
+      // Row 2 inside Topbar: Workspace Section Tabs (matches Practice Site `.tabs` / `.staff-nav`)
+      const navBar = el("nav", "topbar-nav no-print");
+      navBar.setAttribute("aria-label", "Course sections");
+      const navInner = el("div", "topbar-nav-inner");
+      const tabDefs = [
+        ["today", "Today's Session"],
+        ["lesson", "Lesson"],
+        ["practice", "Practice"],
+        ["assessments", "Assessments"],
+        ["print", "Print Packets"]
+      ];
+      if (Sync.isStaff()) {
+        tabDefs.push(["mentor", `${SiteConfig.mentorLabel || "Tutor"} View`]);
+      }
+      tabDefs.forEach(([id, label]) => {
+        const b = el("button", "topbar-nav-link" + (activeTab === id ? " active" : ""), label);
+        b.type = "button";
+        if (activeTab === id) b.setAttribute("aria-current", "page");
+        b.addEventListener("click", () => {
+          activeTab = id;
+          renderWorkspace();
+        });
+        navInner.appendChild(b);
+      });
+      navBar.appendChild(navInner);
+      topbar.appendChild(navBar);
       container.appendChild(topbar);
 
-      // Shell: Sidebar + Main
+      // Quiet Cloud Sync Status Banner (only visible when offline or sync error)
+      const syncBanner = el("div", "cloud-sync-banner hidden no-print");
+      syncBanner.id = "cloud-sync-status";
+      syncBanner.setAttribute("aria-live", "polite");
+      updateSyncBanner(syncBanner);
+      container.appendChild(syncBanner);
+
+      // Shell: Mobile Curriculum Toggle + Sidebar + Main
       const shell = el("div", "desk-shell");
-      const sidebar = el("aside", "card desk-sidebar no-print");
+      const activeSk = skillIndex.get(activeSkillId);
+      const mobToggle = el(
+        "button",
+        "mobile-curriculum-toggle no-print",
+        `Units & Skills · ${activeSk ? `${activeSk.id}: ${activeSk.title}` : "Browse"}`
+      );
+      mobToggle.type = "button";
+      mobToggle.setAttribute("aria-expanded", String(mobileCurriculumOpen));
+      const mobCaret = el("span", "", mobileCurriculumOpen ? "▴" : "▾");
+      mobToggle.appendChild(mobCaret);
+
+      const sidebar = el("aside", "card desk-sidebar no-print" + (mobileCurriculumOpen ? "" : " mobile-collapsed"));
+      mobToggle.addEventListener("click", () => {
+        mobileCurriculumOpen = !mobileCurriculumOpen;
+        sidebar.classList.toggle("mobile-collapsed", !mobileCurriculumOpen);
+        mobToggle.setAttribute("aria-expanded", String(mobileCurriculumOpen));
+        mobCaret.textContent = mobileCurriculumOpen ? "▴" : "▾";
+      });
+
       (CourseConfig.units || []).forEach((u) => {
         const det = el("details", "unit-accordion");
         det.open = u.id === meta.currentUnit || (u.skills || []).some((s) => s.id === activeSkillId);
@@ -2090,6 +2187,7 @@
           b.addEventListener("click", () => {
             activeSkillId = sk.id;
             meta.currentUnit = u.id;
+            mobileCurriculumOpen = false;
             persistLocal();
             if (activeTab === "today") activeTab = "lesson";
             renderWorkspace();
@@ -2100,25 +2198,6 @@
       });
 
       const rightCol = el("main", "stack-md");
-      const tabs = el("nav", "desk-nav-tabs no-print");
-      const tabDefs = [
-        ["today", "Today's Session"],
-        ["lesson", "Lesson"],
-        ["practice", "Practice"],
-        ["assessments", "Assessments"],
-        ["print", "Print Packets"]
-      ];
-      if (Sync.isStaff()) {
-        tabDefs.push(["mentor", `${SiteConfig.mentorLabel || "Tutor"} View`]);
-      }
-      tabDefs.forEach(([id, label]) => {
-        const b = el("button", "desk-tab" + (activeTab === id ? " active" : ""), label);
-        b.type = "button";
-        b.addEventListener("click", () => { activeTab = id; renderWorkspace(); });
-        tabs.appendChild(b);
-      });
-      rightCol.appendChild(tabs);
-
       const contentHost = el("div", "stack-md");
       rightCol.appendChild(contentHost);
 
@@ -2129,6 +2208,7 @@
       else if (activeTab === "print") renderPrintTab(contentHost);
       else if (activeTab === "mentor") renderMentorTab(contentHost);
 
+      shell.appendChild(mobToggle);
       shell.appendChild(sidebar);
       shell.appendChild(rightCol);
       container.appendChild(shell);
@@ -2148,17 +2228,27 @@
             state = res.state;
             meta = res.meta;
             renderWorkspace();
+          } else {
+            updateSyncBanner(document.getElementById("cloud-sync-status"));
           }
+        }).catch(() => {
+          updateSyncBanner(document.getElementById("cloud-sync-status"));
         });
         if (unbindAutoSync) unbindAutoSync();
         unbindAutoSync = Sync.bindAutoSync(courseId, CourseConfig, (res) => {
           if (res && res.state) state = res.state;
           if (res && res.meta) meta = res.meta;
+          updateSyncBanner(document.getElementById("cloud-sync-status"));
         });
       }
     }
 
     registerSwUpdater();
+    container.textContent = "";
+    const loadingBox = el("main", "auth-gate");
+    loadingBox.appendChild(el("div", "card auth-card muted", "Loading your workspace…"));
+    container.appendChild(loadingBox);
+
     Sync.initSession().then((session) => {
       if (session && session.authenticated && session.user) {
         bootWorkspace();
@@ -2167,6 +2257,8 @@
       } else {
         renderAuthGate(session ? session.turnstileSiteKey : null);
       }
+    }).catch(() => {
+      renderAuthGate(null);
     });
   }
 

@@ -3,7 +3,7 @@
  * Cache-first for static cartridge + /core/ assets (optimizes Cloudflare Free Plan static edge requests).
  * Strictly network-only for /api/* and all cross-origin hosts (including www.desmos.com and Apps Script).
  */
-const CACHE_NAME = "vdm-act-math-v1";
+const CACHE_NAME = "vdm-act-math-v2";
 
 const PRECACHE_URLS = [
   "./",

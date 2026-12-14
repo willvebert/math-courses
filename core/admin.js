@@ -68,21 +68,66 @@
     slot.textContent = "";
     if (!user) return;
 
-    const nameSpan = document.createElement("span");
-    nameSpan.className = "account-name";
-    nameSpan.textContent = user.displayName || user.username;
-    slot.appendChild(nameSpan);
+    const menu = document.createElement("details");
+    menu.className = "workspace-account-menu";
+    const sum = document.createElement("summary");
+    sum.textContent = user.displayName || user.username || "Account";
+    menu.appendChild(sum);
 
+    const panel = document.createElement("div");
+    panel.className = "workspace-account-panel";
+
+    const head = document.createElement("div");
+    head.className = "workspace-account-header";
+    const strong = document.createElement("strong");
+    strong.textContent = user.displayName || user.username;
+    head.appendChild(strong);
     const roleBadge = document.createElement("span");
     roleBadge.className = "pill pill-indigo";
     roleBadge.textContent = "Admin";
-    slot.appendChild(roleBadge);
+    head.appendChild(roleBadge);
+    panel.appendChild(head);
+
+    const hubLink = document.createElement("a");
+    hubLink.className = "account-panel-item";
+    hubLink.href = "./index.html?catalog=1";
+    hubLink.textContent = "Course Hub";
+    panel.appendChild(hubLink);
+
+    const themeItem = document.createElement("button");
+    themeItem.type = "button";
+    themeItem.className = "account-panel-item";
+    const cur = document.documentElement.getAttribute("data-theme") || "light";
+    themeItem.textContent = cur === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode";
+    themeItem.addEventListener("click", function () {
+      const next = (document.documentElement.getAttribute("data-theme") || "light") === "dark" ? "light" : "dark";
+      if (Sync && typeof Sync.setTheme === "function") Sync.setTheme(next);
+      else document.documentElement.setAttribute("data-theme", next);
+      themeItem.textContent = next === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode";
+      menu.open = false;
+    });
+    panel.appendChild(themeItem);
+
+    if (cfg.practiceSiteUrl) {
+      const settingsLink = document.createElement("a");
+      settingsLink.className = "account-panel-item";
+      settingsLink.href = cfg.practiceSiteUrl.replace(/\/+$/, "") + "/change-password";
+      settingsLink.target = "_blank";
+      settingsLink.rel = "noopener noreferrer";
+      settingsLink.textContent = "Account settings ↗";
+      panel.appendChild(settingsLink);
+    }
+
+    const div = document.createElement("div");
+    div.className = "account-panel-divider";
+    panel.appendChild(div);
 
     const signOutBtn = document.createElement("button");
     signOutBtn.type = "button";
-    signOutBtn.className = "btn btn-ghost btn-sm";
-    signOutBtn.textContent = "Sign Out";
+    signOutBtn.className = "account-panel-item";
+    signOutBtn.textContent = "Sign out";
     signOutBtn.addEventListener("click", function () {
+      menu.open = false;
       if (Sync && typeof Sync.logout === "function") {
         Sync.logout().finally(function () {
           window.location.replace("./index.html");
@@ -91,7 +136,14 @@
         window.location.replace("./index.html");
       }
     });
-    slot.appendChild(signOutBtn);
+    panel.appendChild(signOutBtn);
+
+    menu.appendChild(panel);
+    slot.appendChild(menu);
+
+    document.addEventListener("pointerdown", function (e) {
+      if (menu.open && !menu.contains(e.target)) menu.open = false;
+    }, true);
   }
 
   function showGate(title, message) {

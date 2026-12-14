@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Vebert Does Math — Learning</title>
   <script>
     (function () {
@@ -29,13 +29,15 @@
       </div>
       <div class="account-cluster" id="hub-account-bar">
         <a class="btn btn-ghost btn-sm" id="hub-practice-link" href="https://practice.vebertdoesmath.com" target="_blank" rel="noopener noreferrer">Practice Site ↗</a>
-        <button type="button" class="btn btn-ghost btn-sm" id="hub-theme-toggle" aria-label="Toggle color theme">Theme</button>
         <div class="account-menu-slot" id="hub-user-slot"></div>
       </div>
     </div>
   </header>
 
   <main class="hub-main" id="hub-main">
+    <section class="auth-gate" id="hub-loading" aria-live="polite">
+      <div class="card auth-card muted">Loading…</div>
+    </section>
     <section class="auth-gate hidden" id="hub-auth-gate" aria-label="Sign in">
       <div class="card auth-card">
         <div class="eyebrow">Vebert Does Math Account</div>
@@ -96,12 +98,22 @@
         $("hub-practice-link").href = cfg.practiceSiteUrl;
       }
 
-      function updateThemeBtn() {
-        var cur = document.documentElement.getAttribute("data-theme") || "light";
-        $("hub-theme-toggle").textContent = cur === "dark" ? "Light Mode" : "Dark Mode";
+      function bindMenuDismiss() {
+        document.addEventListener("pointerdown", function (e) {
+          document.querySelectorAll(".workspace-account-menu[open]").forEach(function (m) {
+            if (!m.contains(e.target)) m.open = false;
+          });
+        }, true);
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape") {
+            var m = document.querySelector(".workspace-account-menu[open]");
+            if (m) m.open = false;
+          }
+        }, true);
       }
-      updateThemeBtn();
-      $("hub-theme-toggle").addEventListener("click", function () {
+      bindMenuDismiss();
+
+      function toggleTheme() {
         var cur = document.documentElement.getAttribute("data-theme") || "light";
         var next = cur === "dark" ? "light" : "dark";
         if (Sync && typeof Sync.setTheme === "function") {
@@ -109,8 +121,8 @@
         } else {
           document.documentElement.setAttribute("data-theme", next);
         }
-        updateThemeBtn();
-      });
+        return next;
+      }
 
       function renderCourseGrid() {
         var grid = $("hub-course-grid");
@@ -193,46 +205,88 @@
       function renderUserSlot(user) {
         var slot = $("hub-user-slot");
         slot.textContent = "";
-        if (!user) return;
 
-        var nameSpan = document.createElement("span");
-        nameSpan.className = "account-name";
-        nameSpan.textContent = user.displayName || user.username;
-        slot.appendChild(nameSpan);
+        var menu = document.createElement("details");
+        menu.className = "workspace-account-menu";
+        var sum = document.createElement("summary");
+        sum.textContent = user ? (user.displayName || user.username || "Account") : "Menu";
+        menu.appendChild(sum);
 
-        if (user.role === "admin" || user.role === "tutor") {
-          var studentsLink = document.createElement("a");
-          studentsLink.className = "btn btn-ghost btn-sm";
-          studentsLink.href = "./students.html";
-          studentsLink.textContent = "Students";
-          slot.appendChild(studentsLink);
+        var panel = document.createElement("div");
+        panel.className = "workspace-account-panel";
+
+        if (user) {
+          var head = document.createElement("div");
+          head.className = "workspace-account-header";
+          var strong = document.createElement("strong");
+          strong.textContent = user.displayName || user.username;
+          head.appendChild(strong);
+          if (user.role === "admin" || user.role === "tutor") {
+            var roleBadge = document.createElement("span");
+            roleBadge.className = "pill pill-indigo";
+            roleBadge.textContent = user.role === "admin" ? "Admin" : (cfg.mentorLabel || "Tutor");
+            head.appendChild(roleBadge);
+          }
+          panel.appendChild(head);
+
+          if (user.role === "admin" || user.role === "tutor") {
+            var studentsLink = document.createElement("a");
+            studentsLink.className = "account-panel-item";
+            studentsLink.href = "./students.html";
+            studentsLink.textContent = "Students";
+            panel.appendChild(studentsLink);
+          }
+          if (user.role === "admin") {
+            var adminLink = document.createElement("a");
+            adminLink.className = "account-panel-item";
+            adminLink.href = "./admin.html";
+            adminLink.textContent = "Cloudflare Usage";
+            panel.appendChild(adminLink);
+          }
         }
 
-        if (user.role === "admin") {
-          var adminLink = document.createElement("a");
-          adminLink.className = "btn btn-ghost btn-sm";
-          adminLink.href = "./admin.html";
-          adminLink.textContent = "Usage";
-          slot.appendChild(adminLink);
-        }
-
-        if (user.role === "admin" || user.role === "tutor") {
-          var roleBadge = document.createElement("span");
-          roleBadge.className = "pill pill-indigo";
-          roleBadge.textContent = user.role === "admin" ? "Admin" : (cfg.mentorLabel || "Tutor");
-          slot.appendChild(roleBadge);
-        }
-
-        var signOutBtn = document.createElement("button");
-        signOutBtn.type = "button";
-        signOutBtn.className = "btn btn-ghost btn-sm";
-        signOutBtn.textContent = "Sign Out";
-        signOutBtn.addEventListener("click", function () {
-          Sync.logout().finally(function () {
-            boot();
-          });
+        var themeItem = document.createElement("button");
+        themeItem.type = "button";
+        themeItem.className = "account-panel-item";
+        var curTheme = document.documentElement.getAttribute("data-theme") || "light";
+        themeItem.textContent = curTheme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode";
+        themeItem.addEventListener("click", function () {
+          var next = toggleTheme();
+          themeItem.textContent = next === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode";
+          menu.open = false;
         });
-        slot.appendChild(signOutBtn);
+        panel.appendChild(themeItem);
+
+        if (user && cfg.practiceSiteUrl) {
+          var settingsLink = document.createElement("a");
+          settingsLink.className = "account-panel-item";
+          settingsLink.href = cfg.practiceSiteUrl.replace(/\/+$/, "") + "/change-password";
+          settingsLink.target = "_blank";
+          settingsLink.rel = "noopener noreferrer";
+          settingsLink.textContent = "Account settings ↗";
+          panel.appendChild(settingsLink);
+        }
+
+        if (user) {
+          var div = document.createElement("div");
+          div.className = "account-panel-divider";
+          panel.appendChild(div);
+
+          var signOutBtn = document.createElement("button");
+          signOutBtn.type = "button";
+          signOutBtn.className = "account-panel-item";
+          signOutBtn.textContent = "Sign out";
+          signOutBtn.addEventListener("click", function () {
+            menu.open = false;
+            Sync.logout().finally(function () {
+              boot();
+            });
+          });
+          panel.appendChild(signOutBtn);
+        }
+
+        menu.appendChild(panel);
+        slot.appendChild(menu);
       }
 
       var turnstileWidgetId = null;
@@ -277,6 +331,7 @@
 
       function showCatalog(user) {
         if (maybeResumeLastCourse(user)) return;
+        $("hub-loading").classList.add("hidden");
         $("hub-auth-gate").classList.add("hidden");
         $("hub-catalog").classList.remove("hidden");
         renderUserSlot(user);
@@ -287,9 +342,10 @@
       }
 
       function showAuthGate(turnstileSiteKey) {
+        $("hub-loading").classList.add("hidden");
         $("hub-catalog").classList.add("hidden");
         $("hub-auth-gate").classList.remove("hidden");
-        $("hub-user-slot").textContent = "";
+        renderUserSlot(null);
         if (cfg.authMode === "optional_guest") {
           $("hub-guest-wrap").classList.remove("hidden");
         } else {
@@ -357,6 +413,8 @@
           } else {
             showAuthGate(session ? session.turnstileSiteKey : null);
           }
+        }).catch(function () {
+          showAuthGate(null);
         });
       }
 
