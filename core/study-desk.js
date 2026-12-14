@@ -844,8 +844,13 @@
             const letter = String.fromCharCode(65 + idx);
             btn.appendChild(el("strong", "", `${letter}.`));
             const lbl = el("span", "");
-            if (ch.latex) renderMath(lbl, ch.latex, false);
-            else renderRich(lbl, ch.label || "");
+            if (Widgets && typeof Widgets.renderChoiceContent === "function") {
+              Widgets.renderChoiceContent(lbl, ch);
+            } else if (ch.latex) {
+              renderMath(lbl, ch.latex, false);
+            } else {
+              renderRich(lbl, ch.label || "");
+            }
             btn.appendChild(lbl);
 
             btn.addEventListener("click", () => {
@@ -1165,7 +1170,7 @@
         qrWrap.innerHTML = root.QrSvg.toSvg(drillUrl, { margin: 2, size: 120 });
         s4.appendChild(qrWrap);
       }
-      const link = el("a", "btn btn-ghost btn-sm", "Open drill.html ↗");
+      const link = el("a", "btn btn-ghost btn-sm", "Open Phone Drills ↗");
       link.href = "./drill.html";
       s4.appendChild(link);
 
@@ -1499,8 +1504,13 @@
             btn.type = "button";
             btn.appendChild(el("strong", "", `${letter}.`));
             const sp = el("span", "");
-            if (ch.latex) renderMath(sp, ch.latex, false);
-            else renderRich(sp, ch.label || "");
+            if (Widgets && typeof Widgets.renderChoiceContent === "function") {
+              Widgets.renderChoiceContent(sp, ch);
+            } else if (ch.latex) {
+              renderMath(sp, ch.latex, false);
+            } else {
+              renderRich(sp, ch.label || "");
+            }
             btn.appendChild(sp);
             btn.addEventListener("click", () => { answers[currentIdx] = val; renderItem(); });
             grid.appendChild(btn);
@@ -1915,6 +1925,25 @@
     function renderAuthGate(turnstileSiteKey) {
       closeCalcDrawer();
       container.textContent = "";
+      const topbar = el("header", "topbar no-print");
+      const inner = el("div", "topbar-inner");
+      const brand = el("div", "brand-cluster");
+      const mark = el("span", "brand-mark");
+      mark.setAttribute("aria-hidden", "true");
+      brand.appendChild(mark);
+      const tw = el("div", "");
+      tw.appendChild(el("div", "brand-title", CourseConfig.title || "Course"));
+      tw.appendChild(el("div", "brand-sub", SiteConfig.siteName || "Vebert Does Math"));
+      brand.appendChild(tw);
+      inner.appendChild(brand);
+      if (SiteConfig.homeUrl) {
+        const back = el("a", "btn btn-ghost btn-sm", "← Course Hub");
+        back.href = SiteConfig.homeUrl + (SiteConfig.homeUrl.includes("?") ? "&" : "?") + "catalog=1";
+        inner.appendChild(back);
+      }
+      topbar.appendChild(inner);
+      container.appendChild(topbar);
+
       const gate = el("main", "auth-gate");
       const card = el("div", "card auth-card stack-md");
       card.appendChild(el("div", "eyebrow", SiteConfig.siteName || "Vebert Does Math"));

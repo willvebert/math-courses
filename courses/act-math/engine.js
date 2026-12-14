@@ -465,7 +465,7 @@
     return entries.slice(0, 4).map((e, idx) => ({
       id: ids[idx],
       label: e.label || e.latex || "",
-      latex: e.latex !== undefined ? e.latex : (e.label || ""),
+      latex: e.latex !== undefined ? e.latex : null,
       isCorrect: Boolean(e.isCorrect),
       misconceptionTag: e.isCorrect ? null : (e.tag || e.misconceptionTag || "misread_target_expression"),
       feedback: e.isCorrect ? "Correct." : (e.feedback || "Review the rule and check each sign or constraint.")

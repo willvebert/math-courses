@@ -6,6 +6,13 @@
 /core/vendor/*
   Cache-Control: public, max-age=31536000, immutable
 
+# Always revalidate service workers and site catalog so updates propagate immediately on iOS/mobile
+/courses/*/service-worker.js
+  Cache-Control: no-cache
+
+/site-config.js
+  Cache-Control: no-cache
+
 # Short revalidation for core shell assets so updates propagate cleanly while minimizing requests.
 /core/*.css
   Cache-Control: public, max-age=3600, must-revalidate

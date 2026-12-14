@@ -357,8 +357,8 @@
         right.appendChild(sprintBtn);
       }
 
-      const deskLink = el("a", "btn btn-ghost btn-sm", "Desk");
-      deskLink.href = "./index.html";
+      const deskLink = el("a", "btn btn-ghost btn-sm", "← Desk");
+      deskLink.href = "./";
       right.appendChild(deskLink);
       header.appendChild(title);
       header.appendChild(right);
@@ -481,10 +481,17 @@
           btn.type = "button";
           btn.appendChild(el("strong", "", `${letter}.`));
           const lbl = el("span", "");
-          if (ch.latex) renderMath(lbl, ch.latex, false);
-          else renderRich(lbl, ch.label || "");
+          if (Widgets && typeof Widgets.renderChoiceContent === "function") {
+            Widgets.renderChoiceContent(lbl, ch);
+          } else if (ch.latex) {
+            renderMath(lbl, ch.latex, false);
+          } else {
+            renderRich(lbl, ch.label || "");
+          }
           btn.appendChild(lbl);
           btn.addEventListener("click", () => {
+            grid.querySelectorAll(".choice-btn").forEach((b) => b.classList.remove("selected"));
+            btn.classList.add("selected");
             selectedChoice = ch.id !== undefined ? ch.id : letter;
             submitAnswer(feedback);
           });
@@ -621,6 +628,11 @@
     }
 
     registerSwUpdater();
+    container.textContent = "";
+    const loadingShell = el("main", "auth-gate");
+    loadingShell.appendChild(el("div", "card auth-card muted", "Loading drills…"));
+    container.appendChild(loadingShell);
+
     Sync.initSession().then((session) => {
       if (session && session.authenticated && session.user) {
         bootDrill();
@@ -629,6 +641,8 @@
       } else {
         renderAuthGate();
       }
+    }).catch(() => {
+      renderAuthGate();
     });
   }
 

@@ -19,7 +19,7 @@
 
 ## 2. Repository Integration & Hosting Safety
 - All links, imports, and service-worker precache entries strictly use relative paths (`./` and `../../core/`) so the cartridge runs identically on GitHub Pages (`/math-courses/courses/act-math/`) or a custom domain root.
-- `courses/act-math/service-worker.js` registers at `{ scope: "./" }`, sets `CACHE_NAME = "vdm-act-math-v1"`, precaches `../../core/*` plus `./*`, uses `{ ignoreSearch: true }` on navigation matches, and bypasses cache for all cross-origin hosts (`url.origin !== self.location.origin`, covering `script.google.com`, `script.googleusercontent.com`, and `www.desmos.com`).
+- `courses/act-math/service-worker.js` registers at `{ scope: "./" }`, sets `CACHE_NAME = "vdm-act-math-v3"`, calls `self.skipWaiting()` + `clients.claim()`, strips `response.redirected` via `cleanResponse()` (iOS Safari safe on Cloudflare Workers Static Assets), uses network-first for navigations & mutable JS/CSS and cache-first for immutable KaTeX/vendor assets, and bypasses cache for `/api/*` and all cross-origin hosts (`url.origin !== self.location.origin`, covering `www.desmos.com`).
 - Runs 100% locally in Light Mode (`defaultTheme: "light"`) for public self-study visitors; supports one-click `?sync=` onboarding and Google Sheet v3 mentoring via `/core/platform-sync.js`.
 
 ---

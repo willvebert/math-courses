@@ -69,6 +69,29 @@
     }
   }
 
+  function looksLikePlainProse(str) {
+    const s = String(str || "").trim();
+    if (!s) return false;
+    // If it contains explicit LaTeX commands or math delimiters, treat as math/rich
+    if (/\\[a-zA-Z]+|[_^{}]/.test(s)) return false;
+    // 3+ alphabetic words separated by spaces is English prose, not a KaTeX formula
+    const words = s.match(/[a-zA-Z]{2,}/g);
+    return Boolean(words && words.length >= 3 && /\s/.test(s));
+  }
+
+  function renderChoiceContent(targetEl, choice) {
+    if (!targetEl) return;
+    targetEl.textContent = "";
+    if (!choice) return;
+    const rawLatex = choice.latex !== undefined && choice.latex !== null ? String(choice.latex).trim() : "";
+    const rawLabel = choice.label !== undefined && choice.label !== null ? String(choice.label).trim() : "";
+    if (rawLatex && !looksLikePlainProse(rawLatex)) {
+      renderLatexToEl(targetEl, rawLatex, false);
+    } else {
+      renderRichText(targetEl, rawLabel || rawLatex);
+    }
+  }
+
   function el(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -953,7 +976,8 @@
     renderVisual,
     createMicroLabShell,
     renderRichText,
-    renderLatexToEl
+    renderLatexToEl,
+    renderChoiceContent
   };
 
   if (typeof module !== "undefined" && module.exports) {

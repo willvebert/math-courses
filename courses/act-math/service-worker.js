@@ -1,13 +1,21 @@
 /**
  * Vebert Does Math — ACT Math Course-Scoped Service Worker
- * Cache-first for static cartridge + /core/ assets (optimizes Cloudflare Free Plan static edge requests).
- * Strictly network-only for /api/* and all cross-origin hosts (including www.desmos.com and Apps Script).
+ * Safari-safe (zero redirected navigation responses) & Cloudflare Free Plan friendly.
+ * - Immediately activates updates (skipWaiting + clients.claim) so phones never stay stuck on stale shells.
+ * - Strips response.redirected before caching/serving so iOS Safari never throws
+ *   "Response served by service worker has redirections".
+ * - Network-first for navigations and mutable JS/CSS; cache-first for immutable KaTeX/vendor assets.
+ * - Strictly network-only for /api/* and all cross-origin hosts (including www.desmos.com).
  */
-const CACHE_NAME = "vdm-act-math-v2";
+const CACHE_NAME = "vdm-act-math-v3";
+
+const IMMUTABLE_PATHS = [
+  "/core/assets/katex/",
+  "/core/vendor/"
+];
 
 const PRECACHE_URLS = [
   "./",
-  "./index.html",
   "./drill.html",
   "./manifest-desktop.json",
   "./manifest-drill.json",
@@ -31,9 +39,38 @@ const PRECACHE_URLS = [
   "../../core/assets/katex/contrib/mhchem.min.js"
 ];
 
+async function cleanResponse(resp) {
+  if (!resp || !resp.redirected) return resp;
+  const body = await resp.arrayBuffer();
+  return new Response(body, {
+    status: resp.status,
+    statusText: resp.statusText,
+    headers: new Headers(resp.headers)
+  });
+}
+
+function isImmutable(pathname) {
+  return IMMUTABLE_PATHS.some((prefix) => pathname.includes(prefix));
+}
+
 self.addEventListener("install", (event) => {
+  self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(
+        PRECACHE_URLS.map(async (u) => {
+          try {
+            const resp = await fetch(u, { cache: "no-cache" });
+            if (resp && resp.ok && resp.type === "basic") {
+              const cleaned = await cleanResponse(resp);
+              await cache.put(u, cleaned);
+            }
+          } catch (_) {
+            // Skip individual precache failure without blocking install
+          }
+        })
+      )
+    )
   );
 });
 
@@ -61,30 +98,57 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(req.url);
 
-  // Strictly bypass cache for cross-origin hosts (www.desmos.com, Apps Script, etc.) and /api/*
+  // Strictly bypass cache for cross-origin hosts (www.desmos.com, etc.) and /api/*
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
 
+  // Navigations: Network-first so Cloudflare redirects & fresh HTML work natively on iOS Safari.
+  // Only fall back to a non-redirected cached shell when offline.
   if (req.mode === "navigate") {
     event.respondWith(
-      caches.match(req, { ignoreSearch: true }).then((cached) => {
-        if (cached) return cached;
-        return fetch(req).catch(() => caches.match("./index.html", { ignoreSearch: true }));
+      fetch(req).then(async (resp) => {
+        if (resp && resp.ok && resp.type === "basic" && !resp.redirected) {
+          const clone = resp.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone)).catch(() => {});
+        }
+        return resp;
+      }).catch(async () => {
+        const cached = await caches.match(req, { ignoreSearch: true })
+          || await caches.match("./", { ignoreSearch: true });
+        return cached ? cleanResponse(cached) : Response.error();
       })
     );
     return;
   }
 
+  // Immutable vendor/KaTeX assets: Cache-first (zero repeat edge requests on Cloudflare Free Plan)
+  if (isImmutable(url.pathname)) {
+    event.respondWith(
+      caches.match(req, { ignoreSearch: true }).then((cached) => {
+        if (cached) return cached;
+        return fetch(req).then(async (resp) => {
+          if (resp && resp.ok && resp.type === "basic") {
+            const cleaned = await cleanResponse(resp.clone());
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, cleaned)).catch(() => {});
+          }
+          return resp;
+        });
+      })
+    );
+    return;
+  }
+
+  // Mutable cartridge & /core/ JS/CSS: Network-first with clean offline fallback
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((cached) => {
-      if (cached) return cached;
-      return fetch(req).then((resp) => {
-        if (resp && resp.status === 200 && resp.type === "basic") {
-          const clone = resp.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
-        }
-        return resp;
-      });
+    fetch(req).then(async (resp) => {
+      if (resp && resp.ok && resp.type === "basic") {
+        const cleaned = await cleanResponse(resp.clone());
+        caches.open(CACHE_NAME).then((cache) => cache.put(req, cleaned)).catch(() => {});
+      }
+      return resp;
+    }).catch(async () => {
+      const cached = await caches.match(req, { ignoreSearch: true });
+      return cached ? cleanResponse(cached) : Response.error();
     })
   );
 });

@@ -191,7 +191,7 @@ Every call to `Engine.generate(skillId, seed, options)` returns a JSON-serializa
 
 ### Optional Sub-Payloads on `ProblemObject`
 - **`stimulus`**: `{ id, type, title, bodyHtml, svgData, lineNumbers }`
-- **`choices` (`N >= 2`)**: `[{ id, label, latex, isCorrect, misconceptionTag, feedback }]`
+- **`choices` (`N >= 2`)**: `[{ id, label, latex, isCorrect, misconceptionTag, feedback }]` — Set `latex` **only** for pure math expressions (never copy plain-English sentences into `latex`; set `latex: null` and put prose with optional inline `$...$` math in `label`). Core UIs render choices through `Widgets.renderChoiceContent()`.
 - **Upgraded 5-Step `wordScaffold` (Backward-Compatible v1.2.4 Schema — for skills where `LessonsData[id].hasWordScaffold === true`):** *All new v1.2.4 fields (`targetPrompt`, `targetQuantity`, `targetUnits`, `noisePhrases`, `cluePhrases[].mathPiece`, `concreteCheck`, `translationSteps`, `unitTrapCheck`) are optional so earlier 4-step cartridges continue rendering cleanly.*
 
 ```json
