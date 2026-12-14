@@ -156,11 +156,17 @@
           openDesk.className = "btn btn-primary";
           openDesk.href = course.path || ("./courses/" + course.id + "/index.html");
           openDesk.textContent = "Open Study Desk";
+          openDesk.addEventListener("click", function () {
+            if (Sync && typeof Sync.setLastCourse === "function") Sync.setLastCourse(course.id);
+          });
 
           var openDrill = document.createElement("a");
           openDrill.className = "btn btn-secondary";
           openDrill.href = course.drillPath || ("./courses/" + course.id + "/drill.html");
           openDrill.textContent = "Phone Drills";
+          openDrill.addEventListener("click", function () {
+            if (Sync && typeof Sync.setLastCourse === "function") Sync.setLastCourse(course.id);
+          });
 
           if (course.status === "coming-soon") {
             openDesk.setAttribute("aria-disabled", "true");
@@ -193,6 +199,22 @@
         nameSpan.className = "account-name";
         nameSpan.textContent = user.displayName || user.username;
         slot.appendChild(nameSpan);
+
+        if (user.role === "admin" || user.role === "tutor") {
+          var studentsLink = document.createElement("a");
+          studentsLink.className = "btn btn-ghost btn-sm";
+          studentsLink.href = "./students.html";
+          studentsLink.textContent = "Students";
+          slot.appendChild(studentsLink);
+        }
+
+        if (user.role === "admin") {
+          var adminLink = document.createElement("a");
+          adminLink.className = "btn btn-ghost btn-sm";
+          adminLink.href = "./admin.html";
+          adminLink.textContent = "Usage";
+          slot.appendChild(adminLink);
+        }
 
         if (user.role === "admin" || user.role === "tutor") {
           var roleBadge = document.createElement("span");
@@ -240,7 +262,21 @@
         document.head.appendChild(sc);
       }
 
+      function maybeResumeLastCourse(user) {
+        if (!user || user.role === "admin" || user.role === "tutor") return false;
+        var params = new URLSearchParams(window.location.search);
+        if (params.get("catalog") === "1" || params.get("courses") === "1") return false;
+        var lastId = Sync && typeof Sync.getLastCourse === "function" ? Sync.getLastCourse() : "";
+        if (!lastId) return false;
+        var courses = Array.isArray(cfg.courses) ? cfg.courses : [];
+        var match = courses.find(function (c) { return c && c.id === lastId && c.status !== "coming-soon"; });
+        if (!match) return false;
+        window.location.replace(match.path || ("./courses/" + match.id + "/index.html"));
+        return true;
+      }
+
       function showCatalog(user) {
+        if (maybeResumeLastCourse(user)) return;
         $("hub-auth-gate").classList.add("hidden");
         $("hub-catalog").classList.remove("hidden");
         renderUserSlot(user);

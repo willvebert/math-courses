@@ -1,0 +1,14 @@
+# Cloudflare Workers Static Assets response headers
+# Immutable long-term browser caching for pinned vendor libraries (0 Worker requests, 0 re-downloads).
+/core/assets/katex/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/core/vendor/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Short revalidation for core shell assets so updates propagate cleanly while minimizing requests.
+/core/*.css
+  Cache-Control: public, max-age=3600, must-revalidate
+
+/core/*.js
+  Cache-Control: public, max-age=3600, must-revalidate

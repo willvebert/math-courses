@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ACT Math Skills — Vebert Does Math</title>
+  <link rel="manifest" href="./manifest-desktop.json">
+  <meta name="theme-color" content="#1d4ed8">
+  <link rel="stylesheet" href="../../core/assets/katex/katex.min.css">
+  <link rel="stylesheet" href="../../core/styles.css">
+</head>
+<body>
+  <div id="study-desk-app"></div>
+
+  <script src="../../core/assets/katex/katex.min.js"></script>
+  <script src="../../core/assets/katex/contrib/mhchem.min.js"></script>
+  <script src="../../core/vendor/qr-svg.min.js"></script>
+  <script src="../../site-config.js"></script>
+  <script src="./course-config.js"></script>
+  <script src="../../core/platform-sync.js"></script>
+  <script src="../../core/widgets-core.js"></script>
+  <script src="./widgets-course.js"></script>
+  <script src="./lessons-data.js"></script>
+  <script src="./lessons-u0-u3.js"></script>
+  <script src="./lessons-u4-u6.js"></script>
+  <script src="./lessons-u7-u10.js"></script>
+  <script src="./engine.js"></script>
+  <script src="../../core/print-engine.js"></script>
+  <script src="../../core/study-desk.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js", { scope: "./" }).catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

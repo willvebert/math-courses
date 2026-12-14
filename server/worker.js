@@ -1,14 +1,20 @@
 /**
- * Vebert Does Math — Learning Platform Cloudflare Pages Worker (`_worker.js`)
- * Version: 4.2 (Cloudflare Pages Advanced Mode + Practice Site D1 Auth Parity)
+ * Vebert Does Math — Learning Platform Cloudflare Worker (`server/worker.js`)
+ * Version: 4.4 (Free-Tier Optimized + Admin Cloudflare Usage Tracking)
  *
- * - Strictly blocks private repository paths (/docs/*, /migrations/*, /wrangler*,
- *   /core/test-core.js, /.dev.vars, dotfiles) with 404.
+ * - Strictly blocks private repository paths (/server/*, /docs/*, /migrations/*,
+ *   /reference/*, /wrangler*, /core/test-core.js, /.dev.vars, /.assetsignore, dotfiles) with 404.
  * - Reads/writes existing `vebert-practice-auth` D1 tables (`users`, `sessions`,
  *   `login_attempts`) without altering their schema.
- * - Serves `/api/auth/*`, `/api/learning/*`, and staff-gated `/api/staff/learning/*`.
+ * - Serves `/api/auth/*`, `/api/learning/*`, staff-gated `/api/staff/learning/*`,
+ *   and admin-only `/api/admin/usage`.
+ * - Free-tier optimizations: single-JOIN session auth + bounded per-isolate authCache,
+ *   combined `POST /api/learning/sync` endpoint, no-op D1 write skipping, batched D1 reads,
+ *   and 10-minute UTC-day-aware server cache for Cloudflare Analytics.
  * - Falls through to `env.ASSETS.fetch(request)` for public static assets.
  */
+
+import { getUsageAnalytics, FREE_LIMITS } from "./analytics.js";
 
 const HASH_ITERATIONS = 100_000;
 const SESSION_TTL_DEFAULT_SEC = 24 * 60 * 60;         // 24 hours
@@ -21,6 +27,29 @@ const LOGIN_MAX_FAILURES = 5;
 const MAX_STATE_BYTES = 1_500_000;
 const MAX_EVENTS_BATCH = 200;
 const PRACTICE_CHANGE_PW_URL = "https://practice.vebertdoesmath.com/change-password";
+
+// Bounded per-isolate authorization cache for routine learner sync endpoints.
+// Sensitive routes (/api/auth/me, /api/staff/*, /api/admin/*) always verify D1.
+const AUTH_CACHE_TTL_MS = 5 * 60 * 1000;
+const AUTH_CACHE_MAX_ENTRIES = 512;
+const authCache = new Map();
+
+// 10-minute per-isolate cache for admin active-student / snapshot counts.
+const ADMIN_COUNTS_CACHE_MS = 10 * 60 * 1000;
+let adminCountsCache = null;
+
+function cacheAuth(tokenHash, user, until) {
+  if (authCache.size >= AUTH_CACHE_MAX_ENTRIES) {
+    const now = Date.now();
+    for (const [k, item] of authCache) {
+      if (item.until <= now) authCache.delete(k);
+    }
+    if (authCache.size >= AUTH_CACHE_MAX_ENTRIES) {
+      authCache.delete(authCache.keys().next().value);
+    }
+  }
+  authCache.set(tokenHash, { user, until });
+}
 
 const VALID_COURSE_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const VALID_USERNAME = /^[a-z][a-z0-9._-]{2,31}$/;
@@ -123,6 +152,10 @@ function isStaff(user) {
   return !!user && !user.mustChangePassword && (user.role === "admin" || user.role === "tutor");
 }
 
+function isAdmin(user) {
+  return !!user && !user.mustChangePassword && user.role === "admin";
+}
+
 function inactiveStudent(row, now = Date.now()) {
   if (!row) return true;
   if (row.role !== "student" || row.staff_role === "tutor") return false;
@@ -150,12 +183,16 @@ function isPrivatePath(pathname) {
   }
   const lower = decoded.toLowerCase();
   if (
+    lower === "/server" || lower.startsWith("/server/") ||
+    lower === "/pages-bridge" || lower.startsWith("/pages-bridge/") ||
     lower === "/docs" || lower.startsWith("/docs/") ||
     lower === "/migrations" || lower.startsWith("/migrations/") ||
+    lower === "/reference" || lower.startsWith("/reference/") ||
     lower === "/wrangler.toml" ||
     lower === "/wrangler.example.toml" ||
     lower === "/core/test-core.js" ||
     lower === "/.dev.vars" ||
+    lower === "/.assetsignore" ||
     lower === "/_worker.js" ||
     lower === "/_routes.json"
   ) {
@@ -299,7 +336,8 @@ function safeJsonParse(raw, fallback) {
 // Session Verification & Silent Renewal
 // ---------------------------------------------------------------------------
 
-async function authenticateRequest(request, env) {
+async function authenticateRequest(request, env, options = {}) {
+  const verifyDatabase = Boolean(options && options.verifyDatabase);
   if (!env || !env.SESSION_SIGNING_KEY || !env.DB) {
     return { authenticated: false, user: null, sid: null, renewCookie: null };
   }
@@ -310,44 +348,71 @@ async function authenticateRequest(request, env) {
   if (!payload) return { authenticated: false, user: null, sid: null, renewCookie: null };
 
   const now = Date.now();
+  const rememberMe = Boolean(payload.rememberMe);
+  const renewWindowMs = rememberMe ? RENEW_WINDOW_REMEMBER_MS : RENEW_WINDOW_DEFAULT_MS;
+  const needsRenewal = (Number(payload.exp) - now) < renewWindowMs;
   const tokenHash = await sha256(payload.sid);
 
-  const sessionRow = await env.DB.prepare(
-    "SELECT token_hash, user_id, created_at, expires_at FROM sessions WHERE token_hash = ? LIMIT 1"
+  // Fast path: reuse verified isolate cache on routine learner endpoints when
+  // session is not due for silent renewal (0 D1 reads).
+  if (!verifyDatabase && !needsRenewal) {
+    const cached = authCache.get(tokenHash);
+    if (
+      cached &&
+      cached.until > now &&
+      cached.user.id === payload.id &&
+      cached.user.role === payload.role &&
+      cached.user.mustChangePassword === Boolean(payload.mustChangePassword)
+    ) {
+      return { authenticated: true, user: cached.user, sid: payload.sid, renewCookie: null };
+    }
+    if (cached) authCache.delete(tokenHash);
+  }
+
+  // Single JOIN query (1 D1 round-trip instead of 2).
+  const row = await env.DB.prepare(
+    `SELECT s.token_hash, s.user_id, s.expires_at,
+            u.id, u.username, u.display_name, u.role, u.staff_role,
+            u.must_change_password, u.disabled, u.created_at, u.last_login_at,
+            u.login_email, u.activated_at
+     FROM sessions s
+     JOIN users u ON u.id = s.user_id
+     WHERE s.token_hash = ?
+     LIMIT 1`
   ).bind(tokenHash).first();
 
-  if (!sessionRow || Number(sessionRow.expires_at) <= now || sessionRow.user_id !== payload.id) {
+  if (
+    !row ||
+    Number(row.expires_at) <= now ||
+    row.user_id !== payload.id ||
+    Number(row.disabled) === 1 ||
+    inactiveStudent(row, now)
+  ) {
+    authCache.delete(tokenHash);
+    return { authenticated: false, user: null, sid: null, renewCookie: null };
+  }
+  if (row.login_email && row.activated_at === null) {
+    authCache.delete(tokenHash);
     return { authenticated: false, user: null, sid: null, renewCookie: null };
   }
 
-  const userRow = await env.DB.prepare(
-    "SELECT id, username, display_name, role, staff_role, must_change_password, disabled, created_at, last_login_at, login_email, activated_at FROM users WHERE id = ? LIMIT 1"
-  ).bind(sessionRow.user_id).first();
-
-  if (!userRow || Number(userRow.disabled) === 1 || inactiveStudent(userRow, now)) {
-    return { authenticated: false, user: null, sid: null, renewCookie: null };
-  }
-  if (userRow.login_email && userRow.activated_at === null) {
-    return { authenticated: false, user: null, sid: null, renewCookie: null };
-  }
-
-  const role = effectiveRole(userRow);
+  const role = effectiveRole(row);
   const user = {
-    id: userRow.id,
-    username: userRow.username,
-    displayName: userRow.display_name,
+    id: row.id,
+    username: row.username,
+    displayName: row.display_name,
     role,
-    mustChangePassword: Number(userRow.must_change_password) === 1
+    mustChangePassword: Number(row.must_change_password) === 1
   };
 
   let renewCookie = null;
-  const rememberMe = Boolean(payload.rememberMe);
-  const remainingMs = Number(sessionRow.expires_at) - now;
-  const renewWindowMs = rememberMe ? RENEW_WINDOW_REMEMBER_MS : RENEW_WINDOW_DEFAULT_MS;
+  const remainingMs = Number(row.expires_at) - now;
+  let effectiveExp = Number(row.expires_at);
 
   if (remainingMs < renewWindowMs) {
     const ttlSec = rememberMe ? SESSION_TTL_REMEMBER_SEC : SESSION_TTL_DEFAULT_SEC;
     const newExp = now + ttlSec * 1000;
+    effectiveExp = newExp;
     await env.DB.prepare("UPDATE sessions SET expires_at = ? WHERE token_hash = ?")
       .bind(newExp, tokenHash)
       .run();
@@ -359,7 +424,7 @@ async function authenticateRequest(request, env) {
       displayName: user.displayName,
       role: user.role,
       mustChangePassword: user.mustChangePassword,
-      activityAt: Number(userRow.last_login_at ?? userRow.created_at ?? now),
+      activityAt: Number(row.last_login_at ?? row.created_at ?? now),
       iat: now,
       exp: newExp,
       ...(rememberMe ? { rememberMe: true } : {})
@@ -368,6 +433,7 @@ async function authenticateRequest(request, env) {
     renewCookie = buildSessionCookie(request, renewedToken, ttlSec);
   }
 
+  cacheAuth(tokenHash, user, Math.min(now + AUTH_CACHE_TTL_MS, effectiveExp));
   return { authenticated: true, user, sid: payload.sid, renewCookie };
 }
 
@@ -396,7 +462,7 @@ async function verifyTurnstile(env, token, remoteIp) {
 // ---------------------------------------------------------------------------
 
 async function handleAuthMe(request, env) {
-  const auth = await authenticateRequest(request, env);
+  const auth = await authenticateRequest(request, env, { verifyDatabase: true });
   const turnstileSiteKey = (env && env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY)
     ? env.TURNSTILE_SITE_KEY
     : null;
@@ -576,6 +642,7 @@ async function handleAuthLogout(request, env) {
     const payload = await verifySessionToken(env.SESSION_SIGNING_KEY, token);
     if (payload && payload.sid) {
       const tokenHash = await sha256(payload.sid);
+      authCache.delete(tokenHash);
       await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(tokenHash).run();
     }
   }
@@ -594,16 +661,21 @@ async function handleGetLearningState(request, env, auth) {
     return jsonResponse({ error: "Invalid or missing course parameter." }, 400, env);
   }
 
-  const row = await env.DB.prepare(
-    "SELECT state_json, meta_json, revision, updated_at FROM learning_course_state WHERE user_id = ? AND course_id = ? LIMIT 1"
-  ).bind(auth.user.id, courseId).first();
+  // Single D1 batch round-trip for state + active mentor note
+  const [stateRes, noteRes] = await env.DB.batch([
+    env.DB.prepare(
+      "SELECT state_json, meta_json, revision, updated_at FROM learning_course_state WHERE user_id = ? AND course_id = ? LIMIT 1"
+    ).bind(auth.user.id, courseId),
+    env.DB.prepare(
+      `SELECT id, course_id, note_text, created_at
+       FROM learning_mentor_notes
+       WHERE user_id = ? AND (course_id = ? OR course_id = 'ALL') AND active = 1 AND dismissed_at IS NULL
+       ORDER BY created_at DESC LIMIT 1`
+    ).bind(auth.user.id, courseId)
+  ]);
 
-  const noteRow = await env.DB.prepare(
-    `SELECT id, course_id, note_text, created_at
-     FROM learning_mentor_notes
-     WHERE user_id = ? AND (course_id = ? OR course_id = 'ALL') AND active = 1 AND dismissed_at IS NULL
-     ORDER BY created_at DESC LIMIT 1`
-  ).bind(auth.user.id, courseId).first();
+  const row = stateRes && Array.isArray(stateRes.results) ? stateRes.results[0] : null;
+  const noteRow = noteRes && Array.isArray(noteRes.results) ? noteRes.results[0] : null;
 
   const headers = auth.renewCookie ? { "Set-Cookie": auth.renewCookie } : {};
   return jsonResponse({
@@ -700,6 +772,16 @@ async function handlePutLearningState(request, env, auth) {
     }, 409, env, headers);
   }
 
+  // Skip no-op writes to conserve D1 daily row write allowance
+  if (existing.state_json === stateJson && existing.meta_json === metaJson) {
+    return jsonResponse({
+      ok: true,
+      unchanged: true,
+      revision: Number(existing.revision),
+      updatedAt: Number(existing.updated_at)
+    }, 200, env, headers);
+  }
+
   const nextRevision = baseRevision + 1;
   const results = await env.DB.batch([
     env.DB.prepare(
@@ -732,22 +814,8 @@ async function handlePutLearningState(request, env, auth) {
   return jsonResponse({ ok: true, revision: nextRevision, updatedAt: now }, 200, env, headers);
 }
 
-async function handlePostLearningEvents(request, env, auth) {
-  if (!validOrigin(request)) {
-    return jsonResponse({ error: "Invalid request origin." }, 403, env);
-  }
-  const body = await readJsonBody(request);
-  const events = body && Array.isArray(body.events) ? body.events : null;
-  if (!events || events.length === 0) {
-    return jsonResponse({ error: "events array is required." }, 400, env);
-  }
-  if (events.length > MAX_EVENTS_BATCH) {
-    return jsonResponse({ error: `Batch exceeds limit of ${MAX_EVENTS_BATCH} events.` }, 400, env);
-  }
-
-  const now = Date.now();
+function buildEventInsertStatements(env, userId, events, now) {
   const stmts = [];
-
   for (const ev of events) {
     if (!ev || typeof ev !== "object") continue;
     const courseId = String(ev.courseId || "").trim();
@@ -774,7 +842,7 @@ async function handlePostLearningEvents(request, env, auth) {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).bind(
         id,
-        auth.user.id,
+        userId,
         courseId,
         device,
         eventType,
@@ -789,6 +857,24 @@ async function handlePostLearningEvents(request, env, auth) {
       )
     );
   }
+  return stmts;
+}
+
+async function handlePostLearningEvents(request, env, auth) {
+  if (!validOrigin(request)) {
+    return jsonResponse({ error: "Invalid request origin." }, 403, env);
+  }
+  const body = await readJsonBody(request);
+  const events = body && Array.isArray(body.events) ? body.events : null;
+  if (!events || events.length === 0) {
+    return jsonResponse({ error: "events array is required." }, 400, env);
+  }
+  if (events.length > MAX_EVENTS_BATCH) {
+    return jsonResponse({ error: `Batch exceeds limit of ${MAX_EVENTS_BATCH} events.` }, 400, env);
+  }
+
+  const now = Date.now();
+  const stmts = buildEventInsertStatements(env, auth.user.id, events, now);
 
   if (stmts.length > 0) {
     await env.DB.batch(stmts);
@@ -796,6 +882,228 @@ async function handlePostLearningEvents(request, env, auth) {
 
   const headers = auth.renewCookie ? { "Set-Cookie": auth.renewCookie } : {};
   return jsonResponse({ ok: true, accepted: stmts.length }, 200, env, headers);
+}
+
+/**
+ * Combined single-request sync endpoint (`POST /api/learning/sync`) designed
+ * to minimize Cloudflare Workers free-tier invocations & D1 round-trips:
+ * flushes queued events, conditionally pushes dirty state (skipping no-ops),
+ * and returns any newer server state + active mentor note in one request.
+ */
+async function handleLearningSync(request, env, auth) {
+  if (!validOrigin(request)) {
+    return jsonResponse({ error: "Invalid request origin." }, 403, env);
+  }
+  const body = await readJsonBody(request);
+  if (!body || typeof body !== "object") {
+    return jsonResponse({ error: "Invalid JSON payload." }, 400, env);
+  }
+
+  const courseId = String(body.courseId || "").trim();
+  if (!VALID_COURSE_ID.test(courseId)) {
+    return jsonResponse({ error: "Invalid courseId." }, 400, env);
+  }
+
+  const events = Array.isArray(body.events) ? body.events : [];
+  if (events.length > MAX_EVENTS_BATCH) {
+    return jsonResponse({ error: `Batch exceeds limit of ${MAX_EVENTS_BATCH} events.` }, 400, env);
+  }
+
+  const dirty = Boolean(body.dirty);
+  const baseRevision = Number(body.baseRevision ?? 0);
+  if (!Number.isInteger(baseRevision) || baseRevision < 0) {
+    return jsonResponse({ error: "baseRevision must be a non-negative integer." }, 400, env);
+  }
+
+  let stateJson = null;
+  let metaJson = null;
+  if (dirty) {
+    const stateObj = body.state && typeof body.state === "object" ? body.state : {};
+    const metaObj = body.meta && typeof body.meta === "object" ? body.meta : {};
+    stateJson = JSON.stringify(stateObj);
+    metaJson = JSON.stringify(metaObj);
+    if (stateJson.length + metaJson.length > MAX_STATE_BYTES) {
+      return jsonResponse({ error: "State snapshot exceeds maximum allowed size." }, 413, env);
+    }
+  }
+
+  const now = Date.now();
+  const headers = auth.renewCookie ? { "Set-Cookie": auth.renewCookie } : {};
+
+  // Batch event inserts + current state read + active mentor note read in 1 D1 round-trip
+  const eventStmts = buildEventInsertStatements(env, auth.user.id, events, now);
+  const readStmts = [
+    env.DB.prepare(
+      "SELECT state_json, meta_json, revision, updated_at FROM learning_course_state WHERE user_id = ? AND course_id = ? LIMIT 1"
+    ).bind(auth.user.id, courseId),
+    env.DB.prepare(
+      `SELECT id, course_id, note_text, created_at
+       FROM learning_mentor_notes
+       WHERE user_id = ? AND (course_id = ? OR course_id = 'ALL') AND active = 1 AND dismissed_at IS NULL
+       ORDER BY created_at DESC LIMIT 1`
+    ).bind(auth.user.id, courseId)
+  ];
+
+  const batchResults = await env.DB.batch([...eventStmts, ...readStmts]);
+  const stateRes = batchResults[eventStmts.length];
+  const noteRes = batchResults[eventStmts.length + 1];
+  const existing = stateRes && Array.isArray(stateRes.results) ? stateRes.results[0] : null;
+  const noteRow = noteRes && Array.isArray(noteRes.results) ? noteRes.results[0] : null;
+  const mentorNote = noteRow
+    ? {
+        id: noteRow.id,
+        course_id: noteRow.course_id,
+        note_text: noteRow.note_text,
+        created_at: Number(noteRow.created_at)
+      }
+    : null;
+  const eventsAccepted = eventStmts.length;
+
+  // Pull-only path (client is not dirty)
+  if (!dirty) {
+    const serverRev = existing ? Number(existing.revision) : 0;
+    const serverUpdatedAt = existing ? Number(existing.updated_at) : 0;
+    if (serverRev === baseRevision) {
+      return jsonResponse({
+        ok: true,
+        courseId,
+        unchanged: true,
+        revision: serverRev,
+        updatedAt: serverUpdatedAt,
+        eventsAccepted,
+        mentorNote
+      }, 200, env, headers);
+    }
+    return jsonResponse({
+      ok: true,
+      courseId,
+      unchanged: false,
+      revision: serverRev,
+      updatedAt: serverUpdatedAt,
+      state: existing ? safeJsonParse(existing.state_json, {}) : {},
+      meta: existing ? safeJsonParse(existing.meta_json, {}) : {},
+      eventsAccepted,
+      mentorNote
+    }, 200, env, headers);
+  }
+
+  // Push path (client is dirty)
+  if (!existing) {
+    if (baseRevision !== 0) {
+      return jsonResponse({
+        conflict: true,
+        courseId,
+        revision: 0,
+        updatedAt: 0,
+        state: {},
+        meta: {},
+        eventsAccepted,
+        mentorNote
+      }, 409, env, headers);
+    }
+    const insertRes = await env.DB.prepare(
+      `INSERT OR IGNORE INTO learning_course_state (user_id, course_id, state_json, meta_json, revision, updated_at)
+       VALUES (?, ?, ?, ?, 1, ?)`
+    ).bind(auth.user.id, courseId, stateJson, metaJson, now).run();
+
+    const changes = insertRes && insertRes.meta ? Number(insertRes.meta.changes) : 0;
+    if (changes === 0) {
+      const latest = await env.DB.prepare(
+        "SELECT state_json, meta_json, revision, updated_at FROM learning_course_state WHERE user_id = ? AND course_id = ? LIMIT 1"
+      ).bind(auth.user.id, courseId).first();
+      return jsonResponse({
+        conflict: true,
+        courseId,
+        revision: latest ? Number(latest.revision) : 1,
+        updatedAt: latest ? Number(latest.updated_at) : now,
+        state: latest ? safeJsonParse(latest.state_json, {}) : {},
+        meta: latest ? safeJsonParse(latest.meta_json, {}) : {},
+        eventsAccepted,
+        mentorNote
+      }, 409, env, headers);
+    }
+
+    return jsonResponse({
+      ok: true,
+      courseId,
+      unchanged: false,
+      pushed: true,
+      revision: 1,
+      updatedAt: now,
+      eventsAccepted,
+      mentorNote
+    }, 200, env, headers);
+  }
+
+  if (Number(existing.revision) !== baseRevision) {
+    return jsonResponse({
+      conflict: true,
+      courseId,
+      revision: Number(existing.revision),
+      updatedAt: Number(existing.updated_at),
+      state: safeJsonParse(existing.state_json, {}),
+      meta: safeJsonParse(existing.meta_json, {}),
+      eventsAccepted,
+      mentorNote
+    }, 409, env, headers);
+  }
+
+  // Skip no-op write if snapshot is identical
+  if (existing.state_json === stateJson && existing.meta_json === metaJson) {
+    return jsonResponse({
+      ok: true,
+      courseId,
+      unchanged: true,
+      pushed: false,
+      revision: Number(existing.revision),
+      updatedAt: Number(existing.updated_at),
+      eventsAccepted,
+      mentorNote
+    }, 200, env, headers);
+  }
+
+  const nextRevision = baseRevision + 1;
+  const updateResults = await env.DB.batch([
+    env.DB.prepare(
+      `INSERT OR REPLACE INTO learning_course_state_backup (user_id, course_id, state_json, meta_json, revision, updated_at)
+       SELECT user_id, course_id, state_json, meta_json, revision, updated_at
+       FROM learning_course_state
+       WHERE user_id = ? AND course_id = ? AND revision = ?`
+    ).bind(auth.user.id, courseId, baseRevision),
+    env.DB.prepare(
+      `UPDATE learning_course_state
+       SET state_json = ?, meta_json = ?, revision = ?, updated_at = ?
+       WHERE user_id = ? AND course_id = ? AND revision = ?`
+    ).bind(stateJson, metaJson, nextRevision, now, auth.user.id, courseId, baseRevision)
+  ]);
+
+  const updateChanges = updateResults[1] && updateResults[1].meta ? Number(updateResults[1].meta.changes) : 0;
+  if (updateChanges === 0) {
+    const latest = await env.DB.prepare(
+      "SELECT state_json, meta_json, revision, updated_at FROM learning_course_state WHERE user_id = ? AND course_id = ? LIMIT 1"
+    ).bind(auth.user.id, courseId).first();
+    return jsonResponse({
+      conflict: true,
+      courseId,
+      revision: latest ? Number(latest.revision) : baseRevision,
+      updatedAt: latest ? Number(latest.updated_at) : now,
+      state: latest ? safeJsonParse(latest.state_json, {}) : {},
+      meta: latest ? safeJsonParse(latest.meta_json, {}) : {},
+      eventsAccepted,
+      mentorNote
+    }, 409, env, headers);
+  }
+
+  return jsonResponse({
+    ok: true,
+    courseId,
+    unchanged: false,
+    pushed: true,
+    revision: nextRevision,
+    updatedAt: now,
+    eventsAccepted,
+    mentorNote
+  }, 200, env, headers);
 }
 
 async function handleDismissNote(request, env, auth, noteId) {
@@ -869,93 +1177,182 @@ function computeRosterSummary(state, meta, nowMs) {
 
 async function handleStaffRoster(request, env, auth) {
   const url = new URL(request.url);
-  const courseId = String(url.searchParams.get("course") || "").trim();
-  if (!VALID_COURSE_ID.test(courseId)) {
-    return jsonResponse({ error: "Invalid or missing course parameter." }, 400, env);
+  const rawCourse = String(url.searchParams.get("course") || "").trim();
+  const isAllCourses = !rawCourse || rawCourse.toLowerCase() === "all";
+  if (!isAllCourses && !VALID_COURSE_ID.test(rawCourse)) {
+    return jsonResponse({ error: "Invalid course parameter." }, 400, env);
   }
+  const includeAll = isAllCourses || url.searchParams.get("includeAll") === "1";
 
   const now = Date.now();
-  const res = await env.DB.prepare(
-    `SELECT u.id, u.username, u.display_name, u.last_login_at,
-            s.state_json, s.meta_json, s.revision, s.updated_at
-     FROM users u
-     LEFT JOIN learning_course_state s
-       ON s.user_id = u.id AND s.course_id = ?
-     WHERE u.role = 'student' AND COALESCE(u.staff_role, '') != 'tutor' AND u.disabled = 0
-     ORDER BY u.display_name COLLATE NOCASE ASC`
-  ).bind(courseId).all();
+  const disabledFilter = includeAll ? "" : " AND u.disabled = 0";
+  let res;
+  if (isAllCourses) {
+    res = await env.DB.prepare(
+      `SELECT u.id, u.username, u.display_name, u.login_email, u.disabled,
+              u.activated_at, u.created_at, u.last_login_at,
+              s.course_id AS active_course_id, s.state_json, s.meta_json, s.revision, s.updated_at
+       FROM users u
+       LEFT JOIN learning_course_state s
+         ON s.user_id = u.id
+        AND s.updated_at = (
+          SELECT MAX(s2.updated_at) FROM learning_course_state s2 WHERE s2.user_id = u.id
+        )
+       WHERE u.role = 'student' AND COALESCE(u.staff_role, '') != 'tutor'${disabledFilter}
+       ORDER BY COALESCE(s.updated_at, u.last_login_at, u.created_at, 0) DESC, u.display_name COLLATE NOCASE ASC
+       LIMIT 250`
+    ).all();
+  } else {
+    res = await env.DB.prepare(
+      `SELECT u.id, u.username, u.display_name, u.login_email, u.disabled,
+              u.activated_at, u.created_at, u.last_login_at,
+              s.course_id AS active_course_id, s.state_json, s.meta_json, s.revision, s.updated_at
+       FROM users u
+       LEFT JOIN learning_course_state s
+         ON s.user_id = u.id AND s.course_id = ?
+       WHERE u.role = 'student' AND COALESCE(u.staff_role, '') != 'tutor'${disabledFilter}
+       ORDER BY COALESCE(s.updated_at, u.last_login_at, u.created_at, 0) DESC, u.display_name COLLATE NOCASE ASC
+       LIMIT 250`
+    ).bind(rawCourse).all();
+  }
 
+  // Deduplicate by user id in case two courses share the exact same updated_at timestamp
   const rows = (res && Array.isArray(res.results)) ? res.results : [];
-  const students = rows.map((r) => {
+  const seenUsers = new Set();
+  const students = [];
+  for (const r of rows) {
+    if (seenUsers.has(r.id)) continue;
+    seenUsers.add(r.id);
     const state = r.state_json ? safeJsonParse(r.state_json, {}) : {};
     const meta = r.meta_json ? safeJsonParse(r.meta_json, {}) : {};
     const summary = computeRosterSummary(state, meta, now);
-    return {
+    const lastLoginAt = r.last_login_at ? Number(r.last_login_at) : null;
+    const lastSyncAt = r.updated_at ? Number(r.updated_at) : null;
+    const lastActivityAt = Math.max(lastSyncAt || 0, lastLoginAt || 0) || null;
+    const disabled = Number(r.disabled) === 1;
+    const pendingActivation = Boolean(r.login_email && r.activated_at === null);
+    const expired = inactiveStudent({ role: "student", staff_role: "", last_login_at: lastLoginAt, created_at: r.created_at }, now);
+    students.push({
       userId: r.id,
       username: r.username,
       displayName: r.display_name,
-      lastLoginAt: r.last_login_at ? Number(r.last_login_at) : null,
-      lastSyncAt: r.updated_at ? Number(r.updated_at) : null,
+      loginEmail: r.login_email || "",
+      disabled,
+      pendingActivation,
+      expired,
+      createdAt: r.created_at ? Number(r.created_at) : null,
+      lastLoginAt,
+      lastSyncAt,
+      lastActivityAt,
+      activeCourseId: r.active_course_id || (isAllCourses ? "" : rawCourse),
       revision: r.revision ? Number(r.revision) : 0,
       ...summary
-    };
-  });
+    });
+  }
 
   const headers = auth.renewCookie ? { "Set-Cookie": auth.renewCookie } : {};
-  return jsonResponse({ courseId, students }, 200, env, headers);
+  return jsonResponse({
+    user: auth.user,
+    courseId: isAllCourses ? "all" : rawCourse,
+    students
+  }, 200, env, headers);
 }
 
 async function handleStaffStudentSnapshot(request, env, auth, targetUserId) {
   const url = new URL(request.url);
-  const courseId = String(url.searchParams.get("course") || "").trim();
-  if (!VALID_COURSE_ID.test(courseId)) {
-    return jsonResponse({ error: "Invalid or missing course parameter." }, 400, env);
+  const rawCourse = String(url.searchParams.get("course") || "").trim();
+  if (rawCourse && !VALID_COURSE_ID.test(rawCourse)) {
+    return jsonResponse({ error: "Invalid course parameter." }, 400, env);
   }
 
-  const studentRow = await env.DB.prepare(
-    "SELECT id, username, display_name, role, staff_role, last_login_at FROM users WHERE id = ? LIMIT 1"
-  ).bind(targetUserId).first();
+  // Batch 1: student profile + all synced courses for this student (ordered by most recent)
+  const [studentBatch, coursesBatch] = await env.DB.batch([
+    env.DB.prepare(
+      `SELECT id, username, display_name, login_email, role, staff_role,
+              disabled, activated_at, created_at, last_login_at
+       FROM users WHERE id = ? LIMIT 1`
+    ).bind(targetUserId),
+    env.DB.prepare(
+      `SELECT course_id, revision, updated_at
+       FROM learning_course_state
+       WHERE user_id = ?
+       ORDER BY updated_at DESC`
+    ).bind(targetUserId)
+  ]);
 
+  const studentRow = studentBatch && Array.isArray(studentBatch.results) ? studentBatch.results[0] : null;
   if (!studentRow) {
     return jsonResponse({ error: "Student not found." }, 404, env);
   }
 
-  const stateRow = await env.DB.prepare(
-    "SELECT state_json, meta_json, revision, updated_at FROM learning_course_state WHERE user_id = ? AND course_id = ? LIMIT 1"
-  ).bind(targetUserId, courseId).first();
+  const syncedCourses = (coursesBatch && Array.isArray(coursesBatch.results) ? coursesBatch.results : []).map((c) => ({
+    courseId: c.course_id,
+    revision: Number(c.revision) || 0,
+    updatedAt: Number(c.updated_at) || 0
+  }));
 
-  const eventsRes = await env.DB.prepare(
-    `SELECT id, device, event_type, sub_skill, reps, accuracy, top_misconception, review_link, elapsed_ms, meta_json, created_at
-     FROM learning_events
-     WHERE user_id = ? AND course_id = ?
-     ORDER BY created_at DESC LIMIT 100`
-  ).bind(targetUserId, courseId).all();
+  const effectiveCourseId = rawCourse || (syncedCourses[0] ? syncedCourses[0].courseId : "");
+  const now = Date.now();
 
-  const notesRes = await env.DB.prepare(
-    `SELECT id, course_id, note_text, active, dismissed_at, created_at
-     FROM learning_mentor_notes
-     WHERE user_id = ? AND (course_id = ? OR course_id = 'ALL')
-     ORDER BY created_at DESC LIMIT 10`
-  ).bind(targetUserId, courseId).all();
+  let stateRow = null;
+  let events = [];
+  let notes = [];
+
+  if (effectiveCourseId) {
+    const [stateBatch, eventsRes, notesRes] = await env.DB.batch([
+      env.DB.prepare(
+        "SELECT state_json, meta_json, revision, updated_at FROM learning_course_state WHERE user_id = ? AND course_id = ? LIMIT 1"
+      ).bind(targetUserId, effectiveCourseId),
+      env.DB.prepare(
+        `SELECT id, device, event_type, sub_skill, reps, accuracy, top_misconception, review_link, elapsed_ms, meta_json, created_at
+         FROM learning_events
+         WHERE user_id = ? AND course_id = ?
+         ORDER BY created_at DESC LIMIT 50`
+      ).bind(targetUserId, effectiveCourseId),
+      env.DB.prepare(
+        `SELECT id, course_id, note_text, active, dismissed_at, created_at
+         FROM learning_mentor_notes
+         WHERE user_id = ? AND (course_id = ? OR course_id = 'ALL')
+         ORDER BY created_at DESC LIMIT 10`
+      ).bind(targetUserId, effectiveCourseId)
+    ]);
+    stateRow = stateBatch && Array.isArray(stateBatch.results) ? stateBatch.results[0] : null;
+    events = (eventsRes && Array.isArray(eventsRes.results) ? eventsRes.results : []).map((e) => ({
+      ...e,
+      meta: safeJsonParse(e.meta_json, {})
+    }));
+    notes = (notesRes && Array.isArray(notesRes.results)) ? notesRes.results : [];
+  } else {
+    const notesRes = await env.DB.prepare(
+      `SELECT id, course_id, note_text, active, dismissed_at, created_at
+       FROM learning_mentor_notes
+       WHERE user_id = ?
+       ORDER BY created_at DESC LIMIT 10`
+    ).bind(targetUserId).all();
+    notes = (notesRes && Array.isArray(notesRes.results)) ? notesRes.results : [];
+  }
 
   const headers = auth.renewCookie ? { "Set-Cookie": auth.renewCookie } : {};
   return jsonResponse({
-    courseId,
+    courseId: effectiveCourseId,
+    syncedCourses,
     student: {
       userId: studentRow.id,
       username: studentRow.username,
       displayName: studentRow.display_name,
+      loginEmail: studentRow.login_email || "",
+      disabled: Number(studentRow.disabled) === 1,
+      pendingActivation: Boolean(studentRow.login_email && studentRow.activated_at === null),
+      expired: inactiveStudent(studentRow, now),
+      createdAt: studentRow.created_at ? Number(studentRow.created_at) : null,
       lastLoginAt: studentRow.last_login_at ? Number(studentRow.last_login_at) : null
     },
     state: stateRow ? safeJsonParse(stateRow.state_json, {}) : {},
     meta: stateRow ? safeJsonParse(stateRow.meta_json, {}) : {},
     revision: stateRow ? Number(stateRow.revision) : 0,
     updatedAt: stateRow ? Number(stateRow.updated_at) : 0,
-    events: (eventsRes && Array.isArray(eventsRes.results) ? eventsRes.results : []).map((e) => ({
-      ...e,
-      meta: safeJsonParse(e.meta_json, {})
-    })),
-    notes: (notesRes && Array.isArray(notesRes.results)) ? notesRes.results : []
+    events,
+    notes
   }, 200, env, headers);
 }
 
@@ -1187,7 +1584,72 @@ async function handleStaffPortfolio(request, env, auth) {
 }
 
 // ---------------------------------------------------------------------------
-// Main Cloudflare Pages Advanced Mode Fetch Handler
+// Admin-Only Cloudflare Usage Tracking (`role === 'admin'`)
+// ---------------------------------------------------------------------------
+
+async function getAdminPlatformCounts(env, now = Date.now()) {
+  if (adminCountsCache && adminCountsCache.until > now) {
+    return adminCountsCache.data;
+  }
+  const cutoff = now - INACTIVE_STUDENT_MS;
+  const [studentRes, stateRes] = await env.DB.batch([
+    env.DB.prepare(
+      `SELECT
+         COUNT(*) AS total_students,
+         SUM(CASE WHEN disabled = 0 AND (COALESCE(last_login_at, created_at, 0) = 0 OR COALESCE(last_login_at, created_at, 0) > ?) THEN 1 ELSE 0 END) AS active_students
+       FROM users
+       WHERE role = 'student' AND COALESCE(staff_role, '') != 'tutor'`
+    ).bind(cutoff),
+    env.DB.prepare(
+      "SELECT COUNT(*) AS synced_snapshots, COUNT(DISTINCT user_id) AS synced_learners FROM learning_course_state"
+    )
+  ]);
+
+  const sRow = (studentRes && Array.isArray(studentRes.results) && studentRes.results[0]) || {};
+  const lRow = (stateRes && Array.isArray(stateRes.results) && stateRes.results[0]) || {};
+  const data = {
+    totalStudents: Number(sRow.total_students) || 0,
+    activeStudents: Number(sRow.active_students) || 0,
+    syncedSnapshots: Number(lRow.synced_snapshots) || 0,
+    syncedLearners: Number(lRow.synced_learners) || 0
+  };
+  adminCountsCache = { until: now + ADMIN_COUNTS_CACHE_MS, data };
+  return data;
+}
+
+async function handleAdminUsage(request, env, auth) {
+  const headers = auth.renewCookie ? { "Set-Cookie": auth.renewCookie } : {};
+  let counts = { totalStudents: 0, activeStudents: 0, syncedSnapshots: 0, syncedLearners: 0 };
+  try {
+    counts = await getAdminPlatformCounts(env);
+  } catch (err) {
+    console.warn("Admin platform counts unavailable:", err && err.message ? err.message : "Unknown error");
+  }
+
+  try {
+    const metrics = await getUsageAnalytics(env);
+    return jsonResponse({
+      user: auth.user,
+      ...counts,
+      ...metrics
+    }, 200, env, headers);
+  } catch (cause) {
+    // Analytics is optional. Failure must never disrupt the site or reveal
+    // API tokens, account identifiers, or raw external error payloads.
+    console.warn("Cloudflare Analytics unavailable:", cause && cause.message ? cause.message : "Unknown error");
+    return jsonResponse({
+      user: auth.user,
+      ...counts,
+      configured: true,
+      available: false,
+      limits: FREE_LIMITS,
+      error: "Cloudflare usage metrics are temporarily unavailable. Verify the Analytics API token and account ID."
+    }, 200, env, headers);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Main Cloudflare Worker Fetch Handler (Workers with Static Assets)
 // ---------------------------------------------------------------------------
 
 export default {
@@ -1204,7 +1666,7 @@ export default {
       });
     }
 
-    // 2. Non-API static requests fall through to Cloudflare Pages Assets
+    // 2. Non-API static requests fall through to Cloudflare Static Assets
     if (!pathname.startsWith("/api/")) {
       if (env && env.ASSETS && typeof env.ASSETS.fetch === "function") {
         return env.ASSETS.fetch(request);
@@ -1223,13 +1685,19 @@ export default {
       return handleAuthLogout(request, env);
     }
 
-    // 4. All remaining /api/* endpoints require a verified D1 session
-    const auth = await authenticateRequest(request, env);
+    // 4. All remaining /api/* endpoints require a verified D1 session.
+    // Sensitive staff/admin routes always verify against D1 directly;
+    // routine learner sync routes may reuse the 5-minute per-isolate authCache.
+    const verifyDatabase = pathname.startsWith("/api/staff/") || pathname.startsWith("/api/admin/");
+    const auth = await authenticateRequest(request, env, { verifyDatabase });
     if (!auth.authenticated || !auth.user) {
       return jsonResponse({ error: "Authentication required." }, 401, env);
     }
 
     // 5. Learner endpoints
+    if (pathname === "/api/learning/sync" && method === "POST") {
+      return handleLearningSync(request, env, auth);
+    }
     if (pathname === "/api/learning/state" && method === "GET") {
       return handleGetLearningState(request, env, auth);
     }
@@ -1244,7 +1712,17 @@ export default {
       return handleDismissNote(request, env, auth, decodeURIComponent(dismissMatch[1]));
     }
 
-    // 6. Staff / Tutor endpoints (strictly 403 for students)
+    // 6. Admin-only endpoints (strictly 403 for students and tutors)
+    if (pathname.startsWith("/api/admin/")) {
+      if (!isAdmin(auth.user)) {
+        return jsonResponse({ error: "Administrator access required." }, 403, env);
+      }
+      if (pathname === "/api/admin/usage" && method === "GET") {
+        return handleAdminUsage(request, env, auth);
+      }
+    }
+
+    // 7. Staff / Tutor endpoints (strictly 403 for students)
     if (pathname.startsWith("/api/staff/")) {
       if (!isStaff(auth.user)) {
         return jsonResponse({ error: "Tutor or admin privileges required." }, 403, env);

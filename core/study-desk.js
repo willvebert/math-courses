@@ -547,6 +547,7 @@
       }
 
       function renderDesmosPane() {
+        const activeDesmosUrl = (CourseConfig && CourseConfig.desmosUrl) || DESMOS_URL;
         body.textContent = "";
         if (typeof navigator !== "undefined" && navigator.onLine === false) {
           const note = el("div", "alert alert-warn", "Offline detected — using built-in scientific calculator fallback.");
@@ -560,10 +561,10 @@
         const resetBtn = el("button", "btn btn-ghost btn-sm", "Reset Graph");
         resetBtn.type = "button";
         resetBtn.addEventListener("click", () => {
-          if (iframeEl) iframeEl.src = DESMOS_URL;
+          if (iframeEl) iframeEl.src = activeDesmosUrl;
         });
         const ext = el("a", "btn btn-ghost btn-sm", "Open in new tab ↗");
-        ext.href = DESMOS_URL;
+        ext.href = activeDesmosUrl;
         ext.target = "_blank";
         ext.rel = "noopener noreferrer";
         bar.appendChild(resetBtn);
@@ -572,7 +573,7 @@
 
         iframeEl = el("iframe", "");
         iframeEl.id = "desmos-frame";
-        iframeEl.src = DESMOS_URL;
+        iframeEl.src = activeDesmosUrl;
         iframeEl.title = "Desmos Graphing Calculator";
         iframeEl.loading = "lazy";
         body.appendChild(iframeEl);
@@ -1979,8 +1980,8 @@
       mark.setAttribute("aria-hidden", "true");
       brand.appendChild(mark);
       if (SiteConfig.homeUrl) {
-        const home = el("a", "btn btn-ghost btn-sm", "← All Courses");
-        home.href = SiteConfig.homeUrl;
+        const home = el("a", "btn btn-ghost btn-sm", "← Switch Course");
+        home.href = SiteConfig.homeUrl + (SiteConfig.homeUrl.includes("?") ? "&" : "?") + "catalog=1";
         brand.appendChild(home);
       }
       const titleWrap = el("div", "");
@@ -2046,6 +2047,16 @@
 
       if (user) {
         acct.appendChild(el("span", "account-name", user.displayName || user.username));
+        if (Sync.isStaff()) {
+          const studentsLink = el("a", "btn btn-ghost btn-sm", "Students");
+          studentsLink.href = "../../students.html";
+          acct.appendChild(studentsLink);
+        }
+        if (Sync.isAdmin && Sync.isAdmin()) {
+          const adminLink = el("a", "btn btn-ghost btn-sm", "Usage");
+          adminLink.href = "../../admin.html";
+          acct.appendChild(adminLink);
+        }
         if (Sync.isStaff()) {
           acct.appendChild(el("span", "pill pill-indigo", user.role === "admin" ? "Admin" : (SiteConfig.mentorLabel || "Tutor")));
         }
@@ -2124,6 +2135,9 @@
     }
 
     function bootWorkspace() {
+      if (Sync && typeof Sync.setLastCourse === "function") {
+        Sync.setLastCourse(courseId);
+      }
       state = Sync.loadState(courseId);
       meta = Sync.loadMeta(courseId, CourseConfig);
       renderWorkspace();

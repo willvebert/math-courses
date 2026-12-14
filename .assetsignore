@@ -1,0 +1,16 @@
+# Exclude server code, docs, migrations, configs, and local dev files
+# from being uploaded to Cloudflare Static Assets.
+server/
+pages-bridge/
+migrations/
+docs/
+reference/
+wrangler.toml
+.dev.vars
+.wrangler/
+.git/
+.gitignore
+.assetsignore
+.DS_Store
+node_modules/
+core/test-core.js

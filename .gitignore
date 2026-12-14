@@ -1,5 +1,4 @@
-# Local Wrangler / Cloudflare secrets (keep untracked so Pages Dashboard bindings remain editable)
-wrangler.toml
+# Local Wrangler state and secrets (never commit secrets)
 .dev.vars
 .wrangler/
 

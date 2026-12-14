@@ -19,6 +19,8 @@
   const LAST_SESSION_KEY = "vdm_last_session_v1";
   const GUEST_FLAG_KEY = "vdm_guest_preview_v1";
   const MAX_QUEUE_LEN = 200;
+  const VISIBILITY_CLEAN_COOLDOWN_MS = 5 * 60 * 1000; // 5 min when no local edits
+  const VISIBILITY_DIRTY_COOLDOWN_MS = 15 * 1000;     // 15 sec when local edits exist
   const VALID_EVENTS = new Set(["Lesson", "Practice", "Drill", "Pin", "Test"]);
 
   const DEFAULT_SPIRAL = Object.freeze({
@@ -125,6 +127,33 @@
   function queueKey(courseId, userId) {
     if (!userId) return `vdm_guest_queue_${courseId}_v1`;
     return `vdm_queue_${courseId}_acct_${userId}_v1`;
+  }
+
+  function lastCourseKey(userId) {
+    if (!userId) return "vdm_guest_last_course_v1";
+    return `vdm_last_course_acct_${userId}_v1`;
+  }
+
+  function getLastCourse(userId) {
+    const uid = getActiveUserId(userId);
+    try {
+      const val = storageAdapter.getItem(lastCourseKey(uid));
+      return val ? String(val).trim() : "";
+    } catch {
+      return "";
+    }
+  }
+
+  function setLastCourse(courseId, userId) {
+    const uid = getActiveUserId(userId);
+    const clean = String(courseId || "").trim();
+    try {
+      if (clean) storageAdapter.setItem(lastCourseKey(uid), clean);
+      else storageAdapter.removeItem(lastCourseKey(uid));
+    } catch {
+      // Ignore storage quota errors
+    }
+    return clean;
   }
 
   function defaultState() {
@@ -782,6 +811,14 @@
     );
   }
 
+  function isAdmin() {
+    return Boolean(
+      currentUser &&
+      !currentUser.mustChangePassword &&
+      currentUser.role === "admin"
+    );
+  }
+
   function getActiveUserId(overrideUserId) {
     if (overrideUserId !== undefined) return overrideUserId;
     return currentUser ? currentUser.id : null;
@@ -1049,6 +1086,7 @@
   }
 
   let syncInFlight = null;
+  const lastSyncAtByCourse = new Map();
 
   async function syncNow(courseId, courseConfig) {
     if (!isAuthenticated()) return { ok: false, unauthenticated: true };
@@ -1057,15 +1095,107 @@
     emitStatus("syncing");
     syncInFlight = (async () => {
       try {
-        // Flush-Before-Pull invariant
-        await flushQueue(courseId);
-        const local = loadState(courseId);
-        if (local._sync && local._sync.dirty) {
-          await pushState(courseId, courseConfig);
+        const uid = currentUser.id;
+        let state = loadState(courseId, uid);
+        let meta = loadMeta(courseId, courseConfig, uid);
+        const queuedEvents = getQueue(courseId, uid);
+        const dirty = Boolean(state._sync && state._sync.dirty);
+        const baseRevision = Number(state._sync && state._sync.revision) || 0;
+
+        // Single-request combined sync (conserves Cloudflare Workers free-tier quota)
+        const sendCombined = (st, mt, evs, isDirty, rev) => apiFetch("/api/learning/sync", {
+          method: "POST",
+          body: JSON.stringify({
+            courseId,
+            events: evs,
+            dirty: isDirty,
+            baseRevision: rev,
+            ...(isDirty ? { state: stripSyncMeta(st), meta: mt } : {})
+          })
+        });
+
+        let res = await sendCombined(state, meta, queuedEvents, dirty, baseRevision);
+
+        // Fallback to legacy 3-step endpoints if running against an older backend
+        if (res.status === 404) {
+          await flushQueue(courseId);
+          if (dirty) await pushState(courseId, courseConfig);
+          const pulled = await pullState(courseId, courseConfig);
+          if (pulled.ok) lastSyncAtByCourse.set(courseId, Date.now());
+          emitStatus(pulled.ok ? "synced" : "error");
+          return pulled;
         }
-        const pulled = await pullState(courseId, courseConfig);
-        emitStatus(pulled.ok ? "synced" : "error");
-        return pulled;
+
+        // Events were accepted in the combined call (even on 409 state conflict)
+        if ((res.ok || res.status === 409) && queuedEvents.length > 0) {
+          const sentIds = new Set(queuedEvents.map((e) => e.eventId));
+          const remaining = getQueue(courseId, uid).filter((e) => !sentIds.has(e.eventId));
+          setQueue(courseId, remaining, uid);
+        }
+
+        // Single clean retry after monotonic merge on 409 revision conflict
+        if (res.status === 409 && res.data) {
+          const mergedState = mergeStates(state, res.data.state || {});
+          const mergedMeta = mergeMeta(meta, res.data.meta || {}, courseConfig);
+          const serverRev = Number(res.data.revision) || 0;
+          mergedState._sync = { revision: serverRev, updatedAt: Date.now(), dirty: true };
+          writeJson(stateKey(courseId, uid), mergedState);
+          writeJson(metaKey(courseId, uid), mergedMeta);
+
+          res = await sendCombined(mergedState, mergedMeta, [], true, serverRev);
+          state = mergedState;
+          meta = mergedMeta;
+        }
+
+        if (res.status === 401) {
+          currentUser = null;
+          emitStatus("error");
+          return { ok: false, status: 401 };
+        }
+
+        if (res.ok && res.data) {
+          const d = res.data;
+          let finalState = state;
+          let finalMeta = meta;
+
+          if (dirty) {
+            finalState._sync = {
+              revision: Number(d.revision) || baseRevision,
+              updatedAt: Number(d.updatedAt) || Date.now(),
+              dirty: false
+            };
+          } else if (!d.unchanged && d.state) {
+            const remoteRev = Number(d.revision) || 0;
+            const remoteState = normalizeState(d.state);
+            remoteState._sync = {
+              revision: remoteRev,
+              updatedAt: Number(d.updatedAt) || 0,
+              dirty: false
+            };
+            if (remoteRev > 0) {
+              finalState = remoteState;
+              finalMeta = mergeMeta(d.meta || {}, meta, courseConfig);
+            }
+          }
+
+          writeJson(stateKey(courseId, uid), finalState);
+          writeJson(metaKey(courseId, uid), finalMeta);
+          if (d.mentorNote !== undefined) {
+            mentorNotesByCourse.set(courseId, d.mentorNote || null);
+          }
+          lastSyncAtByCourse.set(courseId, Date.now());
+          emitStatus("synced");
+          return {
+            ok: true,
+            state: finalState,
+            meta: finalMeta,
+            revision: finalState._sync.revision,
+            mentorNote: mentorNotesByCourse.get(courseId) || null
+          };
+        }
+
+        emitStatus("error");
+        return { ok: false, status: res.status };
       } catch {
         emitStatus("offline");
         return { ok: false, offline: true };
@@ -1078,16 +1208,23 @@
 
   function bindAutoSync(courseId, courseConfig, onUpdate) {
     if (typeof window === "undefined") return () => {};
-    const trigger = () => {
+    const trigger = (force) => {
       if (!isAuthenticated()) return;
+      if (!force) {
+        const local = loadState(courseId);
+        const hasPending = Boolean((local._sync && local._sync.dirty) || getQueue(courseId).length > 0);
+        const lastAt = lastSyncAtByCourse.get(courseId) || 0;
+        const cooldown = hasPending ? VISIBILITY_DIRTY_COOLDOWN_MS : VISIBILITY_CLEAN_COOLDOWN_MS;
+        if (Date.now() - lastAt < cooldown) return;
+      }
       syncNow(courseId, courseConfig).then((res) => {
         if (res && res.ok && typeof onUpdate === "function") onUpdate(res);
       });
     };
-    const onOnline = () => trigger();
+    const onOnline = () => trigger(true);
     const onVisibility = () => {
       if (typeof document !== "undefined" && document.visibilityState === "visible") {
-        trigger();
+        trigger(false);
       }
     };
     window.addEventListener("online", onOnline);
@@ -1155,11 +1292,13 @@
   // -------------------------------------------------------------------------
 
   async function fetchRoster(courseId) {
-    return apiFetch(`/api/staff/learning/roster?course=${encodeURIComponent(courseId)}`);
+    const query = courseId ? `?course=${encodeURIComponent(courseId)}` : "";
+    return apiFetch(`/api/staff/learning/roster${query}`);
   }
 
   async function fetchStudentSnapshot(userId, courseId) {
-    return apiFetch(`/api/staff/learning/student/${encodeURIComponent(userId)}?course=${encodeURIComponent(courseId)}`);
+    const query = courseId ? `?course=${encodeURIComponent(courseId)}` : "";
+    return apiFetch(`/api/staff/learning/student/${encodeURIComponent(userId)}${query}`);
   }
 
   async function updateStudentGoal(userId, payload) {
@@ -1183,6 +1322,10 @@
     });
   }
 
+  async function fetchAdminUsage() {
+    return apiFetch("/api/admin/usage");
+  }
+
   // -------------------------------------------------------------------------
   // Public Exports
   // -------------------------------------------------------------------------
@@ -1202,6 +1345,8 @@
     stateKey,
     metaKey,
     queueKey,
+    getLastCourse,
+    setLastCourse,
     defaultState,
     defaultMeta,
     normalizeState,
@@ -1218,6 +1363,7 @@
     getUser,
     isAuthenticated,
     isStaff,
+    isAdmin,
     loadState,
     saveState,
     loadMeta,
@@ -1242,7 +1388,8 @@
     fetchStudentSnapshot,
     updateStudentGoal,
     postMentorNote,
-    savePortfolioScores
+    savePortfolioScores,
+    fetchAdminUsage
   };
 
   if (typeof module !== "undefined" && module.exports) {
