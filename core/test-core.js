@@ -286,7 +286,7 @@ function runAllAssertions(courseDir) {
         errors.push("CourseConfig defines assessments but Engine.generateAssessment() is missing.");
         break;
       }
-      for (const form of ["A", "B", "C"]) {
+      for (const form of (aDef.forms || ["A"])) {
         const a1 = Engine.generateAssessment(aDef.id, form);
         const a2 = Engine.generateAssessment(aDef.id, form);
         if (!a1 || !Array.isArray(a1.items) || a1.items.length === 0) {
@@ -528,7 +528,7 @@ function runAllAssertions(courseDir) {
           const built = Engine.generateAssessment(aDef.id, form);
           if (!built || !Array.isArray(built.items)) continue;
           const seenPrompts = new Set();
-          const letterCounts = { A: 0, B: 0, C: 0, D: 0 };
+          const letterCounts = { A: 0, B: 0, C: 0, D: 0, E: 0 };
           let choiceItems = 0;
           for (const it of built.items) {
             const p = it.problem || it;
@@ -556,6 +556,66 @@ function runAllAssertions(courseDir) {
               errors.push(`Severe answer-letter bias in ${aDef.id} Form ${form}: ${JSON.stringify(letterCounts)} (${Math.round(maxShare * 100)}% max)`);
             }
           }
+        }
+      }
+    }
+  });
+
+    // -------------------------------------------------------------------------
+  // ASSERTION 8: CSP Safety (Zero eval/Function), Grader/Step Contracts & Widget Schemas
+  // -------------------------------------------------------------------------
+  runCheck(8, "CSP Safety, Grader/Step Contracts & Lesson Widget Schema Integrity", (errors) => {
+    // 1. Zero eval() / new Function() / Function() in cartridge JS
+    for (const fname of allJs) {
+      const src = fs.readFileSync(path.join(absDir, fname), "utf8");
+      if (/\b(?:eval|Function)\s*\(/.test(src)) {
+        errors.push(`CSP violation risk in ${fname}: found eval() or Function() call.`);
+      }
+    }
+
+    // 2. Grader feedback & step-checker contract parity
+    for (const sk of flatSkills) {
+      const prob = Engine.generate(sk.id, hashSeed(`${CourseConfig.id}:contract:${sk.id}`), { surface: "desktop" });
+      const emptyRes = Engine.grade(prob, "");
+      if (!emptyRes || !(emptyRes.feedback || emptyRes.message)) {
+        errors.push(`Engine.grade(${sk.id}, "") missing feedback/message string.`);
+      }
+      if (sk.allowStepChecker && typeof Engine.checkIntermediateStep === "function") {
+        const stRes = Engine.checkIntermediateStep(prob, "x = 1");
+        if (!stRes || typeof stRes !== "object" || !(stRes.feedback || stRes.message)) {
+          errors.push(`Engine.checkIntermediateStep(${sk.id}) returned malformed result.`);
+        }
+      }
+    }
+
+    // 3. Lesson contrastCard / errorDebugger schema validation
+    for (const sk of flatSkills) {
+      const les = LessonsData[sk.id];
+      if (!les) continue;
+      if (les.contrastCard) {
+        const cc = les.contrastCard;
+        const hasCanonical = Boolean(cc.left && cc.right);
+        const hasCompat = Boolean((cc.leftTitle || cc.leftBody) && (cc.rightTitle || cc.rightBody));
+        if (!hasCanonical && !hasCompat) {
+          errors.push(`Empty/invalid contrastCard schema on ${sk.id}.`);
+        }
+      }
+      if (les.errorDebugger) {
+        const ed = les.errorDebugger;
+        const hasLines = Array.isArray(ed.lines) && ed.lines.length > 0;
+        const hasCompat = Boolean(ed.wrongStep && ed.fix);
+        if (!hasLines && !hasCompat) {
+          errors.push(`Empty/non-interactive errorDebugger schema on ${sk.id}.`);
+        }
+      }
+    }
+
+    // 4. Score scale bounds sanity
+    for (const aDef of (CourseConfig.assessments || [])) {
+      if (aDef.scoreScale && Array.isArray(aDef.scoreScale.anchors)) {
+        const last = aDef.scoreScale.anchors[aDef.scoreScale.anchors.length - 1];
+        if (!last || last[1] !== aDef.scoreScale.max) {
+          errors.push(`Assessment ${aDef.id} scoreScale.anchors max (${last && last[1]}) !== scoreScale.max (${aDef.scoreScale.max}).`);
         }
       }
     }

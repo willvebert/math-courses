@@ -191,14 +191,218 @@
     return node;
   }
 
-  function svgEl(tag, attrs) {
+  function svgEl(tag, attrs, text) {
     const node = document.createElementNS(SVG_NS, tag);
     if (attrs) {
       for (const [k, v] of Object.entries(attrs)) {
         if (v !== undefined && v !== null) node.setAttribute(k, String(v));
       }
     }
+    if (text !== undefined) node.textContent = String(text);
     return node;
+  }
+
+  // Zero-eval arithmetic expression evaluator for step checkers & widgets (CSP-safe)
+  function evalSafeExpr(rawExpr, vars) {
+    let s = String(rawExpr ?? "").replace(/\u2212/g, "-").replace(/\s+/g, "");
+    if (!s) return NaN;
+    if (vars && typeof vars === "object") {
+      s = s.replace(/(\d|\))([a-zA-Z])/g, "$1*$2").replace(/([a-zA-Z])(\()/g, "$1*$2");
+      s = s.replace(/[a-zA-Z]+/g, (id) => {
+        if (Object.prototype.hasOwnProperty.call(vars, id)) return `(${Number(vars[id])})`;
+        if (id.length === 1 && Object.prototype.hasOwnProperty.call(vars, id.toLowerCase())) {
+          return `(${Number(vars[id.toLowerCase()])})`;
+        }
+        return id;
+      });
+    }
+    if (!/^[0-9+\-*/^().]+$/.test(s)) return NaN;
+    let pos = 0;
+    function peek() { return s[pos] || ""; }
+    function parseExpr() {
+      let val = parseTerm();
+      while (peek() === "+" || peek() === "-") {
+        const op = s[pos++];
+        const r = parseTerm();
+        val = op === "+" ? val + r : val - r;
+      }
+      return val;
+    }
+    function parseTerm() {
+      let val = parsePower();
+      while (peek() === "*" || peek() === "/" || peek() === "(") {
+        if (peek() === "(") {
+          val *= parsePower();
+        } else {
+          const op = s[pos++];
+          const r = parsePower();
+          val = op === "*" ? val * r : (r === 0 ? NaN : val / r);
+        }
+      }
+      return val;
+    }
+    function parsePower() {
+      const base = parseUnary();
+      if (peek() === "^") {
+        pos++;
+        const exp = parsePower();
+        return Math.pow(base, exp);
+      }
+      return base;
+    }
+    function parseUnary() {
+      if (peek() === "+") { pos++; return parseUnary(); }
+      if (peek() === "-") { pos++; return -parseUnary(); }
+      return parsePrimary();
+    }
+    function parsePrimary() {
+      if (peek() === "(") {
+        pos++;
+        const v = parseExpr();
+        if (peek() !== ")") return NaN;
+        pos++;
+        return v;
+      }
+      const start = pos;
+      while (/[0-9.]/.test(peek())) pos++;
+      if (pos === start) return NaN;
+      return Number(s.slice(start, pos));
+    }
+    const out = parseExpr();
+    return pos === s.length && Number.isFinite(out) ? out : NaN;
+  }
+
+  function makeBtn(label, onClick, cls) {
+    const b = el("button", cls || "btn btn-sm btn-ghost", label);
+    b.type = "button";
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  function makeNumInput(label, val, min, max, step, onChange) {
+    const wrap = el("label", "field-inline");
+    wrap.style.display = "inline-flex";
+    wrap.style.alignItems = "center";
+    wrap.style.gap = "0.35rem";
+    wrap.style.fontSize = "0.82rem";
+    const span = el("span", "muted", label);
+    const inp = el("input", "");
+    inp.type = "number";
+    inp.value = String(val);
+    if (min !== undefined) inp.min = String(min);
+    if (max !== undefined) inp.max = String(max);
+    if (step !== undefined) inp.step = String(step);
+    inp.style.width = "4.6rem";
+    inp.style.padding = "0.25rem 0.4rem";
+    const handle = () => {
+      if (inp.value.trim() === "") return;
+      let v = Number(inp.value);
+      if (!Number.isFinite(v)) return;
+      if (min !== undefined && v < min) v = min;
+      if (max !== undefined && v > max) v = max;
+      onChange(v);
+    };
+    inp.addEventListener("input", handle);
+    inp.addEventListener("change", handle);
+    wrap.appendChild(span);
+    wrap.appendChild(inp);
+    wrap.inputEl = inp;
+    wrap.syncValue = (v) => { inp.value = String(v); };
+    return wrap;
+  }
+
+  function registerInteractiveLab(labId, cfg) {
+    register(labId, (targetEl, options) => {
+      targetEl.textContent = "";
+      const missions = Array.isArray(cfg.missions) ? cfg.missions : [];
+      const defaultStart = (missions[0] && missions[0].preset)
+        ? Object.assign({}, cfg.initialState, missions[0].preset)
+        : Object.assign({}, cfg.initialState);
+      const state = Object.assign({}, defaultStart);
+      const history = [];
+      let missionIdx = 0;
+      let hasInteracted = false;
+      const customSyncFns = [];
+
+      function resetStateTo(source) {
+        Object.keys(state).forEach((k) => { delete state[k]; });
+        Object.assign(state, source);
+      }
+
+      function syncCustomInputs() {
+        customSyncFns.forEach((fn) => { try { fn(state); } catch (_) {} });
+      }
+
+      const firstPrompt = (missions[0] && (missions[0].prompt || missions[0].goal)) || cfg.goal || "Interact with the diagram below.";
+      const shell = createMicroLabShell({
+        title: cfg.title,
+        skillId: (options && options.skillId) || cfg.skillId,
+        viewBox: cfg.viewBox || "0 0 640 240",
+        totalSteps: missions.length || 3,
+        goal: firstPrompt,
+        initialTakeaway: typeof cfg.takeaway === "function" ? cfg.takeaway(state) : (cfg.initialTakeaway || ""),
+        hasCustom: typeof cfg.buildCustom === "function",
+        onReset() {
+          history.push(Object.assign({}, state));
+          resetStateTo(defaultStart);
+          missionIdx = 0;
+          hasInteracted = false;
+          shell.setMission(firstPrompt, 0);
+          syncCustomInputs();
+          redraw();
+        },
+        onUndo() {
+          if (history.length > 0) {
+            resetStateTo(history.pop());
+            syncCustomInputs();
+            redraw();
+          }
+        },
+        onNextExample() {
+          if (missions.length > 1) {
+            history.push(Object.assign({}, state));
+            missionIdx = (missionIdx + 1) % missions.length;
+            hasInteracted = false;
+            if (missions[missionIdx] && missions[missionIdx].preset) {
+              Object.assign(state, cfg.initialState, missions[missionIdx].preset);
+            }
+            const mPrompt = missions[missionIdx].prompt || missions[missionIdx].goal || "";
+            shell.setMission(mPrompt, missionIdx);
+            syncCustomInputs();
+            redraw();
+          }
+        }
+      });
+
+      function redraw() {
+        shell.svg.textContent = "";
+        if (typeof cfg.draw === "function") cfg.draw(shell.svg, state);
+        else if (typeof cfg.render === "function") cfg.render(shell.svg, state);
+        if (typeof cfg.takeaway === "function") shell.setTakeaway(cfg.takeaway(state));
+        const m = missions[missionIdx];
+        if (hasInteracted && m && typeof m.check === "function" && m.check(state)) {
+          shell.setMission("✓ Mission complete! " + (m.doneText || ""), missionIdx + 1);
+        }
+      }
+
+      const applyPatch = (patch) => {
+        history.push(Object.assign({}, state));
+        hasInteracted = true;
+        Object.assign(state, patch);
+        syncCustomInputs();
+        redraw();
+      };
+
+      if (typeof cfg.buildControls === "function") {
+        cfg.buildControls(shell.controlsBar, state, applyPatch);
+      }
+      if (typeof cfg.buildCustom === "function") {
+        cfg.buildCustom(shell.customBody, state, applyPatch, (fn) => customSyncFns.push(fn));
+      }
+
+      redraw();
+      targetEl.appendChild(shell.root);
+    });
   }
 
   // -------------------------------------------------------------------------
@@ -243,12 +447,14 @@
     // 2. Goal + Mission Box
     const missionBox = el("div", "lab-mission-box");
     const missionText = el("div", "lab-mission-text");
+    missionText.setAttribute("aria-live", "polite");
     renderRichText(missionText, cfg.goal || "Follow the highlighted step below.");
     const dotsWrap = el("div", "lab-dots");
     const totalSteps = Number(cfg.totalSteps) || 3;
     const dotNodes = [];
     for (let i = 0; i < totalSteps; i++) {
       const d = el("span", "lab-dot" + (i === 0 ? " current" : ""));
+      d.setAttribute("aria-label", `Mission ${i + 1} of ${totalSteps}`);
       dotNodes.push(d);
       dotsWrap.appendChild(d);
     }
@@ -277,6 +483,7 @@
     // 5. Footer Bar
     const footer = el("div", "lab-footer");
     const customDetails = el("details", "lab-custom-numbers");
+    if (cfg.hasCustom === false) customDetails.classList.add("hidden");
     const customSummary = el("summary", "muted", "Try Your Own Numbers");
     const customBody = el("div", "row-wrap");
     customDetails.appendChild(customSummary);
@@ -637,6 +844,35 @@
     const lines = Array.isArray(opts.lines) ? opts.lines : [];
     const errorIndex = Number.isInteger(opts.errorLineIndex) ? opts.errorLineIndex : 0;
     const reasons = Array.isArray(opts.reasons) ? opts.reasons : [];
+
+    // Backward-compatible interactive fallback for { prompt, wrongStep, fix } schema
+    if (lines.length === 0 && (opts.wrongStep || opts.fix)) {
+      if (opts.wrongStep) {
+        const wrongBox = el("div", "alert alert-error");
+        wrongBox.appendChild(el("strong", "", "Flawed Move: "));
+        const wSpan = el("span", "");
+        renderRichText(wSpan, opts.wrongStep);
+        wrongBox.appendChild(wSpan);
+        wrap.appendChild(wrongBox);
+      }
+      if (opts.fix) {
+        const revBtn = el("button", "btn btn-secondary btn-sm", "Reveal the Correct Fix");
+        revBtn.type = "button";
+        const fixBox = el("div", "alert alert-success hidden");
+        fixBox.appendChild(el("strong", "", "Verified Fix: "));
+        const fSpan = el("span", "");
+        renderRichText(fSpan, opts.fix);
+        fixBox.appendChild(fSpan);
+        revBtn.addEventListener("click", () => {
+          fixBox.classList.remove("hidden");
+          revBtn.classList.add("hidden");
+        });
+        wrap.appendChild(revBtn);
+        wrap.appendChild(fixBox);
+      }
+      targetEl.appendChild(wrap);
+      return;
+    }
 
     const lineBox = el("div", "stack-xs");
     const feedback = el("div", "alert hidden");
@@ -1029,7 +1265,7 @@
         completed++;
         progressPill.textContent = `${completed} / ${targetReps}`;
         feedback.classList.add("alert-success");
-        renderRichText(feedback, res.feedback || "Correct!");
+        renderRichText(feedback, res.feedback || res.message || "Correct!");
         if (completed >= targetReps) {
           hintBtn.disabled = true;
           if (typeof opts.onComplete === "function") opts.onComplete();
@@ -1039,10 +1275,10 @@
         }
       } else if (res.status === "needs_format" || res.status === "invalid") {
         feedback.classList.add("alert-warn");
-        renderRichText(feedback, res.feedback || "Check your answer format and try again.");
+        renderRichText(feedback, res.feedback || res.message || "Check your answer format and try again.");
       } else {
         feedback.classList.add("alert-error");
-        renderRichText(feedback, res.feedback || "Not quite — try a hint or check your steps.");
+        renderRichText(feedback, res.feedback || res.message || "Not quite — try a hint or check your steps.");
       }
     }
 
@@ -1095,7 +1331,9 @@
     const wrap = el("div", "card-subtle stack-sm");
     if (opts.title) wrap.appendChild(el("strong", "", opts.title));
     const grid = el("div", "contrast-grid");
-    const sides = [opts.left, opts.right].filter(Boolean);
+    const leftSide = opts.left || ((opts.leftTitle || opts.leftBody) ? { label: opts.leftTitle || "Case A", summary: opts.leftBody || "" } : null);
+    const rightSide = opts.right || ((opts.rightTitle || opts.rightBody) ? { label: opts.rightTitle || "Case B", summary: opts.rightBody || "" } : null);
+    const sides = [leftSide, rightSide].filter(Boolean);
     sides.forEach((side, idx) => {
       const box = el("div", "card stack-xs");
       box.appendChild(el("span", "pill " + (idx === 0 ? "pill-teal" : "pill-indigo"), side.label || (idx === 0 ? "Case A" : "Case B")));
@@ -1149,6 +1387,11 @@
     registerVisual,
     renderVisual,
     createMicroLabShell,
+    registerInteractiveLab,
+    svgEl,
+    makeBtn,
+    makeNumInput,
+    evalSafeExpr,
     renderRichText,
     renderLatexToEl,
     renderChoiceContent

@@ -357,15 +357,66 @@
   }
 
   function safeEvalExpr(raw, vars) {
+    if (root.Widgets && typeof root.Widgets.evalSafeExpr === "function") {
+      return root.Widgets.evalSafeExpr(raw, vars);
+    }
     try {
-      let s = normalizeExprForEval(raw);
+      let s = String(raw ?? "").trim().replace(/\u2212/g, "-").replace(/×/g, "*").replace(/÷/g, "/").replace(/\s+/g, "");
       if (!s) return NaN;
-      if (/[^0-9a-zA-Z_+\-*/().\s]/.test(s)) return NaN;
-      const keys = Object.keys(vars || {});
-      const vals = keys.map((k) => vars[k]);
-      const fn = new Function(...keys, `"use strict"; return (${s});`);
-      const out = fn(...vals);
-      return typeof out === "number" && Number.isFinite(out) ? out : NaN;
+      s = s.replace(/(\d|\))([a-zA-Z(])/g, "$1*$2");
+      if (vars && typeof vars === "object") {
+        s = s.replace(/[a-zA-Z]+/g, (id) => (
+          Object.prototype.hasOwnProperty.call(vars, id) ? `(${Number(vars[id])})` : id
+        ));
+      }
+      if (!/^[0-9+\-*/^().]+$/.test(s)) return NaN;
+      let pos = 0;
+      const peek = () => s[pos] || "";
+      const parseExpr = () => {
+        let v = parseTerm();
+        while (peek() === "+" || peek() === "-") {
+          const op = s[pos++];
+          const r = parseTerm();
+          v = op === "+" ? v + r : v - r;
+        }
+        return v;
+      };
+      const parseTerm = () => {
+        let v = parsePow();
+        while (peek() === "*" || peek() === "/" || peek() === "(") {
+          if (peek() === "(") v *= parsePow();
+          else {
+            const op = s[pos++];
+            const r = parsePow();
+            v = op === "*" ? v * r : (r === 0 ? NaN : v / r);
+          }
+        }
+        return v;
+      };
+      const parsePow = () => {
+        const b = parseUnary();
+        if (peek() === "^") { pos++; return Math.pow(b, parsePow()); }
+        return b;
+      };
+      const parseUnary = () => {
+        if (peek() === "+") { pos++; return parseUnary(); }
+        if (peek() === "-") { pos++; return -parseUnary(); }
+        return parsePrimary();
+      };
+      const parsePrimary = () => {
+        if (peek() === "(") {
+          pos++;
+          const v = parseExpr();
+          if (peek() !== ")") return NaN;
+          pos++;
+          return v;
+        }
+        const start = pos;
+        while (/[0-9.]/.test(peek())) pos++;
+        return pos === start ? NaN : Number(s.slice(start, pos));
+      };
+      const out = parseExpr();
+      return pos === s.length && Number.isFinite(out) ? out : NaN;
     } catch {
       return NaN;
     }

@@ -93,13 +93,24 @@
         const letter = String.fromCharCode(65 + idx);
         row.appendChild(document.createTextNode(`${letter}) `));
         const val = el("span", "");
-        if (ch.latex) renderMath(val, ch.latex, false);
-        else renderRich(val, ch.label || "");
+        if (root.Widgets && typeof root.Widgets.renderChoiceContent === "function") {
+          root.Widgets.renderChoiceContent(val, ch);
+        } else if (ch.latex) {
+          renderMath(val, ch.latex, false);
+        } else {
+          renderRich(val, ch.label || "");
+        }
         row.appendChild(val);
         ul.appendChild(row);
       });
       item.appendChild(ul);
     } else if (showWorkSpace) {
+      if (problem.answer && problem.answer.type === "SATGridVal") {
+        const sprNote = el("div", "muted", "Student-Produced Response (max 5 positive / 6 negative chars; no mixed numbers or symbols):  [ _ | _ | _ | _ | _ | _ ]");
+        sprNote.style.fontSize = "0.82rem";
+        sprNote.style.margin = "0.3rem 0 0.2rem 1.25rem";
+        item.appendChild(sprNote);
+      }
       const box = el("div", "print-workspace-box");
       item.appendChild(box);
     }
@@ -150,10 +161,28 @@
       const li = el("li", "print-item");
       li.style.marginBottom = "0.35rem";
       const p = entry.problem || entry;
-      const ansLatex = p && p.answer && (p.answer.latex || p.answer.canonical);
+      const isMcq = p && Array.isArray(p.choices) && p.choices.length > 0;
+      const canon = p && p.answer && p.answer.canonical;
       const ansSpan = el("span", "");
-      if (p && p.answer && p.answer.latex) renderMath(ansSpan, p.answer.latex, false);
-      else ansSpan.textContent = String(ansLatex || "");
+      if (isMcq && canon) {
+        const matchCh = p.choices.find((c) => String(c.id).toUpperCase() === String(canon).toUpperCase());
+        ansSpan.appendChild(document.createTextNode(`${String(canon).toUpperCase()}. `));
+        if (matchCh) {
+          const valEl = el("span", "");
+          if (root.Widgets && typeof root.Widgets.renderChoiceContent === "function") {
+            root.Widgets.renderChoiceContent(valEl, matchCh);
+          } else if (matchCh.latex) {
+            renderMath(valEl, matchCh.latex, false);
+          } else {
+            renderRich(valEl, matchCh.label || "");
+          }
+          ansSpan.appendChild(valEl);
+        }
+      } else if (p && p.answer && p.answer.latex) {
+        renderMath(ansSpan, p.answer.latex, false);
+      } else {
+        ansSpan.textContent = String(canon || "");
+      }
       li.appendChild(ansSpan);
       if (p && p.skillId) {
         li.appendChild(document.createTextNode(`  [${p.skillId}${entry.isSpiral ? " — Spiral" : ""}]`));
@@ -169,16 +198,20 @@
     const { courseConfig, engine, assessmentId, form = "A", includeKey = false, isStaff = false, container } = opts || {};
     if (!engine || typeof engine.generateAssessment !== "function") return null;
 
-    // Role gate Forms B/C and Answer Keys
-    const safeForm = (form === "A" || isStaff) ? form : "A";
+    const metaDef = (courseConfig && Array.isArray(courseConfig.assessments))
+      ? courseConfig.assessments.find((a) => a.id === assessmentId)
+      : null;
+
+    // Role gate proctored assessments (openForms: []) and Forms B/C + Answer Keys
+    const openForms = metaDef && Array.isArray(metaDef.openForms) ? metaDef.openForms : ["A"];
+    if (!isStaff && !openForms.includes(form)) {
+      return null;
+    }
+    const safeForm = (openForms.includes(form) || isStaff) ? form : (openForms[0] || "A");
     const safeKey = Boolean(includeKey && isStaff);
 
     const data = engine.generateAssessment(assessmentId, safeForm);
     if (!data) return null;
-
-    const metaDef = (courseConfig && Array.isArray(courseConfig.assessments))
-      ? courseConfig.assessments.find((a) => a.id === assessmentId)
-      : null;
 
     const baseItems = Array.isArray(data.items) ? data.items.slice() : [];
     const spiralTail = (root.Spiral && typeof root.Spiral.buildUnitSpiralTail === "function" && metaDef)

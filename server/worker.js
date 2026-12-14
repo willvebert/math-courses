@@ -1162,7 +1162,10 @@ async function handleDismissNote(request, env, auth, noteId) {
 // Staff / Tutor Endpoints (`role === 'admin' || staff_role === 'tutor'`)
 // ---------------------------------------------------------------------------
 
-function computeRosterSummary(state, meta, nowMs) {
+// Zero-D1-cost in-memory tune-up interval lookup (matches CourseConfig.features.spiral.intervalsDays max)
+const COURSE_TUNEUP_DAYS = { "sat-math": 7, "act-math": 7 };
+
+function computeRosterSummary(state, meta, nowMs, courseId) {
   const skills = state && state.skills && typeof state.skills === "object" ? state.skills : {};
   const pins = Array.isArray(state && state.pins) ? state.pins : [];
   const dailyLog = state && state.dailyLog && typeof state.dailyLog === "object" ? state.dailyLog : {};
@@ -1186,11 +1189,12 @@ function computeRosterSummary(state, meta, nowMs) {
   let latestSeen = 0;
   let tuneUpCount = 0;
   let masteredCount = 0;
+  const tuneUpThresholdMs = (COURSE_TUNEUP_DAYS[courseId] || 14) * 86400000;
   for (const [skillId, s] of Object.entries(skills)) {
     if (!s || typeof s !== "object") continue;
     if (s.status === 3) {
       masteredCount++;
-      if (s.lastSeen && nowMs - Number(s.lastSeen) >= 14 * 86400000) {
+      if (s.lastSeen && nowMs - Number(s.lastSeen) >= tuneUpThresholdMs) {
         tuneUpCount++;
       }
     }
@@ -1261,7 +1265,8 @@ async function handleStaffRoster(request, env, auth) {
     seenUsers.add(r.id);
     const state = r.state_json ? safeJsonParse(r.state_json, {}) : {};
     const meta = r.meta_json ? safeJsonParse(r.meta_json, {}) : {};
-    const summary = computeRosterSummary(state, meta, now);
+    const activeCid = r.active_course_id || (isAllCourses ? "" : rawCourse);
+    const summary = computeRosterSummary(state, meta, now, activeCid);
     const lastLoginAt = r.last_login_at ? Number(r.last_login_at) : null;
     const lastSyncAt = r.updated_at ? Number(r.updated_at) : null;
     const lastActivityAt = Math.max(lastSyncAt || 0, lastLoginAt || 0) || null;

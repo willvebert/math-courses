@@ -14,31 +14,51 @@
 
   function estimateScaledScore(score, total, scoreScale) {
     if (!scoreScale || !Number.isFinite(score) || !Number.isFinite(total) || total <= 0) return null;
+    if (root.Engine && typeof root.Engine.estimateScaledScore === "function") {
+      return root.Engine.estimateScaledScore(score, total, scoreScale);
+    }
     const minS = Number(scoreScale.min) || 1;
     const maxS = Number(scoreScale.max) || 36;
+    const step = Number(scoreScale.step) || 1;
+    const bandHalf = Number(scoreScale.bandHalfWidth) || (maxS >= 400 ? 20 : 1);
     const ratio = Math.max(0, Math.min(1, score / total));
-    // Calibrated piecewise curve for Enhanced ACT Math (45 items / 41 scored -> 1–36)
-    const anchors = [
+    const defaultActAnchors = [
       [0.00, 1], [0.10, 11], [0.20, 14], [0.30, 16], [0.40, 18],
       [0.50, 21], [0.60, 24], [0.70, 26], [0.80, 29], [0.88, 32],
       [0.94, 34], [0.98, 35], [1.00, 36]
     ];
-    let est = minS;
+    const anchors = Array.isArray(scoreScale.anchors) && scoreScale.anchors.length >= 2
+      ? scoreScale.anchors
+      : (maxS === 36 ? defaultActAnchors : [[0, minS], [1, maxS]]);
+    let rawEst = minS;
     for (let i = 0; i < anchors.length - 1; i++) {
       const [x0, y0] = anchors[i];
       const [x1, y1] = anchors[i + 1];
       if (ratio >= x0 && ratio <= x1) {
         const t = x1 > x0 ? (ratio - x0) / (x1 - x0) : 0;
-        est = Math.round(y0 + t * (y1 - y0));
+        rawEst = y0 + t * (y1 - y0);
         break;
       }
     }
+    let est = Math.round(rawEst / step) * step;
     est = Math.max(minS, Math.min(maxS, est));
     return {
       est,
-      low: Math.max(minS, est - 1),
-      high: Math.min(maxS, est + 1)
+      low: Math.max(minS, est - bandHalf),
+      high: Math.min(maxS, est + bandHalf),
+      max: maxS,
+      label: scoreScale.label || (maxS === 36 ? "Estimated ACT Math Score Band" : `Estimated ${(root.CourseConfig && (root.CourseConfig.shortTitle || root.CourseConfig.title)) || "Scaled"} Score Band`)
     };
+  }
+
+  function gradeFeedback(res, fallback) {
+    return (res && (res.feedback || res.message)) || fallback;
+  }
+
+  function isStepValid(res) {
+    if (!res) return false;
+    if (typeof res.valid === "boolean") return res.valid;
+    return res.status === "correct";
   }
 
   function el(tag, className, text) {
@@ -352,10 +372,11 @@
     function maybeShow35MinNudge(hostEl) {
       if (nudgeShown) return;
       const elapsedMin = (Date.now() - sessionStartMs) / 60000;
-      if (elapsedMin >= NUDGE_MINUTES) {
+      const nudgeMins = (CourseConfig.pacing && Number(CourseConfig.pacing.stoppingNudgeMinutes)) || NUDGE_MINUTES;
+      if (elapsedMin >= nudgeMins) {
         nudgeShown = true;
         const bar = el("div", "alert alert-info row-between");
-        bar.appendChild(el("span", "", "You've been studying steadily for 35 minutes — great stopping point to let it sink in."));
+        bar.appendChild(el("span", "", `You've been studying steadily for ${nudgeMins} minutes — great stopping point to let it sink in.`));
         const ok = el("button", "btn btn-ghost btn-sm", "Dismiss");
         ok.type = "button";
         ok.addEventListener("click", () => bar.remove());
@@ -368,17 +389,81 @@
     // Floating Resizable Calculator / Desmos Drawer (`#calc`)
     // -----------------------------------------------------------------------
 
-    function closeCalcDrawer() {
-      if (calcDrawerEl) {
-        calcDrawerEl.remove();
-        calcDrawerEl = null;
+    let calcDrawerMeta = null;
+    let calcEscHandler = null;
+    let calcReturnFocusEl = null;
+    let refDrawerEl = null;
+
+    function closeRefDrawer() {
+      if (refDrawerEl) {
+        refDrawerEl.remove();
+        refDrawerEl = null;
       }
     }
 
+    function openReferenceSheetDrawer() {
+      if (refDrawerEl) {
+        closeRefDrawer();
+        return;
+      }
+      const refId = (CourseConfig.features && CourseConfig.features.referenceSheetId) || "REF.SAT_REF_SHEET";
+      const ref = (Engine && typeof Engine.getRefresher === "function") ? Engine.getRefresher(refId) : null;
+      if (!ref) return;
+      const modal = el("aside", "ref-sheet-drawer card stack-sm no-print");
+      modal.setAttribute("role", "dialog");
+      modal.setAttribute("aria-label", ref.title || "Reference Sheet");
+      const head = el("div", "row-between");
+      head.appendChild(el("strong", "", ref.title || "Reference Sheet"));
+      const closeB = el("button", "btn btn-ghost btn-sm", "✕");
+      closeB.type = "button";
+      closeB.setAttribute("aria-label", "Close reference sheet");
+      closeB.addEventListener("click", closeRefDrawer);
+      head.appendChild(closeB);
+      modal.appendChild(head);
+      if (ref.svgData && Widgets) {
+        const vis = el("div", "");
+        Widgets.renderVisual(ref.svgData, vis);
+        modal.appendChild(vis);
+      }
+      if (Array.isArray(ref.bullets) && ref.bullets.length > 0) {
+        const ul = el("ul", "stack-xs");
+        ref.bullets.forEach((b) => {
+          const li = el("li", "");
+          renderRich(li, b);
+          ul.appendChild(li);
+        });
+        modal.appendChild(ul);
+      }
+      document.body.appendChild(modal);
+      refDrawerEl = modal;
+    }
+
+    function closeCalcDrawer() {
+      if (calcEscHandler) {
+        document.removeEventListener("keydown", calcEscHandler);
+        calcEscHandler = null;
+      }
+      if (calcDrawerEl) {
+        calcDrawerEl.remove();
+        calcDrawerEl = null;
+        calcDrawerMeta = null;
+      }
+      if (calcReturnFocusEl && typeof calcReturnFocusEl.focus === "function") {
+        try { calcReturnFocusEl.focus(); } catch (_) {}
+      }
+      calcReturnFocusEl = null;
+    }
+
     function openCalcDrawer({ toolType, isAssessment }) {
+      // Preserve live Desmos state if already open with matching mode
+      if (calcDrawerEl && calcDrawerMeta && calcDrawerMeta.toolType === toolType && calcDrawerMeta.isAssessment === Boolean(isAssessment)) {
+        calcDrawerEl.classList.remove("hidden");
+        return;
+      }
+      calcReturnFocusEl = document.activeElement || null;
       closeCalcDrawer();
       const features = CourseConfig.features || {};
-      const angleDefault = features.defaultAngleMode === "rad" ? "rad" : "deg";
+      const angleDefault = (features.defaultAngleMode || CourseConfig.defaultAngleMode) === "rad" ? "rad" : "deg";
       const guides = (!isAssessment && Array.isArray(CourseConfig.desmosGuides) && CourseConfig.desmosGuides.length > 0)
         ? CourseConfig.desmosGuides
         : [];
@@ -407,12 +492,24 @@
       const body = el("div", "");
       body.id = "calc-body";
 
+      // Persistent pane containers so switching tabs never destroys the live Desmos iframe
+      const desmosPane = el("div", "calc-pane hidden");
+      desmosPane.style.height = "100%";
+      desmosPane.style.display = "flex";
+      desmosPane.style.flexDirection = "column";
+      const otherPane = el("div", "calc-pane hidden");
+      otherPane.style.height = "100%";
+      otherPane.style.overflow = "auto";
+      body.appendChild(desmosPane);
+      body.appendChild(otherPane);
+
       let activePane = toolType === "graphing-calc" ? "desmos" : "sci";
       let iframeEl = null;
+      let desmosMounted = false;
 
       function renderSciPane(bannerEl) {
-        body.textContent = "";
-        if (bannerEl) body.appendChild(bannerEl);
+        otherPane.textContent = "";
+        if (bannerEl) otherPane.appendChild(bannerEl);
         const wrap = el("div", "sci-calc-wrap");
         let angle = angleDefault;
         let inv = false;
@@ -500,11 +597,11 @@
           grid.appendChild(b);
         });
         wrap.appendChild(grid);
-        body.appendChild(wrap);
+        otherPane.appendChild(wrap);
       }
 
       function renderStatsPane() {
-        body.textContent = "";
+        otherPane.textContent = "";
         const wrap = el("div", "sci-calc-wrap stack-sm");
         wrap.appendChild(el("strong", "", "Offline Statistics Distributions"));
         const fnSelect = el("select", "");
@@ -540,11 +637,11 @@
         wrap.appendChild(paramInput);
         wrap.appendChild(runBtn);
         wrap.appendChild(out);
-        body.appendChild(wrap);
+        otherPane.appendChild(wrap);
       }
 
       function renderDesmosTipsPane() {
-        body.textContent = "";
+        otherPane.textContent = "";
         const pane = el("div", "desmos-tips-pane");
         const search = el("input", "");
         search.type = "text";
@@ -593,13 +690,15 @@
         search.addEventListener("input", () => drawList(search.value));
         pane.appendChild(list);
         drawList("");
-        body.appendChild(pane);
+        otherPane.appendChild(pane);
       }
 
       function renderDesmosPane() {
         const activeDesmosUrl = (CourseConfig && CourseConfig.desmosUrl) || DESMOS_URL;
-        body.textContent = "";
+        desmosPane.textContent = "";
         if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          desmosPane.classList.add("hidden");
+          otherPane.classList.remove("hidden");
           const note = el("div", "alert alert-warn", "Offline detected — using built-in scientific calculator fallback.");
           renderSciPane(note);
           return;
@@ -618,22 +717,30 @@
         ext.rel = "noopener noreferrer";
         bar.appendChild(resetBtn);
         bar.appendChild(ext);
-        body.appendChild(bar);
+        desmosPane.appendChild(bar);
 
         iframeEl = el("iframe", "");
         iframeEl.id = "desmos-frame";
         iframeEl.src = activeDesmosUrl;
         iframeEl.title = "Desmos Graphing Calculator";
         iframeEl.loading = "lazy";
-        body.appendChild(iframeEl);
+        desmosPane.appendChild(iframeEl);
+        desmosMounted = true;
       }
 
       function switchPane(next) {
         activePane = next;
-        if (next === "desmos") renderDesmosPane();
-        else if (next === "tips") renderDesmosTipsPane();
-        else if (next === "stats") renderStatsPane();
-        else renderSciPane();
+        if (next === "desmos") {
+          otherPane.classList.add("hidden");
+          desmosPane.classList.remove("hidden");
+          if (!desmosMounted) renderDesmosPane();
+        } else {
+          desmosPane.classList.add("hidden");
+          otherPane.classList.remove("hidden");
+          if (next === "tips") renderDesmosTipsPane();
+          else if (next === "stats") renderStatsPane();
+          else renderSciPane();
+        }
       }
 
       if (toolType === "graphing-calc") {
@@ -685,10 +792,21 @@
       aside.appendChild(body);
       document.body.appendChild(aside);
       calcDrawerEl = aside;
+      calcDrawerMeta = { toolType, isAssessment: Boolean(isAssessment) };
 
-      // Top-left resize drag handler
-      resizeHandle.addEventListener("mousedown", (e) => {
+      calcEscHandler = (ev) => {
+        if (ev.key === "Escape") {
+          if (refDrawerEl) closeRefDrawer();
+          else closeCalcDrawer();
+        }
+      };
+      document.addEventListener("keydown", calcEscHandler);
+
+      // Pointer-capture resize handler (prevents Desmos iframe from swallowing pointer events & supports touch)
+      resizeHandle.addEventListener("pointerdown", (e) => {
         e.preventDefault();
+        try { resizeHandle.setPointerCapture(e.pointerId); } catch (_) {}
+        if (iframeEl) iframeEl.style.pointerEvents = "none";
         const startX = e.clientX;
         const startY = e.clientY;
         const startW = aside.offsetWidth;
@@ -697,12 +815,16 @@
           aside.style.width = `${Math.max(320, startW + (startX - ev.clientX))}px`;
           aside.style.height = `${Math.max(300, startH + (startY - ev.clientY))}px`;
         }
-        function onUp() {
-          window.removeEventListener("mousemove", onMove);
-          window.removeEventListener("mouseup", onUp);
+        function onUp(ev) {
+          try { resizeHandle.releasePointerCapture(ev.pointerId); } catch (_) {}
+          if (iframeEl) iframeEl.style.pointerEvents = "";
+          resizeHandle.removeEventListener("pointermove", onMove);
+          resizeHandle.removeEventListener("pointerup", onUp);
+          resizeHandle.removeEventListener("pointercancel", onUp);
         }
-        window.addEventListener("mousemove", onMove);
-        window.addEventListener("mouseup", onUp);
+        resizeHandle.addEventListener("pointermove", onMove);
+        resizeHandle.addEventListener("pointerup", onUp);
+        resizeHandle.addEventListener("pointercancel", onUp);
       });
 
       switchPane(activePane);
@@ -722,6 +844,13 @@
         b.type = "button";
         b.addEventListener("click", () => openCalcDrawer({ toolType: "scientific-calc", isAssessment }));
         wrap.appendChild(b);
+      }
+      const refId = (CourseConfig.features && CourseConfig.features.referenceSheetId) || "REF.SAT_REF_SHEET";
+      if (Engine && typeof Engine.getRefresher === "function" && Engine.getRefresher(refId)) {
+        const rb = el("button", "btn btn-ghost btn-sm", "Reference Sheet");
+        rb.type = "button";
+        rb.addEventListener("click", openReferenceSheetDrawer);
+        wrap.appendChild(rb);
       }
       if (tools.length === 0 && calcDrawerEl) {
         closeCalcDrawer();
@@ -962,9 +1091,10 @@
           stepBtn.type = "button";
           stepBtn.addEventListener("click", () => {
             const res = Engine.checkIntermediateStep(currentProblem, stepInput.value);
+            const ok = isStepValid(res);
             stepOut.classList.remove("hidden", "alert-success", "alert-error", "alert-warn");
-            stepOut.classList.add(res && res.valid ? "alert-success" : "alert-warn");
-            renderRich(stepOut, (res && res.feedback) || (res && res.valid ? "Equivalent step!" : "Check your algebra on this step."));
+            stepOut.classList.add(ok ? "alert-success" : "alert-warn");
+            renderRich(stepOut, gradeFeedback(res, ok ? "Equivalent step!" : "Check your algebra on this step."));
           });
           det.appendChild(stepInput);
           det.appendChild(stepBtn);
@@ -998,7 +1128,7 @@
 
           if (res.status === "invalid" || res.status === "needs_format") {
             feedback.classList.add("alert-warn");
-            renderRich(feedback, res.feedback || "Check your answer format (does not count against your streak).");
+            renderRich(feedback, gradeFeedback(res, "Check your answer format (does not count against your streak)."));
             return;
           }
 
@@ -1032,7 +1162,7 @@
             }
             recordDaily({ reps: 1, correct: 1 });
             feedback.classList.add("alert-success");
-            renderRich(feedback, (res.feedback || "Correct!") + (currentIsSpiral ? ` (Source: ${currentProblem.skillId})` : ""));
+            renderRich(feedback, gradeFeedback(res, "Correct!") + (currentIsSpiral ? ` (Source: ${currentProblem.skillId})` : ""));
             nextBtn.classList.remove("hidden");
           } else {
             // Fair Streak Protection for blind Spiral Checks inside Practice
@@ -1050,7 +1180,7 @@
             recordDaily({ reps: 1, correct: 0 });
             feedback.classList.add("alert-error");
             const extra = res.counterexample ? ` Counterexample: ${res.counterexample}` : "";
-            renderRich(feedback, (res.feedback || "Not quite — review the hint or try again.") + extra);
+            renderRich(feedback, gradeFeedback(res, "Not quite — review the hint or try again.") + extra);
 
             if (consecutiveMisses >= 3) {
               const ref = (Engine.getRefresher && currentProblem.refresherId)
@@ -1200,17 +1330,19 @@
       const intro = el("div", "card stack-md");
       const introHead = el("div", "row-between");
       introHead.appendChild(el("h2", "", "Today's Session"));
-      if (CourseConfig.desmosUrl || (CourseConfig.features && CourseConfig.features.testFormatToggle)) {
+      if (CourseConfig.features && CourseConfig.features.testFormatToggle) {
         const isPaper = meta && meta.testFormat === "paper";
         const fmtWrap = el("div", "row-wrap");
-        const digBtn = el("button", "btn btn-sm " + (!isPaper ? "btn-primary" : "btn-ghost"), "Digital ACT (Desmos)");
+        const digLabel = (CourseConfig.features.testFormatLabels && CourseConfig.features.testFormatLabels.digital) || `Digital ${CourseConfig.shortTitle || "Test"} (Desmos)`;
+        const papLabel = (CourseConfig.features.testFormatLabels && CourseConfig.features.testFormatLabels.paper) || `Paper ${CourseConfig.shortTitle || "Test"} (TI-84)`;
+        const digBtn = el("button", "btn btn-sm " + (!isPaper ? "btn-primary" : "btn-ghost"), digLabel);
         digBtn.type = "button";
         digBtn.addEventListener("click", () => {
           meta.testFormat = "digital";
           persistLocal();
           renderWorkspace();
         });
-        const papBtn = el("button", "btn btn-sm " + (isPaper ? "btn-primary" : "btn-ghost"), "Paper ACT (TI-84)");
+        const papBtn = el("button", "btn btn-sm " + (isPaper ? "btn-primary" : "btn-ghost"), papLabel);
         papBtn.type = "button";
         papBtn.addEventListener("click", () => {
           meta.testFormat = "paper";
@@ -1230,7 +1362,7 @@
         const diagCard = el("div", "alert alert-info row-between");
         const dLeft = el("div", "stack-xs");
         dLeft.appendChild(el("strong", "", `Start with the ${diagDef.itemCount || 20}-Question Placement Diagnostic`));
-        dLeft.appendChild(el("span", "", "Already know some ACT Math? Take the quick baseline check to automatically test out of mastered skills and target your highest-yield score gains."));
+        dLeft.appendChild(el("span", "", `Already know some ${CourseConfig.shortTitle || CourseConfig.title || "course material"}? Take the quick baseline check to automatically test out of mastered skills and target your highest-yield score gains.`));
         const dBtn = el("button", "btn btn-primary btn-sm", "Start Placement Diagnostic →");
         dBtn.type = "button";
         dBtn.addEventListener("click", () => {
@@ -1355,10 +1487,11 @@
 
       // Optional Digital Desmos / Paper TI-84 Fast-Path Callout
       if (lesson.calculatorFastPath && (lesson.calculatorFastPath.desmos || lesson.calculatorFastPath.paper)) {
-        const isPaper = meta && meta.testFormat === "paper";
+        const isPaper = Boolean(CourseConfig.features && CourseConfig.features.testFormatToggle && meta && meta.testFormat === "paper");
+        const courseShort = CourseConfig.shortTitle || CourseConfig.title || "Exam";
         const fpBox = el("div", "card-subtle stack-xs");
         const fpHead = el("div", "row-between");
-        fpHead.appendChild(el("strong", "", isPaper ? "Paper ACT Fast Path (TI-84 / Handheld)" : "Digital ACT Desmos Fast Path"));
+        fpHead.appendChild(el("strong", "", isPaper ? `Paper ${courseShort} Fast Path (TI-84 / Handheld)` : `Digital ${courseShort} Desmos Fast Path`));
         fpHead.appendChild(el("span", "pill " + (isPaper ? "pill-slate" : "pill-indigo"), isPaper ? "Paper Track" : "Digital Track"));
         fpBox.appendChild(fpHead);
         const primaryText = isPaper
@@ -1370,7 +1503,7 @@
         const altText = isPaper ? lesson.calculatorFastPath.desmos : lesson.calculatorFastPath.paper;
         if (altText) {
           const altDet = el("details", "");
-          altDet.appendChild(el("summary", "muted", isPaper ? "Also see Digital ACT Desmos move" : "Also see Paper ACT (TI-84) move"));
+          altDet.appendChild(el("summary", "muted", isPaper ? `Also see Digital ${courseShort} Desmos move` : `Also see Paper ${courseShort} (TI-84) move`));
           const aLine = el("div", "");
           aLine.style.marginTop = "0.35rem";
           renderRich(aLine, altText);
@@ -1509,21 +1642,30 @@
         card.appendChild(info);
 
         const btns = el("div", "row-wrap");
-        const startA = el("button", "btn btn-primary btn-sm", "Start Form A");
-        startA.type = "button";
-        startA.addEventListener("click", () => launchInteractiveFormA(mainEl, aDef));
-        btns.appendChild(startA);
+        const openForms = Array.isArray(aDef.openForms) ? aDef.openForms : ["A"];
+        const formAOpen = openForms.includes("A") || Sync.isStaff();
+        if (formAOpen) {
+          const startA = el("button", "btn btn-primary btn-sm", "Start Form A");
+          startA.type = "button";
+          startA.addEventListener("click", () => launchInteractiveFormA(mainEl, aDef));
+          btns.appendChild(startA);
+        } else {
+          btns.appendChild(el("span", "pill pill-amber", "Proctored — Staff Only"));
+        }
 
         if (PrintEngine) {
-          const printA = el("button", "btn btn-ghost btn-sm", "Print Form A");
-          printA.type = "button";
-          printA.addEventListener("click", () => PrintEngine.printAssessment({
-            courseConfig: CourseConfig, engine: Engine, assessmentId: aDef.id, form: "A", includeKey: false, isStaff: Sync.isStaff()
-          }));
-          btns.appendChild(printA);
+          if (formAOpen) {
+            const printA = el("button", "btn btn-ghost btn-sm", "Print Form A");
+            printA.type = "button";
+            printA.addEventListener("click", () => PrintEngine.printAssessment({
+              courseConfig: CourseConfig, engine: Engine, assessmentId: aDef.id, form: "A", includeKey: false, isStaff: Sync.isStaff()
+            }));
+            btns.appendChild(printA);
+          }
 
           if (Sync.isStaff()) {
-            ["B", "C"].forEach((f) => {
+            const staffForms = Array.isArray(aDef.forms) ? aDef.forms.filter((f) => f !== "A") : ["B", "C"];
+            staffForms.forEach((f) => {
               const pf = el("button", "btn btn-secondary btn-sm", `Print Form ${f} + Key`);
               pf.type = "button";
               pf.addEventListener("click", () => PrintEngine.printAssessment({
@@ -1551,6 +1693,7 @@
     function launchInteractiveFormA(mainEl, aDef) {
       mainEl.textContent = "";
       closeCalcDrawer();
+      closeRefDrawer();
       assessmentActive = true;
       userInteracted = true;
       const data = Engine.generateAssessment(aDef.id, "A");
@@ -1563,13 +1706,97 @@
       const spiralTail = Spiral.buildUnitSpiralTail({ ...aDef, ...data, items: baseItems }, "A", CourseConfig, Engine);
       const allItems = [...baseItems, ...spiralTail];
       const sections = Array.isArray(data.sections) && data.sections.length > 0 ? data.sections : null;
+      const features = CourseConfig.features || {};
+      const inProgKey = `${aDef.id}-A`;
 
-      let activeSectionIdx = 0;
-      let lockedSections = new Set();
-      let currentIdx = 0;
-      const answers = new Array(allItems.length).fill("");
-      const flagged = new Set();
-      const startedAt = Date.now();
+      // Local-first inProgress resume (zero extra Worker calls!)
+      const saved = state.inProgress && state.inProgress[inProgKey] && Array.isArray(state.inProgress[inProgKey].answers) && state.inProgress[inProgKey].answers.length === allItems.length
+        ? state.inProgress[inProgKey]
+        : null;
+
+      let activeSectionIdx = saved ? (Number(saved.activeSectionIdx) || 0) : 0;
+      let lockedSections = new Set(saved && Array.isArray(saved.lockedSections) ? saved.lockedSections : []);
+      let currentIdx = saved ? Math.max(0, Math.min(allItems.length - 1, Number(saved.currentIdx) || 0)) : 0;
+      const answers = saved ? saved.answers.slice() : new Array(allItems.length).fill("");
+      const flagged = new Set(saved && Array.isArray(saved.flagged) ? saved.flagged : []);
+      const eliminatedByIdx = new Map();
+      const startedAt = saved && Number(saved.startedAt) ? Number(saved.startedAt) : Date.now();
+      let timeMultiplier = saved && Number(saved.timeMultiplier) ? Number(saved.timeMultiplier) : 1;
+      let hideTimer = false;
+      let timerHandle = null;
+      let secRemainingSec = null;
+
+      function getSectionBaseMinutes(sIdx) {
+        if (sections && sections[sIdx] && Number(sections[sIdx].timeLimitMinutes) > 0) {
+          return Number(sections[sIdx].timeLimitMinutes);
+        }
+        return (aDef.timed && Number(aDef.timeLimitMinutes) > 0) ? Number(aDef.timeLimitMinutes) : 0;
+      }
+
+      function initSectionTimer(resetToFull) {
+        if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
+        const baseMin = getSectionBaseMinutes(activeSectionIdx);
+        if (!aDef.timed || baseMin <= 0) {
+          secRemainingSec = null;
+          return;
+        }
+        if (resetToFull || secRemainingSec === null) {
+          secRemainingSec = Math.round(baseMin * 60 * timeMultiplier);
+        }
+        timerHandle = setInterval(() => {
+          if (!assessmentActive) { clearInterval(timerHandle); timerHandle = null; return; }
+          if (secRemainingSec > 0) secRemainingSec -= 1;
+          const badge = document.getElementById("assess-timer-pill");
+          if (badge) {
+            const m = Math.floor(secRemainingSec / 60);
+            const s = secRemainingSec % 60;
+            badge.textContent = hideTimer ? "Timer Hidden" : `${m}:${String(s).padStart(2, "0")}`;
+            badge.className = "pill " + (secRemainingSec <= 300 ? "pill-error" : "pill-indigo");
+          }
+          if (secRemainingSec === 0) {
+            clearInterval(timerHandle);
+            timerHandle = null;
+            if (sections && activeSectionIdx < sections.length - 1 && sections[activeSectionIdx].lockOnAdvance) {
+              lockedSections.add(activeSectionIdx);
+              activeSectionIdx += 1;
+              currentIdx = Math.max(0, (sections[activeSectionIdx].itemStart || 1) - 1);
+              closeCalcDrawer();
+              initSectionTimer(true);
+              saveInProgressLocal();
+              renderItem();
+            }
+          }
+        }, 1000);
+      }
+
+      function saveInProgressLocal() {
+        if (!state.inProgress || typeof state.inProgress !== "object") state.inProgress = {};
+        state.inProgress[inProgKey] = {
+          activeSectionIdx,
+          lockedSections: Array.from(lockedSections),
+          currentIdx,
+          answers: answers.slice(),
+          flagged: Array.from(flagged),
+          startedAt,
+          timeMultiplier,
+          secRemainingSec,
+          updatedAt: Date.now()
+        };
+        persistLocal();
+      }
+
+      function clearInProgressLocal() {
+        if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
+        if (state.inProgress && state.inProgress[inProgKey]) {
+          delete state.inProgress[inProgKey];
+          persistLocal();
+        }
+      }
+
+      if (saved && Number.isFinite(Number(saved.secRemainingSec))) {
+        secRemainingSec = Math.max(0, Number(saved.secRemainingSec));
+      }
+      initSectionTimer(!saved);
 
       function sectionForIndex(idx) {
         if (!sections) return null;
@@ -1587,6 +1814,7 @@
 
       function renderItem() {
         mainEl.textContent = "";
+        if (typeof window !== "undefined") window.scrollTo({ top: 0 });
         const item = allItems[currentIdx];
         const secInfo = sectionForIndex(currentIdx);
         const tools = resolveAllowedTools({
@@ -1601,15 +1829,57 @@
 
         const card = el("div", "card stack-md");
         const head = el("div", "row-between");
-        head.appendChild(el("h2", "", `${data.title || aDef.id} — Form A (${currentIdx + 1}/${allItems.length})`));
+        head.appendChild(el("h2", "", `${data.title || aDef.id} (${currentIdx + 1}/${allItems.length})`));
         const headRight = el("div", "row-wrap");
+
+        if (aDef.timed && secRemainingSec !== null) {
+          const m = Math.floor(secRemainingSec / 60);
+          const s = secRemainingSec % 60;
+          const tPill = el("span", "pill " + (secRemainingSec <= 300 ? "pill-error" : "pill-indigo"), hideTimer ? "Timer Hidden" : `${m}:${String(s).padStart(2, "0")}`);
+          tPill.id = "assess-timer-pill";
+          headRight.appendChild(tPill);
+          const hideBtn = el("button", "btn btn-ghost btn-sm", hideTimer ? "Show Timer" : "Hide Timer");
+          hideBtn.type = "button";
+          hideBtn.addEventListener("click", () => {
+            hideTimer = !hideTimer;
+            hideBtn.textContent = hideTimer ? "Show Timer" : "Hide Timer";
+            const mm = Math.floor(secRemainingSec / 60);
+            const ss = secRemainingSec % 60;
+            tPill.textContent = hideTimer ? "Timer Hidden" : `${mm}:${String(ss).padStart(2, "0")}`;
+          });
+          headRight.appendChild(hideBtn);
+          if (Array.isArray(aDef.extendedTimeMultipliers) && aDef.extendedTimeMultipliers.length > 1) {
+            const extSel = el("select", "input-sm");
+            extSel.setAttribute("aria-label", "Extended time multiplier");
+            aDef.extendedTimeMultipliers.forEach((mult) => {
+              const o = el("option", "", mult === 1 ? "1× Time" : `${mult}× Time`);
+              o.value = String(mult);
+              if (Number(mult) === timeMultiplier) o.selected = true;
+              extSel.appendChild(o);
+            });
+            extSel.addEventListener("change", () => {
+              const nextMult = Number(extSel.value) || 1;
+              if (nextMult !== timeMultiplier) {
+                const ratio = nextMult / timeMultiplier;
+                timeMultiplier = nextMult;
+                secRemainingSec = Math.round(secRemainingSec * ratio);
+                saveInProgressLocal();
+                renderItem();
+              }
+            });
+            headRight.appendChild(extSel);
+          }
+        }
+
         headRight.appendChild(renderToolButtons(tools, true)); // isAssessment=true hides Desmos Tips & Tricks
-        const exitBtn = el("button", "btn btn-ghost btn-sm", "Exit");
+        const exitBtn = el("button", "btn btn-ghost btn-sm", "Save & Exit");
         exitBtn.type = "button";
         exitBtn.addEventListener("click", () => {
-          if (typeof window !== "undefined" && !window.confirm("Exit this assessment? Unsubmitted answers will be discarded.")) return;
+          saveInProgressLocal();
+          if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
           assessmentActive = false;
           closeCalcDrawer();
+          closeRefDrawer();
           renderAssessmentsTab(mainEl);
         });
         headRight.appendChild(exitBtn);
@@ -1620,13 +1890,24 @@
           const secBar = el("div", "alert alert-info row-between");
           secBar.appendChild(el("strong", "", `${secInfo.sec.title || secInfo.sec.id} (${tools.length > 0 ? tools.join(", ") : "No Calculator"})`));
           if (secInfo.sec.lockOnAdvance && secInfo.sIdx < sections.length - 1) {
-            const adv = el("button", "btn btn-amber btn-sm", "Finish Section & Advance →");
+            const adv = el("button", "btn btn-amber btn-sm", "Review & Advance to Next Module →");
             adv.type = "button";
             adv.addEventListener("click", () => {
+              const startI = Math.max(0, (secInfo.sec.itemStart || 1) - 1);
+              const endI = Math.min(allItems.length - 1, (secInfo.sec.itemEnd || allItems.length) - 1);
+              let secUnans = 0, secFlag = 0;
+              for (let k = startI; k <= endI; k++) {
+                if (!String(answers[k] || "").trim()) secUnans++;
+                if (flagged.has(k)) secFlag++;
+              }
+              const msg = `Check Your Work (${secInfo.sec.title || secInfo.sec.id}):\n• Unanswered: ${secUnans}\n• Flagged for review: ${secFlag}\n\nAdvancing to Module ${secInfo.sIdx + 2} permanently locks Module ${secInfo.sIdx + 1}. Continue?`;
+              if (typeof window !== "undefined" && !window.confirm(msg)) return;
               lockedSections.add(secInfo.sIdx);
               activeSectionIdx = secInfo.sIdx + 1;
               currentIdx = Math.max(0, (sections[activeSectionIdx].itemStart || 1) - 1);
               closeCalcDrawer();
+              initSectionTimer(true);
+              saveInProgressLocal();
               renderItem();
             });
             secBar.appendChild(adv);
@@ -1642,7 +1923,7 @@
           pill.type = "button";
           pill.disabled = Boolean(locked);
           pill.dataset.idx = String(idx);
-          pill.addEventListener("click", () => { currentIdx = idx; renderItem(); });
+          pill.addEventListener("click", () => { currentIdx = idx; saveInProgressLocal(); renderItem(); });
           nav.appendChild(pill);
         });
         card.appendChild(nav);
@@ -1676,12 +1957,16 @@
 
         if (Array.isArray(item.problem.choices) && item.problem.choices.length > 0) {
           const grid = el("div", "choice-grid");
+          if (!eliminatedByIdx.has(currentIdx)) eliminatedByIdx.set(currentIdx, new Set());
+          const elimSet = eliminatedByIdx.get(currentIdx);
           item.problem.choices.forEach((ch, idx) => {
             const letter = String.fromCharCode(65 + idx);
             const val = ch.id !== undefined ? ch.id : letter;
-            const btn = el("button", "choice-btn" + (answers[currentIdx] === val ? " selected" : ""));
+            const row = el("div", "choice-row");
+            const btn = el("button", "choice-btn" + (answers[currentIdx] === val ? " selected" : "") + (elimSet.has(val) ? " eliminated" : ""));
             btn.type = "button";
             btn.dataset.val = String(val);
+            btn.setAttribute("aria-pressed", String(answers[currentIdx] === val));
             btn.appendChild(el("strong", "", `${letter}.`));
             const sp = el("span", "");
             if (Widgets && typeof Widgets.renderChoiceContent === "function") {
@@ -1694,24 +1979,67 @@
             btn.appendChild(sp);
             btn.addEventListener("click", () => {
               answers[currentIdx] = val;
-              grid.querySelectorAll(".choice-btn").forEach((b) => b.classList.toggle("selected", b.dataset.val === String(val)));
+              grid.querySelectorAll(".choice-btn").forEach((b) => {
+                const isSel = b.dataset.val === String(val);
+                b.classList.toggle("selected", isSel);
+                b.setAttribute("aria-pressed", String(isSel));
+              });
               const pill = nav.querySelector(`.q-pill[data-idx="${currentIdx}"]`);
               if (pill) pill.classList.add("answered");
+              saveInProgressLocal();
             });
-            grid.appendChild(btn);
+            row.appendChild(btn);
+            if (features.enableChoiceElimination) {
+              const xBtn = el("button", "choice-elim-btn" + (elimSet.has(val) ? " active" : ""), "✕");
+              xBtn.type = "button";
+              xBtn.title = `Cross out choice ${letter}`;
+              xBtn.setAttribute("aria-label", `Eliminate choice ${letter}`);
+              xBtn.addEventListener("click", () => {
+                if (elimSet.has(val)) elimSet.delete(val);
+                else elimSet.add(val);
+                btn.classList.toggle("eliminated", elimSet.has(val));
+                xBtn.classList.toggle("active", elimSet.has(val));
+              });
+              row.appendChild(xBtn);
+            }
+            grid.appendChild(row);
           });
           card.appendChild(grid);
         } else {
+          const isSatSpr = item.problem.answer && item.problem.answer.type === "SATGridVal";
+          const inpWrap = el("div", "stack-xs");
           const inp = el("input", "");
           inp.type = "text";
+          inp.setAttribute("aria-label", "Student-Produced Response answer");
           inp.value = answers[currentIdx] || "";
-          inp.placeholder = "Enter your answer...";
+          inp.placeholder = isSatSpr ? "Bluebook SPR: digits, /, ., optional leading - (no spaces or mixed numbers)" : "Enter your answer...";
+          const sprMeta = el("div", "row-between muted");
+          sprMeta.style.fontSize = "0.82rem";
+          const sprCount = el("span", "", "");
+          const sprPrev = el("span", "", "");
+          function updateSprMeta() {
+            if (!isSatSpr) return;
+            const raw = inp.value.trim().replace(/\u2212/g, "-");
+            const lim = raw.startsWith("-") ? 6 : 5;
+            sprCount.textContent = `Bluebook SPR box: ${raw.length} / ${lim} chars`;
+            sprCount.style.color = raw.length > lim ? "var(--accent-crimson)" : "";
+            sprPrev.textContent = raw ? `Preview: ${raw}` : "";
+          }
+          updateSprMeta();
           inp.addEventListener("input", () => {
             answers[currentIdx] = inp.value;
             const pill = nav.querySelector(`.q-pill[data-idx="${currentIdx}"]`);
             if (pill) pill.classList.toggle("answered", Boolean(inp.value.trim()));
+            updateSprMeta();
+            saveInProgressLocal();
           });
-          card.appendChild(inp);
+          inpWrap.appendChild(inp);
+          if (isSatSpr) {
+            sprMeta.appendChild(sprCount);
+            sprMeta.appendChild(sprPrev);
+            inpWrap.appendChild(sprMeta);
+          }
+          card.appendChild(inpWrap);
         }
 
         const foot = el("div", "row-between");
@@ -1722,6 +2050,7 @@
         prevBtn.addEventListener("click", () => {
           if (currentIdx > 0 && !isIndexLocked(currentIdx - 1)) {
             currentIdx--;
+            saveInProgressLocal();
             renderItem();
           }
         });
@@ -1731,6 +2060,7 @@
         nextQBtn.addEventListener("click", () => {
           if (currentIdx < allItems.length - 1 && !isIndexLocked(currentIdx + 1)) {
             currentIdx++;
+            saveInProgressLocal();
             renderItem();
           }
         });
@@ -1740,14 +2070,20 @@
           if (flagged.has(currentIdx)) flagged.delete(currentIdx);
           else flagged.add(currentIdx);
           if (currentIdx < allItems.length - 1 && !isIndexLocked(currentIdx + 1)) currentIdx++;
+          saveInProgressLocal();
           renderItem();
         });
         navBtns.appendChild(prevBtn);
         navBtns.appendChild(nextQBtn);
         navBtns.appendChild(flagBtn);
 
+        const isBeforeFinalLockedModule = Boolean(sections && activeSectionIdx < sections.length - 1 && sections[activeSectionIdx].lockOnAdvance);
         const submitBtn = el("button", "btn btn-primary", "Submit Form A");
         submitBtn.type = "button";
+        if (isBeforeFinalLockedModule) {
+          submitBtn.disabled = true;
+          submitBtn.title = "Finish Module 1 and advance to Module 2 before submitting.";
+        }
         submitBtn.addEventListener("click", () => {
           const unanswered = answers.filter((a) => !String(a || "").trim()).length;
           if (typeof window !== "undefined") {
@@ -1756,8 +2092,10 @@
               : "Submit Form A for grading?";
             if (!window.confirm(msg)) return;
           }
+          clearInProgressLocal();
           assessmentActive = false;
           closeCalcDrawer();
+          closeRefDrawer();
           let score = 0;
           const domains = {};
           const placedOutSkills = [];
@@ -1830,7 +2168,7 @@
           resCard.appendChild(el("p", "", `Raw Score: ${score} / ${allItems.length} (${Math.round(accuracy * 100)}%)`));
           if (scaled) {
             const band = el("div", "alert alert-info");
-            band.appendChild(el("strong", "", `Estimated ACT Math Score Band: ${scaled.low}–${scaled.high} (Point est. ${scaled.est} / 36)`));
+            band.appendChild(el("strong", "", `${scaled.label}: ${scaled.low}–${scaled.high} (Point est. ${scaled.est} / ${scaled.max})`));
             resCard.appendChild(band);
           }
           const avgSec = allItems.length > 0 ? Math.round(elapsedMs / 1000 / allItems.length) : 0;
@@ -2268,6 +2606,7 @@
       const remHint = el("p", "muted", "On shared computers, leave this unchecked. Standard sign-in lasts 24 hours.");
       remHint.style.fontSize = "0.84rem";
       remHint.style.margin = "0";
+      const tsSlot = el("div", "hidden");
       const err = el("div", "alert alert-error hidden");
       const sub = el("button", "btn btn-primary", "Sign in");
       sub.type = "submit";
@@ -2276,18 +2615,30 @@
       form.appendChild(pwIn);
       form.appendChild(remLabel);
       form.appendChild(remHint);
+      form.appendChild(tsSlot);
       form.appendChild(err);
       form.appendChild(sub);
+
+      const tsHandle = (turnstileSiteKey && Sync.mountTurnstile)
+        ? Sync.mountTurnstile(tsSlot, turnstileSiteKey)
+        : { reset() {}, getToken() { return ""; } };
 
       form.addEventListener("submit", (e) => {
         e.preventDefault();
         err.classList.add("hidden");
+        const turnstileToken = tsHandle.getToken();
+        if (turnstileSiteKey && !turnstileToken) {
+          err.textContent = "Please complete the verification check before signing in.";
+          err.classList.remove("hidden");
+          return;
+        }
         sub.disabled = true;
-        Sync.login({ identifier: idIn.value.trim(), password: pwIn.value, rememberMe: remCb.checked }).then((res) => {
+        Sync.login({ identifier: idIn.value.trim(), password: pwIn.value, rememberMe: remCb.checked, turnstileToken }).then((res) => {
           sub.disabled = false;
           if (res.authenticated && res.user) {
             bootWorkspace();
           } else {
+            tsHandle.reset();
             err.textContent = res.error || "Sign-in failed.";
             if (res.mustChangePassword && res.changePasswordUrl) {
               const a = el("a", "", " Change password →");
@@ -2327,10 +2678,13 @@
     }
 
     function syncHashRoute() {
-      if (typeof window === "undefined" || !window.history || !window.history.replaceState) return;
+      if (typeof window === "undefined" || !window.history) return;
       const hash = `#tab=${encodeURIComponent(activeTab)}&skill=${encodeURIComponent(activeSkillId || "")}`;
       if (window.location.hash !== hash) {
-        try { window.history.replaceState(null, "", hash); } catch {}
+        try {
+          if (typeof window.history.pushState === "function") window.history.pushState(null, "", hash);
+          else if (typeof window.history.replaceState === "function") window.history.replaceState(null, "", hash);
+        } catch {}
       }
     }
 
@@ -2605,12 +2959,23 @@
     }
 
     function bootWorkspace() {
+      if (Sync && typeof Sync.registerCourse === "function") {
+        Sync.registerCourse(CourseConfig);
+      }
       if (Sync && typeof Sync.setLastCourse === "function") {
         Sync.setLastCourse(courseId);
       }
       state = Sync.loadState(courseId);
       meta = Sync.loadMeta(courseId, CourseConfig);
       readHashRoute();
+      if (typeof window !== "undefined") {
+        window.addEventListener("hashchange", () => {
+          if (assessmentActive) return;
+          readHashRoute();
+          renderWorkspace();
+          window.scrollTo({ top: 0 });
+        });
+      }
       renderWorkspace();
       maybeOpenReviewOverlay();
       if (Sync.isAuthenticated()) {

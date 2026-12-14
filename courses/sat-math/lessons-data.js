@@ -7,6 +7,8 @@
 
   const WATCHOUT_LABELS = {
     sat_spr_no_mixed_number: "Never type a mixed number like 1 1/2 in a Bluebook SPR box — enter it as an improper fraction (3/2) or decimal (1.5).",
+    sat_spr_no_symbols: "Do not include $, %, commas, +, or spaces in a Bluebook SPR box — enter only digits, a fraction bar (/), a decimal point (.), and an optional leading minus (-).",
+    sat_spr_too_long: "Bluebook SPR boxes allow at most 5 characters for positive answers (6 including a leading minus for negative answers) — use a fraction or truncate/round to fit.",
     sat_spr_fill_box: "For a repeating or non-terminating decimal, fill the entire 5-character (or 6-character negative) box — e.g., .6666 or 0.667, never .67.",
     wrong_target_quantity: "Re-read the final question phrase before submitting — the SAT often asks for $3x+1$, $y$, or $a+b$ instead of $x$.",
     desmos_non_x_slider_trap: "When graphing a one-variable equation in Desmos, replace letters like $p$, $t$, or $n$ with $x$ so Desmos solves it instead of asking for a slider.",

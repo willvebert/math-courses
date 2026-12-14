@@ -719,7 +719,8 @@
           el("div", "muted", `${rec.form || "Standard"} · ${fmtDate(rec.recordedAt)}${rec.proctoredBy ? ` · Proctored by ${rec.proctoredBy}` : ""}`)
         );
         const pct = rec.total ? Math.round((Number(rec.score) / Number(rec.total)) * 100) : Math.round((Number(rec.accuracy) || 0) * 100);
-        const right = el("span", "pill pill-indigo", `${rec.score}/${rec.total} (${pct}%)`);
+        const scaledTxt = rec.scaledScore ? ` · Est. ${rec.scaledScore}` : "";
+        const right = el("span", "pill pill-indigo", `${rec.score}/${rec.total} (${pct}%)${scaledTxt}`);
         row.appendChild(left);
         row.appendChild(right);
         list.appendChild(row);

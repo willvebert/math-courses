@@ -6,7 +6,7 @@
  * - Network-first for navigations and mutable JS/CSS; cache-first for immutable KaTeX/vendor assets.
  * - Strictly network-only for /api/* and all cross-origin hosts (including www.desmos.com & Apps Script).
  */
-const CACHE_NAME = "vdm-sat-math-v1.0.0";
+const CACHE_NAME = "vdm-sat-math-v1.1.0";
 
 const IMMUTABLE_PATHS = [
   "/core/assets/katex/",
@@ -62,7 +62,6 @@ function isImmutable(pathname) {
 }
 
 self.addEventListener("install", (event) => {
-  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
       Promise.allSettled(

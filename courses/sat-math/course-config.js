@@ -102,7 +102,7 @@
         trap: "Never use plain x or y in a tilde (~) regression — add a subscript (x1, y1) or parameter letter, and always check residuals for fake least-squares fits."
       },
       {
-        id: "sat-desmos-utilities-triage",
+        id: "sat-desmos-utilities-selector",
         category: "Hack Pack 4 (U0.S6)",
         title: "Implicit Circles, Frequency Stats, Percents & When to Put Desmos Down",
         trigger: "Expanded circle equations, frequency-table mean/median/SD, percent sentences, or fast mental-shortcut items.",
@@ -239,7 +239,19 @@
           { id: "M1", title: "Math Module 1 (35 min)", itemStart: 1, itemEnd: 22, allowedTools: ["graphing-calc"], timeLimitMinutes: 35, lockOnAdvance: true, instructions: "Bluebook Desmos is permitted. Advancing to Module 2 locks Module 1." },
           { id: "M2", title: "Math Module 2 (35 min)", itemStart: 23, itemEnd: 44, allowedTools: ["graphing-calc"], timeLimitMinutes: 35, lockOnAdvance: false, instructions: "Bluebook Desmos is permitted. Check target quantities and SPR formatting before submitting." }
         ],
-        scoreScale: { min: 200, max: 800, scoredCount: 40 }
+        scoreScale: {
+          min: 200,
+          max: 800,
+          step: 10,
+          bandHalfWidth: 20,
+          scoredCount: 40,
+          label: "Estimated Digital SAT Math Score Band",
+          anchors: [
+            [0.00, 200], [0.10, 270], [0.20, 330], [0.30, 390], [0.40, 440],
+            [0.50, 500], [0.60, 560], [0.70, 620], [0.80, 680], [0.88, 730],
+            [0.94, 770], [0.98, 790], [1.00, 800]
+          ]
+        }
       },
       {
         id: "FINAL", type: "final", title: "Cumulative Digital SAT Math Final",
@@ -249,7 +261,19 @@
           { id: "M1", title: "Math Module 1 (35 min)", itemStart: 1, itemEnd: 22, allowedTools: ["graphing-calc"], timeLimitMinutes: 35, lockOnAdvance: true, instructions: "Bluebook Desmos is permitted. Advancing to Module 2 locks Module 1." },
           { id: "M2", title: "Math Module 2 (35 min)", itemStart: 23, itemEnd: 44, allowedTools: ["graphing-calc"], timeLimitMinutes: 35, lockOnAdvance: false, instructions: "Bluebook Desmos is permitted. Check target quantities and SPR formatting before submitting." }
         ],
-        scoreScale: { min: 200, max: 800, scoredCount: 40 }
+        scoreScale: {
+          min: 200,
+          max: 800,
+          step: 10,
+          bandHalfWidth: 20,
+          scoredCount: 40,
+          label: "Estimated Digital SAT Math Score Band",
+          anchors: [
+            [0.00, 200], [0.10, 270], [0.20, 330], [0.30, 390], [0.40, 440],
+            [0.50, 500], [0.60, 560], [0.70, 620], [0.80, 680], [0.88, 730],
+            [0.94, 770], [0.98, 790], [1.00, 800]
+          ]
+        }
       }
     ],
 
@@ -257,7 +281,7 @@
       { id: "ALG",  label: "Algebra", units: ["U1", "U2"], finalItemCount: 15, isCore: true },
       { id: "ADV",  label: "Advanced Math", units: ["U3", "U4", "U5"], finalItemCount: 15, isCore: true },
       { id: "PSDA", label: "Problem-Solving & Data Analysis", units: ["U6", "U7"], finalItemCount: 7, isCore: true },
-      { id: "GEO",  label: "Geometry & Trigonometry", units: ["U8", "U9"], finalItemCount: 7, isCore: false }
+      { id: "GEO",  label: "Geometry & Trigonometry", units: ["U8", "U9"], finalItemCount: 7, isCore: true }
     ],
 
     placementRubric: {

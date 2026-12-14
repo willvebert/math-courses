@@ -54,8 +54,9 @@
         title: "Worked Example 2: Choice Elimination Math",
         mode: "predict",
         prompt: "You prove an answer must be negative, eliminating two positive choices on a 4-choice question. What are your odds on the remaining two?",
-        promptLatex: "P = \\frac{1}{4 - 2}",
+        promptLatex: "",
         steps: [
+          { latex: "P = \\frac{1}{4 - 2}", annotation: "Set up the key equation or rule first." },
           { latex: "\\frac{1}{2} = 50\\%", annotation: "Eliminating two choices doubles your odds and makes backsolving one remaining choice instantaneous." }
         ]
       }
@@ -69,7 +70,7 @@
     prereqs: ["REF.SPR_RULES"],
     whyItMatters: "Roughly 25 percent of every Digital SAT Math module (11 of 44 questions on a full exam) uses Student-Produced Response (SPR) free-response boxes. Knowing the exact 5-character positive and 6-character negative Bluebook rules prevents losing hard-earned points to formatting mistakes.",
     intuition: "Bluebook grades SPR boxes using exact rational equivalence and maximal-precision decimal rules. Positive entries allow up to 5 characters (including a decimal point or fraction slash), while negative entries allow up to 6 characters so the leading minus sign does not steal precision. Never type a mixed number like 1 1/2 because Bluebook reads it as 11/2, and never round a repeating decimal early to two digits when you can enter the exact fraction or fill all 5 positive slots.",
-    keyRule: "Max $5$ characters positive, $6$ characters negative (`-.3266`). Convert mixed numbers to improper fractions (`3/2`), strip symbols (`$`, `%`, `,`), and fill the full box for repeating decimals.",
+    keyRule: "Max $5$ characters positive, $6$ characters negative (`-.3266`). Convert mixed numbers to improper fractions (`3/2`), strip symbols (dollar signs, `%`, `,`), and fill the full box for repeating decimals.",
     steps: [
       "Convert any mixed number into an improper fraction (e.g., $2\\frac{3}{4} \\to$ `11/4` or `2.75`).",
       "Strip all units and punctuation: never enter dollar signs, percent signs, commas, plus signs, or spaces.",
@@ -91,15 +92,16 @@
         title: "Worked Example 2: Mixed Number Conversion",
         mode: "predict",
         prompt: "Convert $3\\frac{2}{5}$ into valid Bluebook SPR format.",
-        promptLatex: "3\\frac{2}{5} = \\frac{3\\cdot 5 + 2}{5}",
+        promptLatex: "",
         steps: [
+          { latex: "3\\frac{2}{5} = \\frac{3\\cdot 5 + 2}{5}", annotation: "Set up the key equation or rule first." },
           { latex: "17/5\\text{ or }3.4", annotation: "Both fit comfortably inside the 5-character positive limit." }
         ]
       }
     ],
     traps: [{ text: "Entering `.67` for $2/3$ or `1 1/2` for $1.5$. Bluebook rejects `.67` for under-filling the box and reads `1 1/2` as $11/2 = 5.5$.", numericProof: "1 1/2 -> 11/2 = 5.5 != 1.5" }],
     errorDebugger: { prompt: "A student gets $x = 2/3$ and types `.67` into the Bluebook SPR box. Why is this rejected?", wrongStep: "Rounded to 2 decimal places (.67).", fix: "Enter `2/3` directly, or fill all 5 positive characters: `.6666`, `.6667`, `0.666`, or `0.667`." },
-    refresherCard: { title: "SPR Rules Quick Card", bullets: ["5 chars positive, 6 chars negative (leading `-` counts as 1).", "No mixed numbers, commas, `$`, `%`, `+`, or spaces.", "Exact fractions beat decimals; if using decimals, fill the full box."] }
+    refresherCard: { title: "SPR Rules Quick Card", bullets: ["5 chars positive, 6 chars negative (leading `-` counts as 1).", "No mixed numbers, commas, dollar signs, `%`, `+`, or spaces.", "Exact fractions beat decimals; if using decimals, fill the full box."] }
   });
 
   def("U0.S3", "U0", "Backsolving, Plugging In Numbers & Target-Quantity Traps", {
@@ -128,8 +130,9 @@
         title: "Worked Example 2: Plugging In on Equivalent Expressions",
         mode: "predict",
         prompt: "Test $x = 2$ to check whether $\\frac{6x + 4}{2}$ equals $3x + 4$ or $3x + 2$.",
-        promptLatex: "\\frac{6(2) + 4}{2} = 8",
+        promptLatex: "",
         steps: [
+          { latex: "\\frac{6(2) + 4}{2} = 8", annotation: "Set up the key equation or rule first." },
           { latex: "3(2) + 2 = 8\\;\\checkmark\\quad\\text{vs.}\\quad 3(2) + 4 = 10\\;\\times", annotation: "Testing x = 2 instantly catches the partial-division distractor." }
         ]
       }
@@ -164,8 +167,9 @@
         title: "Worked Example 2: Gear-Icon Table Threshold",
         mode: "predict",
         prompt: "Define $f(x) = 2x^2 + 5x$ in Desmos and convert to a table. What is the smallest positive integer $x$ where $f(x) > 40$?",
-        promptLatex: "f(3) = 33,\\quad f(4) = 52",
+        promptLatex: "",
         steps: [
+          { latex: "f(3) = 33,\\quad f(4) = 52", annotation: "Set up the key equation or rule first." },
           { latex: "x = 4", annotation: "The table shows f(3) = 33 <= 40 and f(4) = 52 > 40." }
         ]
       }
@@ -200,8 +204,9 @@
         title: "Worked Example 2: List-Identity Verification",
         mode: "predict",
         prompt: "If $(ax + 3)(2x - b) = 6x^2 + cx - 15$ for all $x$, what must `LHS(x1) - RHS(x1)` output when `x1 = [1...10]`?",
-        promptLatex: "a = 3,\\; b = 5,\\; c = -9",
+        promptLatex: "",
         steps: [
+          { latex: "a = 3,\\; b = 5,\\; c = -9", annotation: "Set up the key equation or rule first." },
           { latex: "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0]", annotation: "Every residual must equal 0 to confirm an exact identity." }
         ]
       }
@@ -224,20 +229,21 @@
     ],
     examples: [
       {
-        title: "Worked Example 1: Method Gate — Vieta vs. Desmos",
+        title: "Worked Example 1: Method Gate — Linear Ratio vs. Desmos",
         mode: "annotated",
-        prompt: "What is the sum of the solutions to $4x^2 - 28x + 9 = 0$?",
-        promptLatex: "-\\frac{b}{a} = -\\frac{-28}{4} = 7",
+        prompt: "If $3x + 4y = 12$ and $kx + 8y = 20$ have no solution, what is $k$?",
+        promptLatex: "\\frac{k}{3} = \\frac{8}{4} \\implies k = 6",
         steps: [
-          { latex: "7", annotation: "Put Desmos down — Vieta -b/a finishes in 3 seconds." }
+          { latex: "k = 6", annotation: "Put Desmos down — matching the aligned x- and y-ratios finishes in 3 seconds." }
         ]
       },
       {
         title: "Worked Example 2: Missing-Value Mean Tilde Hack",
         mode: "predict",
         prompt: "The mean of $12, 15, 19$, and $x$ is $16$. Write the 1-line Desmos command to solve for $x$.",
-        promptLatex: "\\text{mean}([12, 15, 19, x_1]) \\sim 16",
+        promptLatex: "",
         steps: [
+          { latex: "\\text{mean}([12, 15, 19, x_1]) \\sim 16", annotation: "Use subscripted x1 inside mean([...]) ~ target." },
           { latex: "x_1 = 18", annotation: "Desmos solves for x1 = 18 immediately without manual sum algebra." }
         ]
       }
@@ -275,8 +281,9 @@
         title: "Worked Example 2: Percent Greater Than vs. Percent Of",
         mode: "predict",
         prompt: "If $a$ is $150\\%$ greater than $b$, express $a$ in terms of $b$.",
-        promptLatex: "a = (1 + 1.50)b",
+        promptLatex: "",
         steps: [
+          { latex: "a = (1 + 1.50)b", annotation: "Set up the key equation or rule first." },
           { latex: "a = 2.5b", annotation: "Anchor b = 100: 150% greater than 100 is 100 + 150 = 250 = 2.5(100)." }
         ]
       }
@@ -316,8 +323,9 @@
         title: "Worked Example 2: Clearing Denominators",
         mode: "predict",
         prompt: "Solve $\\frac{2t}{3} + 4 = \\frac{16}{3}$ for $t$.",
-        promptLatex: "2t + 12 = 16",
+        promptLatex: "",
         steps: [
+          { latex: "2t + 12 = 16", annotation: "Set up the key equation or rule first." },
           { latex: "2t = 4 \\implies t = 2", annotation: "Multiply every term (including 4!) by 3 first." }
         ]
       }
@@ -353,8 +361,9 @@
         title: "Worked Example 2: Axis-Scale Slope",
         mode: "predict",
         prompt: "A line passes through $(0, 10)$ and $(5, 12)$. What is its slope?",
-        promptLatex: "m = \\frac{12 - 10}{5 - 0}",
+        promptLatex: "",
         steps: [
+          { latex: "m = \\frac{12 - 10}{5 - 0}", annotation: "Set up the key equation or rule first." },
           { latex: "\\frac{2}{5} = 0.4", annotation: "Use true coordinates, not visual grid boxes." }
         ]
       }
@@ -391,8 +400,9 @@
         title: "Worked Example 2: Standard Form Budget Model",
         mode: "predict",
         prompt: "In $8x + 12y = 240$, $x$ and $y$ are counts of two items. What does $240$ represent?",
-        promptLatex: "8x + 12y = 240",
+        promptLatex: "",
         steps: [
+          { latex: "8x + 12y = 240", annotation: "Set up the key equation or rule first." },
           { latex: "\\text{Total budget / combined cost = 240 dollars}", annotation: "The constant C in Ax + By = C is the combined total constraint." }
         ]
       }
@@ -426,8 +436,9 @@
         title: "Worked Example 2: Infinite Solutions Constant",
         mode: "predict",
         prompt: "If $3(2x + c) = 6x + 15$ has infinitely many solutions, what is $c$?",
-        promptLatex: "6x + 3c = 6x + 15",
+        promptLatex: "",
         steps: [
+          { latex: "6x + 3c = 6x + 15", annotation: "Set up the key equation or rule first." },
           { latex: "3c = 15 \\implies c = 5", annotation: "Both the x-coefficients (6 = 6) and constants (3c = 15) must match." }
         ]
       }
@@ -462,8 +473,9 @@
         title: "Worked Example 2: Dashed Boundary Check",
         mode: "predict",
         prompt: "Is $(2, 5)$ a solution to $y > 2x + 1$?",
-        promptLatex: "5 > 2(2) + 1 \\implies 5 > 5",
+        promptLatex: "",
         steps: [
+          { latex: "5 > 2(2) + 1 \\implies 5 > 5", annotation: "Set up the key equation or rule first." },
           { latex: "\\text{No — } 5 > 5\\text{ is false}", annotation: "(2, 5) sits on the dashed boundary line, so it is excluded." }
         ]
       }
@@ -498,8 +510,9 @@
         title: "Worked Example 2: Negative RHS Check",
         mode: "predict",
         prompt: "How many solutions does $\\lvert 3x + 1 \\rvert + 6 = 2$ have?",
-        promptLatex: "\\lvert 3x + 1 \\rvert = -4",
+        promptLatex: "",
         steps: [
+          { latex: "\\lvert 3x + 1 \\rvert = -4", annotation: "Set up the key equation or rule first." },
           { latex: "0\\text{ solutions}", annotation: "An absolute value can never equal -4." }
         ]
       }
@@ -537,8 +550,9 @@
         title: "Worked Example 2: Bracket Regression for Non-x,y Variables",
         mode: "predict",
         prompt: "Write the 1-line Desmos bracket regression to solve $3p + 2q = 16$ and $p - q = 2$.",
-        promptLatex: "[3p + 2q,\\; p - q] \\sim [16,\\; 2]",
+        promptLatex: "",
         steps: [
+          { latex: "[3p + 2q,\\; p - q] \\sim [16,\\; 2]", annotation: "Set up the key equation or rule first." },
           { latex: "p = 4,\\; q = 2", annotation: "Bracket regression solves any variable names in one line." }
         ]
       }
@@ -575,8 +589,9 @@
         title: "Worked Example 2: Checking the Target Variable",
         mode: "predict",
         prompt: "In Example 1, why would entering $9$ lose the point?",
-        promptLatex: "s = 9\\text{ (standard)},\\quad d = 6\\text{ (deluxe)}",
+        promptLatex: "",
         steps: [
+          { latex: "s = 9\\text{ (standard)},\\quad d = 6\\text{ (deluxe)}", annotation: "Set up the key equation or rule first." },
           { latex: "d = 6", annotation: "The question asked for deluxe kits, not standard kits." }
         ]
       }
@@ -611,8 +626,9 @@
         title: "Worked Example 2: Infinite-Solution Constant",
         mode: "predict",
         prompt: "If $2x + 4y = 7$ and $6x + ky = 21$ has infinitely many solutions, what is $k$?",
-        promptLatex: "\\frac{6}{2} = \\frac{k}{4} = \\frac{21}{7}",
+        promptLatex: "",
         steps: [
+          { latex: "\\frac{6}{2} = \\frac{k}{4} = \\frac{21}{7}", annotation: "Set up the key equation or rule first." },
           { latex: "k = 12", annotation: "All three ratios equal 3." }
         ]
       }
@@ -650,8 +666,9 @@
         title: "Worked Example 2: Testing a Point in a System",
         mode: "predict",
         prompt: "Does $(2, 5)$ satisfy both $y \\ge 2x + 1$ and $y < -x + 8$?",
-        promptLatex: "5 \\ge 5\\;\\checkmark\\quad\\text{and}\\quad 5 < 6\\;\\checkmark",
+        promptLatex: "",
         steps: [
+          { latex: "5 \\ge 5\\;\\checkmark\\quad\\text{and}\\quad 5 < 6\\;\\checkmark", annotation: "Set up the key equation or rule first." },
           { latex: "\\text{Yes}", annotation: "Both inequalities hold (solid >= includes 5 = 5, and 5 < 6)." }
         ]
       }
@@ -685,8 +702,9 @@
         title: "Worked Example 2: Off-Screen System Method",
         mode: "predict",
         prompt: "Which Desmos syntax solves $14p - 9q = 835$ and $7p + 12q = 1240$ without zooming?",
-        promptLatex: "[14p - 9q,\\; 7p + 12q] \\sim [835,\\; 1240]",
+        promptLatex: "",
         steps: [
+          { latex: "[14p - 9q,\\; 7p + 12q] \\sim [835,\\; 1240]", annotation: "Set up the key equation or rule first." },
           { latex: "\\text{Bracket regression (Hack H8)}", annotation: "One line, any variable names, zero zooming." }
         ]
       }
@@ -722,8 +740,9 @@
         title: "Worked Example 2: Difference of Squares",
         mode: "predict",
         prompt: "Factor $25x^2 - 49$ completely.",
-        promptLatex: "(5x)^2 - 7^2",
+        promptLatex: "",
         steps: [
+          { latex: "(5x)^2 - 7^2", annotation: "Set up the key equation or rule first." },
           { latex: "(5x - 7)(5x + 7)", annotation: "Recognize A = 5x and B = 7." }
         ]
       }
@@ -759,8 +778,9 @@
         title: "Worked Example 2: Shifted Domain List",
         mode: "predict",
         prompt: "An identity has denominator $(x - 4)$ with domain $x > 4$. Why should you use `x1 = [5...14]` instead of `[1...10]`?",
-        promptLatex: "x = 4 \\implies x - 4 = 0\\text{ (undefined)}",
+        promptLatex: "",
         steps: [
+          { latex: "x = 4 \\implies x - 4 = 0\\text{ (undefined)}", annotation: "Set up the key equation or rule first." },
           { latex: "x_1 = [5\\dots 14]", annotation: "Avoiding x = 4 prevents division by zero inside the regression list." }
         ]
       }
@@ -796,8 +816,9 @@
         title: "Worked Example 2: Combined Exponent Laws",
         mode: "predict",
         prompt: "If $(x^4)^3 \\cdot x^2 = x^k$ for $x > 1$, what is $k$?",
-        promptLatex: "x^{12} \\cdot x^2 = x^k",
+        promptLatex: "",
         steps: [
+          { latex: "x^{12} \\cdot x^2 = x^k", annotation: "Set up the key equation or rule first." },
           { latex: "k = 14", annotation: "Multiply 4·3 = 12 first, then add 2." }
         ]
       }
@@ -833,8 +854,9 @@
         title: "Worked Example 2: Rational Denominator Exclusion",
         mode: "predict",
         prompt: "Solve $\\frac{3}{x - 2} = \\frac{4}{x - 5}$ for $x$.",
-        promptLatex: "3(x - 5) = 4(x - 2)",
+        promptLatex: "",
         steps: [
+          { latex: "3(x - 5) = 4(x - 2)", annotation: "Set up the key equation or rule first." },
           { latex: "3x - 15 = 4x - 8 \\implies x = -7", annotation: "Check: x = -7 makes neither denominator zero." }
         ]
       }
@@ -870,8 +892,9 @@
         title: "Worked Example 2: Clearing a Denominator",
         mode: "predict",
         prompt: "Express $a$ in terms of $b$ and $w$ for $w = \\frac{7}{a + b}$.",
-        promptLatex: "a + b = \\frac{7}{w}",
+        promptLatex: "",
         steps: [
+          { latex: "a + b = \\frac{7}{w}", annotation: "Set up the key equation or rule first." },
           { latex: "a = \\frac{7}{w} - b", annotation: "Swap (a + b) and w, then subtract b." }
         ]
       }
@@ -905,8 +928,9 @@
         title: "Worked Example 2: 5-Second Remainder Theorem",
         mode: "predict",
         prompt: "What is the remainder when $p(x) = 2x^2 - 3x + 5$ is divided by $(x + 1)$?",
-        promptLatex: "p(-1) = 2(-1)^2 - 3(-1) + 5",
+        promptLatex: "",
         steps: [
+          { latex: "p(-1) = 2(-1)^2 - 3(-1) + 5", annotation: "Set up the key equation or rule first." },
           { latex: "2 + 3 + 5 = 10", annotation: "Divisor (x + 1) corresponds to c = -1, giving remainder 10." }
         ]
       }

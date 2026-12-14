@@ -56,8 +56,9 @@
         title: "Worked Example 2: Desmos Positive-Root Tilde",
         mode: "predict",
         prompt: "In Bluebook Desmos, what brace restriction forces `2x1^2 - 5x1 ~ 12` to output the positive root?",
-        promptLatex: "2x_1^2 - 5x_1 \\sim 12\\;\\{x_1 > 0\\}",
+        promptLatex: "",
         steps: [
+          { latex: "2x_1^2 - 5x_1 \\sim 12\\;\\{x_1 > 0\\}", annotation: "Set up the key equation or rule first." },
           { latex: "\\{x_1 > 0\\}", annotation: "Adding {x1 > 0} locks onto the positive root x1 = 4." }
         ]
       }
@@ -91,8 +92,9 @@
         title: "Worked Example 2: Reading the Vertex Sign",
         mode: "predict",
         prompt: "What is the vertex of $f(x) = 2(x + 3)^2 - 5$?",
-        promptLatex: "2(x - (-3))^2 - 5",
+        promptLatex: "",
         steps: [
+          { latex: "2(x - (-3))^2 - 5", annotation: "Set up the key equation or rule first." },
           { latex: "(-3, -5)", annotation: "Flip +3 inside parentheses to -3; keep -5 outside as is." }
         ]
       }
@@ -127,8 +129,9 @@
         title: "Worked Example 2: Midpoint Symmetry",
         mode: "predict",
         prompt: "A parabola passes through $(-2, 11)$ and $(8, 11)$. What is the $x$-coordinate of its vertex?",
-        promptLatex: "h = \\frac{-2 + 8}{2}",
+        promptLatex: "",
         steps: [
+          { latex: "h = \\frac{-2 + 8}{2}", annotation: "Set up the key equation or rule first." },
           { latex: "h = 3", annotation: "Equal y-values sit symmetric across the vertex axis x = 3." }
         ]
       }
@@ -164,8 +167,9 @@
         title: "Worked Example 2: Greatest Integer for Two Solutions",
         mode: "predict",
         prompt: "If $x^2 + 6x + c = 0$ has two distinct real solutions, what is the greatest integer value of $c$?",
-        promptLatex: "36 - 4c > 0 \\implies c < 9",
+        promptLatex: "",
         steps: [
+          { latex: "36 - 4c > 0 \\implies c < 9", annotation: "Set up the key equation or rule first." },
           { latex: "c = 8", annotation: "Strict inequality c < 9 means greatest integer is 8." }
         ]
       }
@@ -201,8 +205,9 @@
         title: "Worked Example 2: Greater y-Coordinate of Intersection",
         mode: "predict",
         prompt: "The system $y = x^2 + 6$ and $y = 5x$ intersects at $(2, 10)$ and $(3, 15)$. What is the greater value of $y$?",
-        promptLatex: "x^2 - 5x + 6 = (x - 2)(x - 3) = 0",
+        promptLatex: "",
         steps: [
+          { latex: "x^2 - 5x + 6 = (x - 2)(x - 3) = 0", annotation: "Set up the key equation or rule first." },
           { latex: "y = 15", annotation: "Report y = 15, NOT x = 3." }
         ]
       }
@@ -237,8 +242,9 @@
         title: "Worked Example 2: Constant Second Differences (Mental Check)",
         mode: "predict",
         prompt: "For $f(0) = 2, f(1) = 5, f(2) = 10$, first differences are $+3, +5$ (second difference $= +2$). What is $f(3)$?",
-        promptLatex: "10 + (5 + 2) = 17",
+        promptLatex: "",
         steps: [
+          { latex: "10 + (5 + 2) = 17", annotation: "Set up the key equation or rule first." },
           { latex: "f(3) = 17", annotation: "Adding the next first difference (+7) gives 17 in 3 seconds." }
         ]
       }
@@ -272,8 +278,9 @@
         title: "Worked Example 2: Table Trigger",
         mode: "predict",
         prompt: "Given $(-1, 9), (2, 0), (4, 14)$ on $f(x) = ax^2 + bx + c$, which method finds $a + b + c$ fastest?",
-        promptLatex: "y_1 \\sim a x_1^2 + b x_1 + c",
+        promptLatex: "",
         steps: [
+          { latex: "y_1 \\sim a x_1^2 + b x_1 + c", annotation: "Set up the key equation or rule first." },
           { latex: "\\text{Desmos 3-point regression (Hack H5)}", annotation: "Outputs exact a, b, c in 10 seconds." }
         ]
       }
@@ -309,8 +316,9 @@
         title: "Worked Example 2: Composition Inside-Out",
         mode: "predict",
         prompt: "Given $f(x) = x^2 - 2$ and $g(x) = 2x + 1$, find $f(g(2))$.",
-        promptLatex: "g(2) = 5 \\implies f(5) = 5^2 - 2",
+        promptLatex: "",
         steps: [
+          { latex: "g(2) = 5 \\implies f(5) = 5^2 - 2", annotation: "Set up the key equation or rule first." },
           { latex: "23", annotation: "Inner g(2) = 5 feeds into outer f(5) = 23." }
         ]
       }
@@ -344,8 +352,9 @@
         title: "Worked Example 2: Tracking a Point Under Shift",
         mode: "predict",
         prompt: "If $(2, 7)$ lies on $y = f(x)$, what point lies on $y = f(x + 3) + 2$?",
-        promptLatex: "(2 - 3,\\; 7 + 2)",
+        promptLatex: "",
         steps: [
+          { latex: "(2 - 3,\\; 7 + 2)", annotation: "Set up the key equation or rule first." },
           { latex: "(-1, 9)", annotation: "f(x + 3) shifts left 3 (2 -> -1) and +2 shifts up 2 (7 -> 9)." }
         ]
       }
@@ -382,8 +391,9 @@
         title: "Worked Example 2: Reading Percent Rate from Base",
         mode: "predict",
         prompt: "In $V(t) = 250(1.06)^t$, what is the annual percent increase?",
-        promptLatex: "1.06 - 1 = 0.06",
+        promptLatex: "",
         steps: [
+          { latex: "1.06 - 1 = 0.06", annotation: "Set up the key equation or rule first." },
           { latex: "6\\%\\text{ increase per year}", annotation: "Subtract 1 from the base to read the growth rate." }
         ]
       }
@@ -418,8 +428,9 @@
         title: "Worked Example 2: Half-Life Exponent Setup",
         mode: "predict",
         prompt: "A sample halves every $6$ hours. What is the exponent on $(0.5)$ after $t$ hours?",
-        promptLatex: "t = 6 \\implies \\text{exponent} = 1",
+        promptLatex: "",
         steps: [
+          { latex: "t = 6 \\implies \\text{exponent} = 1", annotation: "Set up the key equation or rule first." },
           { latex: "\\frac{t}{6}", annotation: "At t = 6, exponent 6/6 = 1 applies (0.5) once." }
         ]
       }
@@ -455,8 +466,9 @@
         title: "Worked Example 2: Identifying the Horizontal Asymptote",
         mode: "predict",
         prompt: "As $x \\to -\\infty$, what horizontal line does $g(x) = 3(2)^x + 4$ approach?",
-        promptLatex: "2^x \\to 0 \\implies g(x) \\to 0 + 4",
+        promptLatex: "",
         steps: [
+          { latex: "2^x \\to 0 \\implies g(x) \\to 0 + 4", annotation: "Set up the key equation or rule first." },
           { latex: "y = 4", annotation: "The constant shift +4 sets the horizontal asymptote." }
         ]
       }
@@ -492,8 +504,9 @@
         title: "Worked Example 2: Finding Landing Time",
         mode: "predict",
         prompt: "When does the drone in Example 1 hit the ground ($h(t) = 0$)?",
-        promptLatex: "16(t - 3)^2 = 144 \\implies (t - 3)^2 = 9",
+        promptLatex: "",
         steps: [
+          { latex: "16(t - 3)^2 = 144 \\implies (t - 3)^2 = 9", annotation: "Set up the key equation or rule first." },
           { latex: "t = 6\\text{ seconds}", annotation: "Roots are t = 0 (launch) and t = 6 (landing)." }
         ]
       }
@@ -531,8 +544,9 @@
         title: "Worked Example 2: Part from Other Part",
         mode: "predict",
         prompt: "If the ratio of red to blue beads is $4:7$ and there are $28$ red beads, how many blue beads are there?",
-        promptLatex: "\\frac{4}{7} = \\frac{28}{b}",
+        promptLatex: "",
         steps: [
+          { latex: "\\frac{4}{7} = \\frac{28}{b}", annotation: "Set up the key equation or rule first." },
           { latex: "b = 49", annotation: "Here 28 is one part (4k = 28 -> k = 7), so blue = 7(7) = 49." }
         ]
       }
@@ -565,11 +579,12 @@
         ]
       },
       {
-        title: "Worked Example 2: Rate Conversion (mph to ft/sec)",
+        title: "Worked Example 2: Rate Conversion (mph to miles/min)",
         mode: "predict",
         prompt: "Convert $60$ miles per hour to miles per minute.",
-        promptLatex: "\\frac{60\\text{ mi}}{1\\text{ hr}} \\cdot \\frac{1\\text{ hr}}{60\\text{ min}}",
+        promptLatex: "",
         steps: [
+          { latex: "\\frac{60\\text{ mi}}{1\\text{ hr}} \\cdot \\frac{1\\text{ hr}}{60\\text{ min}}", annotation: "Line up hours diagonally so hr cancels." },
           { latex: "1\\text{ mile per minute}", annotation: "Hours cancel diagonally, leaving miles per minute." }
         ]
       }
@@ -606,8 +621,9 @@
         title: "Worked Example 2: Percent Change Formula",
         mode: "predict",
         prompt: "A price rises from $80$ dollars to $100$ dollars. What is the percent increase?",
-        promptLatex: "\\frac{100 - 80}{80} \\times 100\\%",
+        promptLatex: "",
         steps: [
+          { latex: "\\frac{100 - 80}{80} \\times 100\\%", annotation: "Set up the key equation or rule first." },
           { latex: "25\\%", annotation: "Always divide by the ORIGINAL value (80), not the new value (100)." }
         ]
       }
@@ -644,8 +660,9 @@
         title: "Worked Example 2: Successive Up-Then-Down",
         mode: "predict",
         prompt: "A stock rises $20\\%$ on Monday and falls $20\\%$ on Tuesday. What is the net percent change?",
-        promptLatex: "(1.20)(0.80) = 0.96",
+        promptLatex: "",
         steps: [
+          { latex: "(1.20)(0.80) = 0.96", annotation: "Set up the key equation or rule first." },
           { latex: "-4\\%\\text{ (a 4\\% decrease)}", annotation: "100 -> 120 -> 96 (4% net loss, not 0%)." }
         ]
       }
@@ -682,8 +699,9 @@
         title: "Worked Example 2: Round-Trip Average Speed",
         mode: "predict",
         prompt: "A van drives $120$ miles at $30$ mph and returns $120$ miles at $60$ mph. Find the round-trip average speed.",
-        promptLatex: "t_1 = 4\\text{ hr},\\; t_2 = 2\\text{ hr} \\implies \\frac{240}{4 + 2}",
+        promptLatex: "",
         steps: [
+          { latex: "t_1 = 4\\text{ hr},\\; t_2 = 2\\text{ hr} \\implies \\frac{240}{4 + 2}", annotation: "Set up the key equation or rule first." },
           { latex: "40\\text{ mph}", annotation: "Total distance 240 / total time 6 = 40 mph (not 45 mph!)." }
         ]
       }

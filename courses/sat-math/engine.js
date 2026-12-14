@@ -233,39 +233,40 @@
   }
 
   function gradeSATGrid(rawInput, expectedSpec) {
-    const rawOrig = String(rawInput ?? "");
+    const rawOrig = String(rawInput ?? "").trim();
     const raw = rawOrig.replace(/\u2212/g, "-");
-    if (!raw.trim()) {
-      return { status: "invalid", message: "Enter a number, fraction (a/b), or decimal." };
+    const mk = (obj) => Object.assign({ feedback: obj.message }, obj);
+    if (!raw) {
+      return mk({ status: "invalid", message: "Enter a number, fraction (a/b), or decimal." });
     }
     // 1. Mixed number check (non-penalizing needs_format nudge)
-    if (/^\s*-?\d+\s+\d+\/\d+\s*$/.test(raw)) {
-      return {
+    if (/^-?\d+\s+\d+\/\d+$/.test(raw)) {
+      return mk({
         status: "needs_format",
         misconceptionTag: "sat_spr_no_mixed_number",
         message: "Bluebook SPR boxes do not accept mixed numbers (3 1/2 reads as 31/2). Convert to an improper fraction (a/b) or decimal."
-      };
+      });
     }
-    // 2. Disallowed symbols check ($, %, comma, spaces, leading +)
+    // 2. Disallowed symbols check ($, %, comma, internal spaces, leading +)
     if (/[$%,+\s]/.test(raw)) {
-      return {
+      return mk({
         status: "needs_format",
         misconceptionTag: "sat_spr_no_symbols",
         message: "Do not include $, %, commas, +, or spaces in a Bluebook SPR box — enter only digits, a fraction bar (/), a decimal point (.), and an optional leading minus (-)."
-      };
+      });
     }
     // 3. Character limit check (5 positive / 6 negative)
     const limit = satGridLimit(raw);
     if (raw.length > limit) {
-      return {
+      return mk({
         status: "needs_format",
         misconceptionTag: "sat_spr_too_long",
         message: `Bluebook SPR boxes allow at most ${limit} characters (${raw.startsWith("-") ? "6 including -" : "5 for positive values"}). Enter an equivalent fraction or truncate/round to fit.`
-      };
+      });
     }
     const parsed = satGridNumber(raw);
     if (!parsed) {
-      return { status: "invalid", message: "Enter a valid number, fraction (a/b), or decimal." };
+      return mk({ status: "invalid", message: "Enter a valid number, fraction (a/b), or decimal." });
     }
 
     // Check acceptedValues or single canonical value
@@ -279,8 +280,8 @@
       const v = satGridFloat(parsed);
       const loOk = iv.min === undefined ? true : (iv.minInclusive ? v >= iv.min - 1e-9 : v > iv.min + 1e-9);
       const hiOk = iv.max === undefined ? true : (iv.maxInclusive ? v <= iv.max + 1e-9 : v < iv.max - 1e-9);
-      if (loOk && hiOk) return { status: "correct", message: "Correct!" };
-      return { status: "incorrect", message: "That value is outside the required range." };
+      if (loOk && hiOk) return mk({ status: "correct", message: "Correct!" });
+      return mk({ status: "incorrect", message: "That value is outside the required range." });
     }
 
     let nearUnderRounded = false;
@@ -288,7 +289,7 @@
       const source = satGridNumber(String(ans));
       if (!source) continue;
       if (satGridEqual(parsed, source) || satGridDecimalApproximation(source, raw, parsed)) {
-        return { status: "correct", message: "Correct!" };
+        return mk({ status: "correct", message: "Correct!" });
       }
       // Detect under-rounded non-terminating decimal (e.g., .67 for 2/3 or -.33 for -1/3)
       if (!satGridExactDecimalFits(source) && raw.includes(".") && raw.length < limit) {
@@ -298,13 +299,13 @@
     }
 
     if (nearUnderRounded) {
-      return {
+      return mk({
         status: "needs_format",
         misconceptionTag: "sat_spr_fill_box",
         message: "Fill the entire Bluebook SPR box for a non-terminating decimal (e.g., .6666 or 0.667, never .67), or enter the exact fraction."
-      };
+      });
     }
-    return { status: "incorrect", message: "Not quite — check your algebra or verify with Desmos." };
+    return mk({ status: "incorrect", message: "Not quite — check your algebra or verify with Desmos." });
   }
 
   const MathTypes = {
@@ -410,43 +411,57 @@
    * Generates balanced ascending numeric choices around `correctVal` so the correct letter
    * lands evenly across A, B, C, D across seeds while still including authentic distractor values.
    */
-  function makeBalancedNumericChoices(rng, correctObj, distractorObjs) {
-    const targetRank = rng.int(0, 3); // 0=A, 1=B, 2=C, 3=D
+  function makeBalancedNumericChoices(rng, correctObj, distractorObjs, opts) {
+    const o = opts || {};
     const cVal = Number(correctObj.value);
+    const cLatex = String(correctObj.latex ?? correctObj.label ?? fmtNum(cVal));
+    const isDeg = /\^\\circ|°/.test(cLatex);
+    const isPi = /\\pi/.test(cLatex);
+    const fmtLbl = o.formatLabel || (isDeg ? (v) => `${fmtNum(v)}°` : (isPi ? (v) => `${fmtNum(v)}π` : fmtNum));
+    const fmtLtx = o.formatLatex || (isDeg ? (v) => `${fmtNum(v)}^\\circ` : (isPi ? (v) => `${fmtNum(v)}\\pi` : fmtNum));
+    const minVal = o.minVal !== undefined ? o.minVal : -Infinity;
+    const maxVal = o.maxVal !== undefined ? o.maxVal : Infinity;
+
+    const targetRank = rng.int(0, 3); // 0=A, 1=B, 2=C, 3=D
     const below = [];
     const above = [];
-    const seen = new Set([cVal.toFixed(6), String(correctObj.latex ?? correctObj.label).trim()]);
+    const seen = new Set([cVal.toFixed(6), cLatex.trim()]);
 
     for (const d of distractorObjs) {
       const dv = Number(d.value);
-      const lbl = String(d.latex ?? d.label ?? fmtNum(dv)).trim();
-      if (!Number.isFinite(dv) || seen.has(dv.toFixed(6)) || seen.has(lbl)) continue;
+      const lbl = String(d.latex ?? d.label ?? fmtLtx(dv)).trim();
+      if (!Number.isFinite(dv) || dv < minVal || dv > maxVal || seen.has(dv.toFixed(6)) || seen.has(lbl)) continue;
       seen.add(dv.toFixed(6));
       seen.add(lbl);
       if (dv < cVal) below.push(d);
       else above.push(d);
     }
 
-    const step = Number.isInteger(cVal) ? Math.max(1, Math.min(4, Math.ceil(Math.abs(cVal) / 4) || 1)) : 0.5;
+    const step = o.step || (Number.isInteger(cVal) ? Math.max(1, Math.min(4, Math.ceil(Math.abs(cVal) / 4) || 1)) : 0.5);
     let k = 1;
     while (below.length < targetRank && k < 40) {
-      const v = Number.isInteger(cVal) ? cVal - k * step : Number((cVal - k * step).toFixed(2));
-      const lbl = fmtNum(v);
-      if (!seen.has(v.toFixed(6)) && !seen.has(lbl)) {
+      const v = Number.isInteger(cVal) && Number.isInteger(step) ? cVal - k * step : Number((cVal - k * step).toFixed(2));
+      if (v < minVal) break;
+      const lbl = fmtLbl(v);
+      const ltx = fmtLtx(v);
+      if (!seen.has(v.toFixed(6)) && !seen.has(ltx)) {
         seen.add(v.toFixed(6));
-        seen.add(lbl);
-        below.push({ value: v, label: lbl, latex: lbl, isCorrect: false });
+        seen.add(ltx);
+        below.push({ value: v, label: lbl, latex: ltx, isCorrect: false });
       }
       k++;
     }
+    const needAbove = 3 - Math.min(below.length, targetRank);
     k = 1;
-    while (above.length < (3 - targetRank) && k < 40) {
-      const v = Number.isInteger(cVal) ? cVal + k * step : Number((cVal + k * step).toFixed(2));
-      const lbl = fmtNum(v);
-      if (!seen.has(v.toFixed(6)) && !seen.has(lbl)) {
+    while (above.length < needAbove && k < 60) {
+      const v = Number.isInteger(cVal) && Number.isInteger(step) ? cVal + k * step : Number((cVal + k * step).toFixed(2));
+      if (v > maxVal) break;
+      const lbl = fmtLbl(v);
+      const ltx = fmtLtx(v);
+      if (!seen.has(v.toFixed(6)) && !seen.has(ltx)) {
         seen.add(v.toFixed(6));
-        seen.add(lbl);
-        above.push({ value: v, label: lbl, latex: lbl, isCorrect: false });
+        seen.add(ltx);
+        above.push({ value: v, label: lbl, latex: ltx, isCorrect: false });
       }
       k++;
     }
@@ -454,7 +469,7 @@
     const chosen = [
       ...below.slice(0, targetRank),
       Object.assign({ isCorrect: true }, correctObj),
-      ...above.slice(0, 3 - targetRank)
+      ...above.slice(0, needAbove)
     ];
     return sortNumericChoicesAsc(chosen, rng);
   }
@@ -475,12 +490,72 @@
   }
 
   function domainForUnit(unitId) {
+    if (unitId === "U0") return "META";
     if (unitId === "U1" || unitId === "U2") return "ALG";
     if (unitId === "U3" || unitId === "U4" || unitId === "U5") return "ADV";
     if (unitId === "U6" || unitId === "U7") return "PSDA";
     if (unitId === "U8" || unitId === "U9") return "GEO";
     return "ALG";
   }
+
+  const SKILL_HINTS = {
+    "U0.S1": ["Remember the Digital SAT has two 35-minute, 22-question modules; Module 1 locks permanently once you advance.", "Use a two-pass strategy: bank fast items first, flag time-sinks, and never leave any item blank."],
+    "U0.S2": ["Bluebook SPR boxes allow 5 characters for positive answers and 6 for negative answers — no mixed numbers, %, $, commas, or spaces.", "For repeating decimals like 2/3, either enter the exact fraction (2/3) or fill the entire box (.6666 or 0.667)."],
+    "U0.S3": ["Check the exact target quantity in the final sentence before choosing a value to test.", "For backsolving, test a middle choice (B or C) first so you can eliminate in one direction."],
+    "U0.S4": ["Replace any non-x letter (like p, t, or n) with x so Desmos graphs and solves instead of creating a slider.", "Click the gray intersection or zero dot directly, or convert f(x) to a table via the Gear icon."],
+    "U0.S5": ["Never use plain x or y in a Desmos tilde (~) regression — always add a subscript like x1, y1.", "For 'true for all x' identities, set x1 = [1...10], regress LHS(x1) ~ RHS(x1), and verify LHS(x1) - RHS(x1) = 0."],
+    "U0.S6": ["Ask whether a 3-second algebraic shortcut (Vieta, ratio test, cofunction) beats typing into Desmos.", "For frequency tables use D = repeat(V, F); for sliders widen bounds if the answer lies outside [-10, 10]."],
+    "U0.S7": ["Underline the final target phrase and units first, then tag fixed amounts (b) vs. repeating rates (m).", "Test one concrete number (like t = 1 or x = 10) to confirm your equation matches the story."],
+    "U1.S1": ["Clear fractions first by multiplying every term on both sides by the LCD, then check if the prompt asks for ax + b instead of x.", "Desmos check: swap the variable to x and graph y = LHS and y = RHS (or run LHS(x1) ~ RHS(x1))."],
+    "U1.S2": ["Compute slope m = (y2 - y1)/(x2 - x1); perpendicular slopes are negative reciprocals (-1/m).", "Watch axis tick scales on SAT graphs — never count raw grid boxes without reading the tick numbers."],
+    "U1.S3": ["In y = mx + b, m is the change per 1 unit of x and b is the starting value when x = 0.", "In Ax + By = C, A and B are per-unit rates/prices and C is the combined total."],
+    "U1.S4": ["Combine like terms on each side so both sides are in mx + b form.", "No solution = same x-coefficient, different constants; infinitely many solutions = identical on both sides."],
+    "U1.S5": ["Remember to flip the inequality sign whenever you multiply or divide by a negative number.", "For 2D shaded regions, dashed (< or >) excludes the boundary line; test (0, 0) or plot choice points in Desmos."],
+    "U1.S6": ["Isolate the absolute value first: |A| = k (with k > 0) splits into TWO equations, A = k and A = -k.", "Desmos check: graph y = |LHS| and y = RHS and click both intersection points."],
+    "U2.S1": ["Check if adding/subtracting the two equations directly gives the requested expression (like x + y) in one step.", "Desmos check: type both Ax + By = C equations verbatim and click the gray intersection dot (or use bracket regression)."],
+    "U2.S2": ["Write one equation for the total count (x + y = N) and a second for total value/cost (p1*x + p2*y = Total).", "Re-read the final sentence so you report the requested item count, not the other variable."],
+    "U2.S3": ["Align both equations in Ax + By = C order first before comparing ratios a1/a2 = b1/b2.", "For no solution, a1/a2 = b1/b2 != c1/c2; for infinite solutions, all three ratios are equal (verify with a Desmos slider)."],
+    "U2.S4": ["Translate 'at most' as <= (ceiling) and 'at least' as >= (floor), matching each constraint to its units.", "Verify by plugging a test point into both inequalities to confirm it lies in the feasible region."],
+    "U2.S5": ["Look for a 3-second shortcut first: direct equation addition/subtraction or aligned coefficient ratios.", "If coefficients are messy or ask for x + y, type both equations verbatim in Desmos or run a bracket regression."],
+    "U3.S1": ["Distribute minus signs to EVERY term inside parentheses, and remember (a + b)^2 = a^2 + 2ab + b^2.", "Look for GCF first, then difference of squares a^2 - b^2 = (a - b)(a + b)."],
+    "U3.S2": ["Match leading and constant terms first, or test x = 2 in the prompt and each choice.", "Desmos check: graph y = prompt and each choice — equivalent expressions overlap completely (or use x1 = [1...10] regression)."],
+    "U3.S3": ["Same-base multiplication adds exponents (x^a * x^b = x^(a+b)); power-of-a-power multiplies ((x^a)^b = x^(ab)).", "Convert roots to fractional powers: nth root of x^m = x^(m/n), and rewrite bases to a common prime base."],
+    "U3.S4": ["Isolate the radical before squaring both sides (or multiply through by the LCD for rational equations).", "ALWAYS plug solutions back into the original equation (or confirm an actual intersection in Desmos) to reject extraneous roots."],
+    "U3.S5": ["Undo operations around the target variable in reverse PEMDAS order; factor the target out if it appears twice.", "Avoid Desmos here — algebraic isolation is faster, or verify by plugging simple numbers for the other letters."],
+    "U3.S6": ["By the Factor Theorem, (x - r) is a factor iff p(r) = 0 (watch the sign flip: (x + 3) means x = -3).", "Desmos check: graph y = p(x) and click the x-intercepts, or evaluate p(c) directly."],
+    "U4.S1": ["Set the equation equal to 0 first, then factor, use the Quadratic Formula, or graph y = LHS and y = RHS in Desmos.", "Check whether the prompt asks for the positive solution, the sum of solutions, or the value of an expression."],
+    "U4.S2": ["Standard ax^2 + bx + c shows y-intercept c; vertex a(x - h)^2 + k shows min/max (h, k); factored shows zeros.", "Watch the sign inside (x - h)^2: (x - 4)^2 has vertex x = +4, while (x + 4)^2 has vertex x = -4."],
+    "U4.S3": ["For ax^2 + bx + c = 0, Vieta's sum of solutions is -b/a and product is c/a (don't forget to divide by a!).", "The vertex x-coordinate sits halfway between the roots at h = -b/(2a)."],
+    "U4.S4": ["Move all terms to one side (= 0), identify a, b, c, and compute the discriminant b^2 - 4ac.", "> 0 gives 2 real solutions, = 0 gives 1 real solution (tangent), < 0 gives 0 real solutions (verify with a Desmos slider)."],
+    "U4.S5": ["Set the linear y-expression equal to the quadratic y-expression, move all terms to one side (= 0), and solve or check b^2 - 4ac.", "Desmos check: type both equations verbatim and click the intersection dot(s)."],
+    "U4.S6": ["Enter the given (x, y) pairs in a Desmos table (Ctrl+Alt+T) and run y1 ~ a*x1^2 + b*x1 + c.", "Once a, b, c are solved, evaluate the requested target expression (like f(3) or a + b + c) on the next line."],
+    "U4.S7": ["Choose the fastest tool: Vieta (-b/a, c/a) for sums/products, discriminant for solution-count constants, regression for 3+ table points.", "Avoid full Quadratic Formula expansion when a 3-second Vieta or Desmos click gives the exact answer."],
+    "U5.S1": ["For f(g(x)), evaluate the inner function g(x) first, then plug that output into the outer function f.", "Desmos check: define f(x) = ... and g(x) = ..., then type f(g(k)) directly."],
+    "U5.S2": ["f(x - h) shifts RIGHT by h, f(x + h) shifts LEFT by h, and + k shifts UP by k.", "Track a single anchor point like the vertex or y-intercept to verify the shifted coordinates."],
+    "U5.S3": ["Linear models add a constant amount per step; exponential models multiply by a constant factor (1 +/- r).", "Read the growth/decay rate from the base: 1.08 means +8% growth; 0.85 means -15% decay."],
+    "U5.S4": ["Use exponent rules to rewrite the base: b^(t/n) = (b^(1/n))^t, so the 1-unit factor is b^(1/n).", "Desmos check: define M(t) and compute M(1)/M(0) to read the 1-unit multiplier directly."],
+    "U5.S5": ["To find the y-intercept of f(x) = a*b^x + c, plug in x = 0: since b^0 = 1, the y-intercept is a + c (NOT just a!).", "For table-to-exponential problems, enter (x1, y1) and regress y1 ~ a*b^(x1) + c in Desmos."],
+    "U5.S6": ["Check whether the prompt asks for the time t (x-coordinate) or the height/value h(t) (y-coordinate), and enforce t >= 0.", "In vertex form -16(t - h)^2 + k, the peak height k occurs at time t = h."],
+    "U6.S1": ["Check whether the ratio is part-to-part (a : b) or part-to-whole (a : (a + b)) before setting up your proportion.", "Keep matching units in the numerators and matching units in the denominators."],
+    "U6.S2": ["Chain unit-conversion fractions so unwanted units cancel diagonally.", "For area (squared units) or volume (cubed units), square or cube the linear conversion factor!"],
+    "U6.S3": ["Convert percent change to a multiplier: +p% is (1 + p/100) and -p% is (1 - p/100).", "For reverse percents (finding the original before a discount/markup), DIVIDE by the multiplier — never multiply."],
+    "U6.S4": ["Multiply successive percent multipliers — never add or subtract the percentages directly.", "Anchor an unknown starting value at 100 (e.g., c = 100) to turn multi-variable percent chains into simple arithmetic."],
+    "U6.S5": ["Write D = m/V (or average speed = total distance / total time — never the average of two speeds!).", "Watch unit conversions between g/cm^3, kg/m^3, or minutes/hours before dividing."],
+    "U7.S1": ["Sum = Mean x Count. For frequency tables, include every repeated value (or type D = repeat(V, F) in Desmos).", "For a missing-value mean problem, run mean([known..., x1]) ~ targetMean in Desmos."],
+    "U7.S2": ["Adding a constant +k to every value shifts mean/median by +k but leaves standard deviation and range unchanged.", "An extreme outlier pulls the mean and SD strongly, while the median barely moves; wider spread around the center means larger SD."],
+    "U7.S3": ["Residual is ALWAYS Actual y minus Predicted y-hat (positive if the point sits ABOVE the line of best fit).", "Plug the point's x-value into the line equation first to get predicted y-hat, then compute actual - predicted."],
+    "U7.S4": ["In conditional probability ('given Group B'), restrict the denominator to ONLY Group B's total — never the grand total.", "Put the intersection count (both Group B and target trait) in the numerator and simplify."],
+    "U7.S5": ["Random sampling allows generalizing ONLY to the sampled population; causation requires random assignment in an experiment.", "Plausible population values lie within [estimate - ME, estimate + ME]; larger samples shrink the margin of error."],
+    "U8.S1": ["Parallel lines cut by a transversal create equal acute angles and equal obtuse angles; any acute + obtuse pair sums to 180°.", "Interior angles of a triangle always sum to 180°, and an exterior angle equals the sum of the two remote interior angles."],
+    "U8.S2": ["Match corresponding vertices in order to set up side ratios k = new / old.", "If side lengths scale by k, perimeters scale by k and AREAS scale by k^2."],
+    "U8.S3": ["Check for Pythagorean triples (3-4-5, 5-12-13, 8-15-17, 7-24-25) and scaled multiples before squaring large numbers.", "Open the SAT Reference Sheet for 30-60-90 (x, x*sqrt(3), 2x) and 45-45-90 (s, s, s*sqrt(2)) ratios."],
+    "U8.S4": ["Use SOHCAHTOA from the referenced acute angle; similar right triangles have identical trig ratios.", "Cofunction identity: sin(x°) = cos(90° - x°) whenever the two acute angles are complementary."],
+    "U8.S5": ["Replace pi with 180° to convert radians to degrees (or multiply degrees by pi/180).", "Check the Desmos wrench icon for DEG vs. RAD — Bluebook Desmos resets to Degrees on every reload."],
+    "U9.S1": ["Complete the square in x and y: halve D and E, then add (D/2)^2 + (E/2)^2 to the right side to get r^2 — then take sqrt(r^2) for r.", "Desmos check: type the circle equation verbatim, click top and bottom extrema points, and compute (y_top - y_bot)/2."],
+    "U9.S2": ["An inscribed angle equals HALF its intercepted central angle (and half its intercepted arc).", "Arc length = (theta/360) * 2*pi*r (or r*theta in radians); sector area = (theta/360) * pi*r^2 (or 0.5*r^2*theta)."],
+    "U9.S3": ["Open the SAT Reference Sheet for cone (1/3 pi r^2 h), sphere (4/3 pi r^3), cylinder, and pyramid formulas — watch diameter vs. radius!", "Scaling all 3 dimensions by k scales volume by k^3; scaling ONLY radius r in a cylinder/cone scales volume by k^2."],
+    "U9.S4": ["Identify the problem archetype first (Vieta, constant k slider, bracket regression, percent anchor, or Reference Sheet geometry).", "Commit to the cleanest 15-second method and double-check the final target quantity before submitting."]
+  };
 
   function resolveTools(skillId, surface) {
     // STRICT MOBILE NO-CALCULATOR RULE
@@ -536,7 +611,7 @@
         : String(answer.canonical),
       stepCheckVarValue: spec.stepCheckVarValue !== undefined ? spec.stepCheckVarValue : null,
       tolerance: spec.tolerance || null,
-      hints: spec.hints || [
+      hints: spec.hints || SKILL_HINTS[skillId] || [
         "Re-read the final question phrase to lock in the exact target quantity and units.",
         "Check whether Bluebook Desmos (graph, slider, or tilde ~) or a direct algebraic step gives the cleanest path."
       ],
@@ -628,11 +703,11 @@
 
   function grade(problem, rawInput) {
     if (!problem || !problem.answer) {
-      return { status: "invalid", message: "Problem answer metadata missing." };
+      return { status: "invalid", message: "Problem answer metadata missing.", feedback: "Problem answer metadata missing." };
     }
     const raw = String(rawInput ?? "").trim();
     if (!raw) {
-      return { status: "invalid", message: "Enter or select an answer first." };
+      return { status: "invalid", message: "Enter or select an answer first.", feedback: "Enter or select an answer first." };
     }
 
     // Choice / Strategy items
@@ -640,15 +715,19 @@
       const upper = raw.toUpperCase();
       const chosen = (problem.choices || []).find((c) => c.id.toUpperCase() === upper);
       if (!chosen) {
-        return { status: "invalid", message: "Select one of the choices A, B, C, or D." };
+        return { status: "invalid", message: "Select one of the choices A, B, C, or D.", feedback: "Select one of the choices A, B, C, or D." };
       }
       if (chosen.isCorrect || upper === String(problem.answer.canonical).toUpperCase()) {
-        return { status: "correct", message: "Correct!" };
+        return { status: "correct", message: "Correct!", feedback: "Correct!" };
       }
+      const watchMsg = chosen.misconceptionTag && root.WATCHOUT_LABELS && root.WATCHOUT_LABELS[chosen.misconceptionTag]
+        ? root.WATCHOUT_LABELS[chosen.misconceptionTag]
+        : "Not quite — review the solution steps and watch out for the distractor trap.";
       return {
         status: "incorrect",
         misconceptionTag: chosen.misconceptionTag || null,
-        message: "Not quite — review the solution steps and watch out for the distractor trap."
+        message: watchMsg,
+        feedback: watchMsg
       };
     }
 
@@ -664,10 +743,12 @@
       for (const m of problem.misconceptions) {
         const trapRat = satGridNumber(String(m.value));
         if (trapRat && satGridEqual(parsed, trapRat)) {
+          const msg = m.feedback || "Watch out — that value matches a common SAT trap.";
           return {
             status: "incorrect",
             misconceptionTag: m.tag || null,
-            message: m.feedback || "Watch out — that value matches a common SAT trap."
+            message: msg,
+            feedback: msg
           };
         }
       }
@@ -675,36 +756,93 @@
     return res;
   }
 
+  function evalArithSafe(expr, xVal) {
+    if (root.Widgets && typeof root.Widgets.evalSafeExpr === "function") {
+      return root.Widgets.evalSafeExpr(expr, { x: xVal, y: xVal, t: xVal, n: xVal, p: xVal, k: xVal });
+    }
+    const s = String(expr ?? "")
+      .replace(/\u2212/g, "-")
+      .replace(/\s+/g, "")
+      .replace(/(\d|\))([a-zA-Z])/g, "$1*$2")
+      .replace(/[a-zA-Z]/g, `(${xVal})`);
+    if (!/^[0-9+\-*/^().]+$/.test(s)) return NaN;
+    let pos = 0;
+    const peek = () => s[pos] || "";
+    const parseExpr = () => {
+      let v = parseTerm();
+      while (peek() === "+" || peek() === "-") {
+        const op = s[pos++];
+        const r = parseTerm();
+        v = op === "+" ? v + r : v - r;
+      }
+      return v;
+    };
+    const parseTerm = () => {
+      let v = parsePow();
+      while (peek() === "*" || peek() === "/" || peek() === "(") {
+        if (peek() === "(") { v *= parsePow(); }
+        else {
+          const op = s[pos++];
+          const r = parsePow();
+          v = op === "*" ? v * r : (r === 0 ? NaN : v / r);
+        }
+      }
+      return v;
+    };
+    const parsePow = () => {
+      const b = parseUnary();
+      if (peek() === "^") { pos++; return Math.pow(b, parsePow()); }
+      return b;
+    };
+    const parseUnary = () => {
+      if (peek() === "+") { pos++; return parseUnary(); }
+      if (peek() === "-") { pos++; return -parseUnary(); }
+      return parsePrimary();
+    };
+    const parsePrimary = () => {
+      if (peek() === "(") {
+        pos++;
+        const v = parseExpr();
+        if (peek() !== ")") return NaN;
+        pos++;
+        return v;
+      }
+      const start = pos;
+      while (/[0-9.]/.test(peek())) pos++;
+      return pos === start ? NaN : Number(s.slice(start, pos));
+    };
+    const out = parseExpr();
+    return pos === s.length && Number.isFinite(out) ? out : NaN;
+  }
+
   function checkIntermediateStep(problem, stepInput) {
     if (!problem || problem.stepCheckVarValue === null || problem.stepCheckVarValue === undefined) {
-      return { status: "unknown", message: "Step check not enabled for this item." };
+      const msg = "Step check not enabled for this item.";
+      return { status: "unknown", valid: false, message: msg, feedback: msg };
     }
     const str = String(stepInput ?? "").trim().replace(/\u2212/g, "-");
     if (!str.includes("=")) {
-      return { status: "invalid", message: "Enter an equation with '=' (for example, 2x = 10)." };
+      const msg = "Enter an equation with '=' (for example, 2x = 10).";
+      return { status: "invalid", valid: false, message: msg, feedback: msg };
     }
     const [lhs, rhs] = str.split("=");
-    if (!lhs || !rhs) return { status: "invalid", message: "Enter both sides of the equation." };
+    if (!lhs || !rhs) {
+      const msg = "Enter both sides of the equation.";
+      return { status: "invalid", valid: false, message: msg, feedback: msg };
+    }
     const xVal = Number(problem.stepCheckVarValue);
-    const evalSide = (expr) => {
-      const cleaned = expr.replace(/\s+/g, "").replace(/(\d)([a-z])/gi, "$1*$2").replace(/[a-z]/gi, `(${xVal})`);
-      if (!/^[0-9+\-*/().]+$/.test(cleaned)) return NaN;
-      try {
-        // Safe arithmetic-only evaluator
-        return Function(`"use strict"; return (${cleaned});`)();
-      } catch (_) {
-        return NaN;
-      }
-    };
-    const lv = evalSide(lhs);
-    const rv = evalSide(rhs);
+    const lv = evalArithSafe(lhs, xVal);
+    const rv = evalArithSafe(rhs, xVal);
     if (!Number.isFinite(lv) || !Number.isFinite(rv)) {
-      return { status: "invalid", message: "Use standard arithmetic notation like 3x - 4 = 11." };
+      const msg = "Use standard arithmetic notation like 3x - 4 = 11.";
+      return { status: "invalid", valid: false, message: msg, feedback: msg };
     }
     if (Math.abs(lv - rv) < 1e-6) {
-      return { status: "correct", message: "Equivalent step! Keep going to isolate the target." };
+      const msg = "Equivalent step! Keep going to isolate the target.";
+      return { status: "correct", valid: true, message: msg, feedback: msg };
     }
-    return { status: "incorrect", message: "That step is not equivalent to the original equation — check signs and distribution." };
+    const msg = "That step is not equivalent to the original equation — check signs and distribution.";
+    return { status: "incorrect", valid: false, message: msg, feedback: msg };
   }
 
   // =========================================================================
@@ -1861,7 +1999,7 @@
       mode: "choice",
       refresherId: "REF.WORD_TRANSLATE",
       promptText: `A theater sells adult tickets for ${pA} dollars each and student tickets for ${pB} dollars each. The theater can seat at most $${capItems}$ guests for a special screening and wants to collect at least ${minRev} dollars in ticket sales. Which system of inequalities represents the possible numbers of adult tickets, $a$, and student tickets, $b$?`,
-      svgData: { type: "sat-ineq-region", lines: [{ m: -1, b: 6, op: "<=" }, { m: -2, b: 8, op: ">=" }] },
+      svgData: { type: "sat-ineq-region", lines: [{ m: -1, b: Number((capItems / 5).toFixed(2)), op: "<=" }, { m: Number((-pA / pB).toFixed(2)), b: Number((minRev / (5 * pB)).toFixed(2)), op: ">=" }] },
       choices,
       wordScaffold: {
         targetPrompt: "Target: system of two inequalities for $a$ and $b$.",
@@ -2935,7 +3073,8 @@
         { value: askTime ? kPeak : hPeak, label: String(askTime ? kPeak : hPeak), latex: String(askTime ? kPeak : hPeak), misconceptionTag: "wrong_target_quantity" },
         { value: askTime ? 2 * hPeak : kPeak - 16, label: String(askTime ? 2 * hPeak : kPeak - 16), latex: String(askTime ? 2 * hPeak : kPeak - 16) },
         { value: askTime ? hPeak + 2 : kPeak + 16, label: String(askTime ? hPeak + 2 : kPeak + 16), latex: String(askTime ? hPeak + 2 : kPeak + 16) }
-      ]
+      ],
+      { minVal: 1 }
     );
     return finalizeProblem("U5.S6", seed, surface, {
       mode: "choice",
@@ -3509,8 +3648,11 @@
         [
           { value: num / grand, label: fracStr(num, grand), latex: fracLatex(num, grand), misconceptionTag: "cond_prob_wrong_denom" },
           { value: num / colTot, label: fracStr(num, colTot), latex: fracLatex(num, colTot), misconceptionTag: "cond_prob_wrong_denom" },
-          { value: otherInRow / den, label: fracStr(otherInRow, den), latex: fracLatex(otherInRow, den) }
-        ]
+          { value: otherInRow / den, label: fracStr(otherInRow, den), latex: fracLatex(otherInRow, den) },
+          { value: otherInRow / grand, label: fracStr(otherInRow, grand), latex: fracLatex(otherInRow, grand) },
+          { value: den / grand, label: fracStr(den, grand), latex: fracLatex(den, grand) }
+        ],
+        { minVal: 0.01, maxVal: 0.99, step: 0.05 }
       );
       return finalizeProblem("U7.S4", seed, surface, { mode: "choice", promptText: pText, svgData: tbl, choices, wordScaffold: scaffold, steps });
     }
@@ -3825,12 +3967,13 @@
     ];
     const [radL, deg] = rng.pick(pairs);
     const choices = makeBalancedNumericChoices(rng,
-      { value: deg, label: String(deg), latex: `${deg}^\\circ` },
+      { value: deg, label: `${deg}°`, latex: `${deg}^\\circ` },
       [
-        { value: Math.round(deg / 2), label: String(Math.round(deg / 2)), latex: `${Math.round(deg / 2)}^\\circ` },
-        { value: deg + 30, label: String(deg + 30), latex: `${deg + 30}^\\circ` },
-        { value: Math.max(30, deg - 30), label: String(Math.max(30, deg - 30)), latex: `${Math.max(30, deg - 30)}^\\circ` }
-      ]
+        { value: Math.round(deg / 2), label: `${Math.round(deg / 2)}°`, latex: `${Math.round(deg / 2)}^\\circ` },
+        { value: deg + 30, label: `${deg + 30}°`, latex: `${deg + 30}^\\circ` },
+        { value: Math.max(30, deg - 30), label: `${Math.max(30, deg - 30)}°`, latex: `${Math.max(30, deg - 30)}^\\circ` }
+      ],
+      { minVal: 15, maxVal: 350, step: 15 }
     );
     return finalizeProblem("U8.S5", seed, surface, {
       mode: "choice",
@@ -3866,7 +4009,8 @@
           { value: r * r, label: String(r * r), latex: String(r * r), misconceptionTag: "circle_radius_not_squared" },
           { value: 2 * r, label: String(2 * r), latex: String(2 * r), misconceptionTag: "diameter_used_as_radius" },
           { value: r + 2, label: String(r + 2), latex: String(r + 2) }
-        ]
+        ],
+        { minVal: 1 }
       );
       return finalizeProblem("U9.S1", seed, surface, {
         mode: "choice",
@@ -3898,12 +4042,13 @@
       const inscribed = rng.int(24, 68);
       const central = 2 * inscribed;
       const choices = makeBalancedNumericChoices(rng,
-        { value: inscribed, label: String(inscribed), latex: `${inscribed}^\\circ` },
+        { value: inscribed, label: `${inscribed}°`, latex: `${inscribed}^\\circ` },
         [
-          { value: central, label: String(central), latex: `${central}^\\circ`, misconceptionTag: "inscribed_vs_central_half" },
-          { value: 180 - central, label: String(180 - central), latex: `${180 - central}^\\circ` },
-          { value: inscribed + 10, label: String(inscribed + 10), latex: `${inscribed + 10}^\\circ` }
-        ]
+          { value: central, label: `${central}°`, latex: `${central}^\\circ`, misconceptionTag: "inscribed_vs_central_half" },
+          { value: 180 - central, label: `${180 - central}°`, latex: `${180 - central}^\\circ` },
+          { value: inscribed + 10, label: `${inscribed + 10}°`, latex: `${inscribed + 10}^\\circ` }
+        ],
+        { minVal: 5, maxVal: 175 }
       );
       return finalizeProblem("U9.S2", seed, surface, {
         mode: "choice",
@@ -3922,12 +4067,15 @@
     const c2 = coeffPi * 2;
     const c3 = Math.max(1, coeffPi - 1);
     const c4 = (r === c2 || r === coeffPi || r === c3) ? coeffPi + 2 : r;
-    const choices = sortNumericChoicesAsc([
-      { value: coeffPi, label: `${coeffPi}π`, latex: ansL, isCorrect: true },
-      { value: c2, label: `${c2}π`, latex: `${c2}\\pi`, isCorrect: false },
-      { value: c3, label: `${c3}π`, latex: `${c3}\\pi`, isCorrect: false },
-      { value: c4, label: `${c4}π`, latex: `${c4}\\pi`, isCorrect: false }
-    ], rng);
+    const choices = makeBalancedNumericChoices(rng,
+      { value: coeffPi, label: `${coeffPi}π`, latex: ansL },
+      [
+        { value: c2, label: `${c2}π`, latex: `${c2}\\pi` },
+        { value: c3, label: `${c3}π`, latex: `${c3}\\pi` },
+        { value: c4, label: `${c4}π`, latex: `${c4}\\pi` }
+      ],
+      { minVal: 1, step: 1 }
+    );
     return finalizeProblem("U9.S2", seed, surface, {
       mode: "choice",
       refresherId: "REF.SAT_REF_SHEET",
@@ -3977,7 +4125,8 @@
             { value: vA * k, label: String(vA * k), latex: String(vA * k), misconceptionTag: "scale_vol_forgot_cube" },
             { value: allDims ? vA * k * k : vA * k * k * k, label: String(allDims ? vA * k * k : vA * k * k * k), latex: String(allDims ? vA * k * k : vA * k * k * k), misconceptionTag: "scale_vol_forgot_cube" },
             { value: vB + vA, label: String(vB + vA), latex: String(vB + vA) }
-          ]
+          ],
+          { minVal: 1 }
         );
         return finalizeProblem("U9.S3", seed, surface, {
           mode: "choice",
@@ -4029,7 +4178,8 @@
           { value: r * r * h, label: String(r * r * h), latex: String(r * r * h), misconceptionTag: "cone_forgot_one_third" },
           { value: (d * d * h) / 3, label: String((d * d * h) / 3), latex: String((d * d * h) / 3), misconceptionTag: "diameter_used_as_radius" },
           { value: coeffPi + r, label: String(coeffPi + r), latex: String(coeffPi + r) }
-        ]
+        ],
+        { minVal: 1 }
       );
       return finalizeProblem("U9.S3", seed, surface, {
         mode: "choice",
@@ -4120,13 +4270,14 @@
   // Blueprint skill plans for all 16 assessments (exact counts from 02-sat-math-curriculum-blueprint.md)
   const ASSESSMENT_PLANS = {
     DIAG: [
-      // 6 ALG, 6 ADV, 4 PSDA, 4 GEO = 20 items (15 MCQ / 5 SPR)
-      { sk: "U1.S1", fmt: "mcq" }, { sk: "U1.S2", fmt: "spr" }, { sk: "U1.S3", fmt: "mcq" },
-      { sk: "U1.S4", fmt: "mcq" }, { sk: "U2.S1", fmt: "spr" }, { sk: "U2.S3", fmt: "mcq" },
-      { sk: "U3.S1", fmt: "mcq" }, { sk: "U3.S3", fmt: "spr" }, { sk: "U3.S4", fmt: "mcq" },
-      { sk: "U4.S1", fmt: "mcq" }, { sk: "U4.S3", fmt: "mcq" }, { sk: "U5.S3", fmt: "mcq" },
-      { sk: "U6.S1", fmt: "mcq" }, { sk: "U6.S3", fmt: "spr" }, { sk: "U7.S1", fmt: "mcq" }, { sk: "U7.S4", fmt: "mcq" },
-      { sk: "U8.S1", fmt: "mcq" }, { sk: "U8.S3", fmt: "mcq" }, { sk: "U9.S1", fmt: "spr" }, { sk: "U9.S3", fmt: "mcq" }
+      // 3 U0 (Playbook/SPR/Desmos/Words), 5 ALG, 5 ADV, 3 PSDA, 4 GEO = 20 items (14 MCQ / 6 SPR)
+      { sk: "U0.S2", fmt: "spr" }, { sk: "U0.S4", fmt: "mcq" }, { sk: "U0.S7", fmt: "mcq" },
+      { sk: "U1.S2", fmt: "spr" }, { sk: "U1.S3", fmt: "mcq" }, { sk: "U1.S4", fmt: "mcq" },
+      { sk: "U2.S1", fmt: "spr" }, { sk: "U2.S3", fmt: "mcq" },
+      { sk: "U3.S3", fmt: "spr" }, { sk: "U3.S4", fmt: "mcq" }, { sk: "U4.S1", fmt: "mcq" },
+      { sk: "U4.S4", fmt: "mcq" }, { sk: "U5.S4", fmt: "mcq" },
+      { sk: "U6.S3", fmt: "spr" }, { sk: "U7.S1", fmt: "mcq" }, { sk: "U7.S4", fmt: "mcq" },
+      { sk: "U8.S1", fmt: "mcq" }, { sk: "U8.S4", fmt: "mcq" }, { sk: "U9.S1", fmt: "spr" }, { sk: "U9.S3", fmt: "mcq" }
     ],
     U0: [
       { sk: "U0.S1", fmt: "mcq" }, { sk: "U0.S1", fmt: "mcq" },
@@ -4268,9 +4419,10 @@
       const entry = plan[idx];
       let prob = null;
       for (let retry = 0; retry < 40; retry++) {
+        const assessSalt = assessmentId === "DIAG" ? "DIAG-v2" : assessmentId;
         const seedStr = retry === 0
-          ? `sat-math:assess:${assessmentId}:${form}:${idx}`
-          : `sat-math:assess:${assessmentId}:${form}:${idx}:retry:${retry}`;
+          ? `sat-math:assess:${assessSalt}:${form}:${idx}`
+          : `sat-math:assess:${assessSalt}:${form}:${idx}:retry:${retry}`;
         const cand = generate(entry.sk, hashSeed(seedStr), { surface: "desktop", forceFormat: entry.fmt });
         const sig = `${cand.promptText || ""}||${cand.promptLatex || ""}`;
         if (!seenSigs.has(sig)) {

@@ -274,7 +274,7 @@
 
       if (res.status === "invalid" || res.status === "needs_format") {
         feedbackEl.classList.add("alert-warn");
-        renderRich(feedbackEl, res.feedback || "Check your input format.");
+        renderRich(feedbackEl, res.feedback || res.message || "Check your input format.");
         return;
       }
 
@@ -318,7 +318,7 @@
         if (mode === "sprint") sprintReps++;
         else drillSetReps++;
         feedbackEl.classList.add("alert-error");
-        renderRich(feedbackEl, (res.feedback || "Try the next one!") + ` [${currentProblem.skillId}]`);
+        renderRich(feedbackEl, (res.feedback || res.message || "Try the next one!") + ` [${currentProblem.skillId}]`);
       }
 
       Sync.saveState(courseId, state);
@@ -339,7 +339,17 @@
       }
 
       clearNextProblemTimer();
-      nextProblemTimerId = window.setTimeout(() => loadNextProblem(), mode === "sprint" ? 280 : 650);
+      if (mode === "sprint" || res.status === "correct") {
+        nextProblemTimerId = window.setTimeout(() => loadNextProblem(), mode === "sprint" ? 280 : 650);
+      } else {
+        // In Leitner mode on a miss, pause so the student can read misconception feedback or tap Pin
+        const nextBtn = el("button", "btn btn-primary btn-sm", "Next Problem →");
+        nextBtn.type = "button";
+        nextBtn.style.marginTop = "0.5rem";
+        nextBtn.addEventListener("click", () => loadNextProblem());
+        feedbackEl.appendChild(document.createElement("br"));
+        feedbackEl.appendChild(nextBtn);
+      }
     }
 
     function renderMobileWordBreakdown(scaffold) {
@@ -399,8 +409,8 @@
       themeBtn.addEventListener("click", () => {
         const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
         const next = cur === "dark" ? "light" : "dark";
-        document.documentElement.setAttribute("data-theme", next);
-        try { localStorage.setItem("vdm_global_v1", JSON.stringify({ theme: next })); } catch {}
+        if (Sync && typeof Sync.setTheme === "function") Sync.setTheme(next);
+        else document.documentElement.setAttribute("data-theme", next);
         themeBtn.textContent = next === "dark" ? "Light" : "Dark";
       });
       right.appendChild(themeBtn);
@@ -412,28 +422,47 @@
       header.appendChild(right);
       shell.appendChild(header);
 
-      // Sprint scope + Hide Timer strip
+      // Control strip: Unit selector in Leitner mode; Sprint scope + Hide Timer in Sprint mode
       const controlStrip = el("div", "row-between");
       controlStrip.style.padding = "0.4rem 0.85rem";
       controlStrip.style.borderBottom = "1px solid var(--border-subtle)";
-      const scopeRow = el("div", "row-wrap");
-      const bCur = el("button", "btn btn-sm " + (sprintScope === "current" ? "btn-primary" : "btn-ghost"), "Current Unit");
-      bCur.type = "button";
-      bCur.addEventListener("click", () => { sprintScope = "current"; renderDrillShell(); });
-      const bSpi = el("button", "btn btn-sm " + (sprintScope === "spiral" ? "btn-primary" : "btn-ghost"), "Cumulative Spiral");
-      bSpi.type = "button";
-      bSpi.addEventListener("click", () => { sprintScope = "spiral"; renderDrillShell(); });
-      scopeRow.appendChild(bCur);
-      scopeRow.appendChild(bSpi);
+      if (mode === "sprint") {
+        const scopeRow = el("div", "row-wrap");
+        const bCur = el("button", "btn btn-sm " + (sprintScope === "current" ? "btn-primary" : "btn-ghost"), "Current Unit");
+        bCur.type = "button";
+        bCur.addEventListener("click", () => { sprintScope = "current"; renderDrillShell(); });
+        const bSpi = el("button", "btn btn-sm " + (sprintScope === "spiral" ? "btn-primary" : "btn-ghost"), "Cumulative Spiral");
+        bSpi.type = "button";
+        bSpi.addEventListener("click", () => { sprintScope = "spiral"; renderDrillShell(); });
+        scopeRow.appendChild(bCur);
+        scopeRow.appendChild(bSpi);
 
-      const hideLbl = el("label", "checkbox-row");
-      const hideCb = el("input", ""); hideCb.type = "checkbox"; hideCb.checked = hideTimer;
-      hideCb.addEventListener("change", () => { hideTimer = hideCb.checked; renderDrillShell(); });
-      hideLbl.appendChild(hideCb);
-      hideLbl.appendChild(el("span", "", "Hide Timer"));
+        const hideLbl = el("label", "checkbox-row");
+        const hideCb = el("input", ""); hideCb.type = "checkbox"; hideCb.checked = hideTimer;
+        hideCb.addEventListener("change", () => { hideTimer = hideCb.checked; renderDrillShell(); });
+        hideLbl.appendChild(hideCb);
+        hideLbl.appendChild(el("span", "", "Hide Timer"));
 
-      controlStrip.appendChild(scopeRow);
-      controlStrip.appendChild(hideLbl);
+        controlStrip.appendChild(scopeRow);
+        controlStrip.appendChild(hideLbl);
+      } else {
+        const unitSel = el("select", "input-sm");
+        unitSel.setAttribute("aria-label", "Select active unit");
+        (CourseConfig.units || []).forEach((u) => {
+          const o = el("option", "", `${u.id}: ${u.title}`);
+          o.value = u.id;
+          if (meta && meta.currentUnit === u.id) o.selected = true;
+          unitSel.appendChild(o);
+        });
+        unitSel.addEventListener("change", () => {
+          if (meta) {
+            meta.currentUnit = unitSel.value;
+            Sync.saveMeta(courseId, meta);
+            loadNextProblem();
+          }
+        });
+        controlStrip.appendChild(unitSel);
+      }
       shell.appendChild(controlStrip);
 
       // Main problem area
@@ -627,7 +656,7 @@
       container.appendChild(shell);
     }
 
-    function renderAuthGate() {
+    function renderAuthGate(turnstileSiteKey) {
       container.textContent = "";
       const shell = el("div", "drill-shell");
       const main = el("main", "drill-main");
@@ -637,21 +666,33 @@
       const form = el("form", "stack-sm");
       const idIn = el("input", ""); idIn.type = "text"; idIn.placeholder = "Email or Username"; idIn.required = true;
       const pwIn = el("input", ""); pwIn.type = "password"; pwIn.placeholder = "Password"; pwIn.required = true;
+      const tsSlot = el("div", "hidden");
       const err = el("div", "alert alert-error hidden");
       const sub = el("button", "btn btn-primary btn-block", "Sign In");
       sub.type = "submit";
       form.appendChild(idIn);
       form.appendChild(pwIn);
+      form.appendChild(tsSlot);
       form.appendChild(err);
       form.appendChild(sub);
+      const tsHandle = (turnstileSiteKey && Sync.mountTurnstile)
+        ? Sync.mountTurnstile(tsSlot, turnstileSiteKey)
+        : { reset() {}, getToken() { return ""; } };
       form.addEventListener("submit", (e) => {
         e.preventDefault();
         err.classList.add("hidden");
+        const turnstileToken = tsHandle.getToken();
+        if (turnstileSiteKey && !turnstileToken) {
+          err.textContent = "Please complete the verification check before signing in.";
+          err.classList.remove("hidden");
+          return;
+        }
         sub.disabled = true;
-        Sync.login({ identifier: idIn.value.trim(), password: pwIn.value, rememberMe: false }).then((res) => {
+        Sync.login({ identifier: idIn.value.trim(), password: pwIn.value, rememberMe: false, turnstileToken }).then((res) => {
           sub.disabled = false;
           if (res.authenticated && res.user) bootDrill();
           else {
+            tsHandle.reset();
             err.textContent = res.error || "Sign-in failed.";
             if (res.mustChangePassword && res.changePasswordUrl) {
               const a = el("a", "", " Change password →");
@@ -681,14 +722,19 @@
     }
 
     function bootDrill() {
+      if (Sync && typeof Sync.registerCourse === "function") Sync.registerCourse(CourseConfig);
       state = Sync.loadState(courseId);
       meta = Sync.loadMeta(courseId, CourseConfig);
+      const initialUnit = meta && meta.currentUnit;
       loadNextProblem();
       if (Sync.isAuthenticated()) {
         Sync.syncNow(courseId, CourseConfig).then((res) => {
           if (res && res.ok) {
             state = res.state;
             meta = res.meta;
+            if (meta && meta.currentUnit !== initialUnit && drillSetReps === 0 && sprintReps === 0) {
+              loadNextProblem();
+            }
           }
         });
         if (unbindAutoSync) unbindAutoSync();
@@ -711,10 +757,10 @@
       } else if (SiteConfig.authMode === "optional_guest" && Sync.isGuestMode()) {
         bootDrill();
       } else {
-        renderAuthGate();
+        renderAuthGate(session && session.turnstileSiteKey);
       }
     }).catch(() => {
-      renderAuthGate();
+      renderAuthGate("");
     });
   }
 

@@ -56,8 +56,9 @@
         title: "Worked Example 2: Frequency-Table Median",
         mode: "predict",
         prompt: "Values $10, 12, 14$ have frequencies $2, 5, 2$ ($N = 9$). What is the median?",
-        promptLatex: "D = \\text{repeat}([10, 12, 14], [2, 5, 2])",
+        promptLatex: "",
         steps: [
+          { latex: "D = \\text{repeat}([10, 12, 14], [2, 5, 2])", annotation: "Set up the key equation or rule first." },
           { latex: "12", annotation: "The 5th ordered value falls inside the 12-group (positions 3 through 7)." }
         ]
       }
@@ -70,36 +71,37 @@
     microLabId: "U7.M2",
     prereqs: ["U7.S1"],
     whyItMatters: "College Board rarely asks you to compute standard deviation by hand—instead, it asks you to compare two data sets visually or after adding a constant $+k$ or an extreme outlier. Knowing two conceptual laws earns instant 10-second points.",
-    intuition: "Standard deviation measures how far data points spread out from their mean: points clustered tightly near the center have a SMALLER standard deviation, while points pushed toward the outer edges have a LARGER standard deviation (even with identical means and ranges!). Two SAT favorites: (1) adding a constant $+k$ to every value shifts the mean and median by $+k$ but leaves standard deviation and range completely UNCHANGED; (2) adding one extreme outlier pulls the mean and SD strongly while the median barely moves.",
-    keyRule: "Adding $+k$ shifts mean/median by $+k$ but leaves **SD & range unchanged**; outliers pull mean & SD strongly while **median resists**; wider spread from mean = larger SD.",
+    intuition: "Standard deviation measures how far data points spread out from their mean: points clustered tightly near the center have a SMALLER standard deviation, while points pushed toward the outer edges have a LARGER standard deviation (even with identical means and ranges!). Two SAT favorites: (1) adding a constant $+k$ to every value shifts the mean and median by $+k$ but leaves standard deviation and range completely UNCHANGED; (2) adding one extreme outlier pulls the mean and SD strongly while the median barely moves. On **Box Plots**, read the 5-number summary (Min, $Q_1$, Median, $Q_3$, Max) and $\\text{IQR} = Q_3 - Q_1$ (each section holds $25\\%$ of the data — you CANNOT read exact mean or SD from a box plot!). On **Histograms**, sum bar heights to find total $n$, then locate the $(n+1)/2$-th value's bin for the median.",
+    keyRule: "Adding $+k$ shifts mean/median by $+k$ (**SD & range unchanged**); outliers pull mean/SD while **median resists**; Box Plots show **5-number summary & IQR** (not exact mean/SD); Histogram median = bin holding the $(n+1)/2$-th item.",
     steps: [
       "Check if Data Set B is created by adding a constant $+k$ to Set A -> mean/median shift by $+k$, SD stays identical.",
       "Check if an extreme outlier is added -> mean and SD jump noticeably, while median stays resistant.",
-      "To compare SD visually between two dot plots or histograms, see which set packs more values far from the center.",
-      "Desmos check (H12): enter both lists `A = [...]`, `B = [...]` and compare `stdev(A)` vs. `stdev(B)`."
+      "For Box Plots, read Min, $Q_1$, Median, $Q_3$, Max and $\\text{IQR} = Q_3 - Q_1$ (reject choices claiming exact mean/SD from a box plot).",
+      "For Histograms, add bar frequencies to find $n$, locate the middle rank $(n+1)/2$ to identify the median bin, or compare spread visually."
     ],
     examples: [
       {
-        title: "Worked Example 1: Constant Shift Comparison",
+        title: "Worked Example 1: Constant Shift & Box Plot IQR",
         mode: "annotated",
-        prompt: "Data set B is formed by adding $15$ to every value in Data set A. Compare their means and standard deviations.",
-        promptLatex: "\\bar{x}_B = \\bar{x}_A + 15,\\quad s_B = s_A",
+        prompt: "Data set A has $Q_1 = 22$, Median $= 30$, $Q_3 = 40$. Data set B adds $15$ to every value in A. Find Set B's Median, IQR, and compare SDs.",
+        promptLatex: "\\text{Med}_B = 30 + 15 = 45,\\quad \\text{IQR}_B = 40 - 22 = 18,\\quad s_B = s_A",
         steps: [
-          { latex: "\\text{Mean increases by } 15;\\; \\text{SD is unchanged}", annotation: "Shifting every point equally preserves all distances from the mean." }
+          { latex: "\\text{Median} = 45,\\; \\text{IQR} = 18,\\; \\text{SD unchanged}", annotation: "Shifting every point by +15 moves center by +15 but preserves IQR, range, and SD." }
         ]
       },
       {
-        title: "Worked Example 2: Adding an Outlier",
+        title: "Worked Example 2: Adding an Outlier & Histogram Median",
         mode: "predict",
         prompt: "Adding $110$ to $[12, 14, 15, 15, 16, 18]$ changes which center measure far more: mean or median?",
-        promptLatex: "\\text{Median stays } 15;\\; \\text{Mean jumps } 15 \\to 28.6",
+        promptLatex: "",
         steps: [
+          { latex: "\\text{Median stays } 15;\\; \\text{Mean jumps } 15 \\to 28.6", annotation: "Compute both centers before and after adding 110." },
           { latex: "\\text{Mean changes far more; median stays } 15", annotation: "The median depends only on middle position, not extreme values." }
         ]
       }
     ],
-    traps: [{ text: "Thinking adding $+k$ to every value also increases the standard deviation by $+k$, or thinking an outlier moves the median as much as the mean.", numericProof: "SD([1,2,3]) = SD([11,12,13]) = 1" }],
-    refresherCard: { title: "Spread & Outliers Card", bullets: ["Add +k to all values -> Mean/Median +k, SD & Range UNCHANGED.", "Extreme outlier -> pulls Mean & SD strongly; Median resists.", "More values pushed away from the mean -> larger SD."] }
+    traps: [{ text: "Thinking adding $+k$ increases SD, thinking an outlier moves the median as much as the mean, or claiming you can read the exact mean from a box plot.", numericProof: "SD([1,2,3]) = SD([11,12,13]) = 1" }],
+    refresherCard: { title: "Spread, Box Plots & Histograms Card", bullets: ["Add +k to all values -> Mean/Median +k, SD, IQR & Range UNCHANGED.", "Box Plot: Min, Q1, Med, Q3, Max; IQR = Q3 - Q1 (cannot read exact mean/SD).", "Histogram median: sum frequencies to get n, find the (n+1)/2-th item's bin."] }
   });
 
   def("U7.S3", "U7", "Two-Variable Scatterplots, Best-Fit Models & Residuals", {
@@ -129,8 +131,9 @@
         title: "Worked Example 2: Positive Residual Check",
         mode: "predict",
         prompt: "If a dot $(5, 24)$ sits above $\\hat{y} = 4x + 1$, is its residual positive or negative?",
-        promptLatex: "24 - (4(5) + 1) = 24 - 21",
+        promptLatex: "",
         steps: [
+          { latex: "24 - (4(5) + 1) = 24 - 21", annotation: "Set up the key equation or rule first." },
           { latex: "+3\\text{ (positive)}", annotation: "Actual 24 > Predicted 21 -> positive residual." }
         ]
       }
@@ -166,8 +169,9 @@
         title: "Worked Example 2: Unconditional vs. Conditional",
         mode: "predict",
         prompt: "Using Example 1, what is the probability a randomly chosen member from ALL $100$ members is in Tier A and chose Morning?",
-        promptLatex: "\\frac{18}{100}",
+        promptLatex: "",
         steps: [
+          { latex: "\\frac{18}{100}", annotation: "Set up the key equation or rule first." },
           { latex: "\\frac{9}{50} = 0.18", annotation: "No subgroup restriction -> use grand total 100." }
         ]
       }
@@ -202,8 +206,9 @@
         title: "Worked Example 2: Scope of Generalization",
         mode: "predict",
         prompt: "A random sample of $200$ commuters at North Station is surveyed. Who can the results generalize to?",
-        promptLatex: "\\text{All commuters at North Station}",
+        promptLatex: "",
         steps: [
+          { latex: "\\text{All commuters at North Station}", annotation: "Set up the key equation or rule first." },
           { latex: "\\text{Commuters at North Station only}", annotation: "Cannot generalize to all city residents or other stations." }
         ]
       }
@@ -240,8 +245,9 @@
         title: "Worked Example 2: Exterior Angle Shortcut",
         mode: "predict",
         prompt: "In $\\triangle ABC$, $\\angle A = 48^\\circ$ and $\\angle B = 67^\\circ$. Find the exterior angle adjacent to $\\angle C$.",
-        promptLatex: "48^\\circ + 67^\\circ",
+        promptLatex: "",
         steps: [
+          { latex: "48^\\circ + 67^\\circ", annotation: "Set up the key equation or rule first." },
           { latex: "115^\\circ", annotation: "Exterior angle equals the sum of the two remote interior angles." }
         ]
       }
@@ -275,8 +281,9 @@
         title: "Worked Example 2: Congruence Sufficiency Trap",
         mode: "predict",
         prompt: "If two triangles have all three pairs of angles equal (AAA), is that sufficient to prove they are congruent?",
-        promptLatex: "\\text{AAA} \\implies \\text{Similar, NOT necessarily congruent}",
+        promptLatex: "",
         steps: [
+          { latex: "\\text{AAA} \\implies \\text{Similar, NOT necessarily congruent}", annotation: "Set up the key equation or rule first." },
           { latex: "\\text{No — need at least one pair of equal sides}", annotation: "AAA proves similarity only; congruence requires a side match (ASA/AAS)." }
         ]
       }
@@ -311,8 +318,9 @@
         title: "Worked Example 2: Scaled Pythagorean Triple",
         mode: "predict",
         prompt: "A right triangle has legs $9$ and $12$. What is its hypotenuse?",
-        promptLatex: "3 \\times (3, 4, 5) = (9, 12, 15)",
+        promptLatex: "",
         steps: [
+          { latex: "3 \\times (3, 4, 5) = (9, 12, 15)", annotation: "Set up the key equation or rule first." },
           { latex: "15", annotation: "Recognize 3×(3-4-5) in 2 seconds." }
         ]
       }
@@ -347,8 +355,9 @@
         title: "Worked Example 2: Finding tan A from sin A",
         mode: "predict",
         prompt: "In right $\\triangle ABC$, $\\sin A = \\frac{3}{5}$. What is $\\tan A$?",
-        promptLatex: "\\text{Opp} = 3,\\; \\text{Hyp} = 5 \\implies \\text{Adj} = 4",
+        promptLatex: "",
         steps: [
+          { latex: "\\text{Opp} = 3,\\; \\text{Hyp} = 5 \\implies \\text{Adj} = 4", annotation: "Set up the key equation or rule first." },
           { latex: "\\tan A = \\frac{3}{4}", annotation: "3-4-5 triple gives Adj = 4, so tan A = Opp/Adj = 3/4." }
         ]
       }
@@ -384,8 +393,9 @@
         title: "Worked Example 2: Degrees to Radians",
         mode: "predict",
         prompt: "Convert $135^\\circ$ to radians in terms of $\\pi$.",
-        promptLatex: "135 \\cdot \\frac{\\pi}{180}",
+        promptLatex: "",
         steps: [
+          { latex: "135 \\cdot \\frac{\\pi}{180}", annotation: "Set up the key equation or rule first." },
           { latex: "\\frac{3\\pi}{4}", annotation: "Divide numerator and denominator by 45." }
         ]
       }
@@ -400,13 +410,13 @@
     microLabId: "U9.M1",
     prereqs: ["U4.S2", "U0.S6"],
     whyItMatters: "Expanded circle equations ($x^2 + y^2 + Dx + Ey = F$) are a guaranteed Hard Module 2 fixture. Knowing both completing the square and Desmos Hack H11 (implicit circle + `midpoint`/`distance`) eliminates every sign and radius-squaring slip.",
-    intuition: "Standard circle form $(x - h)^2 + (y - k)^2 = r^2$ has center $(+h, +k)$ (flip both inside signs!) and radius $r = \\sqrt{\\text{RHS}}$ (take the square root of the right side!). To convert $x^2 + y^2 + Dx + Ey = F$ by hand, halve $D$ and $E$ and add $(D/2)^2 + (E/2)^2$ to the right side to get $r^2$. Or use Bluebook Desmos Hack H11: type the expanded equation verbatim, click the top and bottom extrema dots $A$ and $B$, and run `midpoint(A, B)` for center and `distance(A, B)/2` for radius.",
-    keyRule: "$(x - h)^2 + (y - k)^2 = r^2$ has center $(h, k)$ and radius $r = \\sqrt{r^2}$; in Desmos (H11), graph verbatim and use `midpoint(A, B)` & `distance(A, B)/2`.",
+    intuition: "Standard circle form $(x - h)^2 + (y - k)^2 = r^2$ has center $(+h, +k)$ (flip both inside signs!) and radius $r = \\sqrt{\\text{RHS}}$ (take the square root of the right side!). To convert $x^2 + y^2 + Dx + Ey = F$ by hand, **first divide through by any leading coefficient $a \\neq 1$** (e.g., divide $2x^2 + 2y^2 - 12x + 16y = 22$ by $2$), then halve $D$ and $E$ and add $(D/2)^2 + (E/2)^2$ to the right side to get $r^2$. To test whether a point $(x_0, y_0)$ lies inside, on, or outside the circle, compare $(x_0 - h)^2 + (y_0 - k)^2$ against $r^2$ ($<$ inside, $=$ on, $>$ outside). Or use Bluebook Desmos Hack H11: type the expanded equation verbatim, click the top and bottom extrema dots $(x, y_{\\text{top}})$ and $(x, y_{\\text{bot}})$, and compute center $k = (y_{\\text{top}} + y_{\\text{bot}})/2$ and radius $r = (y_{\\text{top}} - y_{\\text{bot}})/2$.",
+    keyRule: "$(x - h)^2 + (y - k)^2 = r^2$ has center $(h, k)$ and radius $r = \\sqrt{r^2}$ (divide by $a \\neq 1$ first!); in Desmos (H11), graph verbatim and read $(y_{\\text{top}} \\pm y_{\\text{bot}})/2$.",
     steps: [
-      "Group $x$-terms and $y$-terms: $(x^2 + Dx) + (y^2 + Ey) = F$.",
-      "Halve $D$ and $E$, then add $(D/2)^2 + (E/2)^2$ to BOTH sides to get $r^2$.",
-      "Take the SQUARE ROOT of $r^2$ to get radius $r$, and flip signs inside parentheses for center $(h, k)$.",
-      "Desmos Hack H11: type the expanded equation verbatim, click top/bottom extrema dots $A, B$, and run `distance(A, B)/2`."
+      "If the equation starts with $ax^2 + ay^2$ ($a \\neq 1$), divide every term by $a$ FIRST.",
+      "Group $(x^2 + Dx) + (y^2 + Ey) = F$, halve $D$ and $E$, and add $(D/2)^2 + (E/2)^2$ to BOTH sides to get $r^2$.",
+      "Take $\\sqrt{r^2}$ for radius $r$ and flip signs inside parentheses for center $(h, k)$; test points with $(x-h)^2+(y-k)^2 <, =, > r^2$.",
+      "Desmos Hack H11: type the expanded equation verbatim, click top/bottom extrema dots, and compute $r = (y_{\\text{top}} - y_{\\text{bot}})/2$."
     ],
     examples: [
       {
@@ -422,8 +432,9 @@
         title: "Worked Example 2: Reading Center Signs",
         mode: "predict",
         prompt: "What is the center of $(x + 5)^2 + (y - 2)^2 = 49$?",
-        promptLatex: "h = -5,\\quad k = +2",
+        promptLatex: "",
         steps: [
+          { latex: "h = -5,\\quad k = +2", annotation: "Set up the key equation or rule first." },
           { latex: "(-5, 2)", annotation: "Flip both signs inside the parentheses; radius is √49 = 7." }
         ]
       }
@@ -434,11 +445,11 @@
   });
 
   def("U9.S2", "U9", "Arc Length, Sector Area, Central/Inscribed Angles & Tangents", {
-    contrastCard: { leftTitle: "Circle Fraction Proportion", leftBody: "θ / 360° = Arc / (2πr) = Sector / (πr²). In radians: Arc s = rθ.", rightTitle: "Central vs. Inscribed Angle", rightBody: "Central angle = intercepted arc; Inscribed angle = HALF intercepted arc. Radius ⊥ tangent (90°)." },
+    contrastCard: { leftTitle: "Circle Fraction Proportion", leftBody: "θ / 360° = Arc / (2πr) = Sector / (πr²). In radians: Arc s = rθ, Sector A = (1/2)r²θ.", rightTitle: "Central vs. Inscribed Angle", rightBody: "Central angle = intercepted arc; Inscribed angle = HALF intercepted arc. Radius ⊥ tangent (90°)." },
     prereqs: ["U8.S5", "REF.SAT_REF_SHEET"],
-    whyItMatters: "Circle arcs, sector areas, central vs. inscribed angles, and tangent right angles appear across both modules of the Digital SAT Geometry & Trigonometry domain. Mastering one single circle-fraction proportion covers every arc-length and sector-area item.",
-    intuition: "Every arc or sector is just a fraction $\\frac{\\theta}{360^\\circ}$ (or $\\frac{\\theta}{2\\pi}$ in radians) of the whole circle's circumference $2\\pi r$ or area $\\pi r^2$. For angles inside circles, remember the 2-to-1 ratio: a central angle at the center equals its intercepted arc, while an inscribed angle with its vertex on the circle measures exactly HALF its intercepted arc (and any angle inscribed in a semicircle is $90^\\circ$).",
-    keyRule: "$\\frac{\\theta}{360^\\circ} = \\frac{\\text{Arc}}{2\\pi r} = \\frac{\\text{Sector}}{\\pi r^2}$; in radians $s = r\\theta$; **Inscribed $= \\frac{1}{2}$ Central**; radius $\\perp$ tangent.",
+    whyItMatters: "Circle arcs, sector areas (in both degrees and radians), central vs. inscribed angles, and tangent right angles appear across both modules of the Digital SAT Geometry & Trigonometry domain. Mastering one single circle-fraction proportion covers every arc-length and sector-area item.",
+    intuition: "Every arc or sector is just a fraction $\\frac{\\theta}{360^\\circ}$ (or $\\frac{\\theta}{2\\pi}$ in radians) of the whole circle's circumference $2\\pi r$ or area $\\pi r^2$, which simplifies in radians to $s = r\\theta$ and $A = \\frac{1}{2}r^2\\theta$. For angles inside circles, remember the 2-to-1 ratio: a central angle at the center equals its intercepted arc, while an inscribed angle with its vertex on the circle measures exactly HALF its intercepted arc (and any angle inscribed in a semicircle is $90^\\circ$).",
+    keyRule: "$\\frac{\\theta}{360^\\circ} = \\frac{\\text{Arc}}{2\\pi r} = \\frac{\\text{Sector}}{\\pi r^2}$; in radians $s = r\\theta$ & $A = \\frac{1}{2}r^2\\theta$; **Inscribed $= \\frac{1}{2}$ Central**; radius $\\perp$ tangent.",
     steps: [
       "Check whether the prompt gives radius $r$ or diameter $d$ (halve diameter first!).",
       "For arcs/sectors in degrees, multiply circumference $2\\pi r$ or area $\\pi r^2$ by $\\frac{\\theta}{360}$.",
@@ -459,8 +470,9 @@
         title: "Worked Example 2: Inscribed Angle",
         mode: "predict",
         prompt: "Central angle $AOB = 84^\\circ$. What is inscribed angle $ACB$ intercepting the same minor arc $AB$?",
-        promptLatex: "\\frac{84^\\circ}{2}",
+        promptLatex: "",
         steps: [
+          { latex: "\\frac{84^\\circ}{2}", annotation: "Set up the key equation or rule first." },
           { latex: "42^\\circ", annotation: "Inscribed angle measures half the central angle." }
         ]
       }
@@ -473,9 +485,9 @@
     microLabId: "U9.M2",
     hasWordScaffold: true,
     prereqs: ["U8.S2", "REF.SAT_REF_SHEET"],
-    whyItMatters: "All five 3D volume formulas (prism, cylinder, sphere, cone, pyramid) are printed on the Bluebook Reference Sheet—so College Board tests them through three high-trap twists: diameter vs. radius, the $\\frac{1}{3}$ cone/pyramid factor, and $k^2$ vs. $k^3$ volume scaling.",
-    intuition: "Never memorize the 5 volume formulas blindly when they sit one click away on the Reference Sheet—instead, focus on the traps! Halve any given diameter BEFORE plugging into $r$, keep the $\\frac{1}{3}$ factor on cones and pyramids (and $\\frac{4}{3}$ on spheres), and check scaling exponents carefully: scaling ALL three dimensions of a solid by $k$ multiplies volume by $k^3$, while scaling ONLY the radius of a cylinder or cone ($V \\propto r^2 h$) multiplies volume by $k^2$.",
-    keyRule: "Pull solid formulas from Reference Sheet; halve diameter -> $r$; keep $\\frac{1}{3}$ on cones/pyramids; similar 3D solids scale volume by **$k^3$** (radius-only scales cylinder/cone by **$k^2$**).",
+    whyItMatters: "All five 3D volume formulas (prism, cylinder, sphere, cone, pyramid) are printed on the Bluebook Reference Sheet—while 3D **Surface Area** and 2D trapezoid/equilateral area are NOT. College Board tests these through diameter vs. radius traps, the $\\frac{1}{3}$ cone/pyramid factor, surface-area sums, and $k^2$ vs. $k^3$ scaling.",
+    intuition: "Pull the 5 volume formulas directly from the Reference Sheet and watch the traps: halve any given diameter BEFORE plugging into $r$, keep the $\\frac{1}{3}$ factor on cones and pyramids, and memorize the unprinted surface-area formulas—rectangular prism $SA = 2(\\ell w + \\ell h + wh)$, cube $SA = 6s^2$, cylinder $SA = 2\\pi r^2 + 2\\pi rh$, plus trapezoid area $A = \\frac{1}{2}(b_1+b_2)h$ and equilateral triangle $A = \\frac{s^2\\sqrt{3}}{4}$. For scaling: all 3 dimensions $\\times k \\implies$ area $\\times k^2$ and volume $\\times k^3$; scaling ONLY radius $r$ in a cylinder/cone multiplies volume by $k^2$.",
+    keyRule: "Pull volumes from Reference Sheet; memorize Surface Area ($2(\\ell w+\\ell h+wh)$, $6s^2$, $2\\pi r^2+2\\pi rh$) & trapezoid $\\frac{1}{2}(b_1+b_2)h$; halve diameter -> $r$; 3D scaling: Area $\\times k^2$, Volume $\\times k^3$ (radius-only $\\times k^2$).",
     steps: [
       "Pull the exact formula from the Official Reference Sheet (watch for $\\frac{1}{3}$ on cones/pyramids and $\\frac{4}{3}$ on spheres).",
       "Check if the prompt gives DIAMETER $d$ — immediately halve it to get radius $r = d/2$.",
@@ -496,8 +508,9 @@
         title: "Worked Example 2: Cylinder Radius-Only Scaling",
         mode: "predict",
         prompt: "Cylinder A has volume $20$. Cylinder B has $3$ times the radius and the SAME height. Find Cylinder B's volume.",
-        promptLatex: "V_B = 20 \\times 3^2",
+        promptLatex: "",
         steps: [
+          { latex: "V_B = 20 \\times 3^2", annotation: "Set up the key equation or rule first." },
           { latex: "180", annotation: "Only radius r is squared in πr²h, so volume multiplies by 3² = 9." }
         ]
       }
@@ -524,21 +537,34 @@
         prompt: "A quadratic $f(x) = ax^2 + bx + c$ satisfies $f(2) = 9$, $f(5) = 24$, and vertex at $x = 1$. Write the 1-line Desmos bracket regression.",
         promptLatex: "[4a + 2b + c,\\; 25a + 5b + c,\\; 2a + b] \\sim [9,\\; 24,\\; 0]",
         steps: [
-          { latex: "\\text{Evaluate } a + b + c\\text{ on line 2}", annotation: "Vertex at x = 1 gives -b/(2a) = 1 => 2a + b = 0, giving 3 equations for 3 unknowns in one line!" }
+          { latex: "a = 1,\\quad b = -2,\\quad c = 9", annotation: "Vertex at x = 1 gives -b/(2a) = 1 => 2a + b = 0, giving 3 equations for 3 unknowns in one line!" },
+          { latex: "a + b + c = 1 - 2 + 9 = 8", annotation: "Evaluate the target expression a + b + c on line 2." }
         ]
       },
       {
         title: "Worked Example 2: Anchor-100 Hard Percent Synthesis",
         mode: "predict",
         prompt: "$a$ is $180\\%$ greater than $b$, and $b$ is $40\\%$ less than $c$. Find $a$ as a percent of $c$.",
-        promptLatex: "c = 100 \\implies b = 60 \\implies a = 2.80(60)",
+        promptLatex: "",
         steps: [
+          { latex: "c = 100 \\implies b = 60 \\implies a = 2.80(60)", annotation: "Set up the key equation or rule first." },
           { latex: "168\\%", annotation: "180% greater than means ×(1 + 1.80) = ×2.80; 2.80 × 60 = 168." }
         ]
       }
     ],
     traps: [{ text: "Panicking on a Band 7 disguise and diving into messy 10-line algebra when a 1-line Desmos hack or Anchor-100 check solves it cleanly.", numericProof: "15 sec Desmos/Anchor vs 2+ min algebra" }],
-    refresherCard: { title: "Hard Module 2 Master Card", bullets: ["Identity constants -> x1=[1...10] + check LHS-RHS=0.", "Multi-condition constants -> Bracket [L1,L2,L3] ~ [R1,R2,R3].", "Circle -> implicit + midpoint/distance; Percents -> anchor c = 100."] }
+    refresherCard: { title: "Hard Module 2 Master Card", bullets: ["Identity constants -> x1=[1...10] + check LHS-RHS=0.", "Multi-condition constants -> Bracket [L1,L2,L3] ~ [R1,R2,R3].", "Circle -> implicit + (y_top ± y_bot)/2; Percents -> anchor c = 100."] }
   });
+
+  // Sync canonical prereqs from CourseConfig into LessonsData so all 56 lessons stay in 100% parity
+  if (root.CourseConfig && root.CourseConfig.skills) {
+    Object.keys(root.CourseConfig.skills).forEach((skId) => {
+      const cfgSk = root.CourseConfig.skills[skId];
+      const les = L[skId];
+      if (les && cfgSk && Array.isArray(cfgSk.prereqs) && cfgSk.prereqs.length > 0 && (!Array.isArray(les.prereqs) || les.prereqs.length === 0)) {
+        les.prereqs = cfgSk.prereqs.slice();
+      }
+    });
+  }
 
 })(typeof window !== "undefined" ? window : globalThis);

@@ -388,7 +388,7 @@
     for (let uIdx = 0; uIdx < units.length; uIdx++) {
       const u = units[uIdx];
       const uSkills = Array.isArray(u.skills) ? u.skills : [];
-      const isUnit0 = u.unitNumber === 0 || /^U0\b/i.test(String(u.id || ""));
+      const isUnit0 = u.number === 0 || u.unitNumber === 0 || /^U0\b/i.test(String(u.id || ""));
       for (const sk of uSkills) {
         list.push({
           skillId: sk.id,
@@ -551,7 +551,7 @@
 
     // Q5: Earlier strategy skill or prereq
     const strategyCandidates = flat
-      .filter((f) => f.skill && (f.skill.strategy || f.skill.mode === "strategy" || f.isUnit0))
+      .filter((f) => f.skill && (f.skill.strategy || f.skill.mode === "strategy" || f.skill.mobileMode === "strategy" || f.isUnit0))
       .map((f) => ({ skillId: f.skillId, unitId: f.unitId }));
     pickOne(strategyCandidates, "strategy_or_prereq");
 
@@ -626,7 +626,7 @@
     const targetUnitIdx = units.findIndex((u) => u.id === targetUnitId);
     // Only Unit 2+ (non-Unit-0 index >= 1, i.e., at least one prior content unit)
     const priorContentUnits = units.slice(0, Math.max(0, targetUnitIdx)).filter((u) => {
-      const isUnit0 = u.unitNumber === 0 || /^U0\b/i.test(String(u.id || ""));
+      const isUnit0 = u.number === 0 || u.unitNumber === 0 || /^U0\b/i.test(String(u.id || ""));
       return cfg.includeUnit0InSpiral || !isUnit0;
     });
     if (priorContentUnits.length === 0) return [];
@@ -1024,7 +1024,7 @@
     const q = getQueue(courseId);
     q.push(ev);
     setQueue(courseId, q);
-    return syncNow(courseId).catch(() => ({ queued: true, offline: true, event: ev }));
+    return syncNow(courseId, courseConfigCache.get(courseId)).catch(() => ({ queued: true, offline: true, event: ev }));
   }
 
   async function flushQueue(courseId) {
@@ -1140,6 +1140,69 @@
   const syncRetryCountByCourse = new Map();
   const syncRetryTimerByCourse = new Map();
   const lastSyncAtByCourse = new Map();
+  const courseConfigCache = new Map();
+
+  function registerCourse(courseConfig) {
+    if (courseConfig && courseConfig.id) {
+      courseConfigCache.set(courseConfig.id, courseConfig);
+    }
+  }
+
+  function mountTurnstile(slotEl, siteKey, onToken) {
+    if (!slotEl || !siteKey || typeof document === "undefined") {
+      return { reset() {}, getToken() { return ""; } };
+    }
+    let widgetId = null;
+    let token = "";
+    const render = () => {
+      if (!root.turnstile) return;
+      slotEl.classList.remove("hidden");
+      if (widgetId !== null) {
+        try { root.turnstile.reset(widgetId); } catch (_) {}
+        return;
+      }
+      widgetId = root.turnstile.render(slotEl, {
+        sitekey: siteKey,
+        callback(t) {
+          token = t || "";
+          if (typeof onToken === "function") onToken(token);
+        },
+        "expired-callback"() {
+          token = "";
+          if (typeof onToken === "function") onToken("");
+        }
+      });
+    };
+    slotEl.classList.remove("hidden");
+    if (root.turnstile) {
+      render();
+    } else if (!document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]')) {
+      const sc = document.createElement("script");
+      sc.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      sc.async = true;
+      sc.defer = true;
+      sc.onload = render;
+      document.head.appendChild(sc);
+    } else {
+      const checkTimer = setInterval(() => {
+        if (root.turnstile) {
+          clearInterval(checkTimer);
+          render();
+        }
+      }, 150);
+      setTimeout(() => clearInterval(checkTimer), 10000);
+    }
+    return {
+      reset() {
+        token = "";
+        if (typeof onToken === "function") onToken("");
+        if (root.turnstile && widgetId !== null) {
+          try { root.turnstile.reset(widgetId); } catch (_) {}
+        }
+      },
+      getToken() { return token; }
+    };
+  }
 
   function scheduleSyncRetry(courseId, courseConfig) {
     if (typeof setTimeout !== "function") return;
@@ -1156,6 +1219,8 @@
   }
 
   async function syncNow(courseId, courseConfig) {
+    if (courseConfig && courseConfig.id) courseConfigCache.set(courseConfig.id, courseConfig);
+    const resolvedConfig = courseConfig || courseConfigCache.get(courseId);
     if (!isAuthenticated()) return { ok: false, unauthenticated: true };
     const existing = syncInFlightByCourse.get(courseId);
     if (existing) {
@@ -1169,7 +1234,7 @@
         const uid = currentUser.id;
         const startWriteSeq = localWriteSeq;
         let state = loadState(courseId, uid);
-        let meta = loadMeta(courseId, courseConfig, uid);
+        let meta = loadMeta(courseId, resolvedConfig, uid);
         const queuedEvents = getQueue(courseId, uid);
         const dirty = Boolean(state._sync && state._sync.dirty);
         const baseRevision = Number(state._sync && state._sync.revision) || 0;
@@ -1308,7 +1373,8 @@
         if (syncRescheduleByCourse.get(courseId)) {
           syncRescheduleByCourse.delete(courseId);
           if (isAuthenticated()) {
-            setTimeout(() => { syncNow(courseId, courseConfig).catch(() => {}); }, 150);
+            const cachedCfg = resolvedConfig || courseConfigCache.get(courseId);
+            setTimeout(() => { syncNow(courseId, cachedCfg).catch(() => {}); }, 150);
           }
         }
       }
@@ -1508,6 +1574,8 @@
     buildReviewLink,
     exportBackupJson,
     importBackupJson,
+    registerCourse,
+    mountTurnstile,
     fetchRoster,
     fetchStudentSnapshot,
     updateStudentGoal,
