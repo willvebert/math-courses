@@ -3,7 +3,8 @@ wrangler.toml
 .dev.vars
 .wrangler/
 
-# Local tooling / OS files
+# Local tooling / OS / reference files
+reference/
 node_modules/
 .DS_Store
 *.log

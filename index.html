@@ -21,7 +21,7 @@
   <header class="topbar no-print" id="hub-topbar">
     <div class="topbar-inner">
       <div class="brand-cluster">
-        <span class="brand-mark" aria-hidden="true">VDM</span>
+        <span class="brand-mark" aria-hidden="true"></span>
         <div>
           <div class="brand-title" id="hub-site-name">Vebert Does Math</div>
           <div class="brand-sub" id="hub-tagline">High school math, built for independent study.</div>
@@ -39,24 +39,25 @@
     <section class="auth-gate hidden" id="hub-auth-gate" aria-label="Sign in">
       <div class="card auth-card">
         <div class="eyebrow">Vebert Does Math Account</div>
-        <h1 class="auth-heading">Sign in to your courses</h1>
-        <p class="muted">Use your existing Vebert Does Math Practice Site email or username and password.</p>
+        <h1 class="auth-heading">Welcome back</h1>
+        <p class="muted">Sign in using your Practice Site email address and password. Existing students can keep using their legacy username.</p>
         <form id="hub-login-form" class="stack-md" novalidate>
           <label class="field">
-            <span class="field-label">Email or Username</span>
-            <input type="text" id="hub-identifier" name="identifier" autocomplete="username" required />
+            <span class="field-label">Email address (or existing username)</span>
+            <input type="text" id="hub-identifier" name="identifier" autocomplete="username" autocapitalize="off" spellcheck="false" required />
           </label>
           <label class="field">
             <span class="field-label">Password</span>
             <input type="password" id="hub-password" name="password" autocomplete="current-password" required />
           </label>
           <label class="checkbox-row">
-            <input type="checkbox" id="hub-remember" name="rememberMe" checked />
-            <span>Keep me signed in for 7 days on this device</span>
+            <input type="checkbox" id="hub-remember" name="rememberMe" />
+            <span>Remember me for 7 days</span>
           </label>
+          <p class="muted" style="margin:-0.4rem 0 0;font-size:0.84rem;">On shared computers, leave this unchecked. Standard sign-in lasts 24 hours.</p>
           <div id="hub-turnstile-slot" class="turnstile-slot hidden"></div>
           <div id="hub-login-error" class="alert alert-error hidden" role="alert"></div>
-          <button type="submit" class="btn btn-primary btn-block" id="hub-login-submit">Sign In</button>
+          <button type="submit" class="btn btn-primary" id="hub-login-submit">Sign in</button>
         </form>
         <div id="hub-guest-wrap" class="auth-guest-wrap hidden">
           <button type="button" class="btn btn-ghost btn-block" id="hub-guest-btn">Continue in Local Preview</button>

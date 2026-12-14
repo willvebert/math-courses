@@ -1917,23 +1917,27 @@
       const gate = el("main", "auth-gate");
       const card = el("div", "card auth-card stack-md");
       card.appendChild(el("div", "eyebrow", SiteConfig.siteName || "Vebert Does Math"));
-      card.appendChild(el("h1", "auth-heading", `Sign in to ${CourseConfig.title || "Course"}`));
-      card.appendChild(el("p", "muted", "Use your Vebert Does Math account credentials."));
+      card.appendChild(el("h1", "auth-heading", "Welcome back"));
+      card.appendChild(el("p", "muted", `Sign in using your Practice Site email or username to open ${CourseConfig.title || "this course"}.`));
 
       const form = el("form", "stack-sm");
-      const idIn = el("input", ""); idIn.type = "text"; idIn.placeholder = "Email or Username"; idIn.required = true;
+      const idIn = el("input", ""); idIn.type = "text"; idIn.placeholder = "Email address (or existing username)"; idIn.required = true;
       const pwIn = el("input", ""); pwIn.type = "password"; pwIn.placeholder = "Password"; pwIn.required = true;
       const remLabel = el("label", "checkbox-row");
-      const remCb = el("input", ""); remCb.type = "checkbox"; remCb.checked = true;
+      const remCb = el("input", ""); remCb.type = "checkbox"; remCb.checked = false;
       remLabel.appendChild(remCb);
-      remLabel.appendChild(el("span", "", "Keep me signed in (7 days)"));
+      remLabel.appendChild(el("span", "", "Remember me for 7 days"));
+      const remHint = el("p", "muted", "On shared computers, leave this unchecked. Standard sign-in lasts 24 hours.");
+      remHint.style.fontSize = "0.84rem";
+      remHint.style.margin = "0";
       const err = el("div", "alert alert-error hidden");
-      const sub = el("button", "btn btn-primary btn-block", "Sign In");
+      const sub = el("button", "btn btn-primary", "Sign in");
       sub.type = "submit";
 
       form.appendChild(idIn);
       form.appendChild(pwIn);
       form.appendChild(remLabel);
+      form.appendChild(remHint);
       form.appendChild(err);
       form.appendChild(sub);
 
@@ -1971,6 +1975,9 @@
       const topbar = el("header", "topbar no-print");
       const inner = el("div", "topbar-inner");
       const brand = el("div", "brand-cluster");
+      const mark = el("span", "brand-mark");
+      mark.setAttribute("aria-hidden", "true");
+      brand.appendChild(mark);
       if (SiteConfig.homeUrl) {
         const home = el("a", "btn btn-ghost btn-sm", "← All Courses");
         home.href = SiteConfig.homeUrl;
