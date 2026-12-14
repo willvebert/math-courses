@@ -15,7 +15,7 @@
     shortTitle: "ACT Math",
     themeAccent: "#1d4ed8",
     defaultAngleMode: "deg",
-    desmosUrl: "https://www.desmos.com/testing/act",
+    desmosUrl: "https://www.desmos.com/testing/digital-act/graphing",
 
     lessonTemplate: "procedural",
     lessonLabels: {

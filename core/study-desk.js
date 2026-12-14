@@ -604,7 +604,7 @@
           renderSciPane(note);
           return;
         }
-        const bar = el("div", "row-between");
+        const bar = el("div", "row-between desmos-bar");
         bar.style.padding = "0.4rem 0.65rem";
         bar.style.borderBottom = "1px solid var(--border-subtle)";
         const resetBtn = el("button", "btn btn-ghost btn-sm", "Reset Graph");
@@ -662,6 +662,17 @@
         bStats.addEventListener("click", () => switchPane("stats"));
         tabsRow.appendChild(bStats);
       }
+
+      const expandBtn = el("button", "btn btn-ghost btn-sm", "Expand");
+      expandBtn.type = "button";
+      expandBtn.setAttribute("aria-label", "Toggle expanded calculator size");
+      expandBtn.addEventListener("click", () => {
+        aside.style.width = "";
+        aside.style.height = "";
+        const expanded = aside.classList.toggle("calc-expanded");
+        expandBtn.textContent = expanded ? "Compact" : "Expand";
+      });
+      tabsRow.appendChild(expandBtn);
 
       const closeBtn = el("button", "btn btn-ghost btn-sm", "✕");
       closeBtn.type = "button";
