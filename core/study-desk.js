@@ -493,13 +493,8 @@
       body.id = "calc-body";
 
       // Persistent pane containers so switching tabs never destroys the live Desmos iframe
-      const desmosPane = el("div", "calc-pane hidden");
-      desmosPane.style.height = "100%";
-      desmosPane.style.display = "flex";
-      desmosPane.style.flexDirection = "column";
+      const desmosPane = el("div", "calc-pane calc-pane-desmos hidden");
       const otherPane = el("div", "calc-pane hidden");
-      otherPane.style.height = "100%";
-      otherPane.style.overflow = "auto";
       body.appendChild(desmosPane);
       body.appendChild(otherPane);
 

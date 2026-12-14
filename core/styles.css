@@ -257,6 +257,31 @@ a:hover {
 .pill-teal { background: var(--tint-teal); color: var(--accent-teal); }
 .pill-indigo { background: var(--tint-indigo); color: var(--accent-indigo); }
 .pill-amber { background: var(--tint-amber); color: var(--accent-amber); }
+.pill-error { background: var(--tint-crimson); color: var(--accent-crimson); }
+
+.input-sm {
+  padding: 0.3rem 0.55rem;
+  font-size: 0.85rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-btn);
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
+.calc-pane {
+  height: 100%;
+  overflow: auto;
+}
+
+.calc-pane-desmos {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.calc-pane.hidden {
+  display: none !important;
+}
 .pill-crimson { background: var(--tint-crimson); color: var(--accent-crimson); }
 .pill-slate { background: var(--tint-slate); color: var(--accent-slate); }
 

@@ -853,19 +853,24 @@
 
   // ---- U0.S1: Adaptive 2-Module Pacing, Two-Pass Strategy & Choice Elimination ----
   GENERATORS["U0.S1"] = function (rng, seed, surface) {
+    const qNum = rng.int(14, 19);
+    const minLeft = rng.int(5, 10);
+    const revMin = rng.int(3, 7);
+    const elimPair = rng.pick(["A and C", "B and D", "A and D"]);
+    const testLetter = elimPair === "A and C" ? "B" : (elimPair === "B and D" ? "A" : "B");
     const scenarios = [
       {
-        promptText: "During Math Module 1 of the Digital SAT, a student has spent 90 seconds on Question 17 and still does not see a clear first step, with 8 minutes remaining and 5 questions left. Which of the following is the best strategic action?",
-        correct: "Flag Question 17, enter a best-guess placeholder, finish Questions 18–22, and return with remaining time.",
+        promptText: `During Math Module 1 of the Digital SAT, a student has spent 90 seconds on Question ${qNum} and still does not see a clear first step, with ${minLeft} minutes remaining and Questions ${qNum + 1}–22 left. Which of the following is the best strategic action?`,
+        correct: `Flag Question ${qNum}, enter a best-guess placeholder, finish Questions ${qNum + 1}–22, and return with remaining time.`,
         wrongs: [
-          { label: "Stay on Question 17 until it is completely solved, even if Questions 18–22 must be left blank.", tag: null },
-          { label: "Leave Question 17 blank permanently because incorrect answers incur a guessing penalty on the Digital SAT.", tag: null },
+          { label: `Stay on Question ${qNum} until it is completely solved, even if Questions ${qNum + 1}–22 must be left blank.`, tag: null },
+          { label: `Leave Question ${qNum} blank permanently because incorrect answers incur a guessing penalty on the Digital SAT.`, tag: null },
           { label: "Submit Module 1 early so that extra minutes transfer into Math Module 2.", tag: null }
         ],
         step: "Module 1 accuracy determines routing to the Harder Module 2, unused time never carries over, and there is zero guessing penalty. Flag, put a placeholder, finish accessible items, then return."
       },
       {
-        promptText: "A student finishes Math Module 1 with 4 minutes left on the timer. Why is reviewing flagged Module 1 questions more valuable than advancing immediately to Module 2?",
+        promptText: `A student finishes Math Module 1 with ${revMin} minutes left on the timer. Why is reviewing flagged Module 1 questions more valuable than advancing immediately to Module 2?`,
         correct: "Unused time does not transfer to Module 2, and once you advance, Module 1 locks permanently.",
         wrongs: [
           { label: "Unused minutes from Module 1 are added to Module 2 only if you score 100% on Module 1.", tag: null },
@@ -875,24 +880,24 @@
         step: "Each 35-minute module is strictly locked upon advancing, and leftover time never rolls over."
       },
       {
-        promptText: "On a 4-choice Digital SAT Math question, a student proves that the answer must be positive and an even integer, eliminating Choices A and C. What is the best next step if the remaining algebra looks lengthy?",
-        correct: "Use the cross-out tool on A and C, then backsolve or test Choice B directly against the stem.",
+        promptText: `On a 4-choice Digital SAT Math question, a student proves that the answer must be positive and an even integer, eliminating Choices ${elimPair}. What is the best next step if the remaining algebra looks lengthy?`,
+        correct: `Use the cross-out tool on ${elimPair}, then backsolve by testing Choice ${testLetter} directly against the stem.`,
         wrongs: [
           { label: "Leave the question blank because a 50/50 guess lowers your adaptive routing score.", tag: null },
-          { label: "Choose D automatically because the largest choice is always correct when choices are ordered.", tag: null },
-          { label: "Switch Desmos to Radians to force a unique positive integer.", tag: null }
+          { label: "Choose the largest remaining option automatically because ordered choices favor the maximum.", tag: null },
+          { label: "Switch Desmos to Radians to force a unique positive integer solution.", tag: null }
         ],
         step: "Crossing out eliminated options and testing one of the two remaining choices turns a 90-second algebra grind into a 15-second check."
       },
       {
-        promptText: "Each Digital SAT Math module contains 22 questions (20 operational and 2 unscored pretest). How should this structure guide your pacing when you encounter an unusually unfamiliar problem at Question 19?",
-        correct: "Keep a calm two-pass cap (~2 minutes max), flag it, lock in every remaining accessible question, and return at the end.",
+        promptText: `Each Digital SAT Math module contains 22 questions (20 operational and 2 unscored pretest). How should this structure guide your pacing when you encounter an unusually unfamiliar problem at Question ${qNum}?`,
+        correct: "Keep a calm two-pass cap (~2 minutes max), flag it, finish remaining accessible questions, and return at the end.",
         wrongs: [
-          { label: "Skip Question 19 without entering an answer because Question 19 is always an unscored pretest item.", tag: null },
-          { label: "Spend 6 minutes solving it because Hard Module 2 items are worth triple points.", tag: null },
-          { label: "Clear your earlier answers in Module 1 to free up Desmos memory.", tag: null }
+          { label: `Skip Question ${qNum} without entering an answer because late questions are always unscored pretest items.`, tag: null },
+          { label: "Spend 6 minutes solving it because Hard Module 2 items are worth triple points on the rubric.", tag: null },
+          { label: "Clear your earlier answers in Module 1 to free up Bluebook Desmos calculator memory.", tag: null }
         ],
-        step: "Pretest items are indistinguishable from operational items, so never leave anything blank—but never let one brutal item sabotage the final 3 questions."
+        step: "Pretest items are indistinguishable from operational items, so never leave anything blank—but never let one brutal item sabotage the final questions."
       }
     ];
     const sc = rng.pick(scenarios);
@@ -1063,7 +1068,7 @@
     const items = [
       {
         promptText: `A student wants to solve $${a1}(${b1}${v} - ${c1}) + 4 = ${d1}${v} + ${e1}$ by graphing in Bluebook Desmos, but typing the equation as written prompts 'add slider ${v}'. What is the fastest fix?`,
-        correct: `Replace $${v}$ with $x$, graph $y = ${a1}(${b1}x - ${c1}) + 4$ and $y = ${d1}x + ${e1}$, and click the intersection dot.`,
+        correct: `Swap $${v} \\to x$, graph both sides as $y =$ equations, and click the intersection dot.`,
         wrongs: [
           { label: `Accept the default slider $${v} = 1$, zoom out, and read the $y$-intercept of the line.`, tag: "desmos_non_x_slider_trap" },
           { label: "Open the Wrench menu, switch from Degrees to Radians, and click Zoom Fit.", tag: "desmos_deg_rad_mismatch" },
@@ -1073,7 +1078,7 @@
       },
       {
         promptText: `The function $f$ is defined by $f(x) = ${qA}x^2 - ${qB}x + ${qC}$. What is the fastest Bluebook Desmos move to find the smallest positive integer $x$ for which $f(x) > ${qThresh}$?`,
-        correct: `Define $f(x) = ${qA}x^2 - ${qB}x + ${qC}$, click Gear -> Convert to Table, and scan integer $x$-rows.`,
+        correct: `Define $f(x)$, click Gear -> Convert to Table, and scan integer $x$-rows.`,
         wrongs: [
           { label: `Evaluate $f(0) = ${qC}$, multiply by $${qThresh}$, and read the resulting constant line.`, tag: null },
           { label: `Type \`mean(f(x)) > ${qThresh}\` on line 2 and click the gray $x$-intercept dot.`, tag: null },
@@ -1083,21 +1088,21 @@
       },
       {
         promptText: `Which of the following is the fastest way to verify whether two complicated algebraic expressions in $${v}$ are equivalent using Bluebook Desmos?`,
-        correct: `Rename $${v} \\to x$, graph $y = \\text{original}$ and $y = \\text{choice}$, and confirm the curves overlap.`,
+        correct: `Swap $${v} \\to x$, graph both expressions as $y =$, and confirm full curve overlap.`,
         wrongs: [
-          { label: `Graph both expressions using $${v}$ and accept the default slider $${v} = 1$.`, tag: "desmos_non_x_slider_trap" },
-          { label: "Check only whether both curves share the same $y$-intercept at $x = 0$.", tag: null },
-          { label: "Compute `stdev(original)` and `stdev(choice)` and compare the decimals.", tag: null }
+          { label: `Graph both expressions using $${v}$ and accept the default slider $${v} = 1$ in the pane.`, tag: "desmos_non_x_slider_trap" },
+          { label: "Check only whether both curves share the same $y$-intercept at $x = 0$ on the graph.", tag: null },
+          { label: "Compute `stdev(original)` and `stdev(choice)` and compare the rounded decimals.", tag: null }
         ],
         step: `Hack H4: Replacing $${v} \\to x$ and checking full curve overlap immediately confirms equivalence.`
       },
       {
         promptText: `A system of equations is given as $${sA}x - ${sB}y = ${sC}$ and $y - ${d1}x = x^2 - ${sD}$. Before typing this into Bluebook Desmos to find its intersections, what algebraic rearranging is required?`,
-        correct: "None — type both equations verbatim in implicit form and click the gray intersection dots.",
+        correct: "None — type both implicit equations verbatim and click the intersection dots.",
         wrongs: [
-          { label: "You must isolate $y$ in both equations before Desmos can graph them.", tag: null },
-          { label: "You must convert both equations into a table of values first.", tag: null },
-          { label: "You must square both sides of the linear equation first.", tag: null }
+          { label: "You must isolate $y$ in both equations before Desmos can graph the system.", tag: null },
+          { label: "You must convert both equations into a table of $(x_1, y_1)$ values first.", tag: null },
+          { label: "You must square both sides of the linear equation before typing it in.", tag: null }
         ],
         step: "Hack H2: Bluebook Desmos graphs implicit linear and nonlinear equations directly as printed."
       }
@@ -1118,44 +1123,48 @@
 
   // ---- U0.S5: Desmos Regression & List Hacks (~, x1=[1...10], [L1,L2]~[R1,R2]) ----
   GENERATORS["U0.S5"] = function (rng, seed, surface) {
+    const bigRoot = rng.pick([2400, 3600, 4800, 5200]);
+    const rhsK = rng.pick([4520, 6716, 8140, 9580]);
+    const s1 = rng.int(2, 5), s2 = rng.int(2, 6), s3 = rng.int(14, 28), s4 = rng.int(16, 30);
+    const idA = rng.int(2, 5), idB = rng.int(2, 5), idC = rng.int(2, 4);
     const items = [
       {
-        promptText: "An equation has a large positive solution near $x = 4,800$ that lies far off the default Desmos screen. Which single Bluebook Desmos line solves for it directly with zero zooming?",
-        correct: "`3(x1 - 4)/5 + 7 ~ 2x1 - 9580 {x1 > 0}`",
+        promptText: `An equation has a large positive solution near $x = ${bigRoot.toLocaleString("en-US")}$ that lies far off the default Desmos screen. Which single Bluebook Desmos line solves for it directly with zero zooming?`,
+        correct: `\`3(x1 - 5)/5 + 7 ~ 2x1 - ${rhsK} {x1 > 0}\``,
         wrongs: [
-          { label: "`3(x - 4)/5 + 7 ~ 2x - 9580` (using plain `x` without subscript)", tag: "desmos_tilde_x_not_x1" },
-          { label: "`[3(x1 - 4)/5 + 7] = [2x1 - 9580]`", tag: "desmos_bracket_mismatch" },
-          { label: "`mean(3x1 - 4) ~ 9580`", tag: null }
+          { label: `\`3(x - 5)/5 + 7 ~ 2x - ${rhsK}\` (using plain \`x\` without subscript)`, tag: "desmos_tilde_x_not_x1" },
+          { label: `\`[3(x1 - 5)/5 + 7] = [2x1 - ${rhsK}]\` (using \`=\` instead of \`~\`)`, tag: "desmos_bracket_mismatch" },
+          { label: `\`mean([3x1 - 5, ${rhsK}]) ~ ${bigRoot}\` (averaging both sides)`, tag: null }
         ],
         step: "Hack H6: Replace `x` with `x1` and `=` with `~` (plus `{x1 > 0}` if positive root is requested). Never use plain `x` in a tilde regression."
       },
       {
-        promptText: "In the equation $(ax + 3)(2x - b) = 6x^2 + cx - 15$, $a$, $b$, and $c$ are constants and the equation is true for all values of $x$. Which Bluebook Desmos setup solves for $a$, $b$, and $c$ and verifies the fit is exact?",
-        correct: "Enter `x1 = [1...10]`, run `(a*x1 + 3)(2*x1 - b) ~ 6*x1^2 + c*x1 - 15`, and verify `LHS(x1) - RHS(x1) = [0, 0, ...]`. ",
+        promptText: `In $(ax + ${idA})(${idC}x - b) = ${idA * idC}x^2 + cx - ${idA * idB}$, $a$, $b$, and $c$ are constants and the equation is true for all $x$. Which Bluebook Desmos setup solves for $a, b, c$ and verifies an exact fit?`,
+        correct: "Set `x1 = [1...10]`, run `LHS(x1) ~ RHS(x1)`, and check `LHS(x1) - RHS(x1) = 0`.",
         wrongs: [
-          { label: "Enter `(ax + 3)(2x - b) ~ 6x^2 + cx - 15` using plain `x` with no list.", tag: "desmos_tilde_x_not_x1" },
-          { label: "Read the regression numbers without checking residuals or $R^2$.", tag: "desmos_regression_nonzero_residual" },
-          { label: "Enter `x1 = [0]` (a single value) and regress.", tag: "desmos_regression_nonzero_residual" }
+          { label: "Run `LHS(x) ~ RHS(x)` using plain `x` without creating a list of test values.", tag: "desmos_tilde_x_not_x1" },
+          { label: "Read the regression parameter values directly without checking residuals or $R^2$.", tag: "desmos_regression_nonzero_residual" },
+          { label: "Define a single-element list `x1 = [0]` and run the regression on one point.", tag: "desmos_regression_nonzero_residual" }
         ],
         step: "Hack H7: Define a multi-point list `x1 = [1...10]`, regress `LHS(x1) ~ RHS(x1)`, and always confirm zero residuals."
       },
       {
-        promptText: "Which single Bluebook Desmos bracket-regression line solves the system $2a + 3b = 19$ and $5a - b = 22$ in one step without graphing?",
-        correct: "`[2a + 3b, 5a - b] ~ [19, 22]`",
+        promptText: `Which single Bluebook Desmos bracket-regression line solves the system $${s1}a + ${s2}b = ${s3}$ and $${s2}a - b = ${s4}$ in one step without graphing?`,
+        correct: `\`[${s1}a + ${s2}b, ${s2}a - b] ~ [${s3}, ${s4}]\``,
         wrongs: [
-          { label: "`[2a + 3b, 5a - b] ~ [19]`", tag: "desmos_bracket_mismatch" },
-          { label: "`[2x + 3y, 5x - y] ~ [19, 22]` (using reserved graphing variables `x, y`)", tag: "desmos_tilde_x_not_x1" },
-          { label: "`2a + 3b + 5a - b ~ 19 + 22`", tag: "desmos_bracket_mismatch" }
+          { label: `\`[${s1}a + ${s2}b, ${s2}a - b] ~ [${s3}]\` (mismatched list lengths)`, tag: "desmos_bracket_mismatch" },
+          { label: `\`[${s1}x + ${s2}y, ${s2}x - y] ~ [${s3}, ${s4}]\` (reserved \`x, y\`)`, tag: "desmos_tilde_x_not_x1" },
+          { label: `\`${s1}a + ${s2}b + ${s2}a - b ~ ${s3} + ${s4}\` (single combined sum)`, tag: "desmos_bracket_mismatch" }
         ],
         step: "Hack H8: Bracket multi-equation regression pairs `[L1, L2] ~ [R1, R2]` with equal list lengths and non-reserved parameter names (or `x1, y1`)."
       },
       {
-        promptText: "After running a list-identity regression with `x1 = [1...10]`, Desmos outputs parameter values, but checking `LHS(x1) - RHS(x1)` shows non-zero decimals like `[0.4, -0.2, 0.9, ...]`. What does this prove?",
-        correct: "Desmos returned a least-squares approximation, NOT an exact algebraic identity — re-check your syntax or constraints.",
+        promptText: `After running a list-identity regression with \`x1 = [1...10]\`, checking \`LHS(x1) - RHS(x1)\` returns non-zero decimals like \`[0.${idA}, -0.${idC}, 0.${idB}, ...]\`. What does this prove?`,
+        correct: "Desmos returned an approximate least-squares fit, not an exact identity.",
         wrongs: [
-          { label: "The parameters are exact and the non-zero values are harmless rounding noise.", tag: "desmos_regression_nonzero_residual" },
-          { label: "You must switch Desmos from Degrees to Radians.", tag: "desmos_deg_rad_mismatch" },
-          { label: "Every entry in the list is an extraneous solution.", tag: null }
+          { label: "The parameters are exact and non-zero residuals are harmless display noise.", tag: "desmos_regression_nonzero_residual" },
+          { label: "Desmos is in Degrees mode and must be switched to Radians before regressing.", tag: "desmos_deg_rad_mismatch" },
+          { label: "Every entry in the residual list corresponds to an extraneous solution.", tag: null }
         ],
         step: "Always inspect `LHS(x1) - RHS(x1)` (or $R^2 = 1$). Non-zero residuals warn you of a least-squares fake fit."
       }
@@ -1176,44 +1185,53 @@
 
   // ---- U0.S6: Desmos Power Toolkit & Method Gate (Strategy Skill) ----
   GENERATORS["U0.S6"] = function (rng, seed, surface) {
+    const qa = rng.int(2, 5);
+    const rootSum = rng.int(4, 9);
+    const qb = qa * rootSum;
+    const qc = rng.int(5, 13);
+    const ch = rng.int(3, 8);
+    const ck = rng.int(2, 6);
+    const cRhs = rng.int(15, 35);
+    const f1 = rng.int(3, 6), f2 = rng.int(5, 9), f3 = rng.int(2, 6);
+    const nSamp = rng.pick([180, 250, 320, 400]);
     const items = [
       {
-        promptText: "A question gives $3x^2 - 18x + 7 = 0$ and asks: 'What is the sum of the solutions to the given equation?' Which method is fastest and least error-prone?",
-        correct: "Put Desmos down — apply Vieta's sum formula $-b/a = 18/3 = 6$ in 3 seconds.",
+        promptText: `A question gives $${qa}x^2 - ${qb}x + ${qc} = 0$ and asks for the sum of the solutions. Which method is fastest and least error-prone?`,
+        correct: `Put Desmos down — apply Vieta's formula $-b/a = ${qb}/${qa} = ${rootSum}$ in 3 seconds.`,
         wrongs: [
-          { label: "Build a 10-point regression list `x1 = [1...10]` in Desmos.", tag: null },
-          { label: "Use the quadratic formula to approximate both roots to 4 decimal places and add them.", tag: null },
-          { label: "Add sliders for $a, b, c$ and sweep until the curve crosses the $x$-axis.", tag: null }
+          { label: "Build a 10-point regression list `x1 = [1...10]` and inspect the residual array.", tag: null },
+          { label: "Use the quadratic formula to approximate both roots to 4 decimals and add them.", tag: null },
+          { label: "Add sliders for $a, b, c$ and sweep them until the parabola crosses the $x$-axis.", tag: null }
         ],
         step: "Hack H15 (Put Desmos Down): Vieta's $-b/a$ solves sum-of-solutions prompts in 3 seconds with zero typing."
       },
       {
-        promptText: "A prompt gives the expanded circle equation $x^2 + y^2 - 14x + 6y = 23$ and asks for the radius. What is the fastest Bluebook Desmos move?",
-        correct: "Type `x^2 + y^2 - 14x + 6y = 23` verbatim, click the top & bottom extrema dots $A, B$, and compute `distance(A, B)/2`.",
+        promptText: `A prompt gives the expanded circle $x^2 + y^2 - ${2 * ch}x + ${2 * ck}y = ${cRhs}$ and asks for the radius. What is the fastest Bluebook Desmos move?`,
+        correct: "Graph the circle verbatim, click top/bottom dots, and compute $(y_{\\text{top}} - y_{\\text{bot}})/2$.",
         wrongs: [
-          { label: "Isolate $y$ into two square-root functions first.", tag: null },
-          { label: "Run `y1 ~ a*x1^2 + b*x1 + c`.", tag: null },
-          { label: "Take $\\sqrt{23}$ directly as the radius.", tag: "circle_radius_not_squared" }
+          { label: "Isolate $y$ into two separate square-root functions before graphing in Desmos.", tag: null },
+          { label: "Enter 3 points in a table and run quadratic regression `y1 ~ a*x1^2 + b*x1 + c`.", tag: null },
+          { label: `Take $\\sqrt{${cRhs}}$ directly from the right-hand side without completing the square.`, tag: "circle_radius_not_squared" }
         ],
-        step: "Hack H11: Implicit circle graphing + `distance(A, B)/2` (and `midpoint(A, B)` for center) eliminates completing-the-square sign slips."
+        step: "Hack H11: Implicit circle graphing + $(y_{\\text{top}} - y_{\\text{bot}})/2$ avoids completing-the-square sign slips."
       },
       {
-        promptText: "A frequency table lists values `V = [10, 15, 20, 25]` with frequencies `F = [4, 7, 5, 2]`. Which Bluebook Desmos commands compute the exact mean and median?",
-        correct: "Define `D = repeat([10, 15, 20, 25], [4, 7, 5, 2])`, then compute `mean(D)` and `median(D)`.",
+        promptText: `A frequency table lists values \`V = [10, 15, 20]\` with frequencies \`F = [${f1}, ${f2}, ${f3}]\`. Which Bluebook Desmos commands compute the exact mean and median?`,
+        correct: `Define \`D = repeat([10, 15, 20], [${f1}, ${f2}, ${f3}])\`, then run \`mean(D)\` and \`median(D)\`.`,
         wrongs: [
-          { label: "Compute `mean([10, 15, 20, 25])` and ignore the frequencies.", tag: "median_unsorted_or_freq_ignored" },
-          { label: "Compute `mean([4, 7, 5, 2])`.", tag: "median_unsorted_or_freq_ignored" },
-          { label: "Run `y1 ~ m*x1 + b` on the frequency table.", tag: null }
+          { label: "Run `mean([10, 15, 20])` and `median([10, 15, 20])` without weighting frequencies.", tag: "median_unsorted_or_freq_ignored" },
+          { label: `Run \`mean([${f1}, ${f2}, ${f3}])\` and \`median([${f1}, ${f2}, ${f3}])\` on the frequency column.`, tag: "median_unsorted_or_freq_ignored" },
+          { label: "Enter `(V, F)` in a table and run linear regression `y1 ~ m*x1 + b`.", tag: null }
         ],
         step: "Hack H12: `D = repeat(V, F)` expands any frequency table cleanly for `mean(D)`, `median(D)`, and `stdev(D)`."
       },
       {
-        promptText: "A question gives a survey of 250 randomly selected commuters at one subway station and asks which population the results can be generalized to. What is the best move?",
-        correct: "Put Desmos down — apply scope-of-inference logic directly (generalizes only to commuters at that station).",
+        promptText: `A survey polls $${nSamp}$ randomly selected commuters at one subway station and asks which population the results generalize to. What is the best move?`,
+        correct: "Put Desmos down — scope of inference limits generalization to that station's commuters.",
         wrongs: [
-          { label: "Enter `250` into Desmos `stdev` to compute the margin of error.", tag: "overgeneralize_sample_bias" },
-          { label: "Run a bracket regression `[250, p] ~ [1, 100]`.", tag: null },
-          { label: "Use Desmos percent syntax `250% of 100`.", tag: null }
+          { label: `Enter \`${nSamp}\` into Desmos \`stdev\` to calculate the survey's margin of error.`, tag: "overgeneralize_sample_bias" },
+          { label: `Run a bracket regression \`[${nSamp}, p] ~ [1, 100]\` to estimate citywide support.`, tag: null },
+          { label: `Type \`${nSamp}% of 100\` in Desmos to scale the sample up to the whole city.`, tag: null }
         ],
         step: "Hack H15: Conceptual statistics and literal-equation prompts are strictly faster by hand."
       }
@@ -2039,34 +2057,38 @@
 
   // ---- U2.S5: Desmos vs. Algebra Strategy: Linear & Systems Fast-Path Selector ----
   GENERATORS["U2.S5"] = function (rng, seed, surface) {
+    const a1 = rng.int(2, 5), b1 = rng.int(2, 6), a2 = rng.int(2, 4), b2 = rng.int(1, 4);
+    const c1 = rng.int(11, 23), c2 = rng.int(5, 14);
+    const mult = rng.int(2, 4), rB = rng.int(3, 6), rA = rng.int(2, 5);
+    const big1 = rng.pick([640, 835, 920]), big2 = rng.pick([1120, 1240, 1480]);
     const items = [
       {
-        promptText: "Given $3x + 5y = 19$ and $2x + y = 7$, the prompt asks for the value of $5x + 6y$. What is the fastest 3-second path?",
-        correct: "Add the two equations directly: $(3x+2x) + (5y+y) = 19 + 7 = 26$.",
+        promptText: `Given $${a1}x + ${b1}y = ${c1}$ and $${a2}x + ${b2}y = ${c2}$, the prompt asks for $${a1 + a2}x + ${b1 + b2}y$. What is the fastest 3-second path?`,
+        correct: `Add the two equations directly to get $${a1 + a2}x + ${b1 + b2}y = ${c1 + c2}$.`,
         wrongs: [
-          { label: "Isolate $y$ in both equations, substitute, solve for $x$, then solve for $y$, then compute $5x + 6y$.", tag: null },
-          { label: "Graph both lines in Desmos and add a slider for $k$.", tag: null },
-          { label: "Check the discriminant $b^2 - 4ac$.", tag: null }
+          { label: "Isolate $y$ in both equations, substitute, solve for $x$ and $y$, then add them.", tag: null },
+          { label: "Graph both lines in Desmos, zoom out, and add a slider for an unknown constant $k$.", tag: null },
+          { label: "Compute the quadratic discriminant $b^2 - 4ac$ using the coefficients of the system.", tag: null }
         ],
         step: "Always inspect whether adding or subtracting the equations directly produces the exact target combination."
       },
       {
-        promptText: "Given $kx + 6y = 14$ and $9x + 18y = 40$, the prompt asks for $k$ when the system has no solution. Which move is fastest?",
-        correct: "Compare aligned coefficient ratios directly: $k/9 = 6/18 \\implies k = 3$ (and check $14/40 \\neq 1/3$).",
+        promptText: `Given $kx + ${rB}y = 14$ and $${rA * mult}x + ${rB * mult}y = 40$, find $k$ so the system has no solution. Which move is fastest?`,
+        correct: `Match aligned ratios by hand: $k/${rA * mult} = ${rB}/${rB * mult} \\implies k = ${rA}$.`,
         wrongs: [
-          { label: "Use elimination to solve for $x$ in terms of $k$ and $y$.", tag: null },
-          { label: "Create a 10-point regression table `x1 = [1...10]`.", tag: null },
-          { label: "Set $k = 18/6 = 3$ by matching $x$ to $y$.", tag: "system_ratio_order_flip" }
+          { label: "Use algebraic elimination to solve for $x$ in terms of both $k$ and $y$ first.", tag: null },
+          { label: "Create a 10-point Desmos list `x1 = [1...10]` and run a linear regression.", tag: null },
+          { label: `Cross-match $x$ to $y$ coefficients directly so $k = ${rB * mult}/${rB} = ${mult}$.`, tag: "system_ratio_order_flip" }
         ],
         step: "Aligned ratio matching $a_1/a_2 = b_1/b_2 \\neq c_1/c_2$ takes 5 seconds by hand."
       },
       {
-        promptText: "A system has large coefficients ($14p - 9q = 835$ and $7p + 12q = 1,240$) and asks for $p + q$. Which Bluebook Desmos move solves it with zero zooming?",
-        correct: "Run bracket regression `[14p - 9q, 7p + 12q] ~ [835, 1240]` and type `p + q` on the next line.",
+        promptText: `A system has large constants ($14p - 9q = ${big1}$ and $7p + 12q = ${big2}$) and asks for $p + q$. Which Bluebook Desmos move solves it with zero zooming?`,
+        correct: `Run \`[14p - 9q, 7p + 12q] ~ [${big1}, ${big2}]\`, then type \`p + q\`.`,
         wrongs: [
-          { label: "Graph `14p - 9q = 835` directly without changing variables.", tag: "desmos_non_x_slider_trap" },
-          { label: "Compute `mean([835, 1240])`.", tag: null },
-          { label: "Guess and check integers from $1$ to $50$.", tag: null }
+          { label: `Graph \`14p - 9q = ${big1}\` directly in Desmos without renaming the variables.`, tag: "desmos_non_x_slider_trap" },
+          { label: `Type \`mean([${big1}, ${big2}])\` in Desmos to find the midpoint of both totals.`, tag: null },
+          { label: "Guess and check positive integer values of $p$ and $q$ from $1$ to $50$ by hand.", tag: null }
         ],
         step: "Hack H8: Bracket regression `[L1, L2] ~ [R1, R2]` solves off-screen systems in one line with any variable names."
       }
@@ -2817,34 +2839,38 @@
 
   // ---- U4.S7: Quadratic Strategy Selector (WWC Rec. 3 Strategy Skill) ----
   GENERATORS["U4.S7"] = function (rng, seed, surface) {
+    const va = rng.int(3, 6), vSum = rng.int(4, 9), vc = rng.int(7, 17);
+    const da = rng.int(2, 4), dh = rng.int(3, 5);
+    const db = 2 * da * dh;
+    const kBound = da * dh * dh;
     const items = [
       {
-        promptText: "The equation $5x^2 - 35x + 11 = 0$ has two real solutions, and the prompt asks: 'What is the sum of the solutions?' Which strategy is fastest?",
-        correct: "Use Vieta's formula $-b/a = 35/5 = 7$ in 3 seconds without touching Desmos.",
+        promptText: `The equation $${va}x^2 - ${va * vSum}x + ${vc} = 0$ has two real solutions, and the prompt asks for the sum of the solutions. Which strategy is fastest?`,
+        correct: `Use Vieta's formula $-b/a = ${va * vSum}/${va} = ${vSum}$ by hand in 3 seconds.`,
         wrongs: [
-          { label: "Use the quadratic formula to approximate both roots and add them.", tag: null },
-          { label: "Complete the square to rewrite in vertex form.", tag: null },
-          { label: "Enter a 3-point regression table in Desmos.", tag: null }
+          { label: "Apply the quadratic formula to approximate both decimal roots and add them.", tag: null },
+          { label: "Complete the square to rewrite the entire quadratic expression in vertex form.", tag: null },
+          { label: "Enter three arbitrary points into a Desmos table and run quadratic regression.", tag: null }
         ],
         step: "Vieta's sum ($-b/a$) and product ($c/a$) beat every other method on sum/product prompts."
       },
       {
-        promptText: "A table gives three points $(-1, 9)$, $(2, 0)$, and $(4, 14)$ on a quadratic function $f(x) = ax^2 + bx + c$ and asks for $a + b + c$. Which strategy is fastest?",
-        correct: "Enter the 3 points into a Desmos table `(x1, y1)`, run `y1 ~ a*x1^2 + b*x1 + c`, and type `a + b + c` (which equals $f(1)$).",
+        promptText: `A table gives three points $(-1, ${vc})$, $(2, 0)$, and $(4, ${vc + 5})$ on $f(x) = ax^2 + bx + c$ and asks for $a + b + c$. Which strategy is fastest?`,
+        correct: "Enter the 3 points in a Desmos table, run `y1 ~ a*x1^2 + b*x1 + c`, then evaluate `a + b + c`.",
         wrongs: [
-          { label: "Compute the discriminant $b^2 - 4ac$ of the $y$-values.", tag: null },
-          { label: "Assume the function is linear and take the slope between the first two points.", tag: null },
-          { label: "Average the three $y$-coordinates.", tag: null }
+          { label: "Compute the discriminant $b^2 - 4ac$ directly using the three given $y$-values.", tag: null },
+          { label: "Assume the function is linear and compute the slope between the first two points.", tag: null },
+          { label: "Average the three $y$-coordinates and add the result to the $x$-intercept at $x = 2$.", tag: null }
         ],
         step: "Hack H5: 3-point quadratic regression gives exact $a, b, c$ in 10 seconds."
       },
       {
-        promptText: "In $2x^2 - 12x + k = 0$, $k$ is a constant and the equation has NO real solutions. The prompt asks for the least integer value of $k$. Which strategy guarantees exactness?",
-        correct: "Set the discriminant $b^2 - 4ac < 0 \\implies 144 - 8k < 0 \\implies k > 18$, so least integer $k = 19$ (verify with Desmos slider $k$).",
+        promptText: `In $${da}x^2 - ${db}x + k = 0$, $k$ is a constant and the equation has NO real solutions. What strategy guarantees the least integer value of $k$?`,
+        correct: `Set discriminant $b^2 - 4ac < 0 \\implies k > ${kBound}$, giving least integer $k = ${kBound + 1}$.`,
         wrongs: [
-          { label: "Set $-b/a = 0$ and solve for $k$.", tag: null },
-          { label: "Set $k = 0$ and find the $x$-intercepts.", tag: null },
-          { label: "Run `x1 = [1...10]` list regression.", tag: null }
+          { label: "Set Vieta's sum $-b/a = 0$ and solve the resulting linear equation for $k$.", tag: null },
+          { label: "Substitute $k = 0$ into the quadratic and average the two $x$-intercepts.", tag: null },
+          { label: "Define `x1 = [1...10]` and run a list-identity regression without checking signs.", tag: null }
         ],
         step: "Discriminant inequalities ($\\Delta < 0$ for 0 roots, $\\Delta = 0$ for 1 root, $\\Delta > 0$ for 2 roots) give exact threshold bounds."
       }
@@ -3685,44 +3711,52 @@
 
   // ---- U7.S5: Sampling Bias, Margin of Error & Scope of Statistical Claims ----
   GENERATORS["U7.S5"] = function (rng, seed, surface) {
+    const n1 = rng.pick([150, 180, 220, 260]);
+    const pct1 = rng.pick([58, 62, 66, 71]);
+    const n2 = rng.pick([350, 400, 500, 600]);
+    const pct2 = rng.pick([48, 54, 61, 67]);
+    const me = rng.pick([3, 4, 5]);
+    const n3 = rng.pick([240, 300, 420]);
+    const nSmall = rng.pick([200, 250, 300]);
+    const nLarge = nSmall * 4;
     const items = [
       {
-        promptText: "A researcher randomly selected $180$ registered voters from a single neighborhood in a city and found that $62\\%$ supported a new bike lane. Based on the sample, which of the following is the largest population to which the results can be generalized?",
+        promptText: `A researcher randomly selected $${n1}$ registered voters from a single neighborhood in a city and found that $${pct1}\\%$ supported a new bike lane. Based on the sample, which is the largest population to which the results can be generalized?`,
         correct: "All registered voters in that single neighborhood.",
         wrongs: [
-          { label: "All residents of the entire city.", tag: "overgeneralize_sample_bias" },
-          { label: "All registered voters in the entire state.", tag: "overgeneralize_sample_bias" },
-          { label: "Only the 62% of voters who supported the bike lane.", tag: null }
+          { label: "All adult residents living anywhere in the entire city.", tag: "overgeneralize_sample_bias" },
+          { label: "All registered voters across the entire state.", tag: "overgeneralize_sample_bias" },
+          { label: `Only the ${pct1}% of sampled voters who supported the bike lane.`, tag: null }
         ],
         step: "Results generalize ONLY to the population from which the random sample was actually drawn."
       },
       {
-        promptText: "From a random sample of $400$ library cardholders, $54\\%$ reported borrowing digital audiobooks, with an associated margin of error of $4\\%$. Which of the following is a plausible value for the true percentage of all library cardholders who borrow digital audiobooks?",
-        correct: "Any value between $50\\%$ and $58\\%$, inclusive (for example, $56\\%$).",
+        promptText: `From a random sample of $${n2}$ library cardholders, $${pct2}\\%$ reported borrowing digital audiobooks, with a margin of error of $${me}\\%$. Which statement is best supported?`,
+        correct: `Any value between $${pct2 - me}\\%$ and $${pct2 + me}\\%$, inclusive, is a plausible population percentage.`,
         wrongs: [
-          { label: "It is guaranteed that exactly $54\\%$ of all cardholders borrow audiobooks.", tag: "margin_of_error_bounds" },
-          { label: "Only values outside the interval $50\\%$ to $58\\%$.", tag: "margin_of_error_bounds" },
-          { label: "Increasing the sample size to $1,600$ would increase the margin of error.", tag: "margin_of_error_bounds" }
+          { label: `It is guaranteed that exactly $${pct2}\\%$ of all cardholders borrow audiobooks.`, tag: "margin_of_error_bounds" },
+          { label: `Only values outside the interval $${pct2 - me}\\%$ to $${pct2 + me}\\%$ are plausible.`, tag: "margin_of_error_bounds" },
+          { label: `Increasing the sample size to $${n2 * 4}$ would increase the margin of error.`, tag: "margin_of_error_bounds" }
         ],
-        step: "Plausible population values lie within $\\hat{p} \\pm \\text{ME} = 54\\% \\pm 4\\% = [50\\%, 58\\%]$."
+        step: `Plausible population values lie within $\\hat{p} \\pm \\text{ME} = ${pct2}\\% \\pm ${me}\\% = [${pct2 - me}\\%, ${pct2 + me}\\%]$.`
       },
       {
-        promptText: "An observational study surveyed $300$ adult runners and found that those who stretched for $15$ minutes daily had fewer knee injuries. Why can the researchers NOT conclude that stretching causes fewer knee injuries?",
-        correct: "Participants were not randomly assigned to stretching versus non-stretching treatment groups.",
+        promptText: `An observational study surveyed $${n3}$ adult runners and found that those who stretched daily had fewer knee injuries. Why can researchers NOT conclude that stretching causes fewer knee injuries?`,
+        correct: "Participants were not randomly assigned to stretching versus non-stretching groups.",
         wrongs: [
-          { label: "The sample size of $300$ is too small for any statistical analysis.", tag: "overgeneralize_sample_bias" },
-          { label: "Cause-and-effect can never be studied in human populations.", tag: null },
-          { label: "The margin of error was not stated as a fraction.", tag: "margin_of_error_bounds" }
+          { label: `The sample size of $${n3}$ runners is too small for any statistical analysis.`, tag: "overgeneralize_sample_bias" },
+          { label: "Cause-and-effect relationships can never be studied in human populations.", tag: null },
+          { label: "The margin of error was reported as a percent rather than a fraction.", tag: "margin_of_error_bounds" }
         ],
         step: "Generalization requires random SAMPLING; causation requires random ASSIGNMENT in an experiment."
       },
       {
-        promptText: "A polling firm conducts two random surveys of the same city: Survey X samples $250$ residents and Survey Y samples $1,000$ residents. How do their margins of error compare?",
+        promptText: `A polling firm conducts two random surveys of the same city: Survey X samples $${nSmall}$ residents and Survey Y samples $${nLarge}$ residents. How do their margins of error compare?`,
         correct: "Survey Y has a smaller margin of error because it has a larger random sample size.",
         wrongs: [
-          { label: "Survey X has a smaller margin of error because fewer people were polled.", tag: "margin_of_error_bounds" },
-          { label: "Both surveys must have the exact same margin of error.", tag: "margin_of_error_bounds" },
-          { label: "Margin of error depends only on the total population of the city, not sample size.", tag: "margin_of_error_bounds" }
+          { label: "Survey X has a smaller margin of error because fewer residents were polled.", tag: "margin_of_error_bounds" },
+          { label: "Both surveys must have the exact same margin of error for the same city.", tag: "margin_of_error_bounds" },
+          { label: "Margin of error depends only on the city's total population, not sample size.", tag: "margin_of_error_bounds" }
         ],
         step: "Larger random samples reduce variability and shrink the margin of error."
       }
@@ -4222,46 +4256,52 @@
 
   // ---- U9.S4: Master Desmos Hacks & Hard Module 2 Synthesis Selector (Strategy Skill) ----
   GENERATORS["U9.S4"] = function (rng, seed, surface) {
+    const idP = rng.pick([[2, 5, 7], [3, 4, 7], [2, 3, 5]]);
+    const shR = rng.int(2, 6), shD = rng.int(3, 7);
+    const ch = rng.int(4, 8), ck = rng.int(5, 9);
+    const pUp = rng.pick([150, 180, 200]), pDn = rng.pick([20, 30, 40]);
+    const bVal = 100 - pDn;
+    const aVal = Math.round((1 + pUp / 100) * bVal);
     const items = [
       {
-        promptText: "Hard Module 2 prompt: $(ax + 4)(bx - 3) = 10x^2 + cx - 12$ is true for all values of $x$, and $a + b = 7$. What is the fastest guaranteed Bluebook Desmos path?",
-        correct: "Use List-Identity `x1 = [1...10]` combined with the constant condition, regress `LHS(x1) ~ RHS(x1)`, and verify `LHS(x1) - RHS(x1) = 0`.",
+        promptText: `Hard Module 2 prompt: $(ax + 4)(bx - 3) = ${idP[0] * idP[1]}x^2 + cx - 12$ is true for all $x$, and $a + b = ${idP[2]}$. What is the fastest guaranteed Bluebook Desmos path?`,
+        correct: "Set `x1 = [1...10]`, regress `LHS(x1) ~ RHS(x1)`, and verify zero residuals.",
         wrongs: [
-          { label: "Plug in $x = 0$ only to solve for $a, b, c$ simultaneously.", tag: "desmos_regression_nonzero_residual" },
-          { label: "Graph `y = 10x^2 + cx - 12` with plain `x` in a tilde regression.", tag: "desmos_tilde_x_not_x1" },
-          { label: "Switch Desmos to Radians and compute `stdev`.", tag: "desmos_deg_rad_mismatch" }
+          { label: "Substitute $x = 0$ only to solve simultaneously for all three constants $a, b, c$.", tag: "desmos_regression_nonzero_residual" },
+          { label: "Run a tilde regression using plain `x` without subscripting or creating a list.", tag: "desmos_tilde_x_not_x1" },
+          { label: "Switch Desmos from Degrees to Radians and compute `stdev` of the coefficients.", tag: "desmos_deg_rad_mismatch" }
         ],
         step: "Hack H7 (`x1=[1...10]` + zero-residual check) cracks multi-constant identities cleanly."
       },
       {
-        promptText: "Hard Module 2 prompt: A circle $x^2 + y^2 + 12x - 16y = 21$ is translated $3$ units right and $5$ units down, and you need the new center and radius. What is the fastest Bluebook Desmos path?",
-        correct: "Graph the implicit circle verbatim, click top/bottom extrema $A, B$, compute `midpoint(A, B)` and `distance(A, B)/2`, then shift the center $(h+3, k-5)$.",
+        promptText: `Hard Module 2 prompt: Circle $x^2 + y^2 + ${2 * ch}x - ${2 * ck}y = 21$ is shifted $${shR}$ units right and $${shD}$ units down. What is the fastest Desmos path for the new center and radius?`,
+        correct: `Graph verbatim, read $(y_{\\text{top}} \\pm y_{\\text{bot}})/2$ for center & $r$, then shift $(h+${shR}, k-${shD})$.`,
         wrongs: [
-          { label: "Read the center directly as $(12, -16)$ and radius as $21$.", tag: "circle_radius_not_squared" },
-          { label: "Run a linear regression `y1 ~ m*x1 + b`.", tag: null },
-          { label: "Add $3$ to $x$ inside the equation to shift right.", tag: "horiz_shift_direction_flip" }
+          { label: `Read the center directly as $(${2 * ch}, -${2 * ck})$ and radius as $21$, then shift.`, tag: "circle_radius_not_squared" },
+          { label: "Enter two points on the circle in a table and run linear regression `y1 ~ m*x1 + b`.", tag: null },
+          { label: `Add $${shR}$ to $x$ and subtract $${shD}$ from $y$ inside the equation to shift right and down.`, tag: "horiz_shift_direction_flip" }
         ],
         step: "Hack H11 finds center and radius with zero completing-the-square arithmetic errors."
       },
       {
-        promptText: "Hard Module 2 prompt: For a quadratic function $f$, $f(2) = 9$, $f(5) = 24$, and the vertex occurs at $x = 1$. You need $a + b + c$. Which single Desmos technique solves for $a, b, c$ directly?",
-        correct: "Use Bracket Multi-Equation Regression `[4a+2b+c, 25a+5b+c, 2a+b] ~ [9, 24, 0]` (using $-b/(2a) = 1 \\implies 2a + b = 0$), then evaluate `a + b + c`.",
+        promptText: "Hard Module 2 prompt: For quadratic $f(x) = ax^2 + bx + c$, $f(2) = 9$, $f(5) = 24$, and the vertex is at $x = 1$. Which Desmos move finds $a + b + c$ directly?",
+        correct: "Run bracket regression `[4a+2b+c, 25a+5b+c, 2a+b] ~ [9, 24, 0]`, then type `a + b + c`.",
         wrongs: [
-          { label: "Use `[4a+2b+c, 25a+5b+c] ~ [9, 24, 0]` with mismatched list lengths.", tag: "desmos_bracket_mismatch" },
-          { label: "Assume $c = 9$ because $f(2) = 9$.", tag: null },
-          { label: "Compute `mean([9, 24, 1])`.", tag: null }
+          { label: "Run `[4a+2b+c, 25a+5b+c] ~ [9, 24, 0]` with mismatched list lengths on each side.", tag: "desmos_bracket_mismatch" },
+          { label: "Set $c = 9$ directly from $f(2) = 9$ and solve the remaining two-variable linear system.", tag: null },
+          { label: "Enter the three numbers into `mean([9, 24, 1])` to estimate the sum $a + b + c$.", tag: null }
         ],
         step: "Hack H8 (`[L1, L2, L3] ~ [R1, R2, R3]`) solves 3-parameter quadratic conditions in one line."
       },
       {
-        promptText: "Hard Module 2 prompt: A positive quantity $a$ is $180\\%$ greater than $b$, and $b$ is $40\\%$ less than $c$. What is the cleanest 10-second path to find $a$ as a percent of $c$?",
-        correct: "Anchor $c = 100 \\implies b = 60 \\implies a = 2.80(60) = 168$, so $a$ is $168\\%$ of $c$.",
+        promptText: `Hard Module 2 prompt: Positive $a$ is $${pUp}\\%$ greater than $b$, and $b$ is $${pDn}\\%$ less than $c$. What is the cleanest 10-second path to find $a$ as a percent of $c$?`,
+        correct: `Anchor $c = 100 \\implies b = ${bVal} \\implies a = ${(1 + pUp / 100).toFixed(2)}(${bVal}) = ${aVal}\\%$.`,
         wrongs: [
-          { label: "Subtract $180\\% - 40\\% = 140\\%$.", tag: "successive_percent_add_trap" },
-          { label: "Multiply $1.80 \\times 0.60 = 1.08$ (treating '180% greater than' as '180% of').", tag: "percent_of_vs_greater_than" },
-          { label: "Divide $60 / 1.80$.", tag: null }
+          { label: `Subtract the two percentages directly: $${pUp}\\% - ${pDn}\\% = ${pUp - pDn}\\%$.`, tag: "successive_percent_add_trap" },
+          { label: `Multiply $${(pUp / 100).toFixed(2)} \\times ${(bVal / 100).toFixed(2)}$ (treating '${pUp}% greater' as '${pUp}% of').`, tag: "percent_of_vs_greater_than" },
+          { label: `Divide $b = ${bVal}$ by $${(pUp / 100).toFixed(2)}$ to reverse the percent increase.`, tag: null }
         ],
-        step: "Anchor at $100$ + remember '$180\\%$ greater than' multiplies by $1 + 1.80 = 2.80$."
+        step: `Anchor at $100$ + remember '$${pUp}\\%$ greater than' multiplies by $1 + ${(pUp / 100).toFixed(2)} = ${(1 + pUp / 100).toFixed(2)}$.`
       }
     ];
     const it = rng.pick(items);
