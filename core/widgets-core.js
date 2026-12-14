@@ -1182,6 +1182,7 @@
     let selectedChoice = "";
     let locked = false;
     let pendingTimer = null;
+    const recentInlineSigs = [];
 
     function clearPendingTimer() {
       if (pendingTimer) {
@@ -1192,7 +1193,22 @@
 
     function loadProblem(prob) {
       clearPendingTimer();
-      currentProblem = prob || engine.generate(skillId, seed, { surface: "desktop" });
+      if (prob) {
+        currentProblem = prob;
+      } else {
+        let chosen = null;
+        for (let attempt = 0; attempt < 10; attempt++) {
+          const cand = engine.generate(skillId, seed + attempt * 7919, { surface: "desktop" });
+          const sig = `${cand.promptText || ""}||${cand.promptLatex || ""}`;
+          chosen = cand;
+          if (!recentInlineSigs.includes(sig)) {
+            recentInlineSigs.push(sig);
+            if (recentInlineSigs.length > 6) recentInlineSigs.shift();
+            break;
+          }
+        }
+        currentProblem = chosen;
+      }
       hintTier = 0;
       selectedChoice = "";
       locked = false;

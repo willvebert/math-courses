@@ -172,6 +172,7 @@
 
     let submitting = false;
     let nextProblemTimerId = null;
+    const recentMobileSigs = [];
 
     function clearNextProblemTimer() {
       if (nextProblemTimerId !== null) {
@@ -191,8 +192,20 @@
       const picked = pickNextSkill();
       if (!picked || !Engine) return;
       currentIsSpiral = picked.isSpiral;
-      const seed = Sync.hashSeed(`${courseId}:mobile:${Date.now()}:${drillSetReps + sprintReps}`);
-      currentProblem = Engine.generate(picked.skillId, seed, { surface: "mobile" });
+      const baseSeedStr = `${courseId}:mobile:${Date.now()}:${drillSetReps + sprintReps}`;
+      let chosen = null;
+      for (let attempt = 0; attempt < 10; attempt++) {
+        const seed = Sync.hashSeed(attempt === 0 ? baseSeedStr : `${baseSeedStr}:dedup:${attempt}`);
+        const cand = Engine.generate(picked.skillId, seed, { surface: "mobile" });
+        const sig = `${cand.promptText || ""}||${cand.promptLatex || ""}`;
+        chosen = cand;
+        if (!recentMobileSigs.includes(sig)) {
+          recentMobileSigs.push(sig);
+          if (recentMobileSigs.length > 8) recentMobileSigs.shift();
+          break;
+        }
+      }
+      currentProblem = chosen;
       renderDrillShell();
     }
 

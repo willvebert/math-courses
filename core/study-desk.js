@@ -882,6 +882,22 @@
       let selectedChoice = null;
       let eliminatedChoices = new Set();
       let queueIdx = 0;
+      const recentSigs = [];
+      function generateDistinct(targetSkId, baseSeedStr) {
+        let chosen = null;
+        for (let attempt = 0; attempt < 10; attempt++) {
+          const s = Sync.hashSeed(attempt === 0 ? baseSeedStr : `${baseSeedStr}:dedup:${attempt}`);
+          const cand = Engine.generate(targetSkId, s, { surface: "desktop" });
+          const sig = `${cand.promptText || ""}||${cand.promptLatex || ""}`;
+          chosen = cand;
+          if (!recentSigs.includes(sig)) {
+            recentSigs.push(sig);
+            if (recentSigs.length > 8) recentSigs.shift();
+            return cand;
+          }
+        }
+        return chosen;
+      }
       let repStartMs = Date.now();
 
       const card = el("div", "card stack-md");
@@ -921,18 +937,10 @@
           if (injectSpiral) {
             const pick = practicedPrior[0];
             currentIsSpiral = true;
-            currentProblem = Engine.generate(
-              pick.skillId,
-              Sync.hashSeed(`${courseId}:interleave:${Date.now()}:${repsDone}`),
-              { surface: "desktop" }
-            );
+            currentProblem = generateDistinct(pick.skillId, `${courseId}:interleave:${Date.now()}:${repsDone}`);
           } else {
             currentIsSpiral = false;
-            currentProblem = Engine.generate(
-              skillId,
-              Sync.hashSeed(`${courseId}:prac:${skillId}:${Date.now()}:${repsDone}`),
-              { surface: "desktop" }
-            );
+            currentProblem = generateDistinct(skillId, `${courseId}:prac:${skillId}:${Date.now()}:${repsDone}`);
           }
         }
         renderProblem();

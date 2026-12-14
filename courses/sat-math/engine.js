@@ -1046,44 +1046,58 @@
 
   // ---- U0.S4: Desmos Core Hacks (Variable Swap, Intersections, Tables & Overlap) ----
   GENERATORS["U0.S4"] = function (rng, seed, surface) {
+    const v = rng.pick(["p", "t", "n", "m", "k"]);
+    const a1 = rng.int(3, 7);
+    const b1 = rng.int(2, 5);
+    const c1 = rng.int(2, 6);
+    const d1 = rng.int(2, 5);
+    const e1 = rng.int(7, 15);
+    const qA = rng.int(2, 5);
+    const qB = rng.int(4, 9);
+    const qC = rng.int(3, 8);
+    const qThresh = rng.pick([40, 50, 60, 75, 80]);
+    const sA = rng.int(2, 6);
+    const sB = rng.int(5, 9);
+    const sC = rng.int(12, 24);
+    const sD = rng.int(8, 16);
     const items = [
       {
-        promptText: "A student wants to solve $5(2p - 3) + 4 = 3p + 10$ by graphing in Bluebook Desmos, but typing the equation as written prompts 'add slider p'. What is the fastest fix?",
-        correct: "Replace $p$ with $x$, graph $y = 5(2x - 3) + 4$ and $y = 3x + 10$, and click the intersection dot.",
+        promptText: `A student wants to solve $${a1}(${b1}${v} - ${c1}) + 4 = ${d1}${v} + ${e1}$ by graphing in Bluebook Desmos, but typing the equation as written prompts 'add slider ${v}'. What is the fastest fix?`,
+        correct: `Replace $${v}$ with $x$, graph $y = ${a1}(${b1}x - ${c1}) + 4$ and $y = ${d1}x + ${e1}$, and click the intersection dot.`,
         wrongs: [
-          { label: "Accept the default slider $p = 1$, zoom out, and read the $y$-intercept of the line.", tag: "desmos_non_x_slider_trap" },
+          { label: `Accept the default slider $${v} = 1$, zoom out, and read the $y$-intercept of the line.`, tag: "desmos_non_x_slider_trap" },
           { label: "Open the Wrench menu, switch from Degrees to Radians, and click Zoom Fit.", tag: "desmos_deg_rad_mismatch" },
-          { label: "Replace $p$ with $y$, graph both sides as $x$-equations, and read the $y$-intercept.", tag: "desmos_non_x_slider_trap" }
+          { label: `Replace $${v}$ with $y$, graph both sides as $x$-equations, and read the $y$-intercept.`, tag: "desmos_non_x_slider_trap" }
         ],
-        step: "Hack H1: Desmos treats non-$x$ letters as sliders. Rename $p \\to x$ to plot the solution immediately."
+        step: `Hack H1: Desmos treats non-$x$ letters as sliders. Rename $${v} \\to x$ to plot the solution immediately.`
       },
       {
-        promptText: "The function $f$ is defined by $f(x) = 3x^2 - 7x + 4$. What is the fastest Bluebook Desmos move to find the smallest positive integer $x$ for which $f(x) > 60$?",
-        correct: "Define $f(x) = 3x^2 - 7x + 4$, click Gear -> Convert to Table, and scan integer $x$-rows.",
+        promptText: `The function $f$ is defined by $f(x) = ${qA}x^2 - ${qB}x + ${qC}$. What is the fastest Bluebook Desmos move to find the smallest positive integer $x$ for which $f(x) > ${qThresh}$?`,
+        correct: `Define $f(x) = ${qA}x^2 - ${qB}x + ${qC}$, click Gear -> Convert to Table, and scan integer $x$-rows.`,
         wrongs: [
-          { label: "Evaluate $f(0) = 4$, multiply by $60$, and read the resulting constant line.", tag: null },
-          { label: "Type `mean(f(x)) > 60` on line 2 and click the gray $x$-intercept dot.", tag: null },
-          { label: "Type `f(x) = 60` on line 1 without defining $f(x)$ first and add a slider.", tag: null }
+          { label: `Evaluate $f(0) = ${qC}$, multiply by $${qThresh}$, and read the resulting constant line.`, tag: null },
+          { label: `Type \`mean(f(x)) > ${qThresh}\` on line 2 and click the gray $x$-intercept dot.`, tag: null },
+          { label: `Type \`f(x) = ${qThresh}\` on line 1 without defining $f(x)$ first and add a slider.`, tag: null }
         ],
         step: "Hack H3: Defining $f(x)$ and clicking Gear -> Convert to Table scans integer inputs in seconds."
       },
       {
-        promptText: "Which of the following is the fastest way to verify whether two complicated algebraic expressions in $w$ are equivalent using Bluebook Desmos?",
-        correct: "Rename $w \\to x$, graph $y = \\text{original}$ and $y = \\text{choice}$, and confirm the curves overlap.",
+        promptText: `Which of the following is the fastest way to verify whether two complicated algebraic expressions in $${v}$ are equivalent using Bluebook Desmos?`,
+        correct: `Rename $${v} \\to x$, graph $y = \\text{original}$ and $y = \\text{choice}$, and confirm the curves overlap.`,
         wrongs: [
-          { label: "Graph both expressions using $w$ and accept the default slider $w = 1$.", tag: "desmos_non_x_slider_trap" },
+          { label: `Graph both expressions using $${v}$ and accept the default slider $${v} = 1$.`, tag: "desmos_non_x_slider_trap" },
           { label: "Check only whether both curves share the same $y$-intercept at $x = 0$.", tag: null },
           { label: "Compute `stdev(original)` and `stdev(choice)` and compare the decimals.", tag: null }
         ],
-        step: "Hack H4: Replacing $w \\to x$ and checking full curve overlap immediately confirms equivalence."
+        step: `Hack H4: Replacing $${v} \\to x$ and checking full curve overlap immediately confirms equivalence.`
       },
       {
-        promptText: "A system of equations is given as $4x - 7y = 19$ and $y - 2x = x^2 - 11$. Before typing this into Bluebook Desmos to find its intersections, what algebraic rearranging is required?",
+        promptText: `A system of equations is given as $${sA}x - ${sB}y = ${sC}$ and $y - ${d1}x = x^2 - ${sD}$. Before typing this into Bluebook Desmos to find its intersections, what algebraic rearranging is required?`,
         correct: "None — type both equations verbatim in implicit form and click the gray intersection dots.",
         wrongs: [
           { label: "You must isolate $y$ in both equations before Desmos can graph them.", tag: null },
-          { label: "You must convert both equations into a table first.", tag: null },
-          { label: "You must square both sides of the linear equation.", tag: null }
+          { label: "You must convert both equations into a table of values first.", tag: null },
+          { label: "You must square both sides of the linear equation first.", tag: null }
         ],
         step: "Hack H2: Bluebook Desmos graphs implicit linear and nonlinear equations directly as printed."
       }
