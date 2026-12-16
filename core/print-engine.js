@@ -496,16 +496,48 @@
       if (lesson.keyRule) {
         const kr = el("div", "card-subtle");
         kr.appendChild(el("strong", "", "Key Rule: "));
-        const sp = el("span", "");
-        renderRich(sp, lesson.keyRule);
-        kr.appendChild(sp);
+        if (typeof lesson.keyRule === "object") {
+          if (lesson.keyRule.label) {
+            const lb = el("span", "");
+            renderRich(lb, lesson.keyRule.label);
+            kr.appendChild(lb);
+          }
+          if (lesson.keyRule.latex) {
+            const lx = el("div", "");
+            renderMath(lx, lesson.keyRule.latex, true);
+            kr.appendChild(lx);
+          }
+          if (lesson.keyRule.summary || lesson.keyRule.text) {
+            const sm = el("div", "");
+            renderRich(sm, lesson.keyRule.summary || lesson.keyRule.text);
+            kr.appendChild(sm);
+          }
+        } else {
+          const sp = el("span", "");
+          renderRich(sp, lesson.keyRule);
+          kr.appendChild(sp);
+        }
         page.appendChild(kr);
       }
       if (Array.isArray(lesson.steps) && lesson.steps.length > 0) {
         const ol = el("ol", "");
         lesson.steps.forEach((step) => {
           const li = el("li", "");
-          renderRich(li, step);
+          if (step && typeof step === "object") {
+            if (step.title) {
+              const st = el("strong", "");
+              renderRich(st, step.title);
+              li.appendChild(st);
+              if (step.body || step.text) li.appendChild(document.createTextNode(": "));
+            }
+            if (step.body || step.text) {
+              const sb = el("span", "");
+              renderRich(sb, step.body || step.text);
+              li.appendChild(sb);
+            }
+          } else {
+            renderRich(li, step);
+          }
           ol.appendChild(li);
         });
         page.appendChild(ol);

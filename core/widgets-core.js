@@ -52,8 +52,8 @@
     if (!rawText) return;
     // Unescape \$ -> $ for currency/literal dollar signs in prose
     const text = rawText.replace(/\\\$/g, "$");
-    // Safe inline formatting: **bold** and `code` (zero innerHTML)
-    const tokenRe = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+    // Safe inline formatting: **bold**, *italic*, and `code` (zero innerHTML)
+    const tokenRe = /(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`)/g;
     let lastIdx = 0;
     let m;
     while ((m = tokenRe.exec(text)) !== null) {
@@ -65,6 +65,10 @@
         const strong = document.createElement("strong");
         strong.textContent = tok.slice(2, -2);
         targetEl.appendChild(strong);
+      } else if (tok.startsWith("*") && tok.endsWith("*") && tok.length > 2) {
+        const em = document.createElement("em");
+        em.textContent = tok.slice(1, -1);
+        targetEl.appendChild(em);
       } else if (tok.startsWith("`") && tok.endsWith("`") && tok.length > 2) {
         const code = document.createElement("code");
         code.className = "inline-code";
@@ -770,11 +774,11 @@
     const opts = options || {};
     targetEl.textContent = "";
     const wrap = el("div", "card-subtle stack-sm");
-    if (opts.title) wrap.appendChild(el("strong", "", opts.title));
+    if (opts.title || opts.label) wrap.appendChild(el("strong", "", opts.title || opts.label));
 
-    if (opts.prompt) {
+    if (opts.prompt || opts.promptText) {
       const p = el("div", "problem-prompt");
-      renderRichText(p, opts.prompt);
+      renderRichText(p, opts.prompt || opts.promptText);
       wrap.appendChild(p);
     }
     if (opts.promptLatex) {
@@ -802,9 +806,9 @@
           renderLatexToEl(m, st.latex, true);
           row.appendChild(m);
         }
-        if (st.annotation || st.text) {
+        if (st.annotation || st.text || st.note) {
           const note = el("div", "muted");
-          renderRichText(note, st.annotation || st.text);
+          renderRichText(note, st.annotation || st.text || st.note);
           row.appendChild(note);
         }
         stepsWrap.appendChild(row);
@@ -840,10 +844,16 @@
       renderRichText(p, opts.prompt);
       wrap.appendChild(p);
     }
+    if (opts.promptLatex) {
+      const plx = el("div", "problem-latex");
+      renderLatexToEl(plx, opts.promptLatex, true);
+      wrap.appendChild(plx);
+    }
 
     const lines = Array.isArray(opts.lines) ? opts.lines : [];
-    const errorIndex = Number.isInteger(opts.errorLineIndex) ? opts.errorLineIndex : 0;
-    const reasons = Array.isArray(opts.reasons) ? opts.reasons : [];
+    const inferredErr = lines.findIndex((ln) => ln && typeof ln === "object" && ln.isError);
+    const errorIndex = Number.isInteger(opts.errorLineIndex) ? opts.errorLineIndex : (inferredErr >= 0 ? inferredErr : 0);
+    const reasons = Array.isArray(opts.reasons) ? opts.reasons : (Array.isArray(opts.diagnoses) ? opts.diagnoses : []);
 
     // Backward-compatible interactive fallback for { prompt, wrongStep, fix } schema
     if (lines.length === 0 && (opts.wrongStep || opts.fix)) {
@@ -929,8 +939,14 @@
     // Step 3 — Prove with a Number / Corrected Work
     proveBox.appendChild(el("div", "eyebrow", "Step 3 — Prove It with a Concrete Number"));
     const proveText = el("div", "");
-    renderRichText(proveText, opts.counterexample || opts.proofText || opts.correction || "Substitute a test value into the original expression and the incorrect line to confirm they do not match.");
+    const tvNote = opts.testValue && opts.testValue.note ? opts.testValue.note : null;
+    renderRichText(proveText, opts.counterexample || opts.proofText || opts.correction || tvNote || "Substitute a test value into the original expression and the incorrect line to confirm they do not match.");
     proveBox.appendChild(proveText);
+    if (opts.fixedLatex) {
+      const fx = el("div", "problem-latex");
+      renderLatexToEl(fx, opts.fixedLatex, true);
+      proveBox.appendChild(fx);
+    }
 
     wrap.appendChild(lineBox);
     wrap.appendChild(feedback);
@@ -1371,6 +1387,21 @@
         const p = el("div", "");
         renderRichText(p, side.summary || side.text);
         box.appendChild(p);
+      }
+      if (Array.isArray(opts.steps) && opts.steps.length > 0) {
+        opts.steps.forEach((st) => {
+          const stLatex = idx === 0 ? st.leftLatex : st.rightLatex;
+          if (stLatex) {
+            const slx = el("div", "problem-latex");
+            renderLatexToEl(slx, stLatex, true);
+            box.appendChild(slx);
+          }
+          if (st.note && idx === 1) {
+            const sn = el("div", "muted");
+            renderRichText(sn, st.note);
+            box.appendChild(sn);
+          }
+        });
       }
       grid.appendChild(box);
     });

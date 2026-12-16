@@ -1496,7 +1496,26 @@
       // 3. Key Rule & Steps
       const rule = el("div", "alert alert-info stack-xs");
       rule.appendChild(el("strong", "", labels.keyRule || "Key Rule"));
-      const kr = el("div", ""); renderRich(kr, lesson.keyRule); rule.appendChild(kr);
+      if (lesson.keyRule && typeof lesson.keyRule === "object") {
+        if (lesson.keyRule.label) {
+          const kl = el("div", "");
+          kl.style.fontWeight = "600";
+          renderRich(kl, lesson.keyRule.label);
+          rule.appendChild(kl);
+        }
+        if (lesson.keyRule.latex) {
+          const km = el("div", "problem-latex");
+          renderMath(km, lesson.keyRule.latex, true);
+          rule.appendChild(km);
+        }
+        if (lesson.keyRule.summary || lesson.keyRule.text) {
+          const ks = el("div", "");
+          renderRich(ks, lesson.keyRule.summary || lesson.keyRule.text);
+          rule.appendChild(ks);
+        }
+      } else {
+        const kr = el("div", ""); renderRich(kr, lesson.keyRule); rule.appendChild(kr);
+      }
       wrap.appendChild(rule);
 
       // Optional Digital Desmos / Paper TI-84 Fast-Path Callout
@@ -1531,7 +1550,26 @@
         const ol = el("ol", "stack-xs");
         lesson.steps.forEach((st) => {
           const li = el("li", "");
-          renderRich(li, st);
+          if (st && typeof st === "object") {
+            if (st.title) {
+              const stTitle = el("strong", "");
+              renderRich(stTitle, st.title);
+              li.appendChild(stTitle);
+              if (st.body || st.text) li.appendChild(document.createTextNode(": "));
+            }
+            if (st.body || st.text) {
+              const stBody = el("span", "");
+              renderRich(stBody, st.body || st.text);
+              li.appendChild(stBody);
+            }
+            if (st.latex) {
+              const stMath = el("div", "");
+              renderMath(stMath, st.latex, true);
+              li.appendChild(stMath);
+            }
+          } else {
+            renderRich(li, st);
+          }
           ol.appendChild(li);
         });
         wrap.appendChild(ol);
@@ -1564,9 +1602,56 @@
         const tBox = el("div", "watchout-card stack-xs");
         tBox.appendChild(el("strong", "", labels.traps || "Common Traps"));
         lesson.traps.forEach((t) => {
-          const row = el("div", "");
-          renderRich(row, "• " + (typeof t === "string" ? t : (t.text || t.description || "")));
-          tBox.appendChild(row);
+          if (typeof t === "string") {
+            const row = el("div", "");
+            renderRich(row, "• " + t);
+            tBox.appendChild(row);
+          } else if (t && typeof t === "object") {
+            if (t.text || t.description) {
+              const row = el("div", "");
+              renderRich(row, "• " + (t.text || t.description));
+              tBox.appendChild(row);
+            } else {
+              const item = el("div", "card-subtle stack-xs");
+              if (t.title) {
+                const ttl = el("strong", "");
+                renderRich(ttl, t.title);
+                item.appendChild(ttl);
+              }
+              if (t.wrongLatex || t.rightLatex) {
+                const cmp = el("div", "row-wrap");
+                cmp.style.gap = "0.75rem";
+                if (t.wrongLatex) {
+                  const wWrap = el("span", "pill pill-error");
+                  wWrap.appendChild(document.createTextNode("Trap: "));
+                  const wm = el("span", "");
+                  renderMath(wm, t.wrongLatex, false);
+                  wWrap.appendChild(wm);
+                  cmp.appendChild(wWrap);
+                }
+                if (t.rightLatex) {
+                  const rWrap = el("span", "pill pill-teal");
+                  rWrap.appendChild(document.createTextNode("Fix: "));
+                  const rm = el("span", "");
+                  renderMath(rm, t.rightLatex, false);
+                  rWrap.appendChild(rm);
+                  cmp.appendChild(rWrap);
+                }
+                item.appendChild(cmp);
+              }
+              if (t.whyWrong) {
+                const ww = el("div", "");
+                renderRich(ww, t.whyWrong);
+                item.appendChild(ww);
+              }
+              if (t.numericProof) {
+                const np = el("div", "muted");
+                renderRich(np, t.numericProof);
+                item.appendChild(np);
+              }
+              tBox.appendChild(item);
+            }
+          }
         });
         wrap.appendChild(tBox);
       }
