@@ -87,7 +87,9 @@
   function looksLikeCurrencySpan(inner) {
     // Rejects prose spans accidentally trapped between two currency amounts like "$45 and a shirt costs $20"
     if (/^\d[\d,]*(?:\.\d+)?\s+[a-z]{2,}/i.test(inner)) return true;
-    const words = inner.match(/\b[a-z]{3,}\b/gi);
+    // Strip LaTeX commands (\frac, \implies, \neq, \checkmark, etc.) before counting prose words
+    const stripped = inner.replace(/\\[a-zA-Z]+/g, " ");
+    const words = stripped.match(/\b[a-z]{3,}\b/gi);
     if (words && words.length >= 3 && !/\\text\{|\\mathrm\{|\\operatorname\{/.test(inner)) return true;
     return false;
   }
