@@ -6,7 +6,7 @@
  * - Network-first for navigations and mutable JS/CSS; cache-first for immutable KaTeX/vendor assets.
  * - Strictly network-only for /api/* and all cross-origin hosts.
  */
-const CACHE_NAME = "vdm-prealgebra-v1.0.1";
+const CACHE_NAME = "vdm-prealgebra-v1.0.2";
 
 const IMMUTABLE_PATHS = [
   "/core/assets/katex/",
@@ -26,7 +26,7 @@ const PRECACHE_URLS = [
   "./lessons-u3-u5.js",
   "./lessons-u6-u9.js",
   "../../site-config.js",
-  "../../core/styles.css",
+  "../../core/styles.css?v=2",
   "../../core/platform-sync.js",
   "../../core/widgets-core.js",
   "../../core/study-desk.js",

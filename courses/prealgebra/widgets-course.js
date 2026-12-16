@@ -70,15 +70,15 @@
 
   // Uniform 18x18 stroke iconography (stroke-width="1.75", currentColor)
   function pinIconSvg() {
-    return `<svg class="icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`;
+    return `<svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`;
   }
 
   function undoIconSvg() {
-    return `<svg class="icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>`;
+    return `<svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>`;
   }
 
   function resetIconSvg() {
-    return `<svg class="icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>`;
+    return `<svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>`;
   }
 
   function el(tag, attrs = {}, text) {
@@ -118,7 +118,7 @@
       });
     }
     return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" role="img" aria-label="Coordinate Plane -8 to 8" style="display:block;">
-      <rect width="${size}" height="${size}" fill="var(--surface)"/>
+      <rect width="${size}" height="${size}" fill="var(--bg-card)"/>
       ${lines}
       <text x="${size - 10}" y="${toPy(0) - 4}" font-size="10" font-weight="700" fill="var(--svg-axis)">x</text>
       <text x="${toPx(0) + 5}" y="13" font-size="10" font-weight="700" fill="var(--svg-axis)">y</text>
@@ -145,7 +145,7 @@
       const arrow = p.direction === "right"
         ? `<polygon points="384,41 374,36 374,46" fill="var(--accent-teal)"/>`
         : `<polygon points="16,41 26,36 26,46" fill="var(--accent-teal)"/>`;
-      const circleFill = p.inclusive ? "var(--accent-teal)" : "var(--surface)";
+      const circleFill = p.inclusive ? "var(--accent-teal)" : "var(--bg-card)";
       return `<svg viewBox="0 0 400 72" width="400" height="72" role="img" aria-label="Number line graph" style="max-width:100%; height:auto; display:block; margin:0.5rem auto;">
         <line x1="20" y1="41" x2="380" y2="41" stroke="var(--svg-axis)" stroke-width="1.8"/>
         ${ticks}
@@ -409,7 +409,7 @@
         onToggleExplore: () => { exploreOpen = !exploreOpen; render(); },
         buildStage: (stage) => {
           const cellSz = 26, pad = 28, svgW = pad + 12 * cellSz + 10, svgH = pad + 12 * cellSz + 10;
-          let svg = `<rect width="${svgW}" height="${svgH}" fill="var(--surface)"/>`;
+          let svg = `<rect width="${svgW}" height="${svgH}" fill="var(--bg-card)"/>`;
           for (let i = 1; i <= 12; i++) {
             svg += `<text x="${pad + (i - 0.5) * cellSz}" y="18" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text-muted)">${i}</text>`;
             svg += `<text x="14" y="${pad + (i - 0.5) * cellSz + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text-muted)">${i}</text>`;
@@ -417,7 +417,7 @@
           for (let r = 1; r <= 12; r++) {
             for (let c = 1; c <= 12; c++) {
               const ms = map[`${r}x${c}`] || map[`${c}x${r}`];
-              let fill = "var(--surface)", tFill = "var(--text-primary)";
+              let fill = "var(--bg-card)", tFill = "var(--text-primary)";
               if (ms !== undefined) {
                 if (ms < 2000) { fill = "var(--tint-teal)"; tFill = "var(--accent-teal)"; }
                 else if (ms <= 4000) { fill = "var(--tint-amber)"; tFill = "var(--accent-amber)"; }
@@ -586,13 +586,13 @@
             }
           }
           layout(tree, 0, 20, 660);
-          let svg = `<rect width="680" height="240" fill="var(--surface)"/>`;
+          let svg = `<rect width="680" height="240" fill="var(--bg-card)"/>`;
           edgesList.forEach((e) => { svg += `<line x1="${e.x1}" y1="${e.y1}" x2="${e.x2}" y2="${e.y2}" stroke="var(--svg-axis)" stroke-width="2"/>`; });
           nodesList.forEach(({ node, x, y }) => {
             const isLeaf = !node.left && !node.right;
             const prime = isPrimeNum(node.val);
             const isSel = activeNode && activeNode.id === node.id;
-            const fill = isLeaf ? (prime ? "var(--tint-teal)" : "var(--tint-amber)") : "var(--surface)";
+            const fill = isLeaf ? (prime ? "var(--tint-teal)" : "var(--tint-amber)") : "var(--bg-card)";
             const stroke = isSel ? "var(--accent-indigo)" : isLeaf ? (prime ? "var(--accent-teal)" : "var(--accent-amber)") : "var(--svg-axis)";
             const tFill = isLeaf ? (prime ? "var(--accent-teal)" : "var(--accent-amber)") : "var(--text-primary)";
             svg += `<g class="ft-node" data-id="${node.id}" ${isLeaf && !prime ? 'tabindex="0" role="button" style="cursor:pointer;"' : ""}>
@@ -706,7 +706,7 @@
           const x0 = toX(0), xv = toX(val), mid = (x0 + xv) / 2;
           const color = val < 0 ? "var(--accent-crimson)" : "var(--accent-teal)";
           stage.innerHTML = `<svg viewBox="0 0 680 135" role="img" aria-label="Distance from Zero Ruler">
-            <rect width="680" height="135" fill="var(--surface)"/>
+            <rect width="680" height="135" fill="var(--bg-card)"/>
             <line x1="28" y1="90" x2="652" y2="90" stroke="var(--svg-axis)" stroke-width="2"/>
             ${ticks}
             <line x1="${x0}" y1="54" x2="${xv}" y2="54" stroke="var(--accent-indigo)" stroke-width="3"/>
@@ -820,7 +820,7 @@
           const a1 = drawArrow(toX(0), toX(a), 94, a >= 0 ? "var(--accent-teal)" : "var(--accent-crimson)", `Start: ${a}`);
           const a2 = moved ? drawArrow(toX(a), toX(sum), 54, effB >= 0 ? "var(--accent-teal)" : "var(--accent-crimson)", op === "-" ? `Flipped: ${effB >= 0 ? "+" + effB : effB}` : `${b >= 0 ? "+" + b : b}`) : "";
           stage.innerHTML = `<svg viewBox="0 0 680 175" role="img" aria-label="Number Line Mover">
-            <rect width="680" height="175" fill="var(--surface)"/>
+            <rect width="680" height="175" fill="var(--bg-card)"/>
             <line x1="22" y1="132" x2="658" y2="132" stroke="var(--svg-axis)" stroke-width="2"/>
             ${ticks}${a1}${a2}
             <circle cx="${toX(moved ? sum : a)}" cy="132" r="6" fill="var(--accent-indigo)"/>
@@ -917,7 +917,7 @@
         buildStage: (stage) => {
           const bx = 46, bw = 600, bh = 42;
           const bar = (y, n, d, fill) => {
-            let s = `<rect x="${bx}" y="${y}" width="${bw}" height="${bh}" rx="4" fill="var(--surface)" stroke="var(--svg-axis)" stroke-width="1.8"/>`;
+            let s = `<rect x="${bx}" y="${y}" width="${bw}" height="${bh}" rx="4" fill="var(--bg-card)" stroke="var(--svg-axis)" stroke-width="1.8"/>`;
             s += `<rect x="${bx}" y="${y}" width="${(bw * n) / d}" height="${bh}" fill="${fill}" opacity="0.85"/>`;
             for (let i = 1; i < d; i++) {
               const lx = bx + (bw * i) / d;
@@ -931,7 +931,7 @@
             grid += `<line x1="${lx}" y1="18" x2="${lx}" y2="146" stroke="${aligned ? "var(--accent-teal)" : "var(--svg-grid)"}" stroke-width="${aligned ? 1.8 : 1}" stroke-dasharray="${aligned ? "none" : "4 3"}"/>`;
           }
           stage.innerHTML = `<svg viewBox="0 0 680 165" role="img" aria-label="Matching Fraction Slices">
-            <rect width="680" height="165" fill="var(--surface)"/>
+            <rect width="680" height="165" fill="var(--bg-card)"/>
             ${bar(26, cur.n1, cur.d1, "var(--tint-teal)")}
             ${bar(94, cur.n2, cur.d2, "var(--tint-indigo)")}
             ${grid}
@@ -1314,12 +1314,12 @@
           const row = el("div", { style: "display:flex; flex-wrap:wrap; gap:0.6rem; justify-content:center; align-items:center;" });
           tiles.forEach((t, i) => {
             const isSel = selIdx === i;
-            const color = t.v === "x^2" ? "var(--accent-indigo)" : (t.v === "x" || t.v === "a" ? "var(--accent-teal)" : (t.v === "b" ? "var(--accent-amber)" : "var(--text-secondary)"));
+            const color = t.v === "x^2" ? "var(--accent-indigo)" : (t.v === "x" || t.v === "a" ? "var(--accent-teal)" : (t.v === "b" ? "var(--accent-amber)" : "var(--text-muted)"));
             const btn = el("button", {
               type: "button",
               class: "move-chip",
               "data-next-action": (!done && selIdx === null && i === 0) ? "true" : null,
-              style: `font-size:1.15rem; font-weight:700; min-width:74px; justify-content:center; border-color:${isSel ? "var(--accent-indigo)" : color}; background:${isSel ? "var(--tint-indigo)" : "var(--bg-surface)"};`,
+              style: `font-size:1.15rem; font-weight:700; min-width:74px; justify-content:center; border-color:${isSel ? "var(--accent-indigo)" : color}; background:${isSel ? "var(--tint-indigo)" : "var(--bg-card)"};`,
               onclick: () => clickTile(i)
             });
             renderMath(btn, fmtTile(t, false), false);
@@ -1432,7 +1432,7 @@
           const wrap = el("div", { style: "display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:0.75rem;" });
           if (m.leading !== null) {
             const leadBox = el("div", {
-              style: `padding:0.7rem 1rem; border-radius:var(--radius-sm); border:2px solid var(--border-strong); background:var(--bg-surface); font-size:1.25rem; font-weight:800; opacity:${addedLeading ? "0.45" : "1"};`
+              style: `padding:0.7rem 1rem; border-radius:var(--radius-btn); border:2px solid var(--border-subtle); background:var(--bg-card); font-size:1.25rem; font-weight:800; opacity:${addedLeading ? "0.45" : "1"};`
             }, String(m.leading));
             const wall = el("div", { class: "stop-wall" }, "STOP — Add Last");
             wrap.append(leadBox, wall);
@@ -1456,7 +1456,7 @@
               class: "move-chip",
               disabled: !revealedOne ? "true" : null,
               "data-next-action": isNext ? "true" : null,
-              style: `height:56px; justify-content:center; font-size:1.05rem; font-weight:700; border-color:${filled[idx] ? "var(--accent-teal)" : "var(--border-strong)"}; background:${filled[idx] ? "var(--tint-teal)" : "var(--bg-surface)"};`,
+              style: `height:56px; justify-content:center; font-size:1.05rem; font-weight:700; border-color:${filled[idx] ? "var(--accent-teal)" : "var(--border-subtle)"}; background:${filled[idx] ? "var(--tint-teal)" : "var(--bg-card)"};`,
               onclick: () => {
                 filled[idx] = true;
                 msg = `${m.outside} × (${fmtTerm(t.c, t.v, true)}) = ${fmtTerm(prod, t.v, true)}.` + (m.outside < 0 && t.c < 0 ? " Negative times negative is positive!" : "");
@@ -1600,24 +1600,24 @@
             for (let i = 0; i < xCount; i++) {
               const bx = cx - 64 + i * 32;
               out += `<rect x="${bx}" y="48" width="26" height="28" rx="4" fill="var(--accent-indigo)"/>
-                      <text x="${bx + 13}" y="66" text-anchor="middle" font-size="12" font-weight="800" fill="var(--surface)">x</text>`;
+                      <text x="${bx + 13}" y="66" text-anchor="middle" font-size="12" font-weight="800" fill="var(--bg-card)">x</text>`;
             }
             for (let i = 0; i < cCount; i++) {
               const col = i % 6, row = Math.floor(i / 6);
               const bx = cx - 64 + col * 20;
               const by = 22 - row * 20;
               out += `<circle cx="${bx + 8}" cy="${by + 12}" r="8" fill="var(--accent-teal)"/>
-                      <text x="${bx + 8}" y="${by + 16}" text-anchor="middle" font-size="9" font-weight="700" fill="var(--surface)">1</text>`;
+                      <text x="${bx + 8}" y="${by + 16}" text-anchor="middle" font-size="9" font-weight="700" fill="var(--bg-card)">1</text>`;
             }
             return out;
           }
           const svg = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:440px;">
-            <rect width="${w}" height="${h}" fill="var(--surface)"/>
+            <rect width="${w}" height="${h}" fill="var(--bg-card)"/>
             <polygon points="${w / 2 - 18},142 ${w / 2 + 18},142 ${w / 2},92" fill="var(--svg-axis)"/>
             <g transform="rotate(${angle} ${w / 2} 92)" style="transition:transform 0.35s ease;">
               <line x1="50" y1="92" x2="${w - 50}" y2="92" stroke="var(--svg-axis)" stroke-width="5" stroke-linecap="round"/>
-              <rect x="44" y="78" width="136" height="8" rx="3" fill="var(--border-strong)"/>
-              <rect x="${w - 180}" y="78" width="136" height="8" rx="3" fill="var(--border-strong)"/>
+              <rect x="44" y="78" width="136" height="8" rx="3" fill="var(--border-subtle)"/>
+              <rect x="${w - 180}" y="78" width="136" height="8" rx="3" fill="var(--border-subtle)"/>
               ${panItems(112, st.lx, st.lc)}
               ${panItems(w - 112, st.rx, st.rc)}
             </g>
@@ -2361,7 +2361,7 @@
         ? `<polygon points="${w - 8},${yAxis} ${w - 20},${yAxis - 7} ${w - 20},${yAxis + 7}" fill="${rayColor}"/>`
         : `<polygon points="8,${yAxis} 20,${yAxis - 7} 20,${yAxis + 7}" fill="${rayColor}"/>`;
 
-      const dotFill = closed ? rayColor : "var(--surface)";
+      const dotFill = closed ? rayColor : "var(--bg-card)";
       let testSvg = "";
       if (testMark) {
         const tx = toX(testMark.x);
@@ -2369,7 +2369,7 @@
         testSvg = `
           <line x1="${tx}" y1="${yAxis - 30}" x2="${tx}" y2="${yAxis - 9}" stroke="${tc}" stroke-width="1.8" stroke-dasharray="3 2"/>
           <circle cx="${tx}" cy="${yAxis}" r="5.5" fill="${tc}"/>
-          <rect x="${Math.max(12, Math.min(w - 128, tx - 56))}" y="12" width="112" height="22" rx="6" fill="var(--surface)" stroke="${tc}" stroke-width="1.5"/>
+          <rect x="${Math.max(12, Math.min(w - 128, tx - 56))}" y="12" width="112" height="22" rx="6" fill="var(--bg-card)" stroke="${tc}" stroke-width="1.5"/>
           <text x="${Math.max(68, Math.min(w - 72, tx))}" y="27" text-anchor="middle" font-size="11" font-weight="700" fill="${tc}">${testMark.label}</text>`;
       }
 
@@ -2423,7 +2423,7 @@
 
           const svgHolder = el("div", { style: "width:100%; max-width:640px;" });
           svgHolder.innerHTML = `<svg class="lab-svg-interactive" tabindex="0" role="application" aria-label="Interactive number line from -10 to 10. Click a tick or use Left and Right arrow keys to move the boundary, Enter to check." viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="max-width:100%; height:auto; display:block;">
-            <rect width="${w}" height="${h}" rx="8" fill="var(--surface)"/>
+            <rect width="${w}" height="${h}" rx="8" fill="var(--bg-card)"/>
             <line x1="20" y1="${yAxis}" x2="${w - 20}" y2="${yAxis}" stroke="var(--svg-axis)" stroke-width="2"/>
             ${ticks}
             <line x1="${bx}" y1="${yAxis}" x2="${rayEnd}" y2="${yAxis}" stroke="${rayColor}" stroke-width="5.5" stroke-linecap="round"/>
@@ -2610,7 +2610,7 @@
                         <text x="${x}" y="82" text-anchor="middle" font-size="10" fill="var(--text-primary)">${v}</text>`;
             }
             stage.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:480px;">
-              <rect width="${w}" height="${h}" fill="var(--surface)"/>
+              <rect width="${w}" height="${h}" fill="var(--bg-card)"/>
               <line x1="${toX(0)}" y1="14" x2="${toX(0)}" y2="96" stroke="var(--accent-amber)" stroke-width="2" stroke-dasharray="4 3"/>
               <text x="${toX(0)}" y="11" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent-amber)">Mirror (0)</text>
               <line x1="20" y1="60" x2="${w - 20}" y2="60" stroke="var(--svg-axis)" stroke-width="2"/>
@@ -2756,7 +2756,7 @@
             });
             dots.forEach((d) => {
               const cx = toX(d.v);
-              const fill = d.closed ? d.col : "var(--surface)";
+              const fill = d.closed ? d.col : "var(--bg-card)";
               const cls = d.clickId ? `class="ep-dot" data-ep="${d.clickId}" tabindex="0" role="button" aria-label="Toggle endpoint at ${d.v}" style="cursor:pointer;"` : "";
               s += `<circle ${cls} cx="${cx}" cy="${y}" r="7" fill="${fill}" stroke="${d.col}" stroke-width="2.5"/>`;
             });
@@ -2779,7 +2779,7 @@
             ticks += `<text x="${toX(v)}" y="148" text-anchor="middle" font-size="10" fill="var(--text-primary)">${v}</text>`;
           }
           stage.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:480px;">
-            <rect width="${w}" height="${h}" fill="var(--surface)"/>
+            <rect width="${w}" height="${h}" fill="var(--bg-card)"/>
             ${drawTrack(30, "A", segA, [{ v: m.aVal, closed: aClosed, col: "var(--accent-indigo)", clickId: "a" }])}
             ${drawTrack(72, "B", segB, [{ v: m.bVal, closed: bClosed, col: "var(--accent-amber)", clickId: "b" }])}
             ${drawTrack(118, mode, segC, dotsC)}
@@ -2890,9 +2890,9 @@
               const x = 30 + k * 100;
               const isOff = k === 3;
               const fill = isOff
-                ? (choice === "chunks" ? "var(--tint-teal)" : "var(--surface)")
+                ? (choice === "chunks" ? "var(--tint-teal)" : "var(--bg-card)")
                 : "var(--tint-indigo)";
-              const stroke = isOff ? (choice === "chunks" ? "var(--accent-teal)" : "var(--border-strong)") : "var(--accent-indigo)";
+              const stroke = isOff ? (choice === "chunks" ? "var(--accent-teal)" : "var(--border-subtle)") : "var(--accent-indigo)";
               const valTxt = choice === "chunks" ? "$20" : (isOff ? "25% off" : "25%");
               rects += `<rect x="${x}" y="28" width="96" height="44" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="2" ${isOff && choice !== "chunks" ? 'stroke-dasharray="5 3"' : ""}/>
                         <text x="${x + 48}" y="55" text-anchor="middle" font-size="13" font-weight="700" fill="var(--text-primary)">${valTxt}</text>`;
@@ -2900,13 +2900,13 @@
             const foot = choice === "trap"
               ? `<text x="${w / 2}" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent-crimson)">Trap check: 25% off $75 = $56.25 ≠ $60</text>`
               : `<text x="${w / 2}" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="${choice === "chunks" ? "var(--accent-teal)" : "var(--text-muted)"}">${choice === "chunks" ? "4 equal chunks × $20 = $80 original (25% off $80 = $60 ✓)" : "First 3 chunks (75%) = $60"}</text>`;
-            stage.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:460px;"><rect width="${w}" height="${h}" fill="var(--surface)"/>${rects}${foot}</svg>`;
+            stage.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:460px;"><rect width="${w}" height="${h}" fill="var(--bg-card)"/>${rects}${foot}</svg>`;
           } else {
             const pct = m2Step === 0 ? 100 : (m2Step === 1 ? 80 : 88);
             const barW = (pct / 100) * 380;
             stage.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:460px;">
-              <rect width="${w}" height="${h}" fill="var(--surface)"/>
-              <rect x="40" y="30" width="380" height="40" rx="6" fill="var(--surface)" stroke="var(--svg-grid)" stroke-width="2"/>
+              <rect width="${w}" height="${h}" fill="var(--bg-card)"/>
+              <rect x="40" y="30" width="380" height="40" rx="6" fill="var(--bg-card)" stroke="var(--svg-grid)" stroke-width="2"/>
               <rect x="40" y="30" width="${barW}" height="40" rx="6" fill="var(--tint-teal)" stroke="var(--accent-teal)" stroke-width="2"/>
               <text x="${40 + barW / 2}" y="55" text-anchor="middle" font-size="14" font-weight="800" fill="var(--accent-teal)">$${pct}</text>
               <text x="${w / 2}" y="94" text-anchor="middle" font-size="12" fill="var(--text-muted)">${m2Step === 0 ? "Original: $100" : (m2Step === 1 ? "After 20% off: $80" : "After 10% tax on $80 (+$8): $88")}</text>
@@ -3027,7 +3027,7 @@
           const row = el("div", { style: "display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:0.75rem;" });
           function fracCard(topTxt, botTxt, isStart, idx) {
             const box = el("div", {
-              style: `display:flex; flex-direction:column; align-items:center; padding:0.6rem 0.9rem; border-radius:var(--radius-sm); border:1.5px solid ${canceled ? "var(--accent-teal)" : "var(--border-strong)"}; background:var(--bg-surface); min-width:105px;`
+              style: `display:flex; flex-direction:column; align-items:center; padding:0.6rem 0.9rem; border-radius:var(--radius-btn); border:1.5px solid ${canceled ? "var(--accent-teal)" : "var(--border-subtle)"}; background:var(--bg-card); min-width:105px;`
             });
             const tEl = el("div", { style: `font-weight:700; padding:0.2rem 0.4rem; ${canceled && !isStart && idx === 1 ? "text-decoration:line-through; color:var(--accent-teal);" : ""}` }, topTxt);
             const bar = el("div", { style: "width:100%; height:2px; background:var(--text-primary); margin:0.2rem 0;" });
@@ -3290,7 +3290,7 @@
             const isCur = e === exp;
             const highlight = e === 0 ? "var(--accent-teal)" : (e < 0 ? "var(--accent-indigo)" : "var(--border-subtle)");
             const row = el("div", {
-              style: `display:flex; justify-content:space-between; align-items:center; padding:0.4rem 0.75rem; border-radius:var(--radius-sm); border:1.5px solid ${isCur ? highlight : "var(--border-subtle)"}; background:${isCur ? (e === 0 ? "var(--tint-teal)" : (e < 0 ? "var(--tint-indigo)" : "var(--bg-surface)")) : "var(--bg-surface)"};`
+              style: `display:flex; justify-content:space-between; align-items:center; padding:0.4rem 0.75rem; border-radius:var(--radius-btn); border:1.5px solid ${isCur ? highlight : "var(--border-subtle)"}; background:${isCur ? (e === 0 ? "var(--tint-teal)" : (e < 0 ? "var(--tint-indigo)" : "var(--bg-card)")) : "var(--bg-card)"};`
             });
             const left = el("div", {});
             renderMath(left, `${base}^{${e}} = ${valLatex(base, e)}`, false);
@@ -3751,7 +3751,7 @@
               const lx = p.x > 3 ? px - 10 : px + 10;
               const anc = p.x > 3 ? "end" : "start";
               const ly = p.y > 6 ? py + 15 : py - 9;
-              ptsSvg += `<circle cx="${px}" cy="${py}" r="6.5" fill="${col}" stroke="var(--surface)" stroke-width="2"/>`;
+              ptsSvg += `<circle cx="${px}" cy="${py}" r="6.5" fill="${col}" stroke="var(--bg-card)" stroke-width="2"/>`;
               ptsSvg += `<text x="${lx}" y="${ly}" text-anchor="${anc}" font-size="11" font-weight="800" fill="${col}">(${p.x}, ${p.y})</text>`;
             });
           }
@@ -3759,7 +3759,7 @@
           const wrap = el("div", { style: "display:flex; flex-direction:column; align-items:center; gap:0.5rem; width:100%;" });
           const svgBox = el("div", { style: "width:100%; max-width:320px;" });
           svgBox.innerHTML = `<svg class="lab-svg-interactive" tabindex="0" role="application" aria-label="Interactive coordinate plane from -8 to 8. Click a lattice point or use arrow keys and Enter to plot." viewBox="0 0 ${sz} ${sz}" width="${sz}" height="${sz}" style="max-width:100%; height:auto; display:block;">
-            <rect width="${sz}" height="${sz}" rx="8" fill="var(--surface)"/>
+            <rect width="${sz}" height="${sz}" rx="8" fill="var(--bg-card)"/>
             ${qMarks}
             ${grid}
             <text x="${sz - 12}" y="${toY(0) - 5}" font-size="11" font-weight="800" fill="var(--svg-axis)">x</text>
@@ -4001,7 +4001,7 @@
           }
           const cornerX = toX(p2.x), cornerY = toY(p1.y);
           stage.innerHTML = `<svg viewBox="0 0 ${sz} ${sz}" width="290" height="290" style="max-width:100%;">
-            <rect width="${sz}" height="${sz}" fill="var(--surface)"/>
+            <rect width="${sz}" height="${sz}" fill="var(--bg-card)"/>
             ${grid}
             <line x1="${pad}" y1="${toY(0)}" x2="${sz - pad}" y2="${toY(0)}" stroke="var(--svg-axis)" stroke-width="1.8"/>
             <line x1="${toX(0)}" y1="${pad}" x2="${toX(0)}" y2="${sz - pad}" stroke="var(--svg-axis)" stroke-width="1.8"/>
@@ -4096,7 +4096,7 @@
         buildStage: (stage) => {
           const wrap = el("div", { style: "display:flex; flex-wrap:wrap; gap:1rem; align-items:center; justify-content:center; width:100%;" });
           const tbl = el("table", { style: "border-collapse:collapse; font-size:0.92rem; min-width:160px;" });
-          tbl.innerHTML = `<thead><tr><th style="padding:0.35rem 0.65rem; border-bottom:2px solid var(--border-strong);">x (+${jump})</th><th style="padding:0.35rem 0.65rem; border-bottom:2px solid var(--border-strong);">y (+${dy})</th></tr></thead>`;
+          tbl.innerHTML = `<thead><tr><th style="padding:0.35rem 0.65rem; border-bottom:2px solid var(--border-subtle);">x (+${jump})</th><th style="padding:0.35rem 0.65rem; border-bottom:2px solid var(--border-subtle);">y (+${dy})</th></tr></thead>`;
           const tb = el("tbody");
           rows.forEach((r) => {
             tb.append(el("tr", { html: `<td class="tabular" style="padding:0.3rem 0.65rem; text-align:center; border-bottom:1px solid var(--border-subtle);">${r.x}</td><td class="tabular" style="padding:0.3rem 0.65rem; text-align:center; border-bottom:1px solid var(--border-subtle); font-weight:700; color:var(--accent-teal);">${r.y}</td>` }));
@@ -4114,7 +4114,7 @@
           });
           const svg = el("div", {
             html: `<svg viewBox="0 0 ${sz} ${sz}" width="210" height="210">
-              <rect width="${sz}" height="${sz}" fill="var(--surface)"/>
+              <rect width="${sz}" height="${sz}" fill="var(--bg-card)"/>
               <line x1="${pad}" y1="${sz - pad}" x2="${sz - pad}" y2="${sz - pad}" stroke="var(--svg-axis)" stroke-width="1.5"/>
               <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${sz - pad}" stroke="var(--svg-axis)" stroke-width="1.5"/>
               <line x1="${toX(0)}" y1="${toY(1)}" x2="${toX(9.5)}" y2="${toY(20)}" stroke="var(--accent-teal)" stroke-width="2.5"/>
@@ -4210,7 +4210,7 @@
           const lblB = m.b === null ? "?" : String(m.b);
           const lblC = m.c === null ? "?" : String(m.c);
           stage.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="320" height="190" style="max-width:100%;">
-            <rect width="${w}" height="${h}" fill="var(--surface)"/>
+            <rect width="${w}" height="${h}" fill="var(--bg-card)"/>
             <rect x="70" y="137" width="18" height="18" fill="none" stroke="var(--accent-amber)" stroke-width="2"/>
             <line class="tri-side" data-side="leg" x1="70" y1="35" x2="70" y2="155" stroke="var(--svg-axis)" stroke-width="4" style="cursor:pointer;"/>
             <line class="tri-side" data-side="leg" x1="70" y1="155" x2="250" y2="155" stroke="var(--svg-axis)" stroke-width="4" style="cursor:pointer;"/>
@@ -4310,7 +4310,7 @@
           const w = 280, h = 165;
           if (m.kind === "circle") {
             stage.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="280" height="165">
-              <rect width="${w}" height="${h}" fill="var(--surface)"/>
+              <rect width="${w}" height="${h}" fill="var(--bg-card)"/>
               <circle cx="140" cy="82" r="58" fill="var(--tint-indigo)" stroke="var(--accent-indigo)" stroke-width="2.5"/>
               <line x1="82" y1="82" x2="198" y2="82" stroke="${halved ? "var(--svg-grid)" : "var(--accent-crimson)"}" stroke-width="3" ${halved ? 'stroke-dasharray="4 3"' : ""}/>
               ${halved ? `<line x1="140" y1="82" x2="198" y2="82" stroke="var(--accent-teal)" stroke-width="4"/>
@@ -4320,7 +4320,7 @@
             </svg>`;
           } else {
             stage.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="280" height="165">
-              <rect width="${w}" height="${h}" fill="var(--surface)"/>
+              <rect width="${w}" height="${h}" fill="var(--bg-card)"/>
               <ellipse cx="140" cy="40" rx="54" ry="16" fill="var(--tint-indigo)" stroke="var(--accent-indigo)" stroke-width="2"/>
               <line x1="86" y1="40" x2="86" y2="128" stroke="var(--accent-indigo)" stroke-width="2"/>
               <line x1="194" y1="40" x2="194" y2="128" stroke="var(--accent-indigo)" stroke-width="2"/>
@@ -4438,7 +4438,7 @@
                <text x="${toX(med)}" y="14" text-anchor="middle" font-size="10" font-weight="800" fill="var(--accent-indigo)">Median ${med}</text>`
             : "";
           stage.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:460px;">
-            <rect width="${w}" height="${h}" fill="var(--surface)"/>
+            <rect width="${w}" height="${h}" fill="var(--bg-card)"/>
             <line x1="24" y1="72" x2="${w - 24}" y2="72" stroke="var(--svg-axis)" stroke-width="2"/>
             ${ticks}
             ${medFlag}
