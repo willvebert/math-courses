@@ -1,6 +1,6 @@
 # Platform Core Specification: Vebert Does Math (`00-platform-core-spec.md`)
 
-**Version:** 1.3.0 *(Cloudflare Worker/D1 Auth & Sync Edition — Preserves Universal 5-Layer Spiraling Engine, Resizable Desmos `<iframe>` Drawer with `Tips & Tricks` Playbook, Explicit 5-Step Word-Problem Deconstruction, FRQ Print Contract, Part A/B Section Gating & Mobile No-Calculator Rule)*
+**Version:** 1.3.1 *(Cloudflare Worker/D1 Auth & Sync Edition — Preserves Universal 5-Layer Spiraling Engine, Persistent Resizable Desmos `<iframe>` Drawer with `Tips & Tricks` Playbook, Explicit 5-Step Word-Problem Deconstruction, Desmos/Paper Format Toggle, Reference Sheet Drawer, Scaled Score Estimation, FRQ Print Contract, Part A/B Section Gating & Mobile No-Calculator Rule)*
 **Brand:** Vebert Does Math
 **Tagline:** High school math, built for independent study. *(editable in `site-config.js`)*
 **Repository:** `math-courses` (GitHub repo deployed via **Cloudflare Workers with Static Assets** at `https://learning.vebertdoesmath.com`)
@@ -21,40 +21,49 @@ Every subject operates as a swappable **Course Cartridge** mounted onto a shared
 ```text
 /                                   # Site root (GitHub repo -> Cloudflare Worker `vebert-learning` at learning.vebertdoesmath.com)
 ├── wrangler.toml                   # Worker config template (DB binding `vebert-practice-auth`, ASSETS binding, no hardcoded secrets)
+├── _headers                        # Cloudflare Static Assets CSP, security headers & cache-control rules
+├── .assetsignore                   # Excludes server/, migrations/, docs/, wrangler.toml, core/test-core.js from static upload
 ├── migrations/
 │   └── 0019_learning_platform.sql  # Additive D1 tables (learning_course_state, learning_events, learning_mentor_notes)
 ├── server/
-│   └── worker.js                   # Auth/session verification (shared D1), /api/learning/*, /api/staff/*, static ASSETS router
+│   ├── worker.js                   # Auth/session verification (shared D1), /api/learning/*, /api/staff/*, /api/admin/*, ASSETS router
+│   └── analytics.js                # Read-only Cloudflare GraphQL Analytics client for admin usage dashboard (10-min cache)
+├── pages-bridge/
+│   ├── _worker.js                  # Cloudflare Pages service-binding bridge (`MATH_COURSES`) for custom CNAME hostnames
+│   └── _routes.json                # Routes all incoming requests through the Pages bridge
 ├── index.html                      # Course Hub (renders cards from site-config.js + shared account header)
+├── students.html                   # Staff/Tutor workspace for reviewing student progress, pins, goals & Monday Notes
+├── admin.html                      # Admin-only Cloudflare usage & platform health dashboard
 ├── site-config.js                  # Brand name, tagline, Practice Site link, authMode, global theme default, course catalog
+├── AGENTS.md                       # Repository guide, architectural contracts, authoring standards & QA gate for coding agents
 ├── docs/                           # Platform & course specifications for coding agents
 ├── core/                           # SHARED PLATFORM CORE (zero subject-specific content)
 │   ├── styles.css                  # Design tokens (Light default + Dark), layouts, @media print
 │   ├── platform-sync.js            # D1 session auth, account-scoped storage, revision cloud sync, offline queue, Spiral scheduler
 │   ├── widgets-core.js             # 5 lesson components (incl. 5-step word-scaffold), 5-part Micro-Lab shell, visual primitives
-│   ├── study-desk.js               # Desktop app: Today's Session, lessons, Practice + Spiral, Mentor View (tutor/admin), #calc + Desmos Tips
+│   ├── study-desk.js               # Desktop app: Today's Session, lessons, Practice + Spiral, Mentor View, #calc + Desmos Tips, Ref Sheet
 │   ├── drill-app.js                # Mobile PWA: 70/30 cumulative Leitner queue, keypads, sprints (no-calc) + collapsible Word Breakdown
 │   ├── print-engine.js             # Forms A/B/C + Spiral Tail, Keys, FRQ Booklets & Rubrics, Guided Notes, Portfolio, Wall Roadmap
-│   ├── test-core.js                # Shared 6-assertion Node QA validator for any cartridge
+│   ├── students.js                 # Cross-course Staff/Tutor student roster & detail controller (`students.html`)
+│   ├── admin.js                    # Admin Cloudflare usage controller (`admin.html`)
+│   ├── test-core.js                # Shared 8-assertion Node QA validator for any cartridge
 │   ├── vendor/qr-svg.min.js        # Vendored offline QR SVG encoder (~15 KB, zero CDNs)
 │   └── assets/katex/               # Local minified KaTeX JS, mhchem (~15 KB), CSS, .woff2 fonts
 └── courses/
-    ├── algebra1/                   # Cartridge #1 (builds first on the new core)
-    │   ├── index.html              # Thin desktop shell loading ../../core/* + local cartridge
-    │   ├── drill.html              # Thin mobile shell loading ../../core/* + local cartridge
-    │   ├── course-config.js        # Declarative units, skills, keypads, tools, exams, rubric, optional spiral/desmosGuides
-    │   ├── engine.js               # Deterministic PRNG/bank loader, generators, grader, optional FRQ packet
-    │   ├── widgets-course.js       # Course-specific inline SVG Micro-Labs & visual renderers
-    │   ├── lessons-data.js         # Lesson registry + WATCHOUT_LABELS dictionary
-    │   ├── lessons-u1-u3.js        # Modular lesson batches
-    │   ├── lessons-u4-u6.js
-    │   ├── lessons-u7-u9.js
-    │   ├── assets/                 # Optional local static SVG/WebP diagrams (science/test prep)
-    │   ├── manifest-desktop.json   # start_url: "./index.html", scope: "./"
-    │   ├── manifest-drill.json     # start_url: "./drill.html", scope: "./"
-    │   └── service-worker.js       # Course-scoped cache (precaches ../../core/* + ./*; strictly bypasses /api/* & desmos.com)
-    ├── prealgebra/                 # Retrofitted Prealgebra cartridge (legacy standalone GitHub Pages repo remains untouched)
-    └── <course-slug>/              # Geometry, Algebra 2, AP Precalc, AP Calc AB/BC, AP Stats, ACT Math, SAT Math, etc.
+    ├── act-math/                   # Live Cartridge: Enhanced ACT Math Skills (11 Units, 62 Skills)
+    ├── sat-math/                   # Live Cartridge: Digital SAT Math (10 Units, 56 Skills)
+    └── <course-slug>/              # Additional courses (Algebra 1, Prealgebra, Geometry, AP Calc, etc.)
+        ├── index.html              # Thin desktop shell loading ../../core/* + local cartridge
+        ├── drill.html              # Thin mobile shell loading ../../core/* + local cartridge
+        ├── course-config.js        # Declarative units, skills, keypads, tools, exams, rubric, optional spiral/desmosGuides
+        ├── engine.js               # Deterministic PRNG/bank loader, generators, grader, optional FRQ packet
+        ├── widgets-course.js       # Course-specific inline SVG Micro-Labs & visual renderers
+        ├── lessons-data.js         # Lesson registry + WATCHOUT_LABELS dictionary
+        ├── lessons-u*.js           # Modular lesson batches
+        ├── assets/                 # PWA icons (icon-192.png, icon-512.png) & optional static diagrams
+        ├── manifest-desktop.json   # start_url: "./index.html", scope: "./"
+        ├── manifest-drill.json     # start_url: "./drill.html", scope: "./"
+        └── service-worker.js       # Course-scoped cache (precaches ../../core/* + ./*; strictly bypasses /api/* & desmos.com)
 ```
 
 ### Per-Course Service Worker Contract (Safari & Cloudflare-Safe)
@@ -73,7 +82,7 @@ Every cartridge registration in `window.SiteConfig.courses[]` uses this canonica
 window.SiteConfig = {
   siteName: "Vebert Does Math",
   tagline: "High school math, built for independent study.",
-  homeUrl: "../../index.html",          // Set null to hide "All Courses" link
+  homeUrl: "/",                         // Set null to hide "All Courses" link
   practiceSiteUrl: "https://practice.vebertdoesmath.com",
   mentorLabel: "Tutor",                 // "Tutor" | "Mentor" | "Parent"
   authMode: "required",                 // "required" (Practice login required) | "optional_guest" (local-only preview allowed)
@@ -81,17 +90,17 @@ window.SiteConfig = {
   footerHtml: "Signed-in progress syncs across devices with your Vebert Does Math account.",
   courses: [
     {
-      id: "algebra1",                   // Required: matches CourseConfig.id
-      subject: "math",                  // Required: "math" | "science" | "test-prep" | "other"
-      category: "High School Math",     // Required: "High School Math" | "AP" | "Test Prep" | "Lab Science"
-      title: "Algebra 1",
-      subtitle: "Linear models, systems, functions, quadratics, radicals & data",
-      path: "./courses/algebra1/index.html",
-      drillPath: "./courses/algebra1/drill.html",
-      syncPrefix: "A1",                 // Compact 2–4 char course badge code (matches CourseConfig.syncPrefix)
-      unitCount: 9,
-      skillCount: 50,
-      estimatedWeeks: 30,
+      id: "act-math",                   // Required: matches CourseConfig.id
+      subject: "test-prep",             // Required: "math" | "science" | "test-prep" | "other"
+      category: "Test Prep",            // Required: "High School Math" | "AP" | "Test Prep" | "Lab Science"
+      title: "ACT Math Skills",
+      subtitle: "Enhanced ACT 45-Q/50-min strategies, word problems, algebra, functions, geometry, trig & Desmos mastery",
+      path: "/courses/act-math/",
+      drillPath: "/courses/act-math/drill.html",
+      syncPrefix: "ACTM",               // Compact 2–4 char course badge code (matches CourseConfig.syncPrefix)
+      unitCount: 11,
+      skillCount: 62,
+      estimatedWeeks: 10,
       prereqCourseId: null,
       status: "live"                    // Required: "live" | "beta" | "coming-soon"
     }
@@ -126,7 +135,10 @@ spiral: {
   includeUnit0InSpiral: false    // Set true on SAT/ACT so Unit 0 Desmos/Word/SPR skills stay active
 }
 ```
-- **`desmosGuides[]`** *(Optional array on Desmos-enabled cartridges)*: Powers a toggleable **Tips & Tricks** quick-reference tab inside the floating `#calc` Desmos drawer during **Lessons** and **Practice** (strictly hidden during Assessments & Mocks). Each entry has `{ id, title, trigger, syntax, trap }` (full schema in `03-platform-data-contracts-and-schemas.md` v1.3).
+- **`features.diagnostic`** *(Optional placement diagnostic configuration)*: `{ enabled: true, mode: "placement", seedsMastery: true }`.
+- **`features.testFormatToggle`** *(Optional boolean, e.g., on ACT Math)*: Enables a **Desmos / Paper** study format toggle (`meta.testFormat`), filtering Desmos-specific skills when preparing for paper testing.
+- **`features.referenceSheetId`** *(Optional string, e.g., `"REF.SAT_REF_SHEET"`)*: Mounts a Reference Sheet drawer inside `study-desk.js` powered by `Engine.getRefresher(referenceSheetId)`.
+- **`desmosGuides[]`** *(Optional array on Desmos-enabled cartridges)*: Powers a toggleable **Tips & Tricks** quick-reference tab inside the floating `#calc` Desmos drawer during **Lessons** and **Practice** (strictly hidden during Assessments & Mocks). Each entry has `{ id, title, trigger, syntax, trap }` (full schema in `03-platform-data-contracts-and-schemas.md` v1.3.1).
 
 **Tool Resolution Order (Desktop `study-desk.js`):** `problem.allowedTools` -> `skill.allowedTools` -> `section.allowedTools` -> `assessment.allowedTools` -> `CourseConfig.features.defaultTools`. During Practice, tools mount only if `skill.allowToolsInPractice ?? CourseConfig.features.allowToolsInPractice` is `true` (or `problem.allowedTools` is explicitly non-empty).
 
@@ -168,17 +180,19 @@ Whenever `problem.wordScaffold` is present (and `CourseConfig.features.enableWor
 
 Synchronous `window.Engine` with zero `Math.random()`: `createRng(seed)`, `generate(skillId, seed, options)` (bounded `maxAttempts = 100` retry loop + Mobile No-Calculator enforcement), `generateTwin(problem)`, `grade(problem, userInput)`, optional `checkIntermediateStep()`, `generateAssessment(assessmentId, form)`, optional `generateFRQPacket()`, optional `evalDist()`, `getRefresher(refresherId)`, optional `getBankIds()`, optional `MathTypes`.
 
-`node core/test-core.js courses/<slug>` enforces 6 assertions:
+`node core/test-core.js courses/<slug>` enforces 8 assertions:
 1. **Registry Parity & Canonical Schema** (including `features.spiral`, optional `desmosGuides[]`, & `FRQPacket`).
 2. **`itemSource`-Aware Engine Fuzzing** (100 seeds x desktop + mobile + all assessment forms + deterministic Unit 2+ spiral-tail validation) + Determinism + Twin Uniqueness.
 3. **Template-Aware Anti-Stubbing Lesson Audit** + KaTeX/mhchem Parse Check.
 4. **Account-Scoped Storage, Revision Merge & Spiral Scheduler Integrity** (verifies `platform-sync.js` monotonic conflict merge, account-key isolation, and deterministic `window.Spiral` scheduling).
 5. **Copy Hygiene Scan** (flags banned classroom jargon).
 6. **Mobile Keypad Reachability & Hygiene + Mobile No-Calculator Rule**.
+7. **Adversarial Choice Uniqueness, Entropy, Garbage Grading & Visual Schema** (zero duplicate choices per item, garbage inputs never grade `"correct"`, `number-line` uses `intervals` not `rays`, zero verbatim duplicate prompts inside assessments, and balanced A–D answer-letter entropy `<= 60%`).
+8. **CSP Safety, Grader/Step Contracts & Lesson Widget Schema Integrity** (zero `eval()`/`Function()` calls in cartridge JS, valid empty-input `grade()` and `checkIntermediateStep()` feedback contracts, valid `contrastCard`/`errorDebugger` schemas, and `scoreScale.anchors` max parity).
 
 ---
 
 ## 6. Build-Now (v1.3.0 Core) vs. Defer-Until-Needed Roadmap
 
-- **Built & Enforced Now (v1.3.0):** Cloudflare Worker (`server/worker.js`) + D1 migration `0019_learning_platform.sql` reusing `vebert-practice-auth` accounts & roles, account-scoped revision sync, Canonical `SiteConfig` & `CourseConfig`, **Universal 5-Layer Spiraling Engine**, **Explicit 5-Step Word-Problem Deconstruction (`word-scaffold` + mobile collapsible helper)**, resizable Desmos `<iframe>` `graphing-calc` drawer + practice-only **Tips & Tricks (`desmosGuides[]`) tab** + offline `scientific-calc` fallback, Part A/B section calculator gating, Mobile No-Calculator Rule, dynamic N-choice + strikethrough, `needs_format` nudges, B9/B10/B11/B12/B13, Unit Guided Notes, `FRQPacket` print & typed rehearsal, `evalDist()`, `test-core.js` 6-assertion harness.
-- **Deferred Until Needed:** Multi-subject root hub filter tabs, sticky split-pane Reading passage reader & text highlighter, interactive formula-sheet / periodic-table drawers, `"science"`/`"chem"` mobile keypads, adaptive Module 2 auto-router UI, hard-stop countdown timer enforcement chrome, scaled-score conversion report UI.
+- **Built & Enforced Now (v1.3.1):** Cloudflare Worker (`server/worker.js`) + D1 migration `0019_learning_platform.sql` reusing `vebert-practice-auth` accounts & roles, `students.html` + `admin.html` (`server/analytics.js`), `pages-bridge/` custom-domain bridge, account-scoped revision sync, Canonical `SiteConfig` & `CourseConfig`, **Universal 5-Layer Spiraling Engine**, **Explicit 5-Step Word-Problem Deconstruction (`word-scaffold` + mobile collapsible helper)**, persistent resizable Desmos `<iframe>` `graphing-calc` drawer (tall narrow right-docked default + Expand/Compact toggle) + practice-only **Tips & Tricks (`desmosGuides[]`) tab** + offline `scientific-calc` fallback, **Desmos/Paper Format Toggle** (`features.testFormatToggle`), **Reference Sheet Drawer** (`features.referenceSheetId`), **Scaled Score Band Estimation** (`estimateScaledScore` / `scoreScale`), **Consecutive Problem Deduplication** across Practice/Drill/Inline Checks, Part A/B section calculator gating, Mobile No-Calculator Rule, dynamic N-choice + strikethrough, `needs_format` nudges, B9/B10/B11/B12/B13, Unit Guided Notes, `FRQPacket` print & typed rehearsal, `evalDist()`, `test-core.js` **8-assertion** harness.
+- **Deferred Until Needed:** Multi-subject root hub filter tabs, sticky split-pane Reading passage reader & text highlighter, interactive periodic-table drawer, `"science"`/`"chem"` mobile keypads, adaptive Module 2 auto-router UI, hard-stop countdown timer enforcement chrome.

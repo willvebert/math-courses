@@ -1235,6 +1235,7 @@
 
       choicesHost.textContent = "";
       const isChoiceMode = Array.isArray(currentProblem.choices) && currentProblem.choices.length > 0;
+      const isMultiSelect = !isChoiceMode && (currentProblem.inputType === "multi_select" || (Array.isArray(currentProblem.multiSelectOptions) && currentProblem.multiSelectOptions.length > 0));
       if (isChoiceMode) {
         choicesHost.classList.remove("hidden");
         input.classList.add("hidden");
@@ -1256,6 +1257,13 @@
           });
           choicesHost.appendChild(btn);
         });
+      } else if (isMultiSelect) {
+        choicesHost.classList.remove("hidden");
+        input.classList.add("hidden");
+        mountMultiSelect(choicesHost, currentProblem.multiSelectOptions, "", (val) => {
+          if (locked) return;
+          selectedChoice = val;
+        });
       } else {
         choicesHost.classList.add("hidden");
         input.classList.remove("hidden");
@@ -1265,11 +1273,12 @@
     function submitCheck() {
       if (!currentProblem || locked) return;
       const isChoiceMode = Array.isArray(currentProblem.choices) && currentProblem.choices.length > 0;
-      const userVal = isChoiceMode ? selectedChoice : input.value;
-      if (isChoiceMode && !userVal) {
+      const isMultiSelect = !isChoiceMode && (currentProblem.inputType === "multi_select" || (Array.isArray(currentProblem.multiSelectOptions) && currentProblem.multiSelectOptions.length > 0));
+      const userVal = (isChoiceMode || isMultiSelect) ? selectedChoice : input.value;
+      if ((isChoiceMode || isMultiSelect) && !userVal) {
         feedback.classList.remove("hidden", "alert-success", "alert-error", "alert-info");
         feedback.classList.add("alert-warn");
-        renderRichText(feedback, "Select one of the choices before checking.");
+        renderRichText(feedback, isMultiSelect ? "Toggle at least one option (or 'none') before checking." : "Select one of the choices before checking.");
         return;
       }
       const res = engine.grade(currentProblem, userVal);
@@ -1384,6 +1393,72 @@
     }
   }
 
+  function mountMultiSelect(targetEl, optionsList, initialValue, onChange) {
+    if (!targetEl) return;
+    const rawOpts = Array.isArray(optionsList) && optionsList.length > 0
+      ? optionsList
+      : ["2", "3", "5", "9", "10", "none"];
+    const opts = rawOpts.map((o) => (typeof o === "object" && o !== null
+      ? { value: String(o.value), label: String(o.label || o.value) }
+      : { value: String(o), label: String(o) }));
+    const selected = new Set(
+      String(initialValue || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+    );
+    const grid = el("div", "multi-select-grid");
+    const buttons = [];
+
+    function serialize() {
+      if (selected.size === 0) return "";
+      const ordered = opts.filter((o) => selected.has(o.value)).map((o) => o.value);
+      return ordered.join(", ");
+    }
+
+    function syncVisuals() {
+      buttons.forEach(({ btn, val }) => {
+        const isSel = selected.has(val);
+        btn.classList.toggle("selected", isSel);
+        btn.setAttribute("aria-pressed", String(isSel));
+      });
+    }
+
+    opts.forEach((opt) => {
+      const btn = el("button", "multi-select-btn", opt.label);
+      btn.type = "button";
+      btn.dataset.val = opt.value;
+      btn.addEventListener("click", () => {
+        const isNone = opt.value.toLowerCase() === "none";
+        if (selected.has(opt.value)) {
+          selected.delete(opt.value);
+        } else {
+          if (isNone) {
+            selected.clear();
+          } else {
+            for (const v of Array.from(selected)) {
+              if (v.toLowerCase() === "none") selected.delete(v);
+            }
+          }
+          selected.add(opt.value);
+        }
+        syncVisuals();
+        if (typeof onChange === "function") onChange(serialize());
+      });
+      buttons.push({ btn, val: opt.value });
+      grid.appendChild(btn);
+    });
+
+    syncVisuals();
+    targetEl.appendChild(grid);
+    return {
+      getValue: serialize,
+      setDisabled(dis) {
+        buttons.forEach(({ btn }) => { btn.disabled = Boolean(dis); });
+      }
+    };
+  }
+
   function mount(id, targetEl, options) {
     const factory = widgetRegistry.get(id);
     if (!factory || !targetEl) return false;
@@ -1400,6 +1475,7 @@
   const Widgets = {
     register,
     mount,
+    mountMultiSelect,
     registerVisual,
     renderVisual,
     createMicroLabShell,

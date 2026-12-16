@@ -1,6 +1,6 @@
 # Platform Data Contracts, JSON Schemas & Deterministic Engine Helpers (`03-platform-data-contracts-and-schemas.md`)
 
-**Version:** 1.3 *(Aligned with Platform Core v1.2.4 — adds Explicit 5-Step `wordScaffold` deconstruction fields & `CourseConfig.desmosGuides[]` quick-reference schema alongside `SpiralConfig`, `AssessmentSection`, `FRQPacket`, and `evalDist()`)*
+**Version:** 1.3.1 *(Aligned with Platform Core v1.3.1 — adds `features.diagnostic`, `features.testFormatToggle`, `features.referenceSheetId`, `scoreScale` schema, `number-line` `intervals` contract, choice entropy/length balance, consecutive deduplication, and CSP zero-`eval`/`Function` enforcement alongside 5-Step `wordScaffold`, `desmosGuides[]`, `SpiralConfig`, `AssessmentSection`, `FRQPacket`, and `evalDist()`)*
 **Platform:** Vebert Does Math (`math-courses` repository)
 **Role:** Authoritative cross-boundary interface contract between Phase 1 (`/core/`) and Phase 2+ (`courses/<slug>/`). Every field name, payload shape, and rendering helper below is locked so `/core/` and individual cartridges never drift during separate build phases.
 **Depends On:** `00-platform-core-spec.md` (v1.2.4), `01-platform-sync-and-deployment-v3.md` (v3.1), `02-platform-ui-ux-and-build-handoff.md` (v1.2.4)
@@ -70,8 +70,10 @@ function createRng(rawSeed) {
 ### Mandatory Guardrails
 1. **Bounded Constraint-Retry Loop (`maxAttempts = 100`):** Any procedural generator enforcing anti-triviality filters MUST cap rejection sampling at `maxAttempts = 100` and fall back to a deterministic curated safe tuple.
 2. **Deterministic Twin Generation (`Engine.generateTwin(problem)`):** Re-invokes `Engine.generate(problem.skillId, hashSeed(problem.seed + ":twin:" + attempt), { surface: problem.surface, variant: problem.variant })` (up to 10 attempts) guaranteeing `twin.promptLatex !== problem.promptLatex`.
-3. **Assessment Item-Seeding & Deduplication (`Engine.generateAssessment(assessmentId, form)`):** Master seed `S = hashSeed(CourseConfig.id + ":" + assessmentId + ":FORM-" + form)`; slot seed `hashSeed(S + ":item:" + i)` with `:retry:` deduplication; returns `{ id, form, title, pinLocked, sections, items: [{ itemNumber, sectionId, isSpiral: false, problem, readinessDomain, keySteps }] }`.
-4. **Mobile No-Calculator Rule:** When `options.surface === "mobile"`, `Engine.generate()` MUST return `allowedTools: []` and an item solvable without Desmos or a scientific calculator.
+3. **Assessment Item-Seeding & Deduplication (`Engine.generateAssessment(assessmentId, form)`):** Master seed `S = hashSeed(CourseConfig.id + ":" + assessmentId + ":FORM-" + form)`; slot seed `hashSeed(S + ":item:" + i)` with `:retry:` deduplication; returns `{ id, form, title, pinLocked, sections, items: [{ itemNumber, sectionId, isSpiral: false, problem, readinessDomain, keySteps }] }`. All assessment prompts within a form MUST be unique, and A–D answer-letter distribution on `>= 12`-item choice assessments MUST stay balanced (`<= 60%` max single-letter share).
+4. **Consecutive Problem Deduplication & Parameterization:** Practice (`study-desk.js`), Mobile Drill (`drill-app.js`), and `inline-check` (`widgets-core.js`) track recent `(promptText + "||" + promptLatex)` signatures and retry seeds (`:dedup:<attempt>`) so learners never see the same prompt back-to-back. Cartridge generators SHOULD parameterize items rather than relying on small static pools.
+5. **Mobile No-Calculator Rule:** When `options.surface === "mobile"`, `Engine.generate()` MUST return `allowedTools: []` and an item solvable without Desmos or a scientific calculator.
+6. **CSP Safety:** Zero `eval()`, `new Function()`, or `Function()` calls anywhere in `/core/` or cartridge JS (enforced by `test-core.js` Assertion 8).
 
 ---
 
@@ -191,7 +193,7 @@ Every call to `Engine.generate(skillId, seed, options)` returns a JSON-serializa
 
 ### Optional Sub-Payloads on `ProblemObject`
 - **`stimulus`**: `{ id, type, title, bodyHtml, svgData, lineNumbers }`
-- **`choices` (`N >= 2`)**: `[{ id, label, latex, isCorrect, misconceptionTag, feedback }]` — Set `latex` **only** for pure math expressions (never copy plain-English sentences into `latex`; set `latex: null` and put prose with optional inline `$...$` math in `label`). Core UIs render choices through `Widgets.renderChoiceContent()`.
+- **`choices` (`N >= 2`)**: `[{ id, label, latex, isCorrect, misconceptionTag, feedback }]` — All choice labels/expressions within an item MUST be unique (zero duplicate choices), distractors SHOULD be balanced in character length so the correct answer has no visual length tell, and `latex` MUST be set **only** for pure math expressions (never copy plain-English sentences into `latex`; set `latex: null` and put prose with optional inline `$...$` math in `label`). Core UIs render choices through `Widgets.renderChoiceContent()`.
 - **Upgraded 5-Step `wordScaffold` (Backward-Compatible v1.2.4 Schema — for skills where `LessonsData[id].hasWordScaffold === true`):** *All new v1.2.4 fields (`targetPrompt`, `targetQuantity`, `targetUnits`, `noisePhrases`, `cluePhrases[].mathPiece`, `concreteCheck`, `translationSteps`, `unitTrapCheck`) are optional so earlier 4-step cartridges continue rendering cleanly.*
 
 ```json
@@ -235,6 +237,8 @@ Every call to `Engine.generate(skillId, seed, options)` returns a JSON-serializa
 ## 2B. Assessment Section Gating (`AssessmentSection`), `FRQPacket` & `evalDist()` Schemas
 
 - **`AssessmentSection`**: `[{ id, title, itemStart, itemEnd, allowedTools, timeLimitMinutes, lockOnAdvance, instructions }]` (`itemStart` and `itemEnd` are **1-based inclusive** contiguous indices covering `1..items.length`).
+- **`scoreScale` (Optional on `CourseConfig.assessments[]`)**: `{ min, max, step, bandHalfWidth, scoredCount, label, anchors: [[ratio0, score0], ..., [1.0, max]] }` — Used by `study-desk.js` (`estimateScaledScore()`) to display estimated ACT (1–36) or SAT (200–800) score bands. `anchors[last][1]` MUST equal `scoreScale.max`.
+- **`CourseConfig.features` Optional Hooks**: `diagnostic: { enabled, mode: "placement", seedsMastery }`, `testFormatToggle: true` (enables Desmos vs. Paper `meta.testFormat` filter), `referenceSheetId: "REF.SAT_REF_SHEET"` (mounts Reference Sheet drawer via `Engine.getRefresher()`).
 - **`FRQPacket` (`Engine.generateFRQPacket(assessmentId, form)`)**: `{ id, assessmentId, form, title, subtitle, totalPoints, timeLimitMinutes, typedNotationGuide, sections: [{ id, title, allowedTools, timeLimitMinutes, questions: [{ number, title, role, points, promptText, promptLatex, svgData, parts: [{ label, promptText, promptLatex, workspaceHeightIn }], rubric: [{ part, maxPoints, criteria, epiScoring, exemplarLatex }] }] }], referencePages }`.
 - **`Engine.evalDist(fnName, params)`**: Deterministic offline stats evaluator returning `{ ok: true, value, formatted }` or `{ ok: false, error }` for `normalCdf`, `invNormal`, `binomPmf`, `binomCdf`, `tCdf`, `invT`, `chiSqUpperCdf`.
 
@@ -242,6 +246,6 @@ Every call to `Engine.generate(skillId, seed, options)` returns a JSON-serializa
 
 ## 3. Shared `svgData` Visual Primitives & `window.LessonsData` & `Widgets.renderRichText()`
 
-- **Shared `svgData` Types:** `"number-line"`, `"coord-plane"`, `"table"`, `"image"`, plus custom renderers registered via `Widgets.registerVisual(type, drawFn)`. All SVG fills/strokes strictly use CSS custom properties (`--svg-axis`, `--svg-grid`, `--svg-curve-primary`, `--svg-curve-secondary`, `--svg-error`).
-- **Canonical `window.LessonsData[skillId]`:** `{ id, unit, title, estimatedMinutes, prereqs, whyItMatters (>=35w), intuition (>=55w), keyRule, steps (3–5), microLabId, contrastCard, examples (>=2: annotated + predict), traps (>=1), errorDebugger, hasWordScaffold, refresherCard }` plus `window.LessonsData.WATCHOUT_LABELS`.
-- **XSS-Safe `Widgets.renderRichText(targetEl, text)`:** Splits on `/(\$[^$]+\$)/g`, renders math spans with `window.katex.render(..., { throwOnError: false })`, and appends all prose strictly via `document.createTextNode()`. Plain user strings (`mentorNote.text`, `pin.note`) use `element.textContent` directly.
+- **Shared `svgData` Types:** `"number-line"` (MUST emit `intervals[]`, never legacy `rays`), `"coord-plane"`, `"table"`, `"image"`, plus custom renderers registered via `Widgets.registerVisual(type, drawFn)`. All SVG fills/strokes strictly use CSS custom properties (`--svg-axis`, `--svg-grid`, `--svg-curve-primary`, `--svg-curve-secondary`, `--svg-error`).
+- **Canonical `window.LessonsData[skillId]`:** `{ id, unit, title, estimatedMinutes, prereqs, whyItMatters (>=35w), intuition (>=55w), keyRule, steps (3–5), microLabId, contrastCard ({ left, right } or compat { leftTitle/leftBody, rightTitle/rightBody }), examples (>=2: annotated + predict), traps (>=1), errorDebugger ({ lines[] } or compat { wrongStep, fix }), hasWordScaffold, refresherCard }` plus `window.LessonsData.WATCHOUT_LABELS`.
+- **XSS-Safe `Widgets.renderRichText(targetEl, text)`:** Splits on `/(\$[^$]+\$)/g` (plus `$$display$$`, `**bold**`, `` `code` ``, `\$` currency unescaping, and `looksLikeCurrencySpan()` guard), renders math spans with `window.katex.render(..., { throwOnError: false })`, and appends all prose strictly via `document.createTextNode()`. Plain user strings (`mentorNote.text`, `pin.note`) use `element.textContent` directly.

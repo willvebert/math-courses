@@ -2440,3 +2440,37 @@ body.drill-surface {
     padding: 0.35rem 0.15rem;
   }
 }
+
+/* Native Multi-Select Toggle Chips (Desktop, Mobile & Lesson Inline Check) */
+.multi-select-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin: 0.35rem 0;
+}
+.multi-select-btn {
+  min-width: 3.1rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 10px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.multi-select-btn:hover {
+  border-color: var(--accent);
+}
+.multi-select-btn.selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+.multi-select-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+

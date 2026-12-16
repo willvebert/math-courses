@@ -1,0 +1,75 @@
+# AGENTS.md — Vebert Does Math (`math-courses`)
+
+This repository powers `https://learning.vebertdoesmath.com`, a zero-dependency, offline-first multi-course learning platform built with swappable **Course Cartridges** (`courses/<slug>/`) mounted onto a shared **Platform Core** (`core/`), served by a Cloudflare Worker (`server/worker.js`) bound to the shared `vebert-practice-auth` D1 database (`DB`).
+
+---
+
+## 1. Repository Layout
+
+- `index.html`, `site-config.js`: Course Hub and canonical course catalog (`courses/act-math/`, `courses/sat-math/`, etc.).
+- `students.html`, `core/students.js`: Staff/Tutor workspace for reviewing synced student progress, resolving pins, setting weekly goals, and posting Monday Morning Notes.
+- `admin.html`, `core/admin.js`: Admin-only Cloudflare usage & platform health dashboard.
+- `core/`: Subject-agnostic shared runtime (zero course-specific logic):
+  - `styles.css`: Light-default + Dark theme CSS tokens, `@media print`, mobile `100dvh` keypad, floating `#calc` drawer (`.calc-pane`, `.calc-expanded`), `.choice-eliminated`, `.pill-error`, `.input-sm`.
+  - `platform-sync.js`: D1 session auth, account-scoped `localStorage` (`_acct_<accountId>_v1`), optimistic revision-based cloud sync with monotonic `409` conflict merge, `vdm_queue_*` offline retry queue, `window.Spiral` spaced-repetition scheduler, and `?review=` deep links.
+  - `widgets-core.js`: XSS-safe `renderRichText()`, `renderChoiceContent()`, CSP-safe `evalSafeExpr()`, 5-part Guided Micro-Lab shell (`createMicroLabShell`), 5 reusable lesson components (`worked-example`, `error-debugger`, 5-step `word-scaffold`, `inline-check`, `contrast-card`), and CSS-tokenized visual primitives (`number-line`, `coord-plane`, `table`, `image`).
+  - `study-desk.js`: Desktop Study Desk, Practice-aligned account header, Today's Session 5-Q Warm-Up, 7-part lessons, Practice with interleaved blind Spiral Checks & consecutive problem deduplication, persistent `#calc` Desmos `<iframe>` drawer (+ practice-only `Tips & Tricks` tab), Reference Sheet drawer, Desmos/Paper format toggle, Form A Mark & Skip + Unit 2+ Spiral Tail, `estimateScaledScore()`, B10 Call Pen, and role-gated Mentor View.
+  - `drill-app.js`: Mobile PWA (`drill.html`, 360px–480px portrait `100dvh`, strictly zero calculator drawers), 70/30 cumulative Leitner queue, 60s sprints (`Current Unit | Cumulative Spiral`), consecutive problem deduplication, and collapsible non-sprint Word Breakdown.
+  - `print-engine.js`: Neutral `#000000` on `#ffffff` print packets (Forms A/B/C + Unit 2+ Spiral Tail, role-gated Answer Keys, 20-problem sheets, FRQ Booklets & Rubrics, Unit Guided Notes, Wall Roadmap, Call Sheet, Portfolio Sheet).
+  - `test-core.js`: Shared **8-assertion** Node QA validator (`node core/test-core.js courses/<slug>`).
+  - `assets/katex/`, `vendor/qr-svg.min.js`: Vendored offline KaTeX (`mhchem` + `.woff2` fonts) and QR SVG encoder (zero external CDNs).
+- `courses/<slug>/`: Self-contained Course Cartridges (`act-math/`, `sat-math/`).
+- `server/worker.js`, `server/analytics.js`: Cloudflare Worker API (`/api/auth/*`, `/api/learning/*`, `/api/staff/*`, `/api/admin/usage`) and static `ASSETS` router.
+- `migrations/0019_learning_platform.sql`: Strictly additive D1 tables (`learning_course_state`, `learning_course_state_backup`, `learning_events`, `learning_mentor_notes`).
+- `pages-bridge/`: Cloudflare Pages Service Binding (`MATH_COURSES`) bridge for custom CNAME hostnames.
+- `_headers`, `.assetsignore`, `wrangler.toml`: Cloudflare Static Assets CSP/cache headers, upload exclusions, and Worker configuration template.
+
+---
+
+## 2. Authoritative Specifications (`docs/`)
+
+Read the relevant specs before modifying core modules or authoring a cartridge:
+- `docs/00-platform-core-spec.md` (v1.3.1): Master architecture, `SiteConfig` & `CourseConfig` schemas, 5-Layer Spiraling Engine, 5-Step Word-Problem Deconstruction, 8-assertion QA gate.
+- `docs/01-platform-sync-and-deployment-v3.md` (v4.2): Cloudflare Worker/D1 auth & session parity, `0019_learning_platform.sql`, revision sync, 5 `Sync.enqueue()` triggers, staff/admin endpoints, Service Worker & `_headers` contract.
+- `docs/02-platform-ui-ux-and-build-handoff.md` (v1.3.1): Design tokens, `widgets-core.js`, `study-desk.js`, `drill-app.js`, `print-engine.js`, Desmos `#calc` drawer, Reference Sheet, Desmos/Paper toggle, scaled score estimation.
+- `docs/03-platform-data-contracts-and-schemas.md` (v1.3.1): Deterministic PRNG, `ProblemObject`, 5-step `wordScaffold`, `desmosGuides[]`, `SpiralConfig`, `AssessmentSection`, `scoreScale`, `FRQPacket`, `svgData`, `LessonsData`.
+- Cartridge-specific specs live in `docs/act-math-cartridge-specs/` and `docs/vdm-sat-math-specs/`.
+
+---
+
+## 3. Hard Architectural & Security Guardrails
+
+1. **Zero External CDNs & Relative Frontend Paths:** Use `./` and `../../core/` relative paths in cartridge HTML/JS/SW files. Never add external script/font CDNs. Desmos loads strictly on-demand inside `#desmos-frame` `<iframe>`.
+2. **Zero `Math.random()` in Cartridge Engines:** Always use deterministic `createRng(seed)` / `hashSeed()` with `maxAttempts = 100` bounded rejection loops and deterministic fallbacks.
+3. **CSP Safety (Zero `eval` / `Function`):** Never use `eval()`, `new Function()`, or `Function()` anywhere in `/core/` or cartridge JS (enforced by `_headers` CSP and `test-core.js` Assertion 8). Use `evalSafeExpr()` or explicit parsers.
+4. **XSS-Safe Rendering:** Render prose/math via `Widgets.renderRichText()` or `Widgets.renderChoiceContent()`. Set `choice.latex: null` on prose/mixed choices (never copy English sentences into `latex`). Render user-authored strings (`mentorNote.note_text`, `pin.note`) strictly via `element.textContent`.
+5. **Mobile No-Calculator Rule (`drill.html`):** `core/drill-app.js` mounts zero calculator drawers. When `options.surface === "mobile"`, `Engine.generate()` MUST return `allowedTools: []` across all skills and emit mental-math, choice, or strategy items.
+6. **Auth, Role & Storage Isolation:**
+   - Never alter existing `vebert-practice-auth` tables (`users`, `sessions`, `login_attempts`).
+   - Keep all browser state account-scoped (`vdm_state_<courseId>_acct_<userId>_v1`).
+   - Staff endpoints (`/api/staff/*`) require `tutor` or `admin` role and `assertTargetStudent()`; `/api/admin/*` requires `admin`; students receive `403`.
+   - Keep `server/`, `migrations/`, `docs/`, `pages-bridge/`, `wrangler.toml`, `AGENTS.md`, and `core/test-core.js` excluded in `.assetsignore`.
+7. **iOS Safari & Cloudflare-Safe Service Workers:** Call `self.skipWaiting()` + `self.clients.claim()`, reconstruct redirected responses via `cleanResponse()` before caching/serving, and keep `/api/*` and cross-origin hosts (`www.desmos.com`, `challenges.cloudflare.com`) strictly network-only.
+
+---
+
+## 4. Authoring & UI Quality Standards
+
+- **Parameterized Generators & Consecutive Deduplication:** Parameterize problem generators rather than relying on small static pools. Practice (`study-desk.js`), Mobile Drill (`drill-app.js`), and `inline-check` (`widgets-core.js`) deduplicate consecutive prompts by tracking recent `promptText||promptLatex` signatures.
+- **Choice Quality & Distractor Balance:** Every MCQ item MUST have unique choices, balanced choice character lengths (no visual length tell), strictly ascending numeric choices where applicable, mapped `misconceptionTag` distractors, and `<= 60%` max single-letter share across `>= 12`-item assessments.
+- **Visual Contracts:** `number-line` `svgData` MUST emit `intervals[]` (never legacy `rays`). All SVG fills/strokes MUST use CSS custom properties (`--svg-axis`, `--svg-grid`, `--svg-curve-primary`, `--svg-curve-secondary`, `--svg-error`) — zero hardcoded hex colors.
+- **Desmos Drawer Conventions:** Keep `#calc` tab panes persistent (`.calc-pane` / `.calc-pane-desmos`) so switching tabs never reloads the live Desmos `<iframe>`. Default to the tall narrow right-docked layout with the **Expand / Compact** (`.calc-expanded`) toggle. Set `CourseConfig.desmosUrl` per exam (`https://www.desmos.com/testing/digital-act/graphing` for ACT; `https://www.desmos.com/testing/collegeboard/graphing` for SAT), and keep `CourseConfig.desmosGuides[]` (`Tips & Tricks`) strictly hidden during Assessments and Mocks.
+- **Copy Hygiene:** Keep an independent-study voice with zero classroom jargon (`test-core.js` Assertion 5).
+
+---
+
+## 5. Mandatory Verification Before Finishing
+
+Run the 8-assertion QA harness on every affected cartridge (and both live cartridges after any `/core/` change):
+
+```bash
+node core/test-core.js courses/act-math
+node core/test-core.js courses/sat-math
+```
+
+For Worker or core JS edits, also run syntax checks (`node -c <file.js>`). Do not report tests as passing unless all 8 assertions pass after your final edit.

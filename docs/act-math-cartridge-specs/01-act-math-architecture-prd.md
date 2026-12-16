@@ -1,10 +1,10 @@
 # ACT Math Skills Architecture & Product Requirements Document (`01-act-math-architecture-prd.md`)
 
 **Platform:** Vebert Does Math (`math-courses` repository)  
-**Cartridge:** `courses/act-math/` (Mounted on Platform Core `/core/` v1.2.3)  
+**Cartridge:** `courses/act-math/` (Mounted on Platform Core `/core/` v1.3.1)  
 **Scope:** Enhanced ACT Math (11 Units · 62 Canonical Sub-Skills · 18 Guided Micro-Labs · 16 Assessments)  
 **Target Pacing:** 10 Weeks (50 Study Days · 5 days/week · ~40 min/day · 35-min gentle stopping nudge)  
-**Dependencies:** `00-platform-core-spec.md` (v1.2.3), `01-platform-sync-and-deployment-v3.md` (v3.1), `02-platform-ui-ux-and-build-handoff.md` (v1.2.3), `03-platform-data-contracts-and-schemas.md` (v1.2)
+**Dependencies:** `00-platform-core-spec.md` (v1.3.1), `01-platform-sync-and-deployment-v3.md` (v4.2), `02-platform-ui-ux-and-build-handoff.md` (v1.3.1), `03-platform-data-contracts-and-schemas.md` (v1.3.1)
 
 ---
 
@@ -19,8 +19,8 @@
 
 ## 2. Repository Integration & Hosting Safety
 - All links, imports, and service-worker precache entries strictly use relative paths (`./` and `../../core/`) so the cartridge runs identically on GitHub Pages (`/math-courses/courses/act-math/`) or a custom domain root.
-- `courses/act-math/service-worker.js` registers at `{ scope: "./" }`, sets `CACHE_NAME = "vdm-act-math-v3"`, calls `self.skipWaiting()` + `clients.claim()`, strips `response.redirected` via `cleanResponse()` (iOS Safari safe on Cloudflare Workers Static Assets), uses network-first for navigations & mutable JS/CSS and cache-first for immutable KaTeX/vendor assets, and bypasses cache for `/api/*` and all cross-origin hosts (`url.origin !== self.location.origin`, covering `www.desmos.com`).
-- Runs 100% locally in Light Mode (`defaultTheme: "light"`) for public self-study visitors; supports one-click `?sync=` onboarding and Google Sheet v3 mentoring via `/core/platform-sync.js`.
+- `courses/act-math/service-worker.js` registers at `{ scope: "./" }`, sets `CACHE_NAME = "vdm-act-math-v4"`, calls `self.skipWaiting()` + `clients.claim()`, strips `response.redirected` via `cleanResponse()` (iOS Safari safe on Cloudflare Workers Static Assets), uses network-first for navigations & mutable JS/CSS and cache-first for immutable KaTeX/vendor assets, and bypasses cache for `/api/*` and all cross-origin hosts (`url.origin !== self.location.origin`, covering `www.desmos.com`).
+- Runs offline-first in Light Mode (`defaultTheme: "light"`) and integrates with Cloudflare Worker/D1 account auth, revision sync, and role-based Tutor/Admin mentoring (`students.html` / `admin.html`) via `/core/platform-sync.js`.
 
 ---
 
@@ -30,7 +30,7 @@
 | :--- | :--- |
 | `index.html` | Thin desktop shell loading `../../core/styles.css`, KaTeX + mhchem, `../../core/*`, and local cartridge scripts. |
 | `drill.html` | Thin mobile PWA shell (360px–480px portrait `100dvh`, strictly zero calculator drawers) loading shared drill runtime + local cartridge. |
-| `course-config.js` | Declarative `window.CourseConfig` (`id: "act-math"`, `subject: "test-prep"`, `syncPrefix: "ACTM"`, `defaultAngleMode: "deg"`, `defaultTools: ["graphing-calc"]`, `allowToolsInPractice: true`, accelerated 10-week `features.spiral`, 11 units, 62 canonical `skillOrder` IDs, per-skill mobile modes/keypads, 16 assessments, 5 readiness domains, placement rubric). |
+| `course-config.js` | Declarative `window.CourseConfig` (`id: "act-math"`, `subject: "test-prep"`, `syncPrefix: "ACTM"`, `defaultAngleMode: "deg"`, `desmosUrl: "https://www.desmos.com/testing/digital-act/graphing"`, `defaultTools: ["graphing-calc"]`, `allowToolsInPractice: true`, `features.diagnostic` placement, `features.testFormatToggle: true` Desmos/Paper toggle, accelerated 10-week `features.spiral`, 11 units, 62 canonical `skillOrder` IDs, per-skill mobile modes/keypads, 16 assessments with `scoreScale`, 5 readiness domains, placement rubric). |
 | `engine.js` | Deterministic Mulberry32 PRNG (zero `Math.random()`), `maxAttempts = 100`, exact `MathTypes`, 62 surface-aware generators (desktop / mobile [strictly No-Calculator] / print), `generateTwin()`, `grade()` with `needs_format` nudges and `[2, 3, -2, 4, 5]` counterexamples, `checkIntermediateStep()`, 16 seed-locked assessments (+ Unit 2+ Spiral Tail), and 5 prerequisite refreshers. |
 | `widgets-course.js` | 18 Guided Micro-Labs (`U0.M1`–`U10.M2`) mounted via `Widgets.createMicroLabShell()` + 6 custom CSS-tokenized SVG visual renderers (`angle-diagram`, `triangle-trig`, `circle-arc`, `solid-3d`, `matrix-grid`, `stats-plot`). |
 | `lessons-data.js` | Master lesson registry + 30-tag `WATCHOUT_LABELS` dictionary powering the Pre-Test Watch-Out Card and Mentor 15-Min Agenda. |
@@ -38,7 +38,7 @@
 | `lessons-u4-u6.js` | Full 7-part self-study lessons for Units 4–6 (18 skills: `U4.S1`–`U6.S6`). |
 | `lessons-u7-u10.js` | Full 7-part self-study lessons for Units 7–10 (22 skills: `U7.S1`–`U10.S8`). |
 | `manifest-desktop.json` / `manifest-drill.json` | Independent PWA manifests (`start_url: "./index.html"` / `"./drill.html"`, `scope: "./"`). |
-| `service-worker.js` | Course-scoped offline cache (`vdm-act-math-v1`). |
+| `service-worker.js` | Course-scoped offline cache (`vdm-act-math-v4`) + `assets/icon-192.png` & `icon-512.png`. |
 
 ### Universal 5-Layer Spiraling (Accelerated 10-Week Config)
 `CourseConfig.features.spiral` configures `/core/` v1.2.3's 5-Layer Spiraling Engine for an intensive 10-week prep timeline:

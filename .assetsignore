@@ -5,6 +5,7 @@ pages-bridge/
 migrations/
 docs/
 reference/
+AGENTS.md
 wrangler.toml
 .dev.vars
 .wrangler/

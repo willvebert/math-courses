@@ -13,6 +13,21 @@ window.SiteConfig = {
   footerHtml: "Signed-in progress syncs across devices with your Vebert Does Math account.",
   courses: [
     {
+      id: "prealgebra",
+      subject: "foundations",
+      category: "Foundations",
+      title: "Prealgebra",
+      subtitle: "Signed numbers, fractions, expressions, linear equations, inequalities, ratios, exponents, graphing & geometry",
+      path: "/courses/prealgebra/",
+      drillPath: "/courses/prealgebra/drill.html",
+      syncPrefix: "PREA",
+      unitCount: 10,
+      skillCount: 51,
+      estimatedWeeks: 10,
+      prereqCourseId: null,
+      status: "live"
+    },
+    {
       id: "act-math",
       subject: "test-prep",
       category: "Test Prep",

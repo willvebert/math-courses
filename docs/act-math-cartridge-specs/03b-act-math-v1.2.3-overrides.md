@@ -1,15 +1,15 @@
 # ACT Math v1.2.3 Overrides & Pre-Ship Verification Gate (`03b-act-math-v1.2.3-overrides.md`)
 
 **Cartridge:** `courses/act-math/`  
-**Platform Core Target:** v1.2.3
+**Platform Core Target:** v1.3.1
 
 ---
 
 ## 1. Summary of Merged v1.2.3, ACT Desmos Compliance & Question-Style Guardrails
-1. **Platform Core v1.2.3 Contract Alignment:**
+1. **Platform Core v1.3.1 Contract Alignment:**
    - `site-config.js` carries canonical `syncPrefix: "ACTM"`, `unitCount: 11`, `skillCount: 62`, `estimatedWeeks: 10`, `prereqCourseId: null`.
-   - `course-config.js` enables `defaultTools: ["graphing-calc"]`, `allowToolsInPractice: true`, `defaultAngleMode: "deg"`, `desmosUrl: "https://www.desmos.com/testing/digital-act/graphing"`, hydrated `units[].skills[]` + `unitId` on `U0`–`U10` assessments for `/core/` v1.3.x compatibility, ACT-compliant `desmosGuides[]`, and accelerated 10-week `features.spiral` (`intervalsDays: [1, 2, 5, 7]`, `includeUnit0InSpiral: true`, `unitTestSpiralCount: 3`, `mobileSpiralRatio: 0.70`, `printSheetSpiralRatio: 0.25`, `blindBadge: true`).
-   - `service-worker.js` (`vdm-act-math-v3`) calls `self.skipWaiting()` + `clients.claim()`, strips `response.redirected` (iOS Safari safe on Cloudflare Static Assets), uses network-first for navigations & mutable JS/CSS, and bypasses cache for `/api/*` and all cross-origin hosts (`url.origin !== self.location.origin`, covering `www.desmos.com`).
+   - `course-config.js` enables `defaultTools: ["graphing-calc"]`, `allowToolsInPractice: true`, `defaultAngleMode: "deg"`, `desmosUrl: "https://www.desmos.com/testing/digital-act/graphing"`, `features.diagnostic: { enabled: true, mode: "placement", seedsMastery: true }`, `features.testFormatToggle: true` (Desmos vs. Paper mode), hydrated `units[].skills[]` + `unitId` on `U0`–`U10` assessments, `scoreScale` (`min: 1, max: 36, anchors`) on `MOCK1`/`FINAL`, ACT-compliant `desmosGuides[]`, and accelerated 10-week `features.spiral` (`intervalsDays: [1, 2, 5, 7]`, `includeUnit0InSpiral: true`, `unitTestSpiralCount: 3`, `mobileSpiralRatio: 0.70`, `printSheetSpiralRatio: 0.25`, `blindBadge: true`).
+   - `service-worker.js` (`vdm-act-math-v4`) calls `self.skipWaiting()` + `clients.claim()`, strips `response.redirected` (iOS Safari safe on Cloudflare Static Assets), uses network-first for navigations & mutable JS/CSS, and bypasses cache for `/api/*` and all cross-origin hosts (`url.origin !== self.location.origin`, covering `www.desmos.com`).
    - `engine.js` sets `choice.latex: null` on verbal/prose choices so `Widgets.renderChoiceContent()` renders wrapped English + inline `$...$` math cleanly on desktop and mobile Phone Drills.
 2. **Official SY2026–2027 ACT Testing Desmos Compliance (`02b-act-math-style-and-desmos-compliance.md`):**
    - Desktop `#calc` drawer MUST load the **ACT Testing Desmos configuration** (Degrees default), never College Board's SAT Desmos URL.
@@ -34,3 +34,5 @@
 - [ ] **Assertion 4 (Sync Codec):** `ACTM-1-*` round-trips cleanly at 62 skills (40 bytes / 64 Crockford Base32 chars) and rejects cross-course prefixes.
 - [ ] **Assertion 5 (Copy Hygiene):** Zero banned classroom jargon across config and lessons.
 - [ ] **Assertion 6 (Mobile Keypad & No-Calc Rule):** 100% character reachability on all `mobileMode: "keypad"` skills and `allowedTools: []` across all 62 skills on `surface === "mobile"`.
+- [ ] **Assertion 7 (Adversarial Choice Uniqueness, Entropy, Garbage Grading & Visual Schema):** Zero duplicate choices per item, garbage inputs never grade `"correct"`, `number-line` uses `intervals` not `rays`, zero duplicate prompts inside assessments, and balanced A–D entropy (`<= 60%`).
+- [ ] **Assertion 8 (CSP Safety, Grader/Step Contracts & Widget Schemas):** Zero `eval()`/`Function()` calls in cartridge JS, valid empty-input `grade()` and `checkIntermediateStep()` feedback, valid `contrastCard`/`errorDebugger` schemas, and `scoreScale.anchors` max parity.

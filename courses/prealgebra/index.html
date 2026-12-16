@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Prealgebra — Vebert Does Math</title>
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem("vdm_global_v1");
+        var theme = raw ? (JSON.parse(raw).theme || "light") : "light";
+        document.documentElement.setAttribute("data-theme", theme === "dark" ? "dark" : "light");
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
+  <link rel="manifest" href="./manifest-desktop.json">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <meta name="theme-color" content="#0f766e">
+  <link rel="stylesheet" href="../../core/assets/katex/katex.min.css">
+  <link rel="stylesheet" href="../../core/styles.css">
+</head>
+<body>
+  <div id="study-desk-app"></div>
+
+  <script src="../../core/assets/katex/katex.min.js"></script>
+  <script src="../../core/assets/katex/contrib/mhchem.min.js"></script>
+  <script src="../../core/vendor/qr-svg.min.js"></script>
+  <script src="../../site-config.js"></script>
+  <script src="./course-config.js"></script>
+  <script src="../../core/platform-sync.js"></script>
+  <script src="../../core/widgets-core.js"></script>
+  <script src="./widgets-course.js"></script>
+  <script src="./lessons-data.js"></script>
+  <script src="./lessons-u0-u2.js"></script>
+  <script src="./lessons-u3-u5.js"></script>
+  <script src="./lessons-u6-u9.js"></script>
+  <script src="./engine.js"></script>
+  <script src="../../core/print-engine.js"></script>
+  <script src="../../core/study-desk.js"></script>
+</body>
+</html>

@@ -1026,6 +1026,9 @@
         answerInput.type = "text";
         answerInput.placeholder = "Enter your answer...";
         const preview = el("div", "katex-preview");
+        const isMultiSelect = !(Array.isArray(currentProblem.choices) && currentProblem.choices.length > 0) &&
+          (currentProblem.inputType === "multi_select" || (Array.isArray(currentProblem.multiSelectOptions) && currentProblem.multiSelectOptions.length > 0));
+        let multiCtrl = null;
 
         if (Array.isArray(currentProblem.choices) && currentProblem.choices.length > 0) {
           const grid = el("div", "choice-grid");
@@ -1069,6 +1072,12 @@
             grid.appendChild(row);
           });
           card.appendChild(grid);
+        } else if (isMultiSelect && Widgets && typeof Widgets.mountMultiSelect === "function") {
+          const msHost = el("div", "");
+          multiCtrl = Widgets.mountMultiSelect(msHost, currentProblem.multiSelectOptions, "", (val) => {
+            selectedChoice = val;
+          });
+          card.appendChild(msHost);
         } else {
           answerInput.addEventListener("input", () => {
             renderMath(preview, answerInput.value, false);
@@ -1125,7 +1134,7 @@
           if (problemLocked) return;
           userInteracted = true;
           const isCh = Array.isArray(currentProblem.choices) && currentProblem.choices.length > 0;
-          const rawInput = isCh ? selectedChoice : answerInput.value;
+          const rawInput = (isCh || isMultiSelect) ? selectedChoice : answerInput.value;
           const res = Engine.grade(currentProblem, rawInput);
           feedback.classList.remove("hidden", "alert-success", "alert-error", "alert-warn", "alert-info");
 
@@ -1148,6 +1157,7 @@
             checkBtn.disabled = true;
             guessBtn.disabled = true;
             answerInput.disabled = true;
+            if (multiCtrl) multiCtrl.setDisabled(true);
             skState.correct += 1;
             consecutiveMisses = 0;
             if (!isGuessing) {
@@ -1238,6 +1248,7 @@
             checkBtn.disabled = true;
             guessBtn.disabled = true;
             answerInput.disabled = true;
+            if (multiCtrl) multiCtrl.setDisabled(true);
             const ansLatex = currentProblem.answer && (currentProblem.answer.latex || currentProblem.answer.canonical) ? (currentProblem.answer.latex || currentProblem.answer.canonical) : "";
             renderRich(feedback, ansLatex ? `Solution: $${ansLatex}$. Click below to try a fresh-number twin.` : "Click below to try a fresh-number twin.");
             const twinBtn = el("button", "btn btn-secondary btn-sm", "Try Fresh Twin");
@@ -2008,6 +2019,15 @@
             grid.appendChild(row);
           });
           card.appendChild(grid);
+        } else if ((item.problem.inputType === "multi_select" || (Array.isArray(item.problem.multiSelectOptions) && item.problem.multiSelectOptions.length > 0)) && Widgets && typeof Widgets.mountMultiSelect === "function") {
+          const msHost = el("div", "");
+          Widgets.mountMultiSelect(msHost, item.problem.multiSelectOptions, answers[currentIdx] || "", (val) => {
+            answers[currentIdx] = val;
+            const pill = nav.querySelector(`.q-pill[data-idx="${currentIdx}"]`);
+            if (pill) pill.classList.toggle("answered", Boolean(val));
+            saveInProgressLocal();
+          });
+          card.appendChild(msHost);
         } else {
           const isSatSpr = item.problem.answer && item.problem.answer.type === "SATGridVal";
           const inpWrap = el("div", "stack-xs");

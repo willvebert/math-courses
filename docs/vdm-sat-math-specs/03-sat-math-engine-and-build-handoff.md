@@ -239,7 +239,7 @@ STRICT GUARDRAILS:
 - Ensure `sat-ref-card` renders all official Digital SAT Math Reference Sheet formulas and 3 angle/radian facts legibly on desktop and print.
 ```
 
-##### Phase S4 — Batched 7-Part Lessons & Final 6-Assertion QA Gate
+##### Phase S4 — Batched 7-Part Lessons & Final 8-Assertion QA Gate
 ```text
 /plan Author all 56 Digital SAT Math lessons in 3 modular batches following `02c-sat-math-widgets-and-lessons-spec.md`, `02-sat-math-curriculum-blueprint.md`, and `00b-sat-math-resources-and-scope.md`:
 - Batch 1: `courses/sat-math/lessons-data.js` (registry + all 54 `WATCHOUT_LABELS`) + `courses/sat-math/lessons-u0-u3.js` (24 skills: `U0.S1`–`U3.S6`).
@@ -251,5 +251,6 @@ STRICT ANTI-STUBBING & QUALITY RULES:
 - Mirror College Board Question Bank structure and phrasing in every worked example.
 - Every applicable lesson explicitly teaches BOTH the Algebraic/Conceptual Method AND the exact Bluebook Desmos Hack (keystrokes, Auto-Regression, `LHS(x1)~RHS(x1)`, `x1=[1...10]`, `[L1,L2]~[R1,R2]`, `L=[A,B,C,D]`, `repeat(V,F)`, `mean([...x1])~M`, implicit circles, or when to put Desmos down), and every modeling lesson walks through the 4-step T-U-M-S word-problem breakdown.
 - Every skill passes `test-core.js` Assertion #3 (`whyItMatters >= 35` words, `intuition >= 55` words, `steps.length` in `3..5`, `examples.length >= 2` [`annotated` + `predict`], `traps.length >= 1`, `refresherCard.bullets.length >= 3`, valid `microLabId` or `contrastCard`, `errorDebugger` on all 22 high-trap skills, `hasWordScaffold: true` on all 16 modeling skills, zero KaTeX parse errors).
-- Run `node core/test-core.js courses/sat-math` and require exit code `0` across all 6 QA assertions.
+- All generators are parameterized (no small static item pools), balance MCQ choice lengths (no length tell), maintain unique choices + balanced A–D entropy (`<= 60%`), and obey CSP safety (zero `eval()`/`Function()`).
+- Run `node core/test-core.js courses/sat-math` and require exit code `0` across all 8 QA assertions.
 ```

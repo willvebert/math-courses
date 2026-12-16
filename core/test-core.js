@@ -463,7 +463,7 @@ function runAllAssertions(courseDir) {
           errors.push(`Mobile No-Calculator Rule violated on ${sk.id} seed ${seed}: allowedTools=${JSON.stringify(prob.allowedTools)}`);
           break;
         }
-        if (prob.mode === "keypad") {
+        if (prob.mode === "keypad" && prob.inputType !== "multi_select") {
           const mobAns = String(prob.answerCanonicalMobile ?? (prob.answer && prob.answer.canonical) ?? "");
           for (const ch of mobAns) {
             if (!allowedChars.has(ch)) {

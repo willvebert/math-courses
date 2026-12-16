@@ -571,6 +571,7 @@
       const preview = el("div", "katex-preview");
 
       const isChoiceMode = Array.isArray(currentProblem.choices) && currentProblem.choices.length > 0;
+      const isMultiSelect = !isChoiceMode && (currentProblem.inputType === "multi_select" || (Array.isArray(currentProblem.multiSelectOptions) && currentProblem.multiSelectOptions.length > 0));
       if (isChoiceMode) {
         const grid = el("div", "choice-grid");
         currentProblem.choices.forEach((ch, idx) => {
@@ -612,6 +613,16 @@
           grid.appendChild(row);
         });
         main.appendChild(grid);
+      } else if (isMultiSelect && Widgets && typeof Widgets.mountMultiSelect === "function") {
+        const msWrap = el("div", "stack-sm");
+        Widgets.mountMultiSelect(msWrap, currentProblem.multiSelectOptions, rawAnswer, (val) => {
+          rawAnswer = val;
+        });
+        const submitBtn = el("button", "btn btn-primary", "Check Answer");
+        submitBtn.type = "button";
+        submitBtn.addEventListener("click", () => submitAnswer(feedback));
+        msWrap.appendChild(submitBtn);
+        main.appendChild(msWrap);
       } else {
         renderMath(preview, rawAnswer, false);
         main.appendChild(preview);
@@ -621,7 +632,7 @@
       shell.appendChild(main);
 
       // Docked Keypad (strictly no calculator drawers!)
-      if (!isChoiceMode) {
+      if (!isChoiceMode && !isMultiSelect) {
         const dock = el("section", "drill-keypad-dock");
         const skInfo = skillMap.get(currentProblem.skillId) || {};
         const extraRow = Array.isArray(skInfo.keypadRow) && skInfo.keypadRow.length > 0
