@@ -1,41 +1,31 @@
-# Cloudflare Workers with Static Assets configuration for Vebert Does Math — Learning
-# Deployed via Workers Builds (Git) or `npx wrangler deploy`.
+# Cloudflare Workers configuration for Vebert Does Math — Learning (`math-courses` Worker).
+# Deployed via Workers Builds (Git) or `npx wrangler deploy`; Workers Builds must run `npm run build` first.
+#
+# v2 hosting: the Pages bridge (`vdm-learning`) serves the static `dist/` build itself and forwards only
+# `/api/*` to this Worker through the `MATH_COURSES` service binding. The `[assets]` block stays as the
+# rollback path: restoring the bridge's `_routes.json` include to ["/*"] returns to v1 routing.
 #
 # `keep_vars = true` preserves plain-text variables added in the Cloudflare Dashboard
 # (e.g. CLOUDFLARE_ACCOUNT_ID, TURNSTILE_SITE_KEY) across deploys.
 # Keep `SESSION_SIGNING_KEY`, `CLOUDFLARE_ANALYTICS_TOKEN` (Account Analytics: Read),
 # and `TURNSTILE_SECRET_KEY` as encrypted Worker secrets in the Dashboard (or `wrangler secret put`).
+# Local development secrets live in the gitignored `.dev.vars` (see `.dev.vars.example`).
 
 name = "math-courses"
-main = "server/worker.js"
+main = "server/worker.ts"
 compatibility_date = "2026-12-13"
 keep_vars = true
 
 [assets]
-directory = "."
+directory = "dist"
 binding = "ASSETS"
-# Route all API endpoints and private repo paths through the Worker first
-# (in addition to `.assetsignore`, which prevents private files from being uploaded).
-run_worker_first = [
-  "/api/*",
-  "/server/*",
-  "/pages-bridge/*",
-  "/docs/*",
-  "/migrations/*",
-  "/reference/*",
-  "/wrangler.toml",
-  "/core/test-core.js",
-  "/.dev.vars",
-  "/.assetsignore"
-]
+run_worker_first = ["/api/*"]
 
-# Bind the shared `vebert-practice-auth` D1 database.
-# Uncomment this block and set your real D1 `database_id` before deploying via
-# `wrangler deploy` / Workers Builds so the `DB` binding persists across deploys.
-# (A D1 database_id is a non-secret UUID; never put secrets in this file.)
-#
+# Shared `vebert-practice-auth` D1 database (a database_id is a non-secret UUID; never put secrets here).
+# There is deliberately no `migrations_dir`: the shared database is migrated only with
+# `npx wrangler d1 execute vebert-practice-auth --remote --file=./migrations/<file>.sql`,
+# never `wrangler d1 migrations apply`.
 [[d1_databases]]
 binding = "DB"
 database_name = "vebert-practice-auth"
 database_id = "af1574f8-0e07-40dd-b79d-1242d7729ca7"
-migrations_dir = "migrations"

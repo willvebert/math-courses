@@ -1,0 +1,8 @@
+# Copy to `.dev.vars` (gitignored) for local `wrangler dev`. Never commit real secrets.
+SESSION_SIGNING_KEY="local-dev-only-replace-me"
+# Optional: leave Turnstile keys unset locally to skip the challenge.
+# TURNSTILE_SITE_KEY=""
+# TURNSTILE_SECRET_KEY=""
+# Optional: admin usage dashboard.
+# CLOUDFLARE_ACCOUNT_ID=""
+# CLOUDFLARE_ANALYTICS_TOKEN=""

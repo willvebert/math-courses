@@ -7,3 +7,8 @@ reference/
 node_modules/
 .DS_Store
 *.log
+
+# v2 build output & test artifacts
+dist/
+coverage/
+tests/golden/.tmp/

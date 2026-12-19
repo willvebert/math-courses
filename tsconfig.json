@@ -1,0 +1,15 @@
+{
+  "//": "Default `tsc --noEmit` target: shared packages, Node-side tests and build configs. `npm run typecheck` also checks the Worker, app and Service Worker configs.",
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["node"]
+  },
+  "include": [
+    "packages/**/*.ts",
+    "tests/**/*.ts",
+    "vite.config.ts",
+    "vitest.config.ts"
+  ],
+  "exclude": ["node_modules", "dist", "tests/worker/**"]
+}

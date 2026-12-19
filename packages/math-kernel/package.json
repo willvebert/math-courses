@@ -1,0 +1,13 @@
+{
+  "name": "@vdm/math-kernel",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pure TypeScript math, grading, scheduling and progression kernel for Vebert Does Math v2.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@vdm/contracts": "*"
+  }
+}

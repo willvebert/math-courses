@@ -1,0 +1,273 @@
+import type { GradeResult } from "@vdm/contracts";
+import { IntervalSet } from "../exact/interval.ts";
+import { Rational } from "../exact/rational.ts";
+import { FORMAT_NUDGE_MESSAGES, numericFormatNudge, relationFormatNudge, type RequiredForm } from "./format.ts";
+import { evaluate, parseExpression, parseStatement, type AngleMode, type Statement } from "./parser.ts";
+import { describeCounterexample, probeExpressions, probeRelations } from "./prober.ts";
+import { detectTrigModeTrap } from "./trig-traps.ts";
+
+export interface GradeAnswer {
+  type: string;
+  canonical: string;
+  variables?: readonly string[];
+  meta?: Record<string, unknown>;
+}
+
+export interface GradeMisconception {
+  tag: string;
+  match: string;
+  feedback: string;
+}
+
+export interface GradeOptions {
+  misconceptions?: readonly GradeMisconception[];
+  /** Absolute tolerance for numeric answers (e.g. rounding to the nearest tenth → 0.05). */
+  tolerance?: number | null;
+  seed?: number;
+  /** Angle mode the item intends; enables degree/radian trap detection on numeric trig answers. */
+  angleMode?: AngleMode;
+  choices?: ReadonlyArray<{ id: string; isCorrect: boolean; misconceptionTag?: string | null; feedback?: string }>;
+}
+
+function result(partial: Partial<GradeResult> & { status: GradeResult["status"] }): GradeResult {
+  return {
+    status: partial.status,
+    nudgeCode: partial.nudgeCode ?? null,
+    feedback: partial.feedback ?? "",
+    misconceptionTag: partial.misconceptionTag ?? null,
+    normalizedInput: partial.normalizedInput ?? "",
+    counterexample: partial.counterexample ?? null
+  };
+}
+
+const INVALID_EMPTY = "Enter an answer first.";
+const INVALID_PARSE = "We couldn't read that answer. Check the symbols and try again.";
+
+function requiredForm(answer: GradeAnswer): RequiredForm {
+  const f = answer.meta && typeof answer.meta.requiredForm === "string" ? answer.meta.requiredForm : "any";
+  return f as RequiredForm;
+}
+
+function exactValue(src: string): Rational | null {
+  const direct = Rational.tryParse(src);
+  if (direct) return direct;
+  const m = /^\s*(-?)\\[dt]?frac\{(-?\d+)\}\{(-?\d+)\}\s*$/.exec(src);
+  if (m && m[3] !== "0") {
+    const r = Rational.of(BigInt(m[2] as string), BigInt(m[3] as string));
+    return m[1] === "-" ? r.neg() : r;
+  }
+  return null;
+}
+
+function numericValue(src: string): number | null {
+  try {
+    const v = evaluate(parseExpression(src), {});
+    return Number.isNaN(v) ? null : v;
+  } catch {
+    return null;
+  }
+}
+
+function matchMisconception(
+  misconceptions: readonly GradeMisconception[] | undefined,
+  predicate: (m: GradeMisconception) => boolean
+): GradeMisconception | null {
+  for (const m of misconceptions ?? []) {
+    try {
+      if (predicate(m)) return m;
+    } catch {
+      // A malformed authored trap never breaks grading.
+    }
+  }
+  return null;
+}
+
+function gradeNumeric(raw: string, answer: GradeAnswer, opts: GradeOptions): GradeResult {
+  const expectedExact = exactValue(answer.canonical);
+  const studentExact = exactValue(raw);
+  const studentNum = studentExact ? studentExact.toNumber() : numericValue(raw);
+  if (studentNum === null) return result({ status: "invalid", feedback: INVALID_PARSE, normalizedInput: raw });
+  const expectedNum = expectedExact ? expectedExact.toNumber() : numericValue(answer.canonical);
+  if (expectedNum === null) return result({ status: "invalid", feedback: "This item's answer key could not be read.", normalizedInput: raw });
+
+  const tol = opts.tolerance ?? 0;
+  const correct =
+    expectedExact && studentExact && tol === 0 ? expectedExact.eq(studentExact) : Math.abs(studentNum - expectedNum) <= Math.max(tol, 1e-9 * Math.max(1, Math.abs(expectedNum)));
+  const normalizedInput = studentExact ? studentExact.toString() : String(studentNum);
+  if (correct) {
+    const nudge = numericFormatNudge(raw, requiredForm(answer));
+    if (nudge) return result({ status: "needs_format", nudgeCode: nudge, feedback: FORMAT_NUDGE_MESSAGES[nudge], normalizedInput });
+    return result({ status: "correct", feedback: "Correct!", normalizedInput });
+  }
+
+  const trap = matchMisconception(opts.misconceptions, (m) => {
+    const mv = exactValue(m.match) ?? (numericValue(m.match) !== null ? Rational.from(Number(numericValue(m.match)).toString()) : null);
+    return mv !== null && Math.abs(mv.toNumber() - studentNum) <= Math.max(tol, 1e-9);
+  });
+  if (trap) return result({ status: "incorrect", misconceptionTag: trap.tag, feedback: trap.feedback, normalizedInput });
+
+  if (opts.angleMode) {
+    try {
+      const tag = detectTrigModeTrap(parseExpression(answer.canonical), studentNum, opts.angleMode);
+      if (tag) {
+        const feedback =
+          tag === "trig_radian_mode_trap"
+            ? "That's the radian-mode value. This problem is in degrees — switch your calculator to DEG."
+            : "That's the degree-mode value. This problem is in radians — switch your calculator to RAD.";
+        return result({ status: "incorrect", misconceptionTag: tag, feedback, normalizedInput });
+      }
+    } catch {
+      // Non-expression canonical answers skip trap detection.
+    }
+  }
+  return result({ status: "incorrect", feedback: "Not quite. Check each step and try again.", normalizedInput });
+}
+
+function gradeExpression(raw: string, answer: GradeAnswer, opts: GradeOptions): GradeResult {
+  let student;
+  let expected;
+  try {
+    student = parseExpression(raw);
+  } catch {
+    return result({ status: "invalid", feedback: INVALID_PARSE, normalizedInput: raw });
+  }
+  try {
+    expected = parseExpression(answer.canonical);
+  } catch {
+    return result({ status: "invalid", feedback: "This item's answer key could not be read.", normalizedInput: raw });
+  }
+  const probeOpts = { seed: opts.seed ?? 0x5eed, ...(answer.variables ? { variables: answer.variables } : {}), ...(opts.angleMode ? { angleMode: opts.angleMode } : {}) };
+  const verdict = probeExpressions(expected, student, probeOpts);
+  if (verdict.equivalent) return result({ status: "correct", feedback: "Correct!", normalizedInput: raw });
+  const trap = matchMisconception(opts.misconceptions, (m) => probeExpressions(parseExpression(m.match), student, probeOpts).equivalent);
+  if (trap) return result({ status: "incorrect", misconceptionTag: trap.tag, feedback: trap.feedback, normalizedInput: raw });
+  const counterexample = "counterexample" in verdict && verdict.counterexample ? describeCounterexample(verdict.counterexample) : null;
+  return result({ status: "incorrect", feedback: "Not equivalent yet.", normalizedInput: raw, counterexample });
+}
+
+function gradeRelation(raw: string, answer: GradeAnswer, opts: GradeOptions): GradeResult {
+  let student: Statement;
+  let expected: Statement;
+  try {
+    student = parseStatement(raw);
+  } catch {
+    return result({ status: "invalid", feedback: INVALID_PARSE, normalizedInput: raw });
+  }
+  if (student.kind !== "relation") {
+    const isIneq = answer.type === "inequality";
+    return result({ status: "invalid", feedback: isIneq ? "Enter an inequality (use <, >, <=, or >=)." : "Enter a full equation with an equals sign.", normalizedInput: raw });
+  }
+  try {
+    expected = parseStatement(answer.canonical);
+  } catch {
+    return result({ status: "invalid", feedback: "This item's answer key could not be read.", normalizedInput: raw });
+  }
+  const probeOpts = { seed: opts.seed ?? 0x5eed, ...(answer.variables ? { variables: answer.variables } : {}) };
+  const verdict = probeRelations(expected, student, probeOpts);
+  if (verdict.equivalent) {
+    const dependent = answer.variables && answer.variables.includes("y") ? "y" : (answer.variables?.[answer.variables.length - 1] ?? "y");
+    const nudge = relationFormatNudge(raw, requiredForm(answer), dependent);
+    if (nudge) return result({ status: "needs_format", nudgeCode: nudge, feedback: FORMAT_NUDGE_MESSAGES[nudge], normalizedInput: raw });
+    return result({ status: "correct", feedback: "Correct!", normalizedInput: raw });
+  }
+  const trap = matchMisconception(opts.misconceptions, (m) => probeRelations(parseStatement(m.match), student, probeOpts).equivalent);
+  if (trap) return result({ status: "incorrect", misconceptionTag: trap.tag, feedback: trap.feedback, normalizedInput: raw });
+  if (verdict.reason === "shape_mismatch" && answer.type === "inequality") {
+    return result({ status: "incorrect", misconceptionTag: "inequality_direction", feedback: "Check the direction of the inequality sign.", normalizedInput: raw });
+  }
+  return result({ status: "incorrect", feedback: "Not quite. Check each step and try again.", normalizedInput: raw });
+}
+
+function splitTopLevel(s: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let cur = "";
+  for (const ch of s) {
+    if ("([{".includes(ch)) depth++;
+    if (")]}".includes(ch)) depth--;
+    if (ch === "," && depth === 0) {
+      out.push(cur.trim());
+      cur = "";
+    } else cur += ch;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
+function gradeList(raw: string, answer: GradeAnswer, ordered: boolean): GradeResult {
+  const strip = (s: string) => s.trim().replace(/^\(|\)$/g, "").replace(/^\\left\(|\\right\)$/g, "");
+  const studentParts = splitTopLevel(ordered ? strip(raw) : raw).map(numericValue);
+  const expectedParts = splitTopLevel(ordered ? strip(answer.canonical) : answer.canonical).map(numericValue);
+  if (studentParts.some((v) => v === null)) return result({ status: "invalid", feedback: INVALID_PARSE, normalizedInput: raw });
+  if (studentParts.length !== expectedParts.length) {
+    return result({ status: "incorrect", feedback: ordered ? "An ordered pair needs exactly two coordinates." : `Expected ${expectedParts.length} value(s).`, normalizedInput: raw });
+  }
+  const eq = (a: number | null, b: number | null) => a !== null && b !== null && Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
+  let ok: boolean;
+  if (ordered) ok = studentParts.every((v, i) => eq(v, expectedParts[i] ?? null));
+  else {
+    const remaining = [...expectedParts];
+    ok = studentParts.every((v) => {
+      const idx = remaining.findIndex((r) => eq(v, r));
+      if (idx < 0) return false;
+      remaining.splice(idx, 1);
+      return true;
+    });
+  }
+  return ok ? result({ status: "correct", feedback: "Correct!", normalizedInput: raw }) : result({ status: "incorrect", feedback: "Not quite. Check each value.", normalizedInput: raw });
+}
+
+/**
+ * Grades a raw student response against an answer key. Never throws: unreadable input is `invalid`,
+ * right-value-wrong-form is `needs_format`, and both are non-penalizing.
+ */
+export function gradeResponse(rawInput: unknown, answer: GradeAnswer, opts: GradeOptions = {}): GradeResult {
+  const raw = String(rawInput ?? "").trim();
+  if (!raw) return result({ status: "invalid", feedback: INVALID_EMPTY });
+  try {
+    switch (answer.type) {
+      case "choice": {
+        const id = raw.toUpperCase();
+        const chosen = (opts.choices ?? []).find((c) => c.id.toUpperCase() === id);
+        if (!chosen) return result({ status: "invalid", feedback: "Select one of the choices.", normalizedInput: id });
+        if (chosen.isCorrect) return result({ status: "correct", feedback: "Correct!", normalizedInput: id });
+        return result({ status: "incorrect", misconceptionTag: chosen.misconceptionTag ?? null, feedback: chosen.feedback || "Not quite.", normalizedInput: id });
+      }
+      case "multi_select": {
+        const norm = (s: string) => [...new Set(s.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean))].sort().join(",");
+        const ok = norm(raw) === norm(answer.canonical);
+        return result({ status: ok ? "correct" : "incorrect", feedback: ok ? "Correct!" : "Not quite — check every option.", normalizedInput: norm(raw) });
+      }
+      case "integer":
+      case "decimal":
+      case "fraction":
+      case "sat_spr":
+        return gradeNumeric(raw, answer, opts);
+      case "expression":
+      case "radical":
+        return gradeExpression(raw, answer, opts);
+      case "equation":
+      case "linear_eq_2var":
+      case "inequality":
+        return gradeRelation(raw, answer, opts);
+      case "interval": {
+        const s = IntervalSet.parse(raw);
+        if (!s) return result({ status: "invalid", feedback: "Use interval notation like (-2, 5] or [3, ∞).", normalizedInput: raw });
+        const e = IntervalSet.parse(answer.canonical);
+        if (!e) return result({ status: "invalid", feedback: "This item's answer key could not be read.", normalizedInput: raw });
+        const ok = s.equals(e);
+        return result({ status: ok ? "correct" : "incorrect", feedback: ok ? "Correct!" : "Check the endpoints and whether each is included.", normalizedInput: s.toLatex() });
+      }
+      case "ordered_pair":
+        return gradeList(raw, answer, true);
+      case "list":
+        return gradeList(raw, answer, false);
+      default: {
+        const ok = raw.toLowerCase().replace(/\s+/g, " ") === answer.canonical.trim().toLowerCase().replace(/\s+/g, " ");
+        return result({ status: ok ? "correct" : "incorrect", feedback: ok ? "Correct!" : "Not quite.", normalizedInput: raw });
+      }
+    }
+  } catch {
+    return result({ status: "invalid", feedback: INVALID_PARSE, normalizedInput: raw });
+  }
+}

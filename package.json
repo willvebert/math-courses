@@ -1,0 +1,43 @@
+{
+  "name": "math-courses",
+  "version": "2.0.0-phase1",
+  "private": true,
+  "type": "module",
+  "description": "Vebert Does Math Learning — v2 platform (Vite + TypeScript + Preact + Zod + Vitest).",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.sw.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run typecheck && npm run test",
+    "golden:capture": "node scripts/golden/capture.mjs",
+    "qa:v1": "node core/test-core.js courses/prealgebra && node core/test-core.js courses/act-math && node core/test-core.js courses/sat-math",
+    "dev:worker": "wrangler dev",
+    "dev:bridge": "wrangler pages dev dist --service MATH_COURSES=math-courses"
+  },
+  "dependencies": {
+    "@vdm/contracts": "*",
+    "@vdm/math-kernel": "*",
+    "mathlive": "^0.111.4",
+    "preact": "^10.29.8",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.0",
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^24.0.0",
+    "ts-fsrs": "^6.0.1",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.4",
+    "vitest": "~4.1.12",
+    "wrangler": "^4.176.0"
+  }
+}
