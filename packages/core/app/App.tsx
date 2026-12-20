@@ -4,6 +4,7 @@ import { useEffect, useState } from "preact/hooks";
 import { isAdminUser, isStaffUser } from "../sync/session.ts";
 import { SignInCard, TopBar } from "./auth.tsx";
 import type { CourseShell as CourseShellType } from "./CourseShell.tsx";
+import type { StaffShell as StaffShellType } from "./StaffShell.tsx";
 import { NotFound } from "./NotFound.tsx";
 import { Hub } from "./Hub.tsx";
 import { useRoute, type Route } from "./router.ts";
@@ -99,9 +100,9 @@ function Routed(props: { route: Route; staff: boolean; admin: boolean }) {
     case "review":
       return <LazyCourseShell route={route} />;
     case "mentor":
-      return props.staff ? <Placeholder title="Students" /> : <NotFound path="/mentor" />;
+      return props.staff ? <LazyStaffShell page="mentor" admin={props.admin} /> : <NotFound path="/mentor" />;
     case "admin":
-      return props.admin ? <Placeholder title="Cloudflare Usage" /> : <NotFound path="/admin" />;
+      return props.admin ? <LazyStaffShell page="admin" admin /> : <NotFound path="/admin" />;
     case "workbench":
       return <DevWorkbench />;
     case "not-found":
@@ -127,6 +128,22 @@ function LazyCourseShell(props: Parameters<typeof CourseShellType>[0]) {
   useEffect(() => {
     courseShellPromise ??= import("./CourseShell.tsx").then((m) => m.CourseShell);
     void courseShellPromise.then((c) => setC(() => c));
+  }, []);
+  return C ? (
+    <C {...props} />
+  ) : (
+    <main class="hub-main">
+      <div class="card auth-card muted">Loading…</div>
+    </main>
+  );
+}
+
+let staffShellPromise: Promise<typeof StaffShellType> | null = null;
+function LazyStaffShell(props: Parameters<typeof StaffShellType>[0]) {
+  const [C, setC] = useState<typeof StaffShellType | null>(null);
+  useEffect(() => {
+    staffShellPromise ??= import("./StaffShell.tsx").then((m) => m.StaffShell);
+    void staffShellPromise.then((c) => setC(() => c));
   }, []);
   return C ? (
     <C {...props} />

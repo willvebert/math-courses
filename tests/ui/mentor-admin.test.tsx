@@ -1,0 +1,254 @@
+/** Mentor View and the admin usage page, driven through the real App against a fake staff API. */
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/preact";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import mockAlgebra from "@vdm/courses/mock-algebra/index.ts";
+import type { CourseEntry } from "@vdm/courses/registry.ts";
+import { App } from "../../packages/core/app/App.tsx";
+import { DEFAULT_SITE, ServicesProvider } from "../../packages/core/app/services.tsx";
+import { summarize } from "../../packages/core/app/mentor/summary.ts";
+import type { StudentSnapshot } from "../../packages/core/app/mentor/staff-api.ts";
+import { usageAlerts } from "../../packages/core/app/admin/AdminApp.tsx";
+import { createApi } from "../../packages/core/sync/api.ts";
+import { Session } from "../../packages/core/sync/session.ts";
+import { createMemoryStorage } from "../../packages/core/sync/storage.ts";
+import { FakeServer, json } from "../sync/fake-server.ts";
+
+const DAY = 86_400_000;
+const NOW = Date.now();
+const entry: CourseEntry = { id: "mock-algebra", title: "Mock Algebra", category: "Dev", subtitle: "", status: "beta", load: async () => mockAlgebra };
+
+const fsrs = (dueAt: number | null) => ({ stability: 5, difficulty: 5, reps: 4, lapses: 0, lastReviewAt: NOW - 6 * DAY, dueAt });
+const skill = (stage: 0 | 1 | 2 | 3, dueAt: number | null, extra: Record<string, unknown> = {}) => ({
+  stage,
+  fsrs: fsrs(dueAt),
+  streak: 0,
+  bestStreak: 4,
+  recent: [true, true, false, true],
+  reps: 10,
+  correct: 8,
+  proficientAt: NOW - 5 * DAY,
+  verifiedAt: stage === 3 ? NOW - 3 * DAY : null,
+  lastSeen: NOW - DAY,
+  lessonDone: true,
+  misconceptions: { slope_sign_flip: 2 },
+  pendingColdChecks: 0,
+  needsReview: false,
+  ...extra
+});
+
+function snapshot(): StudentSnapshot {
+  return {
+    courseId: "mock-algebra",
+    syncedCourses: [{ courseId: "mock-algebra", revision: 4, updatedAt: NOW - DAY }],
+    student: { userId: "s1", username: "ava", displayName: "Ava <b>Bold</b>", loginEmail: "", disabled: false, pendingActivation: false, expired: false, lastLoginAt: NOW - DAY },
+    state: {
+      schemaVersion: 2,
+      skills: { "M1.S1": skill(3, NOW - DAY), "M1.S2": skill(2, NOW + 3 * DAY), "M2.S1": skill(1, null) },
+      dailyLog: { [new Date(NOW).toISOString().slice(0, 10)]: { reps: 12, correct: 10, minutes: 9, lessons: 0, sprints: 0 } },
+      pins: [{ id: "pin1", skillId: "M2.S1", seed: 77, note: "Why is the slope negative?", reason: "", resolved: false, resolvedAt: null, createdAt: NOW - 2 * DAY }]
+    },
+    meta: { weeklyGoal: "Finish Unit 2" },
+    revision: 4,
+    updatedAt: NOW - DAY,
+    events: [
+      {
+        id: "gate_stuck:s1:mock-algebra:U2:2",
+        device: "Desktop",
+        event_type: "Pin",
+        sub_skill: "U2",
+        reps: 0,
+        accuracy: null,
+        top_misconception: "",
+        review_link: "",
+        elapsed_ms: 0,
+        meta: { reason: "gate_stuck", unitId: "U2", assessmentId: "U2", missedSkills: ["M2.S1", "M2.S2"] },
+        created_at: NOW - 3600_000
+      }
+    ],
+    notes: [{ id: "n1", course_id: "mock-algebra", note_text: "Great week!", active: 1, dismissed_at: null, created_at: NOW - DAY }],
+    unitOverrides: [],
+    attempts: [
+      {
+        id: "att-u2-ch",
+        assessmentId: "U2",
+        form: "T",
+        mode: "challenge",
+        score: 3,
+        total: 6,
+        pct: 0.5,
+        passedGate: false,
+        elapsedMs: 300_000,
+        items: [
+          { s: "M2.S1", sd: 11, a: "-3", ok: false, ms: 5_000 },
+          { s: "M2.S2", sd: 12, a: "3, 5", ok: true, ms: 90_000 },
+          { s: "M2.S1", sd: 13, a: "2", ok: true, ms: 10_000 },
+          { s: "M2.S2", sd: 14, a: "", ok: false, ms: 2_000, err: "t" }
+        ],
+        createdAt: NOW - 2 * DAY,
+        updatedAt: NOW - 2 * DAY
+      },
+      { id: "att-u1", assessmentId: "U1", form: "A", mode: "standard", score: 6, total: 6, pct: 1, passedGate: true, elapsedMs: 200_000, items: [], createdAt: NOW - 4 * DAY, updatedAt: NOW - 4 * DAY }
+    ]
+  };
+}
+
+let server: FakeServer;
+let reports: Array<Record<string, unknown>>;
+let usage: Record<string, unknown>;
+
+function mount(path: string) {
+  history.replaceState(null, "", path);
+  const store = createMemoryStorage();
+  const api = createApi(server.fetch);
+  return render(
+    <ServicesProvider value={{ api, store, session: new Session(api, store), courses: [entry], site: DEFAULT_SITE, dev: false }}>
+      <App />
+    </ServicesProvider>
+  );
+}
+
+beforeEach(() => {
+  server = new FakeServer();
+  server.user = { id: "t1", username: "tess", displayName: "Tess Tutor", role: "tutor", mustChangePassword: false };
+  reports = [
+    { id: "r1", userId: "s1", studentName: "Ava", courseId: "mock-algebra", skillId: "M2.S1", seed: 99, surface: "study", studentInput: "-2", expectedAnswer: "2", note: "Key wrong?", appVersion: "", status: "open", createdAt: NOW, updatedAt: NOW }
+  ];
+  usage = { totalStudents: 12, activeStudents: 9, syncedSnapshots: 20, syncedLearners: 8, configured: false, available: false, limits: { workerRequests: 100000, d1RowsRead: 5000000, d1RowsWritten: 100000 } };
+  server.custom = (method, url, body) => {
+    const p = url.pathname;
+    if (p === "/api/staff/learning/roster")
+      return json(200, {
+        students: [
+          { userId: "s1", username: "ava", displayName: "Ava <b>Bold</b>", loginEmail: "", disabled: false, pendingActivation: false, expired: false, lastLoginAt: NOW, lastSyncAt: NOW, lastActivityAt: NOW, activeCourseId: "mock-algebra", currentUnit: "U2", weeklyGoal: "", currentSkill: "M2.S1", activeDays7: 3, unresolvedPins: 1, masteredCount: 1, tuneUpCount: 0 },
+          { userId: "s2", username: "ben", displayName: "Ben", loginEmail: "", disabled: true, pendingActivation: false, expired: false, lastLoginAt: null, lastSyncAt: null, lastActivityAt: null, activeCourseId: "", currentUnit: "", weeklyGoal: "", currentSkill: "", activeDays7: 0, unresolvedPins: 0, masteredCount: 0, tuneUpCount: 0 }
+        ]
+      });
+    if (p === "/api/staff/learning/student/s1") return json(200, snapshot());
+    if (p === "/api/staff/learning/overrides") return json(200, { ok: true, removed: 1 });
+    if (p === "/api/staff/learning/challenge") return json(200, { ok: true, removed: 1 });
+    if (p === "/api/staff/learning/student/s1/goal") return json(200, { ok: true, revision: 5, updatedAt: NOW, meta: {} });
+    if (p === "/api/staff/learning/reports") return json(200, { reports: reports.filter((r) => r.status === (url.searchParams.get("status") ?? "open")) });
+    if (p.startsWith("/api/staff/learning/reports/") && method === "PATCH") {
+      const r = reports.find((x) => p.endsWith(`/${String(x.id)}`));
+      if (r) r.status = body?.status;
+      return json(200, { ok: true });
+    }
+    if (p === "/api/admin/usage") return json(200, usage);
+    return null;
+  };
+});
+afterEach(() => cleanup());
+
+async function openAva() {
+  mount("/mentor");
+  const roster = await screen.findByTestId("roster");
+  await within(roster).findByText("Ava <b>Bold</b>");
+  fireEvent.click(roster.querySelector("[data-student=s1]")!);
+  return screen.findByTestId("student-detail");
+}
+
+describe("Mentor View", () => {
+  it("loads the roster once, renders names as text and opens a student's overview", async () => {
+    const detail = await openAva();
+    expect(document.querySelector("b")).toBeNull();
+    expect(server.calls.filter((c) => c.path === "/api/staff/learning/roster").length).toBe(1);
+    const kpis = await within(detail).findByTestId("kpis");
+    expect(within(kpis).getByText("Verified Mastered").parentElement!.textContent).toContain("1");
+    expect(within(kpis).getByText("Proficient").parentElement!.textContent).toContain("1");
+    expect(within(kpis).getByText("Due for tune-up").parentElement!.textContent).toContain("1");
+    expect(within(detail).getByText("Great week!")).toBeTruthy();
+    expect((within(detail).getByLabelText("Weekly goal") as HTMLInputElement).value).toBe("Finish Unit 2");
+  });
+
+  it("shows the student's exact unit locks and sends Unlock / Reset Test-Out", async () => {
+    const detail = await openAva();
+    fireEvent.click(await within(detail).findByRole("tab", { name: "Units & Skills" }));
+    const units = await within(detail).findByTestId("unit-access");
+    const row = (u: string) => units.querySelector(`[data-unit=${u}]`) as HTMLElement;
+    expect(row("U1").dataset.unlocked).toBe("true");
+    expect(row("U2").dataset.unlocked).toBe("true");
+    expect(row("U3").dataset.unlocked).toBe("false");
+
+    fireEvent.click(within(row("U3")).getByText("Unlock"));
+    await waitFor(() => expect(server.calls.some((c) => c.path === "/api/staff/learning/overrides" && c.method === "PUT")).toBe(true));
+    expect(server.calls.find((c) => c.method === "PUT" && c.path === "/api/staff/learning/overrides")!.body).toMatchObject({ studentId: "s1", courseId: "mock-algebra", unitId: "U3", state: "unlocked" });
+
+    fireEvent.click(within(row("U2")).getByText("Reset Test-Out"));
+    await waitFor(() => expect(server.calls.some((c) => c.path === "/api/staff/learning/challenge")).toBe(true));
+    expect(server.calls.find((c) => c.path === "/api/staff/learning/challenge")!.body).toEqual({ studentId: "s1", courseId: "mock-algebra", assessmentId: "U2" });
+
+    const table = within(detail).getByTestId("skill-table");
+    expect(table.querySelector("[data-skill='M1.S1']")!.textContent).toContain("Verified");
+    expect(table.querySelector("[data-skill='M1.S2']")!.textContent).toContain("Proficient");
+    expect(table.querySelector("[data-skill='M2.S1']")!.textContent).toContain("Subtract coordinates in the same order");
+  });
+
+  it("queues student pins and gate_stuck alerts with Call Pen links; resolving a pin goes through the goal endpoint", async () => {
+    const detail = await openAva();
+    fireEvent.click(await within(detail).findByRole("tab", { name: /Pins & Check-In/ }));
+    const queue = await within(detail).findByTestId("pin-queue");
+    expect(queue.querySelector("[data-pin=gate_stuck]")!.textContent).toContain("Missed: M2.S1, M2.S2");
+    const link = within(queue).getByText("Open Call Pen ↗") as HTMLAnchorElement;
+    expect(link.getAttribute("href")).toBe("/c/mock-algebra/study?review=M2.S1:77");
+    fireEvent.click(within(queue).getByText("Resolve"));
+    await waitFor(() => expect(server.calls.some((c) => c.path === "/api/staff/learning/student/s1/goal")).toBe(true));
+    expect(server.calls.find((c) => c.path === "/api/staff/learning/student/s1/goal")!.body).toMatchObject({ resolvePinId: "pin1", baseRevision: 4 });
+  });
+
+  it("shows each check's pacing radar with per-item Call Pen links", async () => {
+    const detail = await openAva();
+    fireEvent.click(await within(detail).findByRole("tab", { name: "Checks" }));
+    const attempt = await within(detail).findByTestId("attempt-detail");
+    expect(within(attempt).getByTestId("slow-correct").textContent).toContain("Q2 (M2.S2)");
+    expect(attempt.querySelectorAll(".pacing-bar").length).toBe(4);
+    const items = attempt.querySelectorAll("a.attempt-item");
+    expect(items[0]!.getAttribute("href")).toBe("/c/mock-algebra/study?review=M2.S1:11");
+    expect(items[3]!.textContent).toContain("time");
+  });
+
+  it("prints a Call Sheet from the overview", async () => {
+    const detail = await openAva();
+    fireEvent.click(await within(detail).findByText("Print Call Sheet"));
+    const preview = await screen.findByTestId("print-preview");
+    expect(preview.textContent).toContain("Learner: Ava <b>Bold</b>");
+    expect(preview.textContent).toContain("Stuck on U2");
+  });
+
+  it("works the problem-report queue", async () => {
+    mount("/mentor");
+    fireEvent.click(await screen.findByRole("tab", { name: "Problem Reports" }));
+    const list = await screen.findByTestId("reports");
+    const row = await within(list).findByText(/seed 99/);
+    expect(row).toBeTruthy();
+    expect((within(list).getByText("Open in Call Pen") as HTMLAnchorElement).getAttribute("href")).toBe("/c/mock-algebra/study?review=M2.S1:99");
+    fireEvent.click(within(list).getByText("Resolve"));
+    await waitFor(() => expect(list.querySelector("[data-report=r1]")).toBeNull());
+    expect(server.calls.find((c) => c.method === "PATCH")).toMatchObject({ path: "/api/staff/learning/reports/r1", body: { status: "resolved" } });
+  });
+
+  it("summarize keeps Proficient and Verified apart and lists due tune-ups", () => {
+    const s = summarize(mockAlgebra.config, snapshot(), NOW);
+    expect([s.verified, s.proficient, s.learning]).toEqual([1, 1, 1]);
+    expect(s.tuneUps.map((t) => t.skillId)).toEqual(["M1.S1"]);
+    expect(s.pins.map((p) => p.source)).toEqual(["gate_stuck", "student"]);
+    expect(s.activeDays7).toBe(1);
+  });
+});
+
+describe("Admin usage page", () => {
+  it("shows platform counts and the not-connected notice", async () => {
+    server.user = { id: "a1", username: "admin", displayName: "Admin", role: "admin", mustChangePassword: false };
+    mount("/admin");
+    await waitFor(() => expect(screen.getByTestId("metric-active").textContent).toBe("9"));
+    expect(screen.getByTestId("usage-status").textContent).toContain("not connected yet");
+  });
+
+  it("shows live metrics and warns at 75%+", async () => {
+    server.user = { id: "a1", username: "admin", displayName: "Admin", role: "admin", mustChangePassword: false };
+    usage = { ...usage, configured: true, available: true, siteRequests: 1234, siteErrors: 2, accountRequests: 20000, d1RowsRead: 4_000_000, d1RowsWritten: 10, d1Queries: 50, todayUtc: "2026-12-19", fetchedAt: new Date().toISOString(), history: [{ date: "2026-12-19", requests: 1234 }] };
+    mount("/admin");
+    await waitFor(() => expect(screen.getByTestId("metric-site").textContent).toBe("1,234"));
+    expect(screen.getByText(/D1 rows read: 80.0% of the free allowance used \(high warning\)/)).toBeTruthy();
+    expect(usageAlerts({ accountRequests: 10, limits: { workerRequests: 100, d1RowsRead: 1, d1RowsWritten: 1 } })).toEqual([]);
+  });
+});

@@ -3,7 +3,7 @@
  * `packages/core` consumes. Config and generated data are Zod-validated; functions are typed only.
  * Heavy parts (lessons, Micro-Labs, visuals) are lazy so Drill never parses desktop-only code.
  */
-import type { AssessmentConfig } from "./assessment.ts";
+import type { AssessmentConfig, FRQPacket } from "./assessment.ts";
 import type { CourseConfig } from "./course-config.ts";
 import { CourseConfigSchema } from "./course-config.ts";
 import type { Lesson } from "./lesson.ts";
@@ -113,6 +113,8 @@ export interface CourseModule {
   visuals?: Record<string, CustomVisualRenderer>;
   scorer?: CourseScorer;
   tools?: CourseTools;
+  /** Printable FRQ booklets with rubrics (rubrics print for tutors/admins only). */
+  frqPackets?(): Promise<FRQPacket[]>;
   /** Student-facing names for `misconceptionTag`s (the "Personal Watch-Outs" card); unknown tags are humanized. */
   watchoutLabels?: Readonly<Record<string, string>>;
 }

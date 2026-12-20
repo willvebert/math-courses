@@ -19,6 +19,8 @@ export class FakeServer {
   user: Record<string, unknown> | null = { id: "u1", username: "stu", displayName: "Stu Dent", role: "student", mustChangePassword: false };
   password = "pw";
   extraBootstrap: Record<string, unknown> = {};
+  /** Extra routes (staff/admin) tried before the built-in ones; return null to fall through. */
+  custom: ((method: string, url: URL, body: Record<string, unknown> | null) => Response | null) | null = null;
 
   fetch: FetchLike = async (input, init) => {
     if (this.offline) throw new TypeError("Failed to fetch");
@@ -36,6 +38,8 @@ export class FakeServer {
 
   private route(method: string, url: URL, body: Record<string, unknown> | null): Response {
     const p = url.pathname;
+    const extra = this.custom?.(method, url, body);
+    if (extra) return extra;
     if (p === "/api/auth/me") return json(200, this.user ? { authenticated: true, user: this.user } : { authenticated: false, turnstileSiteKey: null });
     if (p === "/api/auth/login") {
       if (body?.password === this.password && this.user) return json(200, { authenticated: true, user: this.user });
@@ -81,6 +85,6 @@ export class FakeServer {
   }
 }
 
-function json(status: number, data: unknown): Response {
+export function json(status: number, data: unknown): Response {
   return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
 }

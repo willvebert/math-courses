@@ -103,3 +103,12 @@
 .print-frq-box { border: 1px solid #000000; min-height: 2.5in; margin: 0.45rem 0 0.75rem; }
 .print-step { margin: 0.2rem 0 0.2rem 1.25rem; }
 .print-step-blank { border-bottom: 1px solid #000000; min-height: 1.6em; margin: 0.35rem 0 0.35rem 1.25rem; }
+.print-page-break-before { break-before: page; page-break-before: always; margin-top: 1.5rem; }
+.print-key-list li { margin-bottom: 0.35rem; }
+.print-key-skill { font-size: 0.8rem; }
+.print-instructions { font-style: italic; margin: 0.25rem 0 0.5rem; }
+.print-key-rule { border: 1px solid #000000; padding: 0.5rem 0.75rem; margin: 0.5rem 0; }
+.print-notes-box { min-height: 2.5in; }
+.print-roadmap-list { columns: 2; margin: 0.25rem 0 0.5rem; }
+.print-rubric { margin: 0.5rem 0 1rem; width: 100%; }
+.print-frq-question { margin-bottom: 1rem; }

@@ -9,6 +9,8 @@ import { LessonView } from "../../lessons/LessonView.tsx";
 import { applyRep, humanizeTag, localDayKey, markLessonDone, pendingTutorAlerts, topWatchouts, unlockedCandidates } from "../../learn/progress.ts";
 import type { CourseSync } from "../../sync/client.ts";
 import { currentUnitId, useCourseData, type CourseData } from "../course-data.ts";
+import { isStaffUser } from "../../sync/session.ts";
+import { PrintMenu } from "./PrintMenu.tsx";
 import { navigate, onLinkClick, routePath } from "../router.ts";
 import { testRecord, testRecords } from "../../exam/records.ts";
 import { ReviewItem } from "../review/ReviewItem.tsx";
@@ -188,6 +190,7 @@ function TodayTab(
   const { module, sync, data } = props;
   const config = module.config;
   const now = props.now ?? Date.now;
+  const user = useSessionUser();
   const note = data.boot.mentorNote;
   const recoveries = Object.values(data.state.recovery).filter((cl) => cl.items.some((it) => it.completedReps < it.requiredReps));
   const watchouts = topWatchouts(data.state);
@@ -334,6 +337,8 @@ function TodayTab(
           ))}
         </div>
       ) : null}
+
+      <PrintMenu module={module} data={data} unitId={currentUnitId(module, data)} staff={isStaffUser(user)} now={now} />
 
       {watchouts.length > 0 ? (
         <div class="watchout-card stack-xs" data-testid="watchouts">

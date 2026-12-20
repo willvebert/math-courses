@@ -10,6 +10,8 @@ import { LessonView } from "../lessons/LessonView.tsx";
 import { resolveTools } from "../tools/resolve.ts";
 import { ToolBar, ToolsProvider } from "../tools/Tools.tsx";
 import { FIXTURES, GUIDES, LESSON, REFERENCE, stubEngine } from "./fixtures.ts";
+import { SkillBench } from "./SkillBench.tsx";
+import { useServices } from "../app/services.tsx";
 
 const CONFIG = { defaultTools: [], desmosGuides: GUIDES };
 
@@ -68,6 +70,7 @@ function ItemCard(props: { problem: ProblemObject; keypad: boolean }) {
 
 export default function Workbench() {
   const [keypad, setKeypad] = useState(false);
+  const { courses } = useServices();
   return (
     <ToolsProvider desmosUrl="https://www.desmos.com/testing/collegeboard/graphing" guides={GUIDES} referenceSheet={REFERENCE}>
       <main class="hub-main stack-md" data-testid="workbench">
@@ -84,6 +87,7 @@ export default function Workbench() {
         <section class="card">
           <LessonView lesson={LESSON} courseId="workbench" engine={stubEngine} />
         </section>
+        <SkillBench courses={courses} />
       </main>
     </ToolsProvider>
   );

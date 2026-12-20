@@ -34,6 +34,24 @@ describe.skipIf(!built)("dist/ contents", () => {
     expect(sw).toContain('"/"');
   });
 
+  it("precaches every shipped chunk and stylesheet, including lazily loaded course and staff chunks", () => {
+    const sw = fs.readFileSync(path.join(DIST, "sw.js"), "utf8");
+    const listed = new Set<string>(JSON.parse(/(\[\s*"\/"[^\]]*\])/.exec(sw)![1]!) as string[]);
+    const assets = files.filter((f) => f.startsWith("assets/") && /\.(js|css)$/.test(f));
+    expect(assets.length).toBeGreaterThan(2);
+    expect(assets.filter((f) => !listed.has(`/${f}`))).toEqual([]);
+    expect(assets.some((f) => /^assets\/StaffShell-/.test(f))).toBe(true);
+    expect(listed.has("/sw.js")).toBe(false);
+  });
+
+  it("ships no dev-only mock cartridges, fixtures or workbench code", () => {
+    expect(files.filter((f) => /mock|workbench|fixtures|SkillBench/i.test(f))).toEqual([]);
+    for (const f of files.filter((x) => x.startsWith("assets/") && x.endsWith(".js"))) {
+      const src = fs.readFileSync(path.join(DIST, f), "utf8");
+      expect(src, f).not.toMatch(/mock-algebra|mock-testprep|Skill Bench/);
+    }
+  });
+
   it("uses no eval / new Function and no external script CDNs in shipped JS", () => {
     for (const f of files.filter((x) => x.endsWith(".js") && !x.startsWith("vendor/"))) {
       const src = fs.readFileSync(path.join(DIST, f), "utf8");

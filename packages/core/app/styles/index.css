@@ -4,6 +4,7 @@
 @import "./items.css";
 @import "./study.css";
 @import "./exam.css";
+@import "./staff.css";
 @import "./print.css";
 
 /* v2 additions */
@@ -42,3 +43,8 @@ button { color: inherit; font: inherit; }
 .item-actions .btn.muted { color: var(--text-muted); }
 .drill-shell { margin: 0 auto; }
 .desk-shell { padding-left: 0; padding-right: 0; }
+.skill-bench-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+.skill-bench-theme { background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-btn); padding: 0.75rem; }
+@media (max-width: 1100px) { .skill-bench-cols { grid-template-columns: 1fr; } }
+.print-menu select { width: auto; max-width: 16rem; }
+.print-menu-unit { display: inline-flex; align-items: center; gap: 0.5rem; }

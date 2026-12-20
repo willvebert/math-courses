@@ -25,6 +25,15 @@ const DEV_COURSES: CourseEntry[] = import.meta.env.DEV
         status: "beta",
         devOnly: true,
         load: () => import("./mock-algebra/index.ts").then((m) => m.default)
+      },
+      {
+        id: "mock-testprep",
+        title: "Mock Test Prep",
+        category: "Development",
+        subtitle: "Dev-only test-prep cartridge: unit DAG, every item type, FRQ booklet and a Micro-Lab.",
+        status: "beta",
+        devOnly: true,
+        load: () => import("./mock-testprep/index.ts").then((m) => m.default)
       }
     ]
   : [];

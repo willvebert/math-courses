@@ -2,7 +2,7 @@
  * Staff / Tutor endpoints (`role === 'admin' || staff_role === 'tutor'`). v1 handlers are ported unchanged;
  * v2 adds unit overrides and Test-Out resets. Every target goes through `assertTargetStudent()`.
  */
-import { ClearOverrideRequestSchema, ResetChallengeRequestSchema, SetOverrideRequestSchema } from "@vdm/contracts";
+import { ClearOverrideRequestSchema, ReportStatusSchema, ResetChallengeRequestSchema, SetOverrideRequestSchema, UpdateReportRequestSchema, type StaffReport } from "@vdm/contracts";
 import { assertTargetStudent, effectiveRole, inactiveStudent } from "../auth.ts";
 import { randomId } from "../crypto.ts";
 import type { Env, Row } from "../env.ts";
@@ -452,4 +452,44 @@ export async function handleResetChallenge(request: Request, env: Env, auth: Aut
   if (!targetCheck.ok) return jsonResponse({ error: targetCheck.error }, targetCheck.status, env);
   const res = await env.DB.prepare(V2_SQL.challengeDelete).bind(o.studentId, o.courseId, o.assessmentId).run();
   return jsonResponse({ ok: true, removed: Number(res.meta?.changes ?? 0) }, 200, env, renewHeaders(auth));
+}
+
+// ---------------------------------------------------------------------------
+// v2: problem-report queue
+// ---------------------------------------------------------------------------
+
+/** `GET /api/staff/learning/reports?status=open|reviewed|resolved` (default open), newest 100. */
+export async function handleStaffReports(request: Request, env: Env, auth: Authed): Promise<Response> {
+  const raw = new URL(request.url).searchParams.get("status") || "open";
+  const status = ReportStatusSchema.safeParse(raw);
+  if (!status.success) return jsonResponse({ error: "Invalid status parameter." }, 400, env);
+  const res = await env.DB.prepare(V2_SQL.reportsByStatus).bind(status.data).all<Row>();
+  const reports: StaffReport[] = (res?.results ?? []).map((r) => ({
+    id: String(r.id),
+    userId: String(r.user_id),
+    studentName: String(r.display_name || r.username || ""),
+    courseId: String(r.course_id),
+    skillId: String(r.skill_id),
+    seed: Number(r.seed),
+    surface: String(r.surface),
+    studentInput: String(r.student_input ?? ""),
+    expectedAnswer: String(r.expected_answer ?? ""),
+    note: String(r.note ?? ""),
+    appVersion: String(r.app_version ?? ""),
+    status: status.data,
+    createdAt: Number(r.created_at),
+    updatedAt: Number(r.updated_at)
+  }));
+  return jsonResponse({ status: status.data, reports }, 200, env, renewHeaders(auth));
+}
+
+/** `PATCH /api/staff/learning/reports/:id` with `{ status }`. */
+export async function handleUpdateReport(request: Request, env: Env, auth: Authed, reportId: string): Promise<Response> {
+  if (!validOrigin(request)) return invalidOrigin(env);
+  const parsed = UpdateReportRequestSchema.safeParse(await readJsonBody(request));
+  if (!parsed.success) return jsonResponse({ error: zodMessage(parsed.error) }, 400, env);
+  const now = Date.now();
+  const res = await env.DB.prepare(V2_SQL.reportStatusUpdate).bind(parsed.data.status, now, reportId).run();
+  if (Number(res.meta?.changes ?? 0) === 0) return jsonResponse({ error: "Report not found." }, 404, env);
+  return jsonResponse({ ok: true, id: reportId, status: parsed.data.status, updatedAt: now }, 200, env, renewHeaders(auth));
 }

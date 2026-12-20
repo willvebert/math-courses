@@ -10,6 +10,8 @@ import { handleDismissNote, handleGetLearningState, handleLearningSync, handlePo
 import {
   handleClearOverride,
   handleResetChallenge,
+  handleStaffReports,
+  handleUpdateReport,
   handleSetOverride,
   handleStaffNotes,
   handleStaffPortfolio,
@@ -99,6 +101,13 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (pathname === "/api/staff/learning/overrides" && method === "PUT") return handleSetOverride(request, env, auth);
     if (pathname === "/api/staff/learning/overrides" && method === "DELETE") return handleClearOverride(request, env, auth);
     if (pathname === "/api/staff/learning/challenge" && method === "DELETE") return handleResetChallenge(request, env, auth);
+    if (pathname === "/api/staff/learning/reports" && method === "GET") return handleStaffReports(request, env, auth);
+    const reportMatch = pathname.match(/^\/api\/staff\/learning\/reports\/([^/]+)$/);
+    if (reportMatch && method === "PATCH") {
+      const reportId = decodePathParam(reportMatch[1]);
+      if (!reportId) return jsonResponse({ error: "Invalid report id." }, 400, env);
+      return handleUpdateReport(request, env, auth, reportId);
+    }
   }
 
   return jsonResponse({ error: "API route not found." }, 404, env);

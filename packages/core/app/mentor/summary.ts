@@ -1,0 +1,190 @@
+/**
+ * Pure Mentor View summaries over a staff snapshot: KPIs, the 7-day strip, skill rows that keep Proficient
+ * (Stage 2) apart from Verified Mastered (Stage 3), the student's exact unit access, and the pin queue
+ * (student pins plus automatic `gate_stuck` alerts from `learning_events`).
+ */
+import { migrateSyncState, type AttemptSummary, type CourseConfig, type SyncStateV2 } from "@vdm/contracts";
+import { emptyBootstrapCache, type BootstrapCache } from "../../sync/client.ts";
+import { computeAccess, topMisconception } from "../../learn/progress.ts";
+import type { SnapshotEvent, StudentSnapshot } from "./staff-api.ts";
+
+const DAY = 86_400_000;
+
+export const STAGE_LABEL = ["Not started", "Learning", "Proficient", "Verified"] as const;
+export const STAGE_PILL = ["pill-slate", "pill-slate", "pill-amber", "pill-teal"] as const;
+
+export interface SkillRow {
+  skillId: string;
+  title: string;
+  unitId: string;
+  stage: 0 | 1 | 2 | 3;
+  reps: number;
+  accuracy: number | null;
+  topMisconception: string;
+  lastSeen: number | null;
+  dueAt: number | null;
+  pendingColdChecks: number;
+  needsReview: boolean;
+}
+
+export interface DayCell {
+  date: string;
+  label: string;
+  reps: number;
+  lessons: number;
+  active: boolean;
+}
+
+export interface QueuePin {
+  id: string;
+  source: "student" | "gate_stuck";
+  skillId: string;
+  seed: number | null;
+  note: string;
+  createdAt: number;
+  /** Student pins can be resolved; gate alerts are events and clear when the tutor acts on the unit. */
+  resolvable: boolean;
+  missedSkills: string[];
+  unitId: string;
+}
+
+export interface MentorSummary {
+  state: SyncStateV2;
+  activeDays7: number;
+  days: DayCell[];
+  skills: SkillRow[];
+  proficient: number;
+  verified: number;
+  learning: number;
+  /** Verified skills whose FSRS review is due: worth a quick tune-up on the next call. */
+  tuneUps: SkillRow[];
+  pins: QueuePin[];
+  resolvedPins: SyncStateV2["pins"];
+}
+
+function utcDay(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+export function snapshotState(config: CourseConfig, snap: Pick<StudentSnapshot, "state">): SyncStateV2 {
+  const valid = new Set(config.units.flatMap((u) => u.skills.map((s) => s.id)));
+  return migrateSyncState(snap.state, { validSkillIds: valid });
+}
+
+export function gateStuckPins(events: readonly SnapshotEvent[]): QueuePin[] {
+  return events
+    .filter((e) => e.event_type === "Pin" && e.meta?.reason === "gate_stuck")
+    .map((e) => {
+      const m = e.meta as { unitId?: unknown; missedSkills?: unknown; assessmentId?: unknown };
+      const missed = Array.isArray(m.missedSkills) ? m.missedSkills.map(String) : [];
+      const unitId = typeof m.unitId === "string" ? m.unitId : "";
+      return {
+        id: e.id,
+        source: "gate_stuck" as const,
+        skillId: missed[0] ?? e.sub_skill ?? "",
+        seed: null,
+        note: `Stuck on the ${unitId || "unit"} check after repeated retakes.${missed.length ? ` Missed: ${missed.join(", ")}.` : ""}`,
+        createdAt: Number(e.created_at),
+        resolvable: false,
+        missedSkills: missed,
+        unitId
+      };
+    });
+}
+
+export function summarize(config: CourseConfig, snap: StudentSnapshot, now: number): MentorSummary {
+  const state = snapshotState(config, snap);
+  const days: DayCell[] = [];
+  let activeDays7 = 0;
+  for (let d = 6; d >= 0; d--) {
+    const t = now - d * DAY;
+    const key = utcDay(t);
+    const e = state.dailyLog[key];
+    const active = !!e && (e.reps > 0 || e.minutes > 0 || e.lessons > 0);
+    if (active) activeDays7++;
+    days.push({
+      date: key,
+      label: new Date(t).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }),
+      reps: e?.reps ?? 0,
+      lessons: e?.lessons ?? 0,
+      active
+    });
+  }
+
+  const skills: SkillRow[] = [];
+  for (const u of config.units) {
+    for (const s of u.skills) {
+      const p = state.skills[s.id];
+      if (!p) continue;
+      skills.push({
+        skillId: s.id,
+        title: s.title,
+        unitId: u.id,
+        stage: p.stage,
+        reps: p.reps,
+        accuracy: p.reps > 0 ? p.correct / p.reps : null,
+        topMisconception: topMisconception(p),
+        lastSeen: p.lastSeen,
+        dueAt: p.fsrs.dueAt,
+        pendingColdChecks: p.pendingColdChecks,
+        needsReview: p.needsReview
+      });
+    }
+  }
+
+  const student: QueuePin[] = state.pins
+    .filter((p) => !p.resolved)
+    .map((p) => ({
+      id: p.id,
+      source: p.reason === "gate_stuck" ? ("gate_stuck" as const) : ("student" as const),
+      skillId: p.skillId,
+      seed: p.seed,
+      note: p.note,
+      createdAt: p.createdAt,
+      resolvable: true,
+      missedSkills: [],
+      unitId: ""
+    }));
+  const pins = [...gateStuckPins(snap.events), ...student].sort((a, b) => b.createdAt - a.createdAt);
+
+  return {
+    state,
+    activeDays7,
+    days,
+    skills,
+    proficient: skills.filter((s) => s.stage === 2).length,
+    verified: skills.filter((s) => s.stage === 3).length,
+    learning: skills.filter((s) => s.stage === 1).length,
+    tuneUps: skills.filter((s) => s.stage === 3 && s.dueAt !== null && s.dueAt <= now).sort((a, b) => (a.dueAt ?? 0) - (b.dueAt ?? 0)),
+    pins,
+    resolvedPins: state.pins.filter((p) => p.resolved).sort((a, b) => (b.resolvedAt ?? 0) - (a.resolvedAt ?? 0))
+  };
+}
+
+/** The bootstrap cache the student's own client would build, from what the snapshot carries. */
+export function snapshotBoot(snap: StudentSnapshot): BootstrapCache {
+  const attempts: AttemptSummary[] = snap.attempts.map((a) => ({
+    id: a.id,
+    assessmentId: a.assessmentId,
+    form: a.form,
+    mode: a.mode,
+    pct: a.pct,
+    passedGate: a.passedGate,
+    createdAt: a.createdAt
+  }));
+  return {
+    ...emptyBootstrapCache(),
+    unitOverrides: snap.unitOverrides.map((o) => ({ ...o })),
+    usedChallenges: [...new Set(snap.attempts.filter((a) => a.mode === "challenge").map((a) => a.assessmentId))],
+    recentAttempts: attempts,
+    fetchedAt: snap.updatedAt
+  };
+}
+
+/**
+ * The student's exact lock state (role "student", so staff bypass does not apply). The snapshot has no
+ * cross-course concept rows, so a unit opened only by mastery in another course shows as locked here.
+ */
+export function studentAccess(config: CourseConfig, snap: StudentSnapshot, state: SyncStateV2) {
+  return computeAccess(config, "student", snapshotBoot(snap), state);
+}

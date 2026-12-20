@@ -115,3 +115,39 @@ describe("v2 worker.ts — overrides and Test-Out reset", () => {
     expect(left.results.map((r) => r.id)).toEqual(["att-ch-u4a", "att-st-u3a"]);
   });
 });
+
+describe("v2 worker.ts — problem-report queue", () => {
+  it("students get 403; tutors list open reports newest first and move them through review", async () => {
+    const student = await login(v2Worker, "ava.student");
+    for (const seed of [11, 22]) {
+      const res = await call(v2Worker, "/api/learning/reports", {
+        method: "POST",
+        cookie: student,
+        body: { courseId: "sat-math", skillId: "U1.S1", seed, surface: "study", studentInput: "x=2", expectedAnswer: "x=3", note: "Key looks wrong" }
+      });
+      expect(res.status).toBe(200);
+    }
+    expect((await call(v2Worker, "/api/staff/learning/reports", { cookie: student })).status).toBe(403);
+    expect((await call(v2Worker, "/api/staff/learning/reports/x", { method: "PATCH", cookie: student, body: { status: "resolved" } })).status).toBe(403);
+
+    const tutor = await login(v2Worker, "tess.tutor");
+    const list = await json<{ reports: Array<{ id: string; seed: number; studentName: string; skillId: string; status: string }> }>(
+      await call(v2Worker, "/api/staff/learning/reports", { cookie: tutor })
+    );
+    const mine = list.reports.filter((r) => r.skillId === "U1.S1");
+    expect(mine.map((r) => r.seed).slice(0, 2)).toEqual([22, 11]);
+    expect(mine[0]!.studentName).not.toBe("");
+
+    const target = mine[0]!.id;
+    const patched = await call(v2Worker, `/api/staff/learning/reports/${target}`, { method: "PATCH", cookie: tutor, body: { status: "resolved" } });
+    expect(await json(patched)).toMatchObject({ ok: true, status: "resolved" });
+    const open = await json<{ reports: Array<{ id: string }> }>(await call(v2Worker, "/api/staff/learning/reports?status=open", { cookie: tutor }));
+    expect(open.reports.map((r) => r.id)).not.toContain(target);
+    const resolved = await json<{ reports: Array<{ id: string }> }>(await call(v2Worker, "/api/staff/learning/reports?status=resolved", { cookie: tutor }));
+    expect(resolved.reports.map((r) => r.id)).toContain(target);
+
+    expect((await call(v2Worker, "/api/staff/learning/reports?status=bogus", { cookie: tutor })).status).toBe(400);
+    expect((await call(v2Worker, `/api/staff/learning/reports/${target}`, { method: "PATCH", cookie: tutor, body: { status: "gone" } })).status).toBe(400);
+    expect((await call(v2Worker, "/api/staff/learning/reports/missing-id", { method: "PATCH", cookie: tutor, body: { status: "open" } })).status).toBe(404);
+  });
+});

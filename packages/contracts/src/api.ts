@@ -128,6 +128,30 @@ export const CreateReportRequestSchema = z.object({
 });
 export type CreateReportRequest = z.input<typeof CreateReportRequestSchema>;
 
+export const ReportStatusSchema = z.enum(["open", "reviewed", "resolved"]);
+export type ReportStatus = z.infer<typeof ReportStatusSchema>;
+
+/** `PATCH /api/staff/learning/reports/:id` (tutor/admin). */
+export const UpdateReportRequestSchema = z.object({ status: ReportStatusSchema });
+
+/** One row of `GET /api/staff/learning/reports?status=`. */
+export interface StaffReport {
+  id: string;
+  userId: string;
+  studentName: string;
+  courseId: string;
+  skillId: string;
+  seed: number;
+  surface: string;
+  studentInput: string;
+  expectedAnswer: string;
+  note: string;
+  appVersion: string;
+  status: ReportStatus;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export const SetOverrideRequestSchema = z.object({
   studentId: z.string().min(1).max(128),
   courseId: CourseIdSchema,
