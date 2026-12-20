@@ -1,0 +1,585 @@
+/* Ported verbatim from v1 core/styles.css: widgets & micro-labs (973–1188), practice/choices/stimulus (1189–1323), #calc drawer (1324–1487), keypad (1615–1651), multi-select (2444–2475). */
+/* ---------------------------------------------------------------------------
+ * 5-Part Guided Micro-Lab Shell & Shared Widgets (`widgets-core.js`)
+ * --------------------------------------------------------------------------- */
+
+.widget-shell.micro-lab {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.lab-header {
+  padding: 0.85rem 1rem;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.lab-mission-box {
+  padding: 0.85rem 1rem;
+  background: var(--tint-indigo);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.lab-dots {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.lab-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--border-subtle);
+}
+
+.lab-dot.done { background: var(--accent-teal); }
+.lab-dot.current { background: var(--accent-indigo); }
+
+.lab-stage {
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.lab-stage svg {
+  width: 100%;
+  max-width: 680px;
+  height: auto;
+  display: block;
+}
+
+.lab-takeaway {
+  padding: 0.75rem 1rem;
+  background: var(--tint-teal);
+  color: var(--text-primary);
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.92rem;
+}
+
+.lab-footer {
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+[data-next-action="true"] {
+  outline: 2px solid var(--accent-indigo);
+  outline-offset: 2px;
+}
+
+/* Explicit 5-Step Word-Problem Deconstruction Accordion */
+.word-scaffold {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--bg-subtle);
+  padding: 0.9rem 1rem;
+}
+
+.ws-step {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-btn);
+  padding: 0.75rem 0.9rem;
+  margin-top: 0.6rem;
+}
+
+.ws-step-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.ws-noise-item {
+  text-decoration: line-through;
+  color: var(--text-muted);
+  opacity: 0.78;
+}
+
+.ws-clue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.5rem;
+}
+
+.ws-clue-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 0.4rem 0.55rem;
+  border-radius: 6px;
+  background: var(--bg-subtle);
+  font-size: 0.88rem;
+}
+
+.ws-role-badge {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+}
+
+.ws-role-start { background: var(--tint-teal); color: var(--accent-teal); }
+.ws-role-rate { background: var(--tint-indigo); color: var(--accent-indigo); }
+.ws-role-multiplier { background: var(--tint-slate); color: var(--accent-slate); }
+.ws-role-constraint { background: var(--tint-amber); color: var(--accent-amber); }
+.ws-role-trap { background: var(--tint-crimson); color: var(--accent-crimson); }
+
+.ws-translation-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px dashed var(--border-subtle);
+  font-size: 0.9rem;
+}
+
+/* Worked Example, Error Debugger, Contrast Card */
+.worked-step {
+  padding: 0.65rem 0.85rem;
+  border-left: 3px solid var(--accent-teal);
+  background: var(--bg-subtle);
+  border-radius: 0 8px 8px 0;
+  margin-top: 0.5rem;
+}
+
+.debugger-line {
+  width: 100%;
+  text-align: left;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-btn);
+  background: var(--bg-card);
+  cursor: pointer;
+  margin-top: 0.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.debugger-line.selected-wrong {
+  border-color: var(--accent-crimson);
+  background: var(--tint-crimson);
+}
+
+.debugger-line.selected-right {
+  border-color: var(--accent-teal);
+  background: var(--tint-teal);
+}
+
+.contrast-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+/* Shared Visual Primitives */
+.visual-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.visual-table th,
+.visual-table td {
+  border: 1px solid var(--border-subtle);
+  padding: 0.45rem 0.65rem;
+  text-align: center;
+}
+
+.visual-table th {
+  background: var(--bg-subtle);
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------------------
+ * Practice, Choices, Strikethrough, Stimulus, Assessments
+ * --------------------------------------------------------------------------- */
+
+.problem-prompt {
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
+.problem-latex {
+  margin: 0.75rem 0;
+  padding: 0.85rem 1rem;
+  background: var(--bg-subtle);
+  border-radius: var(--radius-btn);
+  overflow-x: auto;
+  text-align: center;
+}
+
+.katex-preview {
+  min-height: 2.3rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--radius-btn);
+  background: var(--bg-subtle);
+  border: 1px dashed var(--border-subtle);
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+}
+
+.choice-grid,
+.choices-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.55rem;
+}
+
+.choice-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0.4rem;
+}
+
+.choice-btn {
+  width: 100%;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-btn);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  cursor: pointer;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  font-size: 0.95rem;
+  line-height: 1.42;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-height: 44px;
+}
+
+.choice-btn > strong,
+.choice-btn > .choice-letter {
+  flex-shrink: 0;
+  font-weight: 700;
+}
+
+.choice-btn > span:not(.choice-letter) {
+  min-width: 0;
+  flex: 1;
+  overflow-x: auto;
+}
+
+.choice-btn.selected {
+  border-color: var(--accent-teal);
+  background: var(--tint-teal);
+}
+
+.choice-btn.choice-eliminated {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.choice-strike-btn {
+  width: 36px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-btn);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.stimulus-box {
+  border: 1px solid var(--border-subtle);
+  border-left: 4px solid var(--accent-indigo);
+  border-radius: var(--radius-btn);
+  padding: 0.85rem 1rem;
+  background: var(--bg-subtle);
+  margin-bottom: 0.85rem;
+}
+
+/* B9 Watch-Outs Card */
+.watchout-card {
+  border: 1px solid var(--accent-amber);
+  background: var(--tint-amber);
+  border-radius: var(--radius-card);
+  padding: 1rem;
+}
+
+/* Assessment Nav & Mark-and-Skip */
+.assessment-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+}
+
+.q-pill {
+  min-width: 36px;
+  height: 34px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.q-pill.answered { background: var(--tint-teal); color: var(--accent-teal); border-color: var(--accent-teal); }
+.q-pill.flagged { border-color: var(--accent-amber); box-shadow: inset 0 -3px 0 var(--accent-amber); }
+.q-pill.current { outline: 2px solid var(--accent-indigo); }
+
+/* ---------------------------------------------------------------------------
+ * Floating Resizable Calculator / Desmos Drawer (`#calc`)
+ * --------------------------------------------------------------------------- */
+
+#calc {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  width: clamp(320px, 31vw, 400px);
+  height: min(680px, calc(100vh - 5.25rem));
+  min-width: 300px;
+  min-height: 320px;
+  max-width: calc(100vw - 1.5rem);
+  max-height: calc(100vh - 1.5rem);
+  z-index: 60;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-float);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#calc.calc-expanded {
+  width: min(980px, calc(100vw - 2rem));
+  height: min(740px, calc(100vh - 2rem));
+}
+
+@media (max-width: 899px) {
+  #calc,
+  #calc.calc-expanded {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    height: 76dvh;
+    max-height: calc(100dvh - 16px);
+  }
+}
+
+#calc-header {
+  flex: 0 0 auto;
+  padding: 0.55rem 0.75rem;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  user-select: none;
+}
+
+#calc-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+#calc-body > .desmos-bar {
+  flex: 0 0 auto;
+}
+
+#calc-body > .sci-calc-wrap,
+#calc-body > .desmos-tips-pane {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+#desmos-frame {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  display: block;
+  flex: 1 1 auto;
+  background: #ffffff;
+}
+
+#calc-resize {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 18px;
+  height: 18px;
+  cursor: nwse-resize;
+  background: linear-gradient(135deg, var(--accent-teal) 35%, transparent 35%);
+  opacity: 0.65;
+  z-index: 5;
+}
+
+.desmos-tips-pane {
+  padding: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  overflow-y: auto;
+}
+
+.desmos-tip-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-btn);
+  padding: 0.75rem;
+  background: var(--bg-subtle);
+}
+
+.desmos-syntax {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 0.5rem;
+  white-space: pre-wrap;
+  margin: 0.35rem 0;
+}
+
+/* Offline Scientific Calculator Grid */
+.sci-calc-wrap {
+  padding: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.sci-display {
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--radius-btn);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  text-align: right;
+  word-break: break-all;
+}
+
+.sci-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.35rem;
+}
+
+.sci-key {
+  padding: 0.55rem 0.25rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.sci-key:hover { background: var(--bg-subtle); }
+.sci-key.op { background: var(--tint-indigo); color: var(--accent-indigo); }
+.sci-key.eq { background: var(--accent-teal); color: #ffffff; }
+[data-theme="dark"] .sci-key.eq { color: #0b1b19; }
+
+.drill-keypad-dock {
+  padding: 0.55rem 0.65rem calc(0.65rem + env(safe-area-inset-bottom, 0px));
+  background: var(--bg-subtle);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.keypad-extra-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.35rem;
+}
+
+.keypad-main-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.35rem;
+}
+
+.k-btn {
+  min-height: 44px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.k-btn:active { background: var(--tint-teal); }
+.k-btn.k-extra { background: var(--tint-indigo); color: var(--accent-indigo); font-size: 0.95rem; }
+.k-btn.k-submit { background: var(--accent-teal); color: #ffffff; border-color: var(--accent-teal); }
+[data-theme="dark"] .k-btn.k-submit { color: #0b1b19; }
+/* Native Multi-Select Toggle Chips (Desktop, Mobile & Lesson Inline Check) */
+.multi-select-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin: 0.35rem 0;
+}
+.multi-select-btn {
+  min-width: 3.1rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius-btn);
+  border: 2px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.multi-select-btn:hover {
+  border-color: var(--accent-teal);
+}
+.multi-select-btn.selected {
+  background: var(--accent-teal);
+  border-color: var(--accent-teal);
+  color: #ffffff;
+}
+.multi-select-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

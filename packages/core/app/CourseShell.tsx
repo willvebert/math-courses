@@ -1,0 +1,172 @@
+/**
+ * Loads a cartridge, owns its `CourseSync`, binds auto-sync (online / tab visible / cross-tab storage),
+ * and hosts the course surfaces: Study Desk and Drill (2C); Exam and Review land in checkpoint 2D.
+ */
+import type { ComponentChildren } from "preact";
+import { useEffect, useState } from "preact/hooks";
+import type { CourseModule } from "@vdm/contracts";
+import { CourseSync } from "../sync/client.ts";
+import { ToolsProvider } from "../tools/Tools.tsx";
+import { DrillApp } from "./drill/DrillApp.tsx";
+import { StudyDesk } from "./study/StudyDesk.tsx";
+import { CustomVisualsContext } from "../visuals/Visual.tsx";
+import { TopBar } from "./auth.tsx";
+import { NotFound } from "./NotFound.tsx";
+import { onLinkClick, routePath, type Route } from "./router.ts";
+import { useServices } from "./services.tsx";
+
+type CourseRoute = Extract<Route, { courseId: string }>;
+
+const CLEAN_COOLDOWN_MS = 5 * 60_000;
+const DIRTY_COOLDOWN_MS = 15_000;
+
+export function useAutoSync(sync: CourseSync | null): void {
+  useEffect(() => {
+    if (!sync) return;
+    const trigger = (force: boolean) => {
+      if (!force) {
+        const cooldown = sync.hasPendingWork()
+          ? DIRTY_COOLDOWN_MS
+          : CLEAN_COOLDOWN_MS;
+        if (Date.now() - sync.lastSyncAt < cooldown) return;
+      }
+      void sync.syncNow();
+    };
+    const online = () => trigger(true);
+    const visible = () =>
+      document.visibilityState === "visible" && trigger(false);
+    window.addEventListener("online", online);
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      window.removeEventListener("online", online);
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }, [sync]);
+}
+
+export function CourseShell(props: {
+  route: CourseRoute;
+  children?: (ctx: {
+    module: CourseModule;
+    sync: CourseSync;
+  }) => ComponentChildren;
+}) {
+  const services = useServices();
+  const entry = services.courses.find((c) => c.id === props.route.courseId);
+  const [module, setModule] = useState<CourseModule | null>(null);
+  const [sync, setSync] = useState<CourseSync | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!entry) return;
+    let live = true;
+    let created: CourseSync | null = null;
+    setModule(null);
+    setSync(null);
+    setError(null);
+    entry
+      .load()
+      .then((mod) => {
+        if (!live) return;
+        const skillIds = new Set(
+          mod.config.units.flatMap((u) => u.skills.map((s) => s.id)),
+        );
+        created = new CourseSync({
+          courseId: mod.config.id,
+          api: services.api,
+          store: services.store,
+          session: services.session,
+          validSkillIds: skillIds,
+          firstUnitId: mod.config.units[0]?.id ?? "",
+          schedule: (fn, ms) => {
+            const t = setTimeout(fn, ms);
+            return () => clearTimeout(t);
+          },
+        });
+        setModule(mod);
+        setSync(created);
+        void created.bootstrap();
+      })
+      .catch(
+        () =>
+          live &&
+          setError(
+            "This course could not be loaded. Check your connection and try again.",
+          ),
+      );
+    return () => {
+      live = false;
+      created?.dispose();
+    };
+  }, [entry, services]);
+
+  useAutoSync(sync);
+
+  if (!entry) return <NotFound path={routePath(props.route)} />;
+  const nav = (["study", "drill"] as const).map((v) => (
+    <a
+      key={v}
+      class="topbar-nav-link"
+      href={routePath({ name: v, courseId: entry.id })}
+      aria-current={props.route.name === v ? "page" : undefined}
+      onClick={onLinkClick}
+    >
+      {v === "study" ? "Study Desk" : "Drills"}
+    </a>
+  ));
+
+  return (
+    <>
+      <TopBar
+        title={entry.title}
+        subtitle={entry.category}
+        sync={sync}
+        nav={nav}
+        onNotice={setNotice}
+      />
+      <main class="hub-main" data-testid="course-shell" data-course={entry.id}>
+        {notice ? (
+          <div class="alert" role="status">
+            {notice}
+          </div>
+        ) : null}
+        {error ? (
+          <div class="alert alert-error" role="alert">
+            {error}
+          </div>
+        ) : !module || !sync ? (
+          <div class="card auth-card muted">Loading…</div>
+        ) : props.children ||
+          props.route.name === "study" ||
+          props.route.name === "drill" ? (
+          <CustomVisualsContext.Provider value={module.visuals ?? {}}>
+            {!props.children && props.route.name === "drill" ? (
+              // Drill is no-calculator: no ToolsProvider, so no #calc drawer or Reference drawer is ever mounted.
+              <DrillApp module={module} sync={sync} />
+            ) : (
+              <ToolsProvider
+                desmosUrl={module.config.desmosUrl}
+                guides={module.config.desmosGuides}
+                referenceSheet={module.tools?.referenceSheet}
+                defaultAngle={module.tools?.defaultAngleMode ?? "deg"}
+              >
+                {props.children ? (
+                  props.children({ module, sync })
+                ) : (
+                  <StudyDesk module={module} sync={sync} />
+                )}
+              </ToolsProvider>
+            )}
+          </CustomVisualsContext.Provider>
+        ) : (
+          <div class="card card-subtle">
+            <p class="muted" style={{ margin: 0 }}>
+              {module.config.title}: this view is not built yet.
+            </p>
+          </div>
+        )}
+      </main>
+    </>
+  );
+}

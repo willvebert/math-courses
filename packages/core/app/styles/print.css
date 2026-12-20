@@ -1,0 +1,105 @@
+/* Ported from v1 core/styles.css lines 1670–1762 (print engine), plus v2 print item classes. Print is neutral #000 on #fff. */
+#vdm-print-host {
+  display: none;
+}
+
+.print-sheet {
+  background: #ffffff;
+  color: #000000;
+  padding: 1rem;
+}
+
+.print-header-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 0.75rem;
+  border-bottom: 2px solid #000000;
+  padding-bottom: 0.5rem;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+}
+
+.print-section-banner {
+  border: 2px solid #000000;
+  padding: 0.45rem 0.75rem;
+  margin: 0.9rem 0 0.6rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  font-size: 0.88rem;
+}
+
+.print-workspace-box {
+  border: 1px dashed #666666;
+  margin: 0.45rem 0 0.75rem;
+  min-height: 1.5in;
+}
+
+@media print {
+  :root,
+  [data-theme="dark"],
+  [data-theme="light"] {
+    --bg-canvas: #ffffff !important;
+    --bg-card: #ffffff !important;
+    --bg-subtle: #ffffff !important;
+    --text-primary: #000000 !important;
+    --text-muted: #222222 !important;
+    --border-subtle: #666666 !important;
+    --svg-axis: #000000 !important;
+    --svg-grid: #444444 !important;
+    --svg-curve-primary: #000000 !important;
+    --svg-curve-secondary: #333333 !important;
+    --svg-error: #000000 !important;
+    --accent-teal: #000000 !important;
+    --accent-crimson: #000000 !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  body.is-printing-sheet #study-desk-app,
+  body.is-printing-sheet #drill-app,
+  .no-print,
+  #calc,
+  .topbar,
+  .desk-sidebar,
+  .mentor-note-banner,
+  .sw-update-toast {
+    display: none !important;
+  }
+
+  body.is-printing-sheet #vdm-print-host {
+    display: block !important;
+  }
+
+  .print-item {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-page-break {
+    break-after: page;
+    page-break-after: always;
+  }
+
+  img.static-diagram {
+    filter: grayscale(100%) contrast(115%);
+  }
+}
+
+
+/* v2 print item renderers (`renderPrint`) */
+.print-item-head { font-weight: 700; }
+.print-indent { margin: 0.35rem 0 0.35rem 1.25rem; }
+.print-choices { margin: 0.35rem 0 0.35rem 1.5rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.25rem 1rem; }
+.print-choice.is-key { font-weight: 800; text-decoration: underline; }
+.print-multi-select-cue { font-size: 0.85rem; font-style: italic; margin: 0.25rem 0 0.25rem 1.25rem; }
+.print-answer-line { margin: 0.5rem 0 0 1.25rem; }
+.print-answer-key { margin: 0.35rem 0 0 1.25rem; font-weight: 700; }
+.print-spr-grid { display: inline-grid; grid-template-columns: repeat(6, 1.6em); border: 1px solid #000000; margin: 0.3rem 0 0.2rem 1.25rem; }
+.print-spr-grid > span { height: 1.8em; border-right: 1px solid #000000; }
+.print-spr-grid > span:last-child { border-right: 0; }
+.print-frq-box { border: 1px solid #000000; min-height: 2.5in; margin: 0.45rem 0 0.75rem; }
+.print-step { margin: 0.2rem 0 0.2rem 1.25rem; }
+.print-step-blank { border-bottom: 1px solid #000000; min-height: 1.6em; margin: 0.35rem 0 0.35rem 1.25rem; }

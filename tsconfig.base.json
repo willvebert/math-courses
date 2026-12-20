@@ -16,7 +16,9 @@
     "types": [],
     "paths": {
       "@vdm/contracts": ["./packages/contracts/src/index.ts"],
-      "@vdm/math-kernel": ["./packages/math-kernel/src/index.ts"]
+      "@vdm/math-kernel": ["./packages/math-kernel/src/index.ts"],
+      "@vdm/core/*": ["./packages/core/*"],
+      "@vdm/courses/*": ["./courses/*"]
     }
   }
 }

@@ -1,0 +1,138 @@
+/** Root component: session gate + route switch. */
+import type { ComponentType } from "preact";
+import { useEffect, useState } from "preact/hooks";
+import { isAdminUser, isStaffUser } from "../sync/session.ts";
+import { SignInCard, TopBar } from "./auth.tsx";
+import type { CourseShell as CourseShellType } from "./CourseShell.tsx";
+import { NotFound } from "./NotFound.tsx";
+import { Hub } from "./Hub.tsx";
+import { useRoute, type Route } from "./router.ts";
+import { useServices, useSessionUser } from "./services.tsx";
+
+export function App() {
+  const { session, site, dev } = useServices();
+  const route = useRoute(dev);
+  const user = useSessionUser();
+  const [phase, setPhase] = useState<"loading" | "ready">(session.user ? "ready" : "loading");
+  const [offline, setOffline] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    void session.init().then((info) => {
+      if (!live) return;
+      setOffline(info.offline);
+      setPhase("ready");
+    });
+    return () => {
+      live = false;
+    };
+  }, [session]);
+
+  const isCourseRoute = "courseId" in route;
+  return (
+    <>
+      {!isCourseRoute || !user ? <TopBar /> : null}
+      {offline && user ? (
+        <div class="cloud-sync-banner" role="status">
+          You are offline. Progress is saved on this device and syncs when you reconnect.
+        </div>
+      ) : null}
+      {phase === "loading" ? (
+        <main class="hub-main">
+          <section class="auth-gate" aria-live="polite">
+            <div class="card auth-card muted" data-testid="auth-status">
+              Loading…
+            </div>
+          </section>
+        </main>
+      ) : !user ? (
+        <main class="hub-main">
+          <SignInCard />
+        </main>
+      ) : user.mustChangePassword ? (
+        <main class="hub-main">
+          <section class="auth-gate">
+            <div class="card auth-card">
+              <h1 class="auth-heading">Update your password</h1>
+              <p class="muted">Your account needs a new password before you continue. Change it on the Practice Site, then sign in again.</p>
+              <a class="btn btn-primary" href={site.practiceSiteUrl} rel="noopener noreferrer">
+                Go to the Practice Site
+              </a>
+            </div>
+          </section>
+        </main>
+      ) : (
+        <Routed route={route} staff={isStaffUser(user)} admin={isAdminUser(user)} />
+      )}
+      {!isCourseRoute ? (
+        <footer class="hub-footer no-print">
+          <div class="hub-footer-inner">{site.footer}</div>
+        </footer>
+      ) : null}
+    </>
+  );
+}
+
+function Placeholder(props: { title: string }) {
+  return (
+    <main class="hub-main">
+      <div class="card card-subtle">
+        <h1 class="hub-title">{props.title}</h1>
+        <p class="muted">This view is not built yet.</p>
+      </div>
+    </main>
+  );
+}
+
+function Routed(props: { route: Route; staff: boolean; admin: boolean }) {
+  const { route } = props;
+  switch (route.name) {
+    case "hub":
+      return (
+        <main class="hub-main">
+          <Hub />
+        </main>
+      );
+    case "study":
+    case "drill":
+    case "exam":
+    case "review":
+      return <LazyCourseShell route={route} />;
+    case "mentor":
+      return props.staff ? <Placeholder title="Students" /> : <NotFound path="/mentor" />;
+    case "admin":
+      return props.admin ? <Placeholder title="Cloudflare Usage" /> : <NotFound path="/admin" />;
+    case "workbench":
+      return <DevWorkbench />;
+    case "not-found":
+      return <NotFound path={route.path} />;
+  }
+}
+
+/** DEV-only: the dynamic import is dropped from production builds (import.meta.env.DEV is statically false). */
+const loadWorkbench = import.meta.env.DEV ? () => import("../dev/Workbench.tsx") : null;
+
+function DevWorkbench() {
+  const [C, setC] = useState<ComponentType | null>(null);
+  useEffect(() => {
+    void loadWorkbench?.().then((m) => setC(() => m.default));
+  }, []);
+  return C ? <C /> : <Placeholder title="Workbench" />;
+}
+
+/** The course area (KaTeX, items, tools) is its own chunk so the catalog and sign-in load fast. */
+let courseShellPromise: Promise<typeof CourseShellType> | null = null;
+function LazyCourseShell(props: Parameters<typeof CourseShellType>[0]) {
+  const [C, setC] = useState<typeof CourseShellType | null>(null);
+  useEffect(() => {
+    courseShellPromise ??= import("./CourseShell.tsx").then((m) => m.CourseShell);
+    void courseShellPromise.then((c) => setC(() => c));
+  }, []);
+  return C ? (
+    <C {...props} />
+  ) : (
+    <main class="hub-main">
+      <div class="card auth-card muted">Loading…</div>
+    </main>
+  );
+}

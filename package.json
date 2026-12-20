@@ -25,6 +25,7 @@
   "dependencies": {
     "@vdm/contracts": "*",
     "@vdm/math-kernel": "*",
+    "katex": "0.16.27",
     "mathlive": "^0.111.4",
     "preact": "^10.29.8",
     "zod": "^4.6.7"
@@ -33,7 +34,9 @@
     "@cloudflare/vitest-plugin": "^1.13.0",
     "@cloudflare/workers-types": "^5.20261217.1",
     "@preact/preset-vite": "^2.10.6",
+    "@testing-library/preact": "^3.2.6",
     "@types/node": "^24.0.0",
+    "happy-dom": "^20.14.6",
     "ts-fsrs": "^6.0.1",
     "typescript": "~6.0.3",
     "vite": "^8.4.4",

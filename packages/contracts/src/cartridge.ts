@@ -1,0 +1,128 @@
+/**
+ * The Course Cartridge contract (`CourseModule`): what every `courses/<slug>/index.ts` exports and what
+ * `packages/core` consumes. Config and generated data are Zod-validated; functions are typed only.
+ * Heavy parts (lessons, Micro-Labs, visuals) are lazy so Drill never parses desktop-only code.
+ */
+import type { AssessmentConfig } from "./assessment.ts";
+import type { CourseConfig } from "./course-config.ts";
+import { CourseConfigSchema } from "./course-config.ts";
+import type { Lesson } from "./lesson.ts";
+import type { ProblemObject } from "./problem.ts";
+import type { Surface } from "./common.ts";
+import type { VisualSpec } from "./visual.ts";
+
+export interface GenerateOptions {
+  surface: Surface;
+  /** Optional variant (e.g. `error_debug`, `faded`). */
+  variant?: string;
+}
+
+export interface GeneratedAssessmentItem {
+  /** 1-based position on the form. */
+  index: number;
+  problem: ProblemObject;
+  /** True for Unit 2+ spiral-tail items. */
+  spiral?: boolean;
+  sectionId?: string;
+}
+
+export interface GeneratedAssessment {
+  assessmentId: string;
+  form: string;
+  seed: number;
+  items: GeneratedAssessmentItem[];
+}
+
+export interface CourseEngine {
+  generate(skillId: string, seed: number, options: GenerateOptions): ProblemObject;
+  /** Same skill, fresh numbers (shown after Full Solution or a miss). */
+  generateTwin(problem: ProblemObject): ProblemObject;
+  generateAssessment(assessment: AssessmentConfig, form: string, seed: number, surface: Surface): GeneratedAssessment;
+}
+
+/** Adaptive multi-stage routing hook (e.g. SAT Module 1 → Module 2 easy/hard). */
+export interface ModuleRouteInput {
+  assessmentId: string;
+  completedSectionId: string;
+  correct: number;
+  total: number;
+  /** Per-item correctness in order, for IRT-style scorers. */
+  outcomes: ReadonlyArray<{ skillId: string; ok: boolean }>;
+}
+
+export interface CourseScorer {
+  /** Returns the next section id to serve, or null to use the default order. */
+  routeNextSection?(input: ModuleRouteInput): string | null;
+  /** Scaled score for a finished attempt (e.g. 200–800, 1–36). */
+  scaledScore?(input: { assessmentId: string; correct: number; total: number; outcomes: ModuleRouteInput["outcomes"] }): number | null;
+}
+
+/** Structural stand-in for a DOM element so contracts compile without the DOM lib (Workers, Node). */
+export interface MountTarget {
+  readonly nodeType: number;
+}
+
+/** Interactive Micro-Lab: mounts into a container and returns a cleanup function. */
+export interface MicroLab {
+  id: string;
+  title: string;
+  skillId?: string;
+  mount(container: MountTarget, ctx: { seed: number; onComplete(): void }): () => void;
+}
+
+/**
+ * Declarative SVG tree for cartridge-specific visuals. Core renders it through a tag/attribute allowlist
+ * (no event handlers, no external links, colors only via `tone` or `var(--svg-*)`), never as an HTML string.
+ */
+export interface SvgNode {
+  tag: "g" | "line" | "path" | "circle" | "ellipse" | "rect" | "polygon" | "polyline" | "text" | "tspan";
+  attrs?: Record<string, string | number>;
+  /** Maps to stroke/fill CSS tokens. */
+  tone?: "axis" | "grid" | "primary" | "secondary" | "error";
+  text?: string;
+  children?: SvgNode[];
+}
+
+export interface CustomVisual {
+  viewBox: string;
+  ariaLabel: string;
+  nodes: SvgNode[];
+}
+
+export type CustomVisualRenderer = (data: Record<string, unknown>) => CustomVisual;
+
+/** Exam reference sheet shown in the Reference Sheet drawer (when the item allows `reference-sheet`). */
+export interface ReferenceSheet {
+  title: string;
+  /** Rich text (KaTeX `$...$`). */
+  bullets: string[];
+  visual?: VisualSpec | null;
+}
+
+export interface CourseTools {
+  referenceSheet?: ReferenceSheet;
+  /** Scientific calculator angle mode; a Radians pill shows when `rad`. Default `deg`. */
+  defaultAngleMode?: "deg" | "rad";
+}
+
+export interface CourseModule {
+  config: CourseConfig;
+  engine: CourseEngine;
+  lessons(unitId: string): Promise<Record<string, Lesson>>;
+  microlabs?(unitId: string): Promise<MicroLab[]>;
+  visuals?: Record<string, CustomVisualRenderer>;
+  scorer?: CourseScorer;
+  tools?: CourseTools;
+  /** Student-facing names for `misconceptionTag`s (the "Personal Watch-Outs" card); unknown tags are humanized. */
+  watchoutLabels?: Readonly<Record<string, string>>;
+}
+
+/** Validates the config once at module load (throws with every Zod issue) and returns the module unchanged. */
+export function defineCourse(module: CourseModule): CourseModule {
+  const parsed = CourseConfigSchema.safeParse(module.config);
+  if (!parsed.success) {
+    const lines = parsed.error.issues.map((i) => `${i.path.map(String).join(".") || "(root)"}: ${i.message}`);
+    throw new Error(`Invalid CourseConfig for "${String((module.config as { id?: unknown }).id)}":\n${lines.join("\n")}`);
+  }
+  return { ...module, config: parsed.data };
+}

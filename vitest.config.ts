@@ -1,6 +1,7 @@
 /**
- * Two Vitest projects:
- * - `node`: contracts, math kernel, service-worker policy, dist checks and golden-seed parity.
+ * Three Vitest projects:
+ * - `node`: contracts, math kernel, sync client, service-worker policy, dist checks and golden-seed parity.
+ * - `ui`: Preact components under happy-dom (`tests/ui/`).
  * - `workers`: Worker + D1 integration tests inside workerd (`@cloudflare/vitest-plugin`). D1 is a fresh local
  *   Miniflare database built from the test-only Practice auth schema + `0019` + `0020`; nothing remote is touched.
  */
@@ -11,7 +12,9 @@ import { defineConfig } from "vitest/config";
 const r = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const alias = {
   "@vdm/contracts": r("./packages/contracts/src/index.ts"),
-  "@vdm/math-kernel": r("./packages/math-kernel/src/index.ts")
+  "@vdm/math-kernel": r("./packages/math-kernel/src/index.ts"),
+  "@vdm/core": r("./packages/core"),
+  "@vdm/courses": r("./courses")
 };
 
 export default defineConfig(async () => {
@@ -29,7 +32,27 @@ export default defineConfig(async () => {
             name: "node",
             environment: "node",
             include: ["tests/**/*.test.ts"],
-            exclude: ["tests/worker/**", "node_modules/**"]
+            exclude: ["tests/worker/**", "tests/ui/**", "node_modules/**"]
+          }
+        },
+        {
+          resolve: { alias },
+          oxc: { jsx: { runtime: "automatic" as const, importSource: "preact" } },
+          test: {
+            name: "ui",
+            environment: "happy-dom",
+            // Never fetch anything from the network in UI tests (Desmos iframe, scripts, styles).
+            environmentOptions: {
+              happyDOM: {
+                settings: {
+                  disableIframePageLoading: true,
+                  disableJavaScriptFileLoading: true,
+                  disableCSSFileLoading: true,
+                  navigation: { disableChildFrameNavigation: true, disableChildPageNavigation: true }
+                }
+              }
+            },
+            include: ["tests/ui/**/*.test.{ts,tsx}"]
           }
         },
         {

@@ -1,0 +1,43 @@
+@import "./tokens.css";
+@import "./components.css";
+@import "./shell.css";
+@import "./items.css";
+@import "./study.css";
+@import "./print.css";
+
+/* v2 additions */
+.sync-pill {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.75rem;
+}
+.sync-pill:disabled {
+  cursor: default;
+}
+.turnstile-slot {
+  min-height: 65px;
+}
+
+/* Bare buttons (debugger lines, choices, chips) follow the theme text color, not the OS button color. */
+button { color: inherit; font: inherit; }
+
+/* v2 item renderers */
+.choice-btn.choice-correct { border-color: var(--accent-teal); box-shadow: inset 4px 0 0 var(--accent-teal); }
+.choice-btn.choice-wrong { border-color: var(--accent-crimson); box-shadow: inset 4px 0 0 var(--accent-crimson); }
+.choice-strike-btn[aria-pressed="true"] { color: var(--accent-crimson); }
+.answer-input { width: 100%; font-size: 1.05rem; }
+.math-field-host math-field { width: 100%; font-size: 1.25rem; padding: 0.45rem 0.6rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-btn); background: var(--bg-card); color: var(--text-primary); }
+.spr-preview { font-size: 0.9rem; }
+.frq-textarea { width: 100%; min-height: 9rem; font: inherit; }
+.stimulus-drawer > summary { cursor: pointer; font-weight: 700; }
+.visual { width: 100%; max-width: 640px; height: auto; display: block; }
+.visual-coord-plane { max-width: 420px; }
+.workbench-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
+@media (max-width: 900px) { .workbench-grid { grid-template-columns: 1fr; } }
+
+/* 2C: QR colors stay dark-on-white in both themes so phone cameras can scan them. */
+:root { --qr-fg: #111111; --qr-bg: #ffffff; }
+.item-actions .btn.muted { color: var(--text-muted); }
+.drill-shell { margin: 0 auto; }
+.desk-shell { padding-left: 0; padding-right: 0; }

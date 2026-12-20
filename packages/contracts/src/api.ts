@@ -89,6 +89,7 @@ export const LearningEventSchema = z.object({
   createdAt: EpochMsSchema.optional()
 });
 export type LearningEvent = z.infer<typeof LearningEventSchema>;
+export type LearningEventInput = z.input<typeof LearningEventSchema>;
 
 export const PostEventsRequestSchema = z.object({ events: z.array(z.unknown()).min(1).max(MAX_EVENTS_BATCH) });
 

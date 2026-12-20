@@ -8,3 +8,4 @@ export * from "./course-config.ts";
 export * from "./learning.ts";
 export * from "./sync-state.ts";
 export * from "./api.ts";
+export * from "./cartridge.ts";

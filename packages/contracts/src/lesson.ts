@@ -56,6 +56,10 @@ export const LessonWidgetSchema = z.discriminatedUnion("type", [
   WordScaffoldWidgetSchema
 ]);
 export type LessonWidget = z.infer<typeof LessonWidgetSchema>;
+export type WorkedExampleWidget = z.infer<typeof WorkedExampleWidgetSchema>;
+export type ErrorDebuggerWidget = z.infer<typeof ErrorDebuggerWidgetSchema>;
+export type ContrastCardWidget = z.infer<typeof ContrastCardWidgetSchema>;
+export type InlineCheckWidget = z.infer<typeof InlineCheckWidgetSchema>;
 
 export const LessonSchema = z.object({
   id: SkillIdSchema,

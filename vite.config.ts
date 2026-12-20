@@ -4,7 +4,8 @@
  * - `app/` is the Preact shell (Phase 2 grows it into Study / Drill / Exam / Mentor).
  * - `sw.ts` builds to an unhashed root `dist/sw.js` with the precache list injected.
  * - The bridge proxy (`pages-bridge/_worker.js`), its `/api/*`-only `_routes.json`, `_headers`, and the
- *   vendored KaTeX 0.16.27 bundle are copied into `dist/`. Nothing else from the repo enters `dist/`
+ *   vendored KaTeX 0.16.27 bundle (woff2 only) and MathLive's fonts are copied into `dist/vendor/` (and served
+ *   from the same paths by the dev server). Nothing else from the repo enters `dist/`
  *   (enforced by `tests/dist.test.ts`).
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -16,7 +17,16 @@ import preact from "@preact/preset-vite";
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
 export const KATEX_VERSION = "0.16.27";
 export const KATEX_PUBLIC_DIR = `vendor/katex-${KATEX_VERSION}`;
+export const MATHLIVE_FONTS_PUBLIC_DIR = "vendor/mathlive/fonts";
 export const SW_PLACEHOLDER = "__VDM_PRECACHE_MANIFEST__";
+
+/** Public vendor directories → source directories (shared by the dev middleware and the build copy). */
+const VENDOR_DIRS: Array<[string, string]> = [
+  [KATEX_PUBLIC_DIR, "core/assets/katex"],
+  [MATHLIVE_FONTS_PUBLIC_DIR, "node_modules/mathlive/fonts"]
+];
+
+const MIME: Record<string, string> = { ".css": "text/css", ".js": "text/javascript", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf" };
 
 /** Files that ship in dist/ but must never be precached by the Service Worker. */
 const NEVER_PRECACHE = new Set(["sw.js", "_worker.js", "_routes.json", "_headers"]);
@@ -47,9 +57,9 @@ function vdmStaticPlugin(): Plugin {
         ["pages-bridge/_routes.json", "_routes.json"],
         ["_headers", "_headers"]
       ];
-      const katexDir = resolve(ROOT, "core/assets/katex");
-      for (const file of walk(katexDir)) {
-        copies.push([toPosix(relative(ROOT, file)), `${KATEX_PUBLIC_DIR}/${toPosix(relative(katexDir, file))}`]);
+      for (const [publicDir, srcDir] of VENDOR_DIRS) {
+        const abs = resolve(ROOT, srcDir);
+        for (const file of walk(abs)) copies.push([toPosix(relative(ROOT, file)), `${publicDir}/${toPosix(relative(abs, file))}`]);
       }
       for (const [from, to] of copies) {
         this.emitFile({ type: "asset", fileName: to, source: readFileSync(resolve(ROOT, from)) });
@@ -77,19 +87,54 @@ function vdmStaticPlugin(): Plugin {
   };
 }
 
+/** Serves `/vendor/*` from the source dirs in dev and links the KaTeX stylesheet into every HTML entry. */
+function vdmVendorPlugin(): Plugin {
+  return {
+    name: "vdm-vendor",
+    transformIndexHtml() {
+      return [{ tag: "link", attrs: { rel: "stylesheet", href: `/${KATEX_PUBLIC_DIR}/katex.min.css` }, injectTo: "head" }];
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const path = decodeURIComponent((req.url ?? "").split("?")[0] ?? "");
+        for (const [publicDir, srcDir] of VENDOR_DIRS) {
+          const prefix = `/${publicDir}/`;
+          if (!path.startsWith(prefix)) continue;
+          const base = resolve(ROOT, srcDir);
+          const file = resolve(base, path.slice(prefix.length));
+          if (!file.startsWith(base + sep)) break;
+          try {
+            const body = readFileSync(file);
+            const ext = file.slice(file.lastIndexOf("."));
+            res.setHeader("Content-Type", MIME[ext] ?? "application/octet-stream");
+            res.end(body);
+            return;
+          } catch {
+            break;
+          }
+        }
+        next();
+      });
+    }
+  };
+}
+
 export default defineConfig({
   root: resolve(ROOT, "app"),
   publicDir: false,
-  plugins: [preact(), vdmStaticPlugin()],
+  plugins: [preact(), vdmVendorPlugin(), vdmStaticPlugin()],
   resolve: {
     alias: {
       "@vdm/contracts": resolve(ROOT, "packages/contracts/src/index.ts"),
-      "@vdm/math-kernel": resolve(ROOT, "packages/math-kernel/src/index.ts")
+      "@vdm/math-kernel": resolve(ROOT, "packages/math-kernel/src/index.ts"),
+      "@vdm/core": resolve(ROOT, "packages/core"),
+      "@vdm/courses": resolve(ROOT, "courses")
     }
   },
   server: {
     proxy: {
-      "/api": { target: "http://localhost:8787", changeOrigin: false }
+      // Override with VDM_API_ORIGIN when another local Worker already holds :8787.
+      "/api": { target: process.env.VDM_API_ORIGIN ?? "http://localhost:8787", changeOrigin: false }
     }
   },
   build: {

@@ -14,7 +14,8 @@
   "include": [
     "server/**/*.ts",
     "tests/worker/**/*.ts",
-    "packages/**/*.ts"
+    "packages/contracts/**/*.ts",
+    "packages/math-kernel/**/*.ts"
   ],
   "exclude": [
     "node_modules",
