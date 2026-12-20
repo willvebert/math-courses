@@ -5,7 +5,7 @@
 **Domain:** `https://learning.vebertdoesmath.com`
 **Hosting & Backend:** GitHub (`math-courses`) -> Cloudflare Worker with Static Assets (`vebert-learning`), bound to the existing `vebert-practice-auth` D1 database (`DB`) shared with `https://practice.vebertdoesmath.com` (`vebert-sat-act-private`).
 **Scope:** Shared `/core/platform-sync.js`, Cloudflare Worker (`server/worker.js`), byte-for-byte Practice Site `users`/`sessions`/`login_attempts` auth compatibility, account-scoped `localStorage`, optimistic revision-based D1 cloud sync, 5 explicit telemetry triggers, role-based Mentor/Tutor access (`role === 'admin' || staff_role === 'tutor'`), additive D1 migration `0019_learning_platform.sql`, offline PWA Service Worker contract, and Prealgebra dual-track policy.
-**Depends On:** `00-platform-core-spec.md` (v1.3.0)
+**Depends On:** `00-platform-core-spec.md` (v1.3.2)
 
 ---
 
@@ -194,6 +194,7 @@ Adapts the Practice Site's `account-bootstrap.js` and `cloud-sync.js` isolation 
 - **`_headers` (Security & Cache-Control):** Enforces `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, HSTS, strict CSP (`default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; frame-src https://www.desmos.com https://challenges.cloudflare.com; frame-ancestors 'none'`), `Cache-Control: no-cache` on `/`, `/*.html`, `/courses/*/*.html`, `/site-config.js`, and `/courses/*/service-worker.js`, `max-age=3600, must-revalidate` on `/core/*.js`, `/core/*.css`, `/courses/*/*.js`, and `immutable` on `/core/assets/katex/*` and `/core/vendor/*`.
 - **Service Worker (`courses/<slug>/service-worker.js`):**
   - Precaches `../../core/*` + local cartridge files (including local KaTeX `0.16.27` + `mhchem` + QR SVG).
+  - **Core Asset Version Parity (`SiteConfig.coreAssetVersion`):** Every mutable `../../core/*.{css,js}` URL in `index.html`, `drill.html`, and `service-worker.js` `PRECACHE_URLS` (and `./core/*.{css,js}` in root `index.html`, `students.html`, `admin.html`) MUST append `?v=<coreAssetVersion>` verbatim so offline subresource cache lookups match 1:1 (enforced by `core/test-core.js` Assertion 8).
   - **Strictly network-only (never cache):** `/api/*` and cross-origin requests (`desmos.com`, `challenges.cloudflare.com`).
   - Navigation requests use `{ ignoreSearch: true }` so `?review=` resolves cleanly offline.
 - **Deployment QA Gate (6 Checks):**

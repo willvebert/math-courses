@@ -10,6 +10,7 @@ window.SiteConfig = {
   mentorLabel: "Tutor",
   authMode: "required",
   defaultTheme: "light",
+  coreAssetVersion: "3",
   footerHtml: "Signed-in progress syncs across devices with your Vebert Does Math account.",
   courses: [
     {

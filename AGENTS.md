@@ -6,7 +6,7 @@ This repository powers `https://learning.vebertdoesmath.com`, a zero-dependency,
 
 ## 1. Repository Layout
 
-- `index.html`, `site-config.js`: Course Hub and canonical course catalog (`courses/act-math/`, `courses/sat-math/`, etc.).
+- `index.html`, `site-config.js`: Course Hub, shared `SiteConfig.coreAssetVersion`, and canonical course catalog (`courses/prealgebra/`, `courses/act-math/`, `courses/sat-math/`, etc.).
 - `students.html`, `core/students.js`: Staff/Tutor workspace for reviewing synced student progress, resolving pins, setting weekly goals, and posting Monday Morning Notes.
 - `admin.html`, `core/admin.js`: Admin-only Cloudflare usage & platform health dashboard.
 - `core/`: Subject-agnostic shared runtime (zero course-specific logic):
@@ -18,7 +18,7 @@ This repository powers `https://learning.vebertdoesmath.com`, a zero-dependency,
   - `print-engine.js`: Neutral `#000000` on `#ffffff` print packets (Forms A/B/C + Unit 2+ Spiral Tail, role-gated Answer Keys, 20-problem sheets, FRQ Booklets & Rubrics, Unit Guided Notes, Wall Roadmap, Call Sheet, Portfolio Sheet).
   - `test-core.js`: Shared **8-assertion** Node QA validator (`node core/test-core.js courses/<slug>`).
   - `assets/katex/`, `vendor/qr-svg.min.js`: Vendored offline KaTeX (`mhchem` + `.woff2` fonts) and QR SVG encoder (zero external CDNs).
-- `courses/<slug>/`: Self-contained Course Cartridges (`act-math/`, `sat-math/`).
+- `courses/<slug>/`: Self-contained Course Cartridges (`prealgebra/`, `act-math/`, `sat-math/`).
 - `server/worker.js`, `server/analytics.js`: Cloudflare Worker API (`/api/auth/*`, `/api/learning/*`, `/api/staff/*`, `/api/admin/usage`) and static `ASSETS` router.
 - `migrations/0019_learning_platform.sql`: Strictly additive D1 tables (`learning_course_state`, `learning_course_state_backup`, `learning_events`, `learning_mentor_notes`).
 - `pages-bridge/`: Cloudflare Pages Service Binding (`MATH_COURSES`) bridge for custom CNAME hostnames.
@@ -29,11 +29,13 @@ This repository powers `https://learning.vebertdoesmath.com`, a zero-dependency,
 ## 2. Authoritative Specifications (`docs/`)
 
 Read the relevant specs before modifying core modules or authoring a cartridge:
-- `docs/00-platform-core-spec.md` (v1.3.1): Master architecture, `SiteConfig` & `CourseConfig` schemas, 5-Layer Spiraling Engine, 5-Step Word-Problem Deconstruction, 8-assertion QA gate.
-- `docs/01-platform-sync-and-deployment-v3.md` (v4.2): Cloudflare Worker/D1 auth & session parity, `0019_learning_platform.sql`, revision sync, 5 `Sync.enqueue()` triggers, staff/admin endpoints, Service Worker & `_headers` contract.
-- `docs/02-platform-ui-ux-and-build-handoff.md` (v1.3.1): Design tokens, `widgets-core.js`, `study-desk.js`, `drill-app.js`, `print-engine.js`, Desmos `#calc` drawer, Reference Sheet, Desmos/Paper toggle, scaled score estimation.
-- `docs/03-platform-data-contracts-and-schemas.md` (v1.3.1): Deterministic PRNG, `ProblemObject`, 5-step `wordScaffold`, `desmosGuides[]`, `SpiralConfig`, `AssessmentSection`, `scoreScale`, `FRQPacket`, `svgData`, `LessonsData`.
-- Cartridge-specific specs live in `docs/act-math-cartridge-specs/` and `docs/vdm-sat-math-specs/`.
+- `docs/00-platform-core-spec.md` (v1.3.2): Master architecture, `SiteConfig` (including `coreAssetVersion`) & `CourseConfig` schemas, 5-Layer Spiraling Engine, 5-Step Word-Problem Deconstruction, 8-assertion QA gate (`--all`).
+- `docs/01-platform-sync-and-deployment-v3.md` (v4.2): Cloudflare Worker/D1 auth & session parity, `0019_learning_platform.sql`, revision sync, 5 `Sync.enqueue()` triggers, staff/admin endpoints, Service Worker `coreAssetVersion` parity & `_headers` contract.
+- `docs/02-platform-ui-ux-and-build-handoff.md` (v1.3.2): Design tokens, `widgets-core.js`, `study-desk.js`, `drill-app.js`, `print-engine.js` (including `multi_select`), Desmos `#calc` drawer, Reference Sheet, Desmos/Paper toggle, scaled score estimation.
+- `docs/03-platform-data-contracts-and-schemas.md` (v1.3.2): Deterministic PRNG, `ProblemObject` (including `multi_select`), 5-step `wordScaffold`, `desmosGuides[]`, `SpiralConfig`, `AssessmentSection`, `scoreScale`, `FRQPacket`, `svgData`, `LessonsData` (structured `keyRule`/`steps`/`traps`), canonical widget schemas + legacy aliases, and `*italic*` / LaTeX-aware `looksLikeCurrencySpan()`.
+- Cartridge-specific specs live in `docs/prealgebra-specs/`, `docs/act-math-cartridge-specs/`, and `docs/vdm-sat-math-specs/`.
+
+> **Legacy Cartridge Spec Precedence:** Root `docs/00`–`03` (`v1.3.2` / `v4.2`) are the sole source of truth for platform architecture, auth/sync, and QA. They supersede any older `v1.2.x` cartridge spec references to Google Sheets, Base32 Sync Codes, local Mentor PINs, or the old 6-assertion harness.
 
 ---
 
@@ -65,11 +67,10 @@ Read the relevant specs before modifying core modules or authoring a cartridge:
 
 ## 5. Mandatory Verification Before Finishing
 
-Run the 8-assertion QA harness on every affected cartridge (and both live cartridges after any `/core/` change):
+Run the 8-assertion QA harness across all live cartridges (`prealgebra`, `act-math`, `sat-math`) in one command (or target a single cartridge with `node core/test-core.js courses/<slug>`):
 
 ```bash
-node core/test-core.js courses/act-math
-node core/test-core.js courses/sat-math
+node core/test-core.js --all
 ```
 
-For Worker or core JS edits, also run syntax checks (`node -c <file.js>`). Do not report tests as passing unless all 8 assertions pass after your final edit.
+For Worker or core JS edits, also run syntax checks (`node -c <file.js>`). Do not report tests as passing unless all 8 assertions pass across all live cartridges after your final edit.

@@ -56,6 +56,15 @@
     return wrap;
   }
 
+  function normalizeMultiSelectOptions(optionsList) {
+    const rawOpts = Array.isArray(optionsList) && optionsList.length > 0
+      ? optionsList
+      : ["2", "3", "5", "9", "10", "none"];
+    return rawOpts.map((o) => (typeof o === "object" && o !== null
+      ? { value: String(o.value), label: String(o.label || o.value), latex: o.latex || null }
+      : { value: String(o), label: String(o), latex: null }));
+  }
+
   function renderProblemCard(num, problem, showWorkSpace) {
     const item = el("article", "print-item");
     item.style.marginBottom = "0.9rem";
@@ -82,7 +91,10 @@
       item.appendChild(vis);
     }
 
-    if (Array.isArray(problem.choices) && problem.choices.length > 0) {
+    const isMcq = Array.isArray(problem.choices) && problem.choices.length > 0;
+    const isMultiSelect = !isMcq && (problem.inputType === "multi_select" || (Array.isArray(problem.multiSelectOptions) && problem.multiSelectOptions.length > 0));
+
+    if (isMcq) {
       const ul = el("div", "");
       ul.style.margin = "0.35rem 0 0.35rem 1.5rem";
       ul.style.display = "grid";
@@ -104,6 +116,39 @@
         ul.appendChild(row);
       });
       item.appendChild(ul);
+    } else if (isMultiSelect) {
+      const opts = normalizeMultiSelectOptions(problem.multiSelectOptions);
+      const cue = el("div", "print-multi-select-cue", "Select all that apply:");
+      cue.style.fontSize = "0.85rem";
+      cue.style.fontStyle = "italic";
+      cue.style.color = "#000000";
+      cue.style.margin = "0.25rem 0 0.25rem 1.25rem";
+      item.appendChild(cue);
+
+      const grid = el("div", "print-multi-select-grid");
+      grid.style.margin = "0.25rem 0 0.35rem 1.5rem";
+      grid.style.display = "grid";
+      const compact = opts.length >= 5 && opts.every((o) => o.label.length <= 16);
+      grid.style.gridTemplateColumns = compact ? "repeat(3, minmax(0, 1fr))" : "repeat(2, minmax(0, 1fr))";
+      grid.style.gap = "0.25rem 1rem";
+      grid.style.color = "#000000";
+      grid.style.backgroundColor = "#ffffff";
+      grid.style.breakInside = "avoid";
+
+      opts.forEach((opt) => {
+        const row = el("div", "print-multi-select-option");
+        row.style.color = "#000000";
+        row.appendChild(document.createTextNode("☐ "));
+        const val = el("span", "");
+        if (opt.latex) {
+          renderMath(val, opt.latex, false);
+        } else {
+          renderRich(val, opt.label);
+        }
+        row.appendChild(val);
+        grid.appendChild(row);
+      });
+      item.appendChild(grid);
     } else if (showWorkSpace) {
       if (problem.answer && problem.answer.type === "SATGridVal") {
         const sprNote = el("div", "muted", "Student-Produced Response (max 5 positive / 6 negative chars; no mixed numbers or symbols):  [ _ | _ | _ | _ | _ | _ ]");
@@ -162,6 +207,7 @@
       li.style.marginBottom = "0.35rem";
       const p = entry.problem || entry;
       const isMcq = p && Array.isArray(p.choices) && p.choices.length > 0;
+      const isMultiSelect = p && !isMcq && (p.inputType === "multi_select" || (Array.isArray(p.multiSelectOptions) && p.multiSelectOptions.length > 0));
       const canon = p && p.answer && p.answer.canonical;
       const ansSpan = el("span", "");
       if (isMcq && canon) {
@@ -177,6 +223,32 @@
             renderRich(valEl, matchCh.label || "");
           }
           ansSpan.appendChild(valEl);
+        }
+      } else if (isMultiSelect) {
+        if (p && p.answer && p.answer.latex) {
+          renderMath(ansSpan, p.answer.latex, false);
+        } else {
+          const opts = normalizeMultiSelectOptions(p.multiSelectOptions);
+          const optMap = new Map(opts.map((o) => [o.value.toLowerCase(), o]));
+          const rawTokens = Array.isArray(canon)
+            ? canon.map((t) => String(t).trim()).filter(Boolean)
+            : String(canon ?? "").split(",").map((t) => t.trim()).filter(Boolean);
+          if (rawTokens.length === 0) {
+            ansSpan.textContent = "None";
+          } else {
+            rawTokens.forEach((tok, idx) => {
+              if (idx > 0) ansSpan.appendChild(document.createTextNode(", "));
+              const matchOpt = optMap.get(tok.toLowerCase());
+              if (matchOpt && matchOpt.latex) {
+                const m = el("span", "");
+                renderMath(m, matchOpt.latex, false);
+                ansSpan.appendChild(m);
+              } else {
+                const label = matchOpt ? matchOpt.label : tok;
+                ansSpan.appendChild(document.createTextNode(label.toLowerCase() === "none" ? "None" : label));
+              }
+            });
+          }
         }
       } else if (p && p.answer && p.answer.latex) {
         renderMath(ansSpan, p.answer.latex, false);

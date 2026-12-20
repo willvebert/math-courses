@@ -1,18 +1,21 @@
 #!/usr/bin/env node
 /**
- * Vebert Does Math — Shared 6-Assertion Course Cartridge QA Validator (`core/test-core.js`)
- * Version: 1.3.1
+ * Vebert Does Math — Shared 8-Assertion Course Cartridge QA Validator (`core/test-core.js`)
+ * Version: 1.3.2
  *
  * Usage:
  *   node core/test-core.js <path-to-course-dir>
+ *   node core/test-core.js --all
  *
- * Enforces all 6 QA Assertions:
+ * Enforces all 8 QA Assertions:
  *   1. Registry Parity & Canonical Schema (`features.spiral`, optional `desmosGuides[]`, `FRQPacket`)
  *   2. `itemSource`-Aware Engine Fuzzing (100 seeds x desktop + mobile + assessment forms + Unit 2+ Spiral Tail) + Determinism + Twin Uniqueness
  *   3. Template-Aware Anti-Stubbing Lesson Audit + Local KaTeX/mhchem Parse Check
  *   4. Account-Scoped Storage, Monotonic Revision Merge & `window.Spiral` Integrity
  *   5. Copy Hygiene Scan (flags banned classroom jargon)
  *   6. Mobile Keypad Reachability & Hygiene + Mobile No-Calculator Rule
+ *   7. Adversarial Choice Uniqueness, Entropy, Garbage Grading & Visual Schema
+ *   8. CSP Safety, Grader/Step/Multi-Select/Print Contracts, Rich-Text Regression, Lesson Schemas & Core Asset Version Parity
  */
 "use strict";
 
@@ -21,7 +24,78 @@ const path = require("path");
 const vm = require("vm");
 
 const CORE_DIR = __dirname;
+const REPO_ROOT = path.resolve(CORE_DIR, "..");
 const { Sync, Spiral, hashSeed } = require(path.join(CORE_DIR, "platform-sync.js"));
+
+function loadSiteConfig() {
+  const scPath = path.join(REPO_ROOT, "site-config.js");
+  if (!fs.existsSync(scPath)) return null;
+  const ctx = { window: {}, globalThis: {} };
+  ctx.window = ctx;
+  ctx.globalThis = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(scPath, "utf8"), ctx, { filename: "site-config.js" });
+  return ctx.SiteConfig || ctx.window.SiteConfig || null;
+}
+
+function createMiniDom() {
+  function makeNode(tagName, nodeType, textVal) {
+    const node = {
+      tagName: tagName ? String(tagName).toUpperCase() : null,
+      nodeType,
+      className: "",
+      style: {},
+      dataset: {},
+      attributes: {},
+      children: [],
+      _text: nodeType === 3 ? String(textVal ?? "") : "",
+      _html: "",
+      appendChild(child) {
+        if (child) this.children.push(child);
+        return child;
+      },
+      setAttribute(k, v) {
+        this.attributes[k] = String(v);
+      },
+      getAttribute(k) {
+        return this.attributes[k] ?? null;
+      },
+      addEventListener() {}
+    };
+    Object.defineProperty(node, "textContent", {
+      get() {
+        if (this.nodeType === 3) return this._text;
+        if (this.children.length === 0) return this._text;
+        return this.children.map((c) => c.textContent).join("");
+      },
+      set(v) {
+        this._text = String(v ?? "");
+        this._html = "";
+        this.children = [];
+      }
+    });
+    Object.defineProperty(node, "innerHTML", {
+      get() { return this._html; },
+      set(v) { this._html = String(v ?? ""); this.children = []; }
+    });
+    return node;
+  }
+  return {
+    compatMode: "CSS1Compat",
+    createElement(tag) { return makeNode(tag, 1, ""); },
+    createElementNS(ns, tag) { return makeNode(tag, 1, ""); },
+    createTextNode(txt) { return makeNode(null, 3, txt); },
+    getElementById() { return null; },
+    body: makeNode("BODY", 1, "")
+  };
+}
+
+function findNodes(rootNode, pred, out = []) {
+  if (!rootNode) return out;
+  if (pred(rootNode)) out.push(rootNode);
+  for (const ch of (rootNode.children || [])) findNodes(ch, pred, out);
+  return out;
+}
 
 const BANNED_CLASSROOM_TERMS = [
   /\bhomework\b/i,
@@ -619,28 +693,241 @@ function runAllAssertions(courseDir) {
         }
       }
     }
+
+    // 5. Structured lesson objects validation (keyRule / steps / traps)
+    for (const sk of flatSkills) {
+      const les = LessonsData[sk.id];
+      if (!les) continue;
+      if (les.keyRule && typeof les.keyRule === "object") {
+        if (!(les.keyRule.label || les.keyRule.latex || les.keyRule.summary || les.keyRule.text)) {
+          errors.push(`Structured lesson.keyRule on ${sk.id} has no renderable fields (label/latex/summary/text).`);
+        }
+      }
+      if (Array.isArray(les.steps)) {
+        les.steps.forEach((st, idx) => {
+          if (st && typeof st === "object" && !(st.title || st.body || st.text || st.latex)) {
+            errors.push(`Structured lesson.steps[${idx}] on ${sk.id} has no renderable fields.`);
+          }
+        });
+      }
+      if (Array.isArray(les.traps)) {
+        les.traps.forEach((tr, idx) => {
+          if (tr && typeof tr === "object" && !(tr.text || tr.description || tr.title || tr.wrongLatex || tr.rightLatex)) {
+            errors.push(`Structured lesson.traps[${idx}] on ${sk.id} has no renderable fields.`);
+          }
+        });
+      }
+    }
+
+    // 6. Cartridge multi_select payload & grading validation
+    for (const sk of flatSkills) {
+      const prob = Engine.generate(sk.id, hashSeed(`${CourseConfig.id}:ms:${sk.id}`), { surface: "desktop" });
+      const isMs = !(Array.isArray(prob.choices) && prob.choices.length > 0) &&
+        (prob.inputType === "multi_select" || (Array.isArray(prob.multiSelectOptions) && prob.multiSelectOptions.length > 0));
+      if (!isMs) continue;
+      if (!Array.isArray(prob.multiSelectOptions) || prob.multiSelectOptions.length < 2) {
+        errors.push(`multi_select problem on ${sk.id} must provide >= 2 multiSelectOptions.`);
+        continue;
+      }
+      const normVals = prob.multiSelectOptions.map((o) =>
+        (typeof o === "object" && o !== null ? String(o.value) : String(o)).trim().toLowerCase()
+      );
+      if (new Set(normVals).size !== normVals.length) {
+        errors.push(`Duplicate multiSelectOptions detected on ${sk.id}.`);
+      }
+      const canon = prob.answer && prob.answer.canonical;
+      const gRight = Engine.grade(prob, canon);
+      if (!gRight || gRight.status !== "correct") {
+        errors.push(`multi_select canonical answer "${canon}" did not grade correct on ${sk.id}.`);
+      }
+      const gBad = Engine.grade(prob, "__invalid_multi_select__");
+      if (gBad && gBad.status === "correct") {
+        errors.push(`multi_select garbage input graded correct on ${sk.id}.`);
+      }
+    }
+
+    // 7. Synthetic core regression checks: looksLikeCurrencySpan() & PrintEngine multi_select
+    {
+      const miniDoc = createMiniDom();
+      const coreCtx = { window: {}, globalThis: {}, document: miniDoc, console };
+      coreCtx.window = coreCtx;
+      coreCtx.globalThis = coreCtx;
+      vm.createContext(coreCtx);
+      loadKatexInSandbox(coreCtx);
+      vm.runInContext(fs.readFileSync(path.join(CORE_DIR, "widgets-core.js"), "utf8"), coreCtx, { filename: "widgets-core.js" });
+      vm.runInContext(fs.readFileSync(path.join(CORE_DIR, "print-engine.js"), "utf8"), coreCtx, { filename: "print-engine.js" });
+
+      // 7a. looksLikeCurrencySpan regression: 3+ LaTeX commands inside $...$ MUST render KaTeX, currency prose MUST stay prose
+      const isKatexNode = (n) => /\bkatex\b/.test(n.className || "") || /katex/.test(n._html || "");
+      const mathTarget = miniDoc.createElement("div");
+      coreCtx.Widgets.renderRichText(mathTarget, "Verify: $\\frac{1}{2} \\implies x \\neq 3 \\checkmark$");
+      const katexHtmlNodes = findNodes(mathTarget, isKatexNode);
+      if (katexHtmlNodes.length === 0) {
+        errors.push("looksLikeCurrencySpan() regression: inline KaTeX with 3+ LaTeX commands failed to render.");
+      }
+      const currencyTarget = miniDoc.createElement("div");
+      coreCtx.Widgets.renderRichText(currencyTarget, "A hat costs $45 and a shirt costs $20.");
+      const wrongKatex = findNodes(currencyTarget, isKatexNode);
+      if (wrongKatex.length > 0 || !currencyTarget.textContent.includes("$45 and a shirt costs $20")) {
+        errors.push("looksLikeCurrencySpan() regression: currency prose was erroneously parsed as LaTeX.");
+      }
+
+      // 7b. PrintEngine multi_select rendering (checkboxes, cue, monochrome, answer key with & without answer.latex)
+      const synthProblems = [
+        {
+          skillId: "SYNTH.MS1",
+          inputType: "multi_select",
+          promptText: "Select all divisors of 30:",
+          multiSelectOptions: ["2", "3", "5", "9", "10", "none"],
+          answer: { type: "multi_select", canonical: "2, 3, 5, 10", latex: null }
+        },
+        {
+          skillId: "SYNTH.MS2",
+          inputType: "multi_select",
+          promptText: "Select all equivalent forms:",
+          multiSelectOptions: [
+            { value: "a", label: "Half", latex: "\\frac{1}{2}" },
+            { value: "b", label: "0.5" },
+            { value: "c", label: "2.0" }
+          ],
+          answer: { type: "multi_select", canonical: "a, b", latex: null }
+        }
+      ];
+      const printHost = miniDoc.createElement("div");
+      const synthEngine = {
+        generateAssessment() {
+          return {
+            title: "Synthetic Multi-Select Print Check",
+            items: synthProblems.map((problem) => ({ problem, isSpiral: false }))
+          };
+        }
+      };
+      coreCtx.PrintEngine.printAssessment({
+        courseConfig: CourseConfig,
+        engine: synthEngine,
+        assessmentId: "SYNTH",
+        form: "A",
+        includeKey: true,
+        isStaff: true,
+        container: printHost
+      });
+      const cues = findNodes(printHost, (n) => n.className === "print-multi-select-cue");
+      const grids = findNodes(printHost, (n) => n.className === "print-multi-select-grid");
+      const optRows = findNodes(printHost, (n) => n.className === "print-multi-select-option");
+      if (cues.length !== 2 || grids.length !== 2 || optRows.length !== 9) {
+        errors.push(`PrintEngine multi_select failed to render cue/checkbox grid (cues=${cues.length}, grids=${grids.length}, opts=${optRows.length}).`);
+      }
+      if (grids.some((g) => g.style.color !== "#000000" || g.style.backgroundColor !== "#ffffff" || g.style.breakInside !== "avoid")) {
+        errors.push("PrintEngine multi_select grid missing monochrome (#000000 on #ffffff) or break-inside: avoid.");
+      }
+      const keySection = findNodes(printHost, (n) => n.tagName === "SECTION" && n.className === "print-page-break")[0];
+      const keyText = keySection ? keySection.textContent : "";
+      if (!keyText.includes("2, 3, 5, 10") || !keyText.includes("0.5")) {
+        errors.push(`PrintEngine multi_select answer key fallback (without answer.latex) incomplete: "${keyText}".`);
+      }
+    }
+
+    // 8. Core Asset Version Parity (SiteConfig.coreAssetVersion vs HTML & service-worker.js)
+    const siteCfg = loadSiteConfig();
+    const coreVer = siteCfg && siteCfg.coreAssetVersion ? String(siteCfg.coreAssetVersion) : null;
+    if (!coreVer) {
+      errors.push("site-config.js missing SiteConfig.coreAssetVersion.");
+    } else {
+      const expectedQuery = `?v=${coreVer}`;
+      const htmlFiles = ["index.html", "drill.html"];
+      const swPath = path.join(absDir, "service-worker.js");
+      const swSrc = fs.existsSync(swPath) ? fs.readFileSync(swPath, "utf8") : "";
+      const swCoreRefs = [...swSrc.matchAll(/["'](\.\.\/\.\.\/core\/[^"']+)["']/g)]
+        .map((m) => m[1])
+        .filter((u) => !u.includes("/core/assets/") && !u.includes("/core/vendor/"));
+
+      for (const u of swCoreRefs) {
+        if (!u.endsWith(expectedQuery)) {
+          errors.push(`service-worker.js core asset "${u}" does not match coreAssetVersion "${coreVer}" (expected ${expectedQuery}).`);
+        }
+      }
+
+      const swSet = new Set(swCoreRefs);
+      for (const hf of htmlFiles) {
+        const hp = path.join(absDir, hf);
+        if (!fs.existsSync(hp)) continue;
+        const hSrc = fs.readFileSync(hp, "utf8");
+        const refs = [...hSrc.matchAll(/(?:src|href)=["'](\.\.\/\.\.\/core\/[^"']+)["']/g)]
+          .map((m) => m[1])
+          .filter((u) => !u.includes("/core/assets/") && !u.includes("/core/vendor/"));
+        for (const u of refs) {
+          if (!u.endsWith(expectedQuery)) {
+            errors.push(`${hf} core asset "${u}" does not match coreAssetVersion "${coreVer}" (expected ${expectedQuery}).`);
+          } else if (swSrc && !swSet.has(u)) {
+            errors.push(`${hf} requests "${u}" which is missing from service-worker.js PRECACHE_URLS.`);
+          }
+        }
+      }
+
+      // Root hub HTML parity check
+      for (const rootHtml of ["index.html", "students.html", "admin.html"]) {
+        const rp = path.join(REPO_ROOT, rootHtml);
+        if (!fs.existsSync(rp)) continue;
+        const rSrc = fs.readFileSync(rp, "utf8");
+        const rRefs = [...rSrc.matchAll(/(?:src|href)=["'](\.\/core\/[^"']+)["']/g)]
+          .map((m) => m[1])
+          .filter((u) => !u.includes("/core/assets/") && !u.includes("/core/vendor/"));
+        for (const u of rRefs) {
+          if (!u.endsWith(expectedQuery)) {
+            errors.push(`Root ${rootHtml} core asset "${u}" does not match coreAssetVersion "${coreVer}" (expected ${expectedQuery}).`);
+          }
+        }
+      }
+    }
   });
 
   return results;
 }
 
 if (require.main === module) {
-  const target = process.argv[2];
-  if (!target) {
-    console.error("Usage: node core/test-core.js <path-to-course-dir>");
+  const arg = process.argv[2];
+  if (!arg) {
+    console.error("Usage: node core/test-core.js <path-to-course-dir> | --all");
     process.exit(1);
   }
-  const results = runAllAssertions(target);
-  let failed = 0;
-  for (const r of results) {
-    const icon = r.passed ? "PASS" : "FAIL";
-    console.log(`[${icon}] Assertion ${r.num}: ${r.name}`);
-    if (!r.passed) {
-      failed++;
-      for (const e of r.errors) console.error(`       - ${e}`);
+
+  let targets = [];
+  if (arg === "--all") {
+    const siteCfg = loadSiteConfig();
+    if (!siteCfg || !Array.isArray(siteCfg.courses)) {
+      console.error("Could not load live courses from site-config.js");
+      process.exit(1);
+    }
+    targets = siteCfg.courses
+      .filter((c) => c && c.status === "live" && c.path)
+      .map((c) => ({
+        id: c.id || c.path,
+        dir: path.join(REPO_ROOT, String(c.path).replace(/^\/+|\/+$/g, ""))
+      }));
+    if (targets.length === 0) {
+      console.error("No live courses found in site-config.js");
+      process.exit(1);
+    }
+  } else {
+    targets = [{ id: arg, dir: arg }];
+  }
+
+  let totalFailed = 0;
+  for (const t of targets) {
+    if (targets.length > 1) {
+      console.log(`\n=== QA: ${t.id} (${path.relative(REPO_ROOT, t.dir)}) ===`);
+    }
+    const results = runAllAssertions(t.dir);
+    for (const r of results) {
+      const icon = r.passed ? "PASS" : "FAIL";
+      console.log(`[${icon}] Assertion ${r.num}: ${r.name}`);
+      if (!r.passed) {
+        totalFailed++;
+        for (const e of r.errors) console.error(`       - ${e}`);
+      }
     }
   }
-  process.exit(failed === 0 ? 0 : 1);
+  process.exit(totalFailed === 0 ? 0 : 1);
 }
 
 module.exports = { runAllAssertions };

@@ -7,7 +7,7 @@
  * - Network-first for navigations and mutable JS/CSS; cache-first for immutable KaTeX/vendor assets.
  * - Strictly network-only for /api/* and all cross-origin hosts (including www.desmos.com).
  */
-const CACHE_NAME = "vdm-act-math-v4";
+const CACHE_NAME = "vdm-act-math-v5";
 
 const IMMUTABLE_PATHS = [
   "/core/assets/katex/",
@@ -27,12 +27,12 @@ const PRECACHE_URLS = [
   "./lessons-u4-u6.js",
   "./lessons-u7-u10.js",
   "../../site-config.js",
-  "../../core/styles.css",
-  "../../core/platform-sync.js",
-  "../../core/widgets-core.js",
-  "../../core/study-desk.js",
-  "../../core/drill-app.js",
-  "../../core/print-engine.js",
+  "../../core/styles.css?v=3",
+  "../../core/platform-sync.js?v=3",
+  "../../core/widgets-core.js?v=3",
+  "../../core/study-desk.js?v=3",
+  "../../core/drill-app.js?v=3",
+  "../../core/print-engine.js?v=3",
   "../../core/vendor/qr-svg.min.js",
   "../../core/assets/katex/katex.min.css",
   "../../core/assets/katex/katex.min.js",

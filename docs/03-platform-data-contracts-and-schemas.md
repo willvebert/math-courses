@@ -1,9 +1,9 @@
 # Platform Data Contracts, JSON Schemas & Deterministic Engine Helpers (`03-platform-data-contracts-and-schemas.md`)
 
-**Version:** 1.3.1 *(Aligned with Platform Core v1.3.1 — adds `features.diagnostic`, `features.testFormatToggle`, `features.referenceSheetId`, `scoreScale` schema, `number-line` `intervals` contract, choice entropy/length balance, consecutive deduplication, and CSP zero-`eval`/`Function` enforcement alongside 5-Step `wordScaffold`, `desmosGuides[]`, `SpiralConfig`, `AssessmentSection`, `FRQPacket`, and `evalDist()`)*
+**Version:** 1.3.2 *(Aligned with Platform Core v1.3.2 — adds `multi_select` interactive & print contract, structured `lesson.keyRule`/`steps`/`traps` schemas, canonical vs. legacy widget aliases, `*italic*` rich-text & LaTeX-aware `looksLikeCurrencySpan()`, and `SiteConfig.coreAssetVersion` parity alongside `features.diagnostic`, `features.testFormatToggle`, `features.referenceSheetId`, `scoreScale`, `number-line` `intervals`, choice entropy/length balance, consecutive deduplication, CSP zero-`eval`/`Function`, 5-Step `wordScaffold`, `desmosGuides[]`, `SpiralConfig`, `AssessmentSection`, `FRQPacket`, and `evalDist()`)*
 **Platform:** Vebert Does Math (`math-courses` repository)
 **Role:** Authoritative cross-boundary interface contract between Phase 1 (`/core/`) and Phase 2+ (`courses/<slug>/`). Every field name, payload shape, and rendering helper below is locked so `/core/` and individual cartridges never drift during separate build phases.
-**Depends On:** `00-platform-core-spec.md` (v1.2.4), `01-platform-sync-and-deployment-v3.md` (v3.1), `02-platform-ui-ux-and-build-handoff.md` (v1.2.4)
+**Depends On:** `00-platform-core-spec.md` (v1.3.2), `01-platform-sync-and-deployment-v3.md` (v4.2), `02-platform-ui-ux-and-build-handoff.md` (v1.3.2)
 
 ---
 
@@ -244,8 +244,21 @@ Every call to `Engine.generate(skillId, seed, options)` returns a JSON-serializa
 
 ---
 
-## 3. Shared `svgData` Visual Primitives & `window.LessonsData` & `Widgets.renderRichText()`
+## 3. Shared `svgData` Visual Primitives, `multi_select`, `window.LessonsData`, Canonical Widget Schemas & `Widgets.renderRichText()`
 
 - **Shared `svgData` Types:** `"number-line"` (MUST emit `intervals[]`, never legacy `rays`), `"coord-plane"`, `"table"`, `"image"`, plus custom renderers registered via `Widgets.registerVisual(type, drawFn)`. All SVG fills/strokes strictly use CSS custom properties (`--svg-axis`, `--svg-grid`, `--svg-curve-primary`, `--svg-curve-secondary`, `--svg-error`).
-- **Canonical `window.LessonsData[skillId]`:** `{ id, unit, title, estimatedMinutes, prereqs, whyItMatters (>=35w), intuition (>=55w), keyRule, steps (3–5), microLabId, contrastCard ({ left, right } or compat { leftTitle/leftBody, rightTitle/rightBody }), examples (>=2: annotated + predict), traps (>=1), errorDebugger ({ lines[] } or compat { wrongStep, fix }), hasWordScaffold, refresherCard }` plus `window.LessonsData.WATCHOUT_LABELS`.
-- **XSS-Safe `Widgets.renderRichText(targetEl, text)`:** Splits on `/(\$[^$]+\$)/g` (plus `$$display$$`, `**bold**`, `` `code` ``, `\$` currency unescaping, and `looksLikeCurrencySpan()` guard), renders math spans with `window.katex.render(..., { throwOnError: false })`, and appends all prose strictly via `document.createTextNode()`. Plain user strings (`mentorNote.text`, `pin.note`) use `element.textContent` directly.
+- **Native `multi_select` Problem & Print Contract:**
+  - Triggered when `choices` is empty/null and `problem.inputType === "multi_select"` (or non-empty `problem.multiSelectOptions[]`).
+  - `multiSelectOptions`: array of strings (`["2", "3", "5", "9", "10", "none"]`) or option objects (`{ value, label, latex? }`) with unique case-insensitive `value`s.
+  - Interactive UI: `Widgets.mountMultiSelect(hostEl, multiSelectOptions, initialValue, onChange)` renders toggle buttons in Study Desk Practice, Study Desk Assessments, and Mobile Drill (hiding the mobile numeric keypad dock). Selecting `"none"` clears other selections and vice versa; serialized value is comma-separated in option order.
+  - Print Engine (`core/print-engine.js`): Renders a `"Select all that apply:"` cue followed by a monochrome (`#000000` on `#ffffff`, `break-inside: avoid`) `☐ <option>` checkbox grid. Answer Keys render `answer.latex` when present, or map comma-separated `answer.canonical` tokens against `multiSelectOptions` when `answer.latex` is omitted.
+- **Canonical `window.LessonsData[skillId]`:** `{ id, unit, title, estimatedMinutes, prereqs, whyItMatters (>=35w), intuition (>=55w), keyRule, steps (3–5), microLabId, contrastCard, examples (>=2: annotated + predict), traps (>=1), errorDebugger, hasWordScaffold, refresherCard }` plus `window.LessonsData.WATCHOUT_LABELS`.
+  - **Structured Lesson Objects (Supported in Study Desk & Print Engine):**
+    - `keyRule`: string OR `{ label?, latex?, summary? }` *(legacy alias: `text` for `summary`)*.
+    - `steps[]`: strings OR `{ title?, body?, latex? }` *(legacy alias: `text` for `body`)*.
+    - `traps[]`: strings OR `{ title?, wrongLatex?, rightLatex?, text? }` *(legacy alias: `description` for `text`)*.
+- **Canonical Reusable Lesson Widget Schemas (with Legacy Aliases):**
+  - **`worked-example`:** Canonical: `{ title, prompt, promptLatex?, steps: [{ latex?, annotation }] }`. *(Legacy backward-compatible aliases: `label` -> `title`, `promptText` -> `prompt`, `step.note` / `step.text` -> `step.annotation`.)*
+  - **`error-debugger`:** Canonical: `{ title?, prompt, promptLatex?, lines: [{ text?, latex? } | string], errorLineIndex, reasons: [{ label, correct }], counterexample, fixedLatex? }`. *(Legacy backward-compatible aliases: `line.isError` -> inferred `errorLineIndex`, `diagnoses` -> `reasons`, `testValue.note` / `proofText` / `correction` -> `counterexample`, `{ wrongStep, fix }` fallback.)*
+  - **`contrast-card`:** Canonical: `{ title?, left: { title, latex?, summary }, right: { title, latex?, summary }, steps?: [{ leftLatex?, rightLatex?, note? }] }`. *(Legacy backward-compatible aliases: `side.text` -> `side.summary`, `{ leftTitle, leftBody, rightTitle, rightBody }`.)*
+- **XSS-Safe `Widgets.renderRichText(targetEl, text)`:** Splits on `/(\$[^$]+\$)/g` (plus `$$display$$`, `**bold**`, `*italic*`, `` `code` ``, `\$` currency unescaping, and `looksLikeCurrencySpan()` guard), renders math spans with `window.katex.render(..., { throwOnError: false })`, and appends all prose strictly via `document.createTextNode()`. `looksLikeCurrencySpan()` strips LaTeX commands (`\\[a-zA-Z]+`) before counting English words so inline KaTeX containing 3+ LaTeX commands (e.g., `$\frac{1}{2} \implies x \neq 3 \checkmark$`) always renders as math while currency prose (e.g., `$45 and a shirt costs $20`) remains plain text. Plain user strings (`mentorNote.text`, `pin.note`) use `element.textContent` directly.
