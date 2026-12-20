@@ -25,7 +25,7 @@ import {
   type SyncStateV2,
   type UnitOverride
 } from "@vdm/contracts";
-import type { Api } from "./api.ts";
+import type { Api, ApiResult } from "./api.ts";
 import { defaultMeta, mergeMeta, mergeStates, stripSyncMeta, type CourseMeta } from "./merge.ts";
 import type { Session } from "./session.ts";
 import { readJson, scopedKey, v1StateKey, writeJson, type KeyValueStorage } from "./storage.ts";
@@ -358,8 +358,9 @@ export class CourseSync {
       this.rerun = true;
       return this.inFlight;
     }
+    const before = this.status;
     this.emit("syncing");
-    this.inFlight = this.run().finally(() => {
+    this.inFlight = this.run(before).finally(() => {
       this.inFlight = null;
       if (this.rerun) {
         this.rerun = false;
@@ -369,7 +370,15 @@ export class CourseSync {
     return this.inFlight;
   }
 
-  private async run(): Promise<SyncResult> {
+  /** Every network request goes through here, so a run can tell whether it reached the server at all. */
+  private requests = 0;
+  private call<T = Record<string, unknown>>(path: string, init?: { method?: string; body?: unknown }): Promise<ApiResult<T>> {
+    this.requests += 1;
+    return this.o.api<T>(path, init);
+  }
+
+  private async run(before: SyncStatus): Promise<SyncResult> {
+    const startRequests = this.requests;
     try {
       const outbox = await this.flushOutbox();
       if (!outbox.ok) return outbox;
@@ -377,6 +386,11 @@ export class CourseSync {
       if (!events.ok) return events;
       const pushed = await this.pushState();
       if (!pushed.ok) return pushed;
+      // Nothing was queued, so nothing was sent: an offline / failing client must not claim "synced".
+      if (this.requests === startRequests && (before === "offline" || before === "error")) {
+        this.emit(before);
+        return { ok: true };
+      }
       this.retryCount = 0;
       this.lastSyncAt = this.now();
       this.emit("synced");
@@ -388,7 +402,7 @@ export class CourseSync {
 
   private async flushOutbox(): Promise<SyncResult> {
     for (const entry of this.outbox()) {
-      const res = await this.o.api(entry.path, { method: entry.method, body: entry.body });
+      const res = await this.call(entry.path, { method: entry.method, body: entry.body });
       if (res.status === 401) return this.fail("error", 401);
       if (res.status >= 500 || res.status === 429 || res.status === 408) return this.fail("error", res.status);
       // 2xx, or a permanent 4xx (bad payload / not found / 409 id clash): drop so one bad write never blocks the rest.
@@ -402,7 +416,7 @@ export class CourseSync {
       const queue = this.pendingEvents();
       if (queue.length === 0) break;
       const batch = queue.slice(0, MAX_EVENTS_BATCH);
-      const res = await this.o.api("/api/learning/events", { method: "POST", body: { events: batch } });
+      const res = await this.call("/api/learning/events", { method: "POST", body: { events: batch } });
       if (res.status === 401) return this.fail("error", 401);
       if (!res.ok && (res.status >= 500 || res.status === 429)) return this.fail("error", res.status);
       const sent = new Set(batch.map((e) => e.eventId));
@@ -418,7 +432,7 @@ export class CourseSync {
     const startSeq = this.writeSeq;
     let meta = this.meta();
     const send = (s: SyncStateV2, m: CourseMeta, rev: number) =>
-      this.o.api<Record<string, unknown>>("/api/learning/state", {
+      this.call<Record<string, unknown>>("/api/learning/state", {
         method: "PUT",
         body: { courseId: this.courseId, baseRevision: rev, state: stripSyncMeta(s), meta: m, ...(deltas.length ? { conceptDeltas: deltas } : {}) }
       });

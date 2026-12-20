@@ -1,0 +1,56 @@
+/* Exam and Post-Test Review (v1 Mark & Skip nav, verbatim from core/styles.css, plus v2 pacing bars). */
+.exam-shell {
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.exam-section-bar {
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 0.6rem;
+}
+
+/* Assessment Nav & Mark-and-Skip */
+.assessment-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+}
+
+.q-pill {
+  min-width: 36px;
+  height: 34px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.q-pill.answered { background: var(--tint-teal); color: var(--accent-teal); border-color: var(--accent-teal); }
+.q-pill.flagged { border-color: var(--accent-amber); box-shadow: inset 0 -3px 0 var(--accent-amber); }
+.q-pill.current { outline: 2px solid var(--accent-indigo); }
+.q-pill:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Pacing: one bar per question, height = time spent, teal correct / crimson missed */
+.pacing-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 64px;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.pacing-bar {
+  flex: 1 1 0;
+  min-width: 4px;
+  max-width: 28px;
+  border-radius: 3px 3px 0 0;
+}
+
+.pacing-bar.ok { background: var(--accent-teal); }
+.pacing-bar.miss { background: var(--accent-crimson); }
+
+.call-pen { border-left: 4px solid var(--accent-indigo); }

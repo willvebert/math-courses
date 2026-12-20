@@ -1,0 +1,116 @@
+/**
+ * Saved assessment records (`state.tests[attemptId]`), the source of Post-Test Review, diagnostic unit scores,
+ * the stuck-student Pin's missed skills, the 1-tap error audit and pacing data.
+ */
+import type { AttemptItem, AttemptMode, CourseConfig, ErrorAuditTag, SyncStateV2 } from "@vdm/contracts";
+
+export const MAX_TEST_RECORDS = 40;
+
+export interface TestRecord {
+  v: 2;
+  id: string;
+  assessmentId: string;
+  title: string;
+  mode: AttemptMode;
+  form: string;
+  seed: number;
+  unitId: string | null;
+  score: number;
+  total: number;
+  pct: number;
+  passed: boolean | null;
+  scaledScore: number | null;
+  elapsedMs: number;
+  createdAt: number;
+  /** Section ids served, in order (adaptive forms skip some). */
+  served: string[];
+  items: AttemptItem[];
+  /** Form index of each item (parallel to `items`), so review can regenerate the exact problem. */
+  indices: number[];
+  frq: Record<string, string>;
+}
+
+function isRecord(v: unknown): v is TestRecord {
+  if (!v || typeof v !== "object") return false;
+  const r = v as Partial<TestRecord>;
+  return r.v === 2 && typeof r.id === "string" && typeof r.assessmentId === "string" && Array.isArray(r.items) && Array.isArray(r.indices) && typeof r.seed === "number";
+}
+
+/** v2 records only (v1 `"<ID>-A"` summaries carry no items and cannot be replayed), newest first. */
+export function testRecords(state: SyncStateV2): TestRecord[] {
+  return Object.values(state.tests)
+    .filter(isRecord)
+    .sort((a, b) => b.createdAt - a.createdAt);
+}
+
+export function testRecord(state: SyncStateV2, id: string): TestRecord | null {
+  const r = state.tests[id];
+  return isRecord(r) ? r : null;
+}
+
+export function keepNewest(tests: SyncStateV2["tests"]): SyncStateV2["tests"] {
+  const v2 = Object.entries(tests).filter(([, r]) => isRecord(r)) as Array<[string, TestRecord]>;
+  if (v2.length <= MAX_TEST_RECORDS) return tests;
+  const drop = new Set(v2.sort((a, b) => b[1].createdAt - a[1].createdAt).slice(MAX_TEST_RECORDS).map(([k]) => k));
+  return Object.fromEntries(Object.entries(tests).filter(([k]) => !drop.has(k)));
+}
+
+/** Per-unit share correct on the latest diagnostic record (feeds `resolveUnitAccess`). */
+export function diagnosticUnitPct(config: CourseConfig, state: SyncStateV2): Record<string, number> {
+  const diag = testRecords(state).find((r) => r.mode === "diagnostic");
+  if (!diag) return {};
+  const unitOf = new Map(config.units.flatMap((u) => u.skills.map((sk) => [sk.id, u.id] as const)));
+  const tally: Record<string, { ok: number; n: number }> = {};
+  for (const it of diag.items) {
+    const unit = unitOf.get(it.s);
+    if (!unit) continue;
+    const t = (tally[unit] ??= { ok: 0, n: 0 });
+    t.n += 1;
+    if (it.ok) t.ok += 1;
+  }
+  return Object.fromEntries(Object.entries(tally).map(([u, t]) => [u, t.ok / t.n]));
+}
+
+/** Missed skills on the newest failed standard attempt of a gate (for the `gate_stuck` Pin). */
+export function latestMissedSkills(state: SyncStateV2, assessmentId: string): string[] {
+  const r = testRecords(state).find((x) => x.assessmentId === assessmentId && x.mode === "standard" && x.passed === false);
+  return r ? [...new Set(r.items.filter((i) => !i.ok).map((i) => i.s))] : [];
+}
+
+/** Sets one item's 1-tap error-audit code on the saved record (empty string clears it). */
+export function setAudit(state: SyncStateV2, attemptId: string, itemPos: number, err: ErrorAuditTag | ""): SyncStateV2 {
+  const r = testRecord(state, attemptId);
+  if (!r || !r.items[itemPos]) return state;
+  const items = r.items.map((it, k) => (k === itemPos ? { ...it, err } : it));
+  return { ...state, tests: { ...state.tests, [attemptId]: { ...r, items } } };
+}
+
+export interface PacingRow {
+  pos: number;
+  skillId: string;
+  ms: number;
+  ok: boolean;
+}
+
+export interface PacingSummary {
+  avgCorrectMs: number | null;
+  avgMissedMs: number | null;
+  /** Correct but slower than 1.5× the median: accurate yet costly (the radar's "bottleneck" quadrant). */
+  slowCorrect: PacingRow[];
+  slowest: PacingRow[];
+  medianMs: number;
+}
+
+export function pacingSummary(items: readonly AttemptItem[]): PacingSummary {
+  const rows = items.map((it, pos) => ({ pos, skillId: it.s, ms: it.ms, ok: it.ok }));
+  const avg = (xs: PacingRow[]) => (xs.length ? Math.round(xs.reduce((s, r) => s + r.ms, 0) / xs.length) : null);
+  const sorted = [...rows].map((r) => r.ms).sort((a, b) => a - b);
+  const medianMs = sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)]! : 0;
+  return {
+    avgCorrectMs: avg(rows.filter((r) => r.ok)),
+    avgMissedMs: avg(rows.filter((r) => !r.ok)),
+    slowCorrect: rows.filter((r) => r.ok && medianMs > 0 && r.ms > medianMs * 1.5).sort((a, b) => b.ms - a.ms),
+    slowest: [...rows].sort((a, b) => b.ms - a.ms).slice(0, 3),
+    medianMs
+  };
+}

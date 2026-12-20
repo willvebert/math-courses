@@ -237,3 +237,21 @@ describe("Session", () => {
     expect((await s.init()).authenticated).toBe(false);
   });
 });
+
+describe("CourseSync status honesty", () => {
+  it("does not report synced when offline and nothing was sent, and recovers once a request succeeds", async () => {
+    const sync = makeSync();
+    server.offline = true;
+    await sync.bootstrap();
+    await sync.syncNow();
+    expect(sync.status).toBe("offline");
+    // Nothing queued: no request goes out, so the client cannot know it is back online yet.
+    expect(sync.hasPendingWork()).toBe(false);
+    await sync.syncNow();
+    expect(sync.status).toBe("offline");
+    server.offline = false;
+    sync.update(() => undefined);
+    await sync.syncNow();
+    expect(sync.status).toBe("synced");
+  });
+});

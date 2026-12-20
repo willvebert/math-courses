@@ -1,6 +1,6 @@
 /**
  * Loads a cartridge, owns its `CourseSync`, binds auto-sync (online / tab visible / cross-tab storage),
- * and hosts the course surfaces: Study Desk and Drill (2C); Exam and Review land in checkpoint 2D.
+ * and hosts the course surfaces: Study Desk, Drill, Exam and Post-Test Review.
  */
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
@@ -8,6 +8,8 @@ import type { CourseModule } from "@vdm/contracts";
 import { CourseSync } from "../sync/client.ts";
 import { ToolsProvider } from "../tools/Tools.tsx";
 import { DrillApp } from "./drill/DrillApp.tsx";
+import { ExamApp } from "./exam/ExamApp.tsx";
+import { ReviewApp } from "./review/ReviewApp.tsx";
 import { StudyDesk } from "./study/StudyDesk.tsx";
 import { CustomVisualsContext } from "../visuals/Visual.tsx";
 import { TopBar } from "./auth.tsx";
@@ -137,9 +139,7 @@ export function CourseShell(props: {
           </div>
         ) : !module || !sync ? (
           <div class="card auth-card muted">Loading…</div>
-        ) : props.children ||
-          props.route.name === "study" ||
-          props.route.name === "drill" ? (
+        ) : (
           <CustomVisualsContext.Provider value={module.visuals ?? {}}>
             {!props.children && props.route.name === "drill" ? (
               // Drill is no-calculator: no ToolsProvider, so no #calc drawer or Reference drawer is ever mounted.
@@ -153,18 +153,16 @@ export function CourseShell(props: {
               >
                 {props.children ? (
                   props.children({ module, sync })
+                ) : props.route.name === "exam" ? (
+                  <ExamApp key={`${props.route.assessmentId}${location.search}`} module={module} sync={sync} assessmentId={props.route.assessmentId} />
+                ) : props.route.name === "review" ? (
+                  <ReviewApp key={props.route.attemptId} module={module} sync={sync} attemptId={props.route.attemptId} />
                 ) : (
                   <StudyDesk module={module} sync={sync} />
                 )}
               </ToolsProvider>
             )}
           </CustomVisualsContext.Provider>
-        ) : (
-          <div class="card card-subtle">
-            <p class="muted" style={{ margin: 0 }}>
-              {module.config.title}: this view is not built yet.
-            </p>
-          </div>
         )}
       </main>
     </>

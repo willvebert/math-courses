@@ -43,15 +43,51 @@ const config = {
     { id: "U2", number: 2, title: "Lines and Factors", skills: skillList("U2") },
     { id: "U3", number: 3, title: "Applications", skills: skillList("U3") }
   ],
-  assessments: ["U1", "U2", "U3"].map((u, i) => ({
-    id: u,
-    type: "unit" as const,
-    title: `Unit ${i + 1} Check`,
-    unitId: u,
-    skillIds: skillList(u).map((s) => s.id),
-    itemCount: 6,
-    spiralTailCount: i === 0 ? 0 : 2
-  }))
+  diagnostic: { enabled: true, assessmentId: "DIAG", seedsMastery: true },
+  assessments: [
+    ...["U1", "U2", "U3"].map((u, i) => ({
+      id: u,
+      type: "unit" as const,
+      title: `Unit ${i + 1} Check`,
+      unitId: u,
+      skillIds: skillList(u).map((s) => s.id),
+      itemCount: 6,
+      spiralTailCount: i === 0 ? 0 : 2,
+      // Unit 2 exercises Part A (no calculator, locks on advance) / Part B (calculator) gating.
+      sections:
+        u === "U2"
+          ? [
+              { id: "PA", title: "Part A · No Calculator", itemStart: 1, itemEnd: 3, allowedTools: [], timeLimitMinutes: null, lockOnAdvance: true, instructions: "No calculator on this part." },
+              { id: "PB", title: "Part B · Calculator", itemStart: 4, itemEnd: 6, allowedTools: ["desmos", "scientific"], timeLimitMinutes: null, lockOnAdvance: false, instructions: "" }
+            ]
+          : []
+    })),
+    {
+      id: "DIAG",
+      type: "diagnostic" as const,
+      title: "Placement Diagnostic",
+      skillIds: Object.keys(SKILLS),
+      itemCount: 6,
+      spiralTailCount: 0,
+      sections: []
+    },
+    {
+      // Adaptive two-stage mock: Module 1 routes to an easier or harder Module 2 (see `scorer`).
+      id: "MOCK1",
+      type: "mock-exam" as const,
+      title: "Adaptive Mock Exam",
+      skillIds: Object.keys(SKILLS),
+      itemCount: 12,
+      spiralTailCount: 0,
+      timeLimitMinutes: null,
+      scoreScale: { min: 200, max: 800, step: 10, bandHalfWidth: 30, scoredCount: 8, label: "Mock Scaled Score", anchors: [[0, 200], [0.5, 500], [1, 800]] },
+      sections: [
+        { id: "M1", title: "Module 1", itemStart: 1, itemEnd: 4, allowedTools: ["desmos"], timeLimitMinutes: 8, lockOnAdvance: true, instructions: "" },
+        { id: "M2E", title: "Module 2", itemStart: 5, itemEnd: 8, allowedTools: ["desmos"], timeLimitMinutes: 8, lockOnAdvance: true, instructions: "" },
+        { id: "M2H", title: "Module 2", itemStart: 9, itemEnd: 12, allowedTools: ["desmos"], timeLimitMinutes: 8, lockOnAdvance: true, instructions: "" }
+      ]
+    }
+  ]
 };
 
 function skillList(unit: string) {
@@ -263,6 +299,14 @@ const engine: CourseEngine = {
   }
 };
 
+/** Mock adaptive routing: 3 or more of 4 correct on Module 1 serves the harder Module 2. */
+const scorer = {
+  routeNextSection: (input: { assessmentId: string; completedSectionId: string; correct: number; total: number }) =>
+    input.assessmentId === "MOCK1" && input.completedSectionId === "M1" ? (input.correct >= 3 ? "M2H" : "M2E") : null,
+  scaledScore: (input: { assessmentId: string; correct: number; total: number }) =>
+    input.assessmentId === "MOCK1" && input.total > 0 ? 200 + Math.round(((input.correct / input.total) * 600) / 10) * 10 : null
+};
+
 const LESSONS: Record<string, Record<string, Lesson>> = {
   U1: { "M1.S2": { ...LESSON, id: "M1.S2", unit: "U1" } }
 };
@@ -270,6 +314,7 @@ const LESSONS: Record<string, Record<string, Lesson>> = {
 export default defineCourse({
   config: config as never,
   engine,
+  scorer,
   lessons: async (unitId) => LESSONS[unitId] ?? {},
   tools: { referenceSheet: { title: "Reference Sheet", bullets: ["Slope: $m = \\frac{y_2 - y_1}{x_2 - x_1}$"] } },
   watchoutLabels: {

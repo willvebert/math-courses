@@ -29,6 +29,7 @@ import {
   type SkillCandidate
 } from "@vdm/math-kernel";
 import type { BootstrapCache } from "../sync/client.ts";
+import { diagnosticUnitPct, latestMissedSkills } from "../exam/records.ts";
 
 /** `YYYY-MM-DD` in the student's local time zone. */
 export function localDayKey(now: number): string {
@@ -193,6 +194,7 @@ export function computeAccess(config: CourseConfig, role: Role, boot: BootstrapC
     attempts: boot.recentAttempts,
     usedChallenges: boot.usedChallenges,
     conceptMastery: boot.conceptMastery,
+    diagnosticUnitPct: diagnosticUnitPct(config, state),
     recovery: state.recovery
   });
 }
@@ -220,6 +222,8 @@ export function pendingTutorAlerts(input: {
   now: number;
   alreadySent: readonly string[];
   device?: "Desktop" | "Phone";
+  /** Local state, for the missed skills on the newest failed attempt (saved test records). */
+  state?: SyncStateV2;
 }): LearningEvent[] {
   const g = input.config.unitGating;
   const out: LearningEvent[] = [];
@@ -232,7 +236,7 @@ export function pendingTutorAlerts(input: {
       courseId: input.config.id,
       unitId: u.id,
       assessmentId,
-      missedSkills: [],
+      missedSkills: input.state ? latestMissedSkills(input.state, assessmentId) : [],
       failedRetakes: g.tutorAlertAfterFailedRetakes,
       now: input.now,
       ...(input.device ? { device: input.device } : {})

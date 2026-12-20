@@ -1,0 +1,419 @@
+/**
+ * Exam route (`/c/:course/exam/:assessmentId[?mode=challenge]`): intro → timed sections with Mark & Skip,
+ * Part A/B calculator gating and a Check-Your-Work step → results. The machine state autosaves to
+ * `state.inProgress`, so a reload resumes the same form. Submitting writes one attempt row (sync outbox),
+ * a local review record, cold reps / Recovery / Test-Out effects, and a Test event.
+ */
+import { useEffect, useRef, useState } from "preact/hooks";
+import type { AttemptMode, CourseModule } from "@vdm/contracts";
+import { ITEM_RENDERERS } from "../../items/renderers.tsx";
+import {
+  advanceSection,
+  currentSection,
+  goTo,
+  initialState,
+  isLastSection,
+  reachableItems,
+  restoreState,
+  scoreExam,
+  sectionOf,
+  sectionProgress,
+  setAnswer,
+  start,
+  step,
+  tick,
+  timeLeftMs,
+  toggleMark,
+  type ExamSpec,
+  type ExamState
+} from "../../exam/machine.ts";
+import { BLOCK_TEXT, buildExam, examAccess, resolveForm, type ExamAccess } from "../../exam/build.ts";
+import { applyExamResult } from "../../exam/outcome.ts";
+import type { TestRecord } from "../../exam/records.ts";
+import { resolveTools } from "../../tools/resolve.ts";
+import { ToolBar } from "../../tools/Tools.tsx";
+import { newClientId, type CourseSync } from "../../sync/client.ts";
+import { useCourseData } from "../course-data.ts";
+import { onLinkClick, routePath } from "../router.ts";
+import { useSessionUser } from "../services.tsx";
+
+export interface ExamAppProps {
+  module: CourseModule;
+  sync: CourseSync;
+  assessmentId: string;
+  /** Defaults to `?mode=` from the URL. */
+  requestedMode?: AttemptMode;
+  mathLoader?: () => Promise<boolean>;
+  now?: () => number;
+}
+
+const KIND_LABEL: Record<ExamSpec["kind"], string> = { unit: "Unit Check", checkin: "Check-In", "mock-exam": "Practice Test", final: "Final", diagnostic: "Placement Diagnostic" };
+const examLabel = (spec: ExamSpec) => (spec.mode === "challenge" ? "Test Out" : KIND_LABEL[spec.kind]);
+
+function modeFromUrl(): AttemptMode {
+  const m = typeof location !== "undefined" ? new URLSearchParams(location.search).get("mode") : null;
+  return m === "challenge" || m === "diagnostic" ? m : "standard";
+}
+
+export function formatClock(ms: number): string {
+  const s = Math.ceil(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+export function ExamApp(props: ExamAppProps) {
+  const { module, sync } = props;
+  const config = module.config;
+  const now = props.now ?? Date.now;
+  const user = useSessionUser();
+  const data = useCourseData(module, sync, user);
+
+  // Access and the form are decided once, at mount: submitting changes access (e.g. the gate is now passed).
+  const [setup] = useState(() => {
+    const access: ExamAccess = examAccess({
+      module,
+      assessmentId: props.assessmentId,
+      requested: props.requestedMode ?? modeFromUrl(),
+      role: user?.role ?? "student",
+      access: data.access,
+      boot: data.boot
+    });
+    if (!access.ok) return { access, spec: null };
+    const gateUnit = config.units.find((u) => (u.gateAssessmentId ?? u.id) === access.assessment.id);
+    const form = resolveForm(access, data.state, gateUnit?.id ?? null);
+    const spec = buildExam({ module, assessment: access.assessment, mode: access.mode, form, state: data.state, access: data.access, now: now() });
+    return { access, spec };
+  });
+
+  const back = (
+    <a class="btn btn-secondary" href={routePath({ name: "study", courseId: config.id })} onClick={onLinkClick}>
+      ← Back to Study Desk
+    </a>
+  );
+
+  if (!setup.access.ok || !setup.spec) {
+    const reason = setup.access.ok ? "no_items" : setup.access.reason;
+    return (
+      <div class="card stack-md exam-shell" data-testid="exam-blocked" data-reason={reason}>
+        <h2 style={{ margin: 0 }}>This assessment is not open</h2>
+        <p class="muted" style={{ margin: 0 }}>
+          {BLOCK_TEXT[reason]}
+        </p>
+        <div>{back}</div>
+      </div>
+    );
+  }
+  return <ExamRunner {...props} spec={setup.spec} back={back} />;
+}
+
+function ExamRunner(props: ExamAppProps & { spec: ExamSpec; back: preact.ComponentChildren }) {
+  const { module, sync, spec } = props;
+  const config = module.config;
+  const now = props.now ?? Date.now;
+  const scorer = module.scorer;
+  const [st, setSt] = useState<ExamState>(() => restoreState(spec, sync.state().inProgress[initialState(spec).key]) ?? initialState(spec));
+  const [resumed] = useState(() => st.phase === "active");
+  const [clock, setClock] = useState(now);
+  const [hideTimer, setHideTimer] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [eliminated, setEliminated] = useState<Record<string, string[]>>({});
+  const [record, setRecord] = useState<TestRecord | null>(null);
+  const applied = useRef(false);
+
+  // Clock + deadlines.
+  useEffect(() => {
+    if (st.phase !== "active") return;
+    const t = setInterval(() => {
+      const n = now();
+      setClock(n);
+      setSt((s) => tick(spec, s, n, scorer));
+    }, 250);
+    return () => clearInterval(t);
+  }, [st.phase]);
+
+  // Autosave the active exam (debounced; problems are never stored, only answers / marks / timing).
+  useEffect(() => {
+    if (st.phase !== "active") return;
+    const t = setTimeout(() => {
+      sync.update((s) => {
+        s.inProgress = { ...s.inProgress, [st.key]: st };
+      });
+    }, 400);
+    return () => clearTimeout(t);
+  }, [st]);
+
+  // Leaving a section or submitting closes the Check-Your-Work panel.
+  useEffect(() => setConfirming(false), [st.served.length, st.phase]);
+
+  // Submit: score once, then record everything.
+  useEffect(() => {
+    if (st.phase !== "submitted" || applied.current) return;
+    applied.current = true;
+    const result = scoreExam(spec, st, scorer);
+    const attemptId = newClientId("att");
+    const priorStandardAttempts = sync.boot().recentAttempts.filter((a) => a.assessmentId === spec.assessmentId && a.mode === "standard").length;
+    let out: ReturnType<ReturnType<typeof applyExamResult>> | null = null;
+    sync.update((s) => {
+      out = applyExamResult({ module, spec, result, served: st.served, attemptId, priorStandardAttempts, now: now() })(s);
+      return out.state;
+    });
+    const done = out as ReturnType<ReturnType<typeof applyExamResult>> | null;
+    if (!done) return;
+    for (const d of done.conceptDeltas) sync.recordConceptDelta(d);
+    sync.enqueueEvent(done.event);
+    if (result.total > 0) {
+      sync.submitAttempt({
+        id: attemptId,
+        assessmentId: spec.assessmentId,
+        form: spec.form,
+        mode: spec.mode,
+        score: result.score,
+        total: result.total,
+        passedGate: result.passed === true,
+        elapsedMs: result.elapsedMs,
+        items: result.items
+      });
+    }
+    void sync.syncNow();
+    setRecord(done.record);
+  }, [st.phase]);
+
+  const act = (f: (s: ExamState) => ExamState) => setSt((s) => f(s));
+
+  if (st.phase === "intro") return <Intro spec={spec} onStart={() => act((s) => start(spec, s, now()))} back={props.back} />;
+  if (st.phase === "submitted") {
+    return record ? <Results spec={spec} record={record} module={module} back={props.back} /> : <div class="card muted">Scoring…</div>;
+  }
+
+  const sec = currentSection(spec, st)!;
+  const item = spec.items[st.cursor]!;
+  const p = item.problem;
+  const renderer = ITEM_RENDERERS[p.itemType];
+  const posInSec = sec.items.indexOf(st.cursor);
+  const left = timeLeftMs(st, clock);
+  const last = isLastSection(spec, st, scorer);
+  const tools = resolveTools({ problem: p, config, assessment: { section: { allowedTools: sec.allowedTools } } });
+  const reachable = new Set(reachableItems(spec, st));
+  const served = st.served.flatMap((id) => sectionOf(spec, id)?.items ?? []);
+  const progress = sectionProgress(spec, st, sec.id);
+  const value = st.answers[String(st.cursor)] ?? "";
+  const elim = new Set(eliminated[String(st.cursor)] ?? []);
+  const willLock = sec.lockOnAdvance || sec.timeLimitMs !== null;
+
+  return (
+    <div class="card stack-md exam-shell" data-testid="exam-runner" data-section={sec.id}>
+      {resumed && st.served.length === 1 && posInSec === 0 && Object.keys(st.answers).length > 0 ? (
+        <div class="alert alert-info" role="status">
+          Welcome back. Your answers were saved; the timer kept running while you were away.
+        </div>
+      ) : null}
+      <div class="row-between exam-section-bar">
+        <div class="stack-xs">
+          <strong>
+            {spec.title} · {sec.title}
+          </strong>
+          <span class="muted" style={{ fontSize: "0.85rem" }}>
+            Question {posInSec + 1} of {sec.items.length} · {sec.allowedTools.some((t) => t === "desmos" || t === "scientific" || t === "stats") ? "Calculator allowed" : "No calculator"}
+          </span>
+        </div>
+        <div class="row-wrap">
+          {left !== null ? (
+            <span class={`pill ${left < 5 * 60_000 ? "pill-amber" : "pill-slate"}`} data-testid="exam-timer">
+              {hideTimer ? "Timer hidden" : formatClock(left)}
+            </span>
+          ) : null}
+          {left !== null ? (
+            <button type="button" class="btn btn-ghost btn-sm" onClick={() => setHideTimer(!hideTimer)}>
+              {hideTimer ? "Show" : "Hide"}
+            </button>
+          ) : null}
+          <ToolBar resolved={tools} />
+        </div>
+      </div>
+      {sec.instructions && posInSec === 0 ? <p class="muted" style={{ margin: 0 }}>{sec.instructions}</p> : null}
+
+      <nav class="assessment-nav" aria-label="Questions" data-testid="exam-nav">
+        {served.map((i) => (
+          <button
+            key={i}
+            type="button"
+            class={`q-pill${i === st.cursor ? " current" : ""}${(st.answers[String(i)] ?? "").trim() ? " answered" : ""}${st.marked.includes(i) ? " flagged" : ""}`}
+            disabled={!reachable.has(i)}
+            aria-current={i === st.cursor ? "true" : undefined}
+            aria-label={`Question ${i + 1}${st.marked.includes(i) ? ", marked for review" : ""}${(st.answers[String(i)] ?? "").trim() ? ", answered" : ""}`}
+            onClick={() => act((s) => goTo(spec, s, i, now()))}
+          >
+            {i + 1}
+          </button>
+        ))}
+      </nav>
+
+      {item.spiral ? <span class="pill pill-spiral">Spiral Review (Prior Units)</span> : null}
+
+      {renderer.renderInteractive({
+        problem: p,
+        value,
+        onChange: (v) => act((s) => setAnswer(s, s.cursor, v)),
+        onSubmit: () => act((s) => step(spec, s, 1, now())),
+        locked: false,
+        reveal: false,
+        result: null,
+        eliminated: elim,
+        onToggleEliminate: (id) => {
+          const k = String(st.cursor);
+          const cur = new Set(eliminated[k] ?? []);
+          if (cur.has(id)) cur.delete(id);
+          else cur.add(id);
+          setEliminated({ ...eliminated, [k]: [...cur] });
+        },
+        ...(props.mathLoader ? { mathLoader: props.mathLoader } : {})
+      })}
+
+      <div class="row-between">
+        <div class="row-wrap">
+          <button type="button" class="btn btn-ghost" disabled={posInSec <= 0} onClick={() => act((s) => step(spec, s, -1, now()))}>
+            ← Previous
+          </button>
+          <button type="button" class="btn btn-secondary" aria-pressed={st.marked.includes(st.cursor)} onClick={() => act((s) => toggleMark(s, s.cursor))}>
+            {st.marked.includes(st.cursor) ? "★ Marked for Review" : "☆ Mark for Review"}
+          </button>
+          <button type="button" class="btn btn-ghost" disabled={posInSec >= sec.items.length - 1} onClick={() => act((s) => step(spec, s, 1, now()))}>
+            Next →
+          </button>
+        </div>
+        <button type="button" class="btn btn-primary" onClick={() => setConfirming(true)}>
+          {last ? "Review & Submit" : "Review & Continue"}
+        </button>
+      </div>
+
+      {confirming ? (
+        <div class="card-subtle stack-sm" role="dialog" aria-label="Check your work" data-testid="exam-confirm">
+          <strong>Check Your Work · {sec.title}</strong>
+          <span>
+            Answered {progress.answered} of {progress.total} · Unanswered {progress.unanswered} · Marked for review {progress.marked}
+          </span>
+          {progress.unanswered + progress.marked > 0 ? (
+            <div class="row-wrap">
+              {sec.items
+                .filter((i) => !(st.answers[String(i)] ?? "").trim() || st.marked.includes(i))
+                .map((i) => (
+                  <button key={i} type="button" class="btn btn-ghost btn-sm" onClick={() => act((s) => goTo(spec, s, i, now()))}>
+                    Go to {i + 1}
+                  </button>
+                ))}
+            </div>
+          ) : null}
+          {!last && willLock ? (
+            <div class="alert alert-warn" role="alert">
+              After you continue, you cannot return to {sec.title}.
+            </div>
+          ) : null}
+          {last && st.served.length > 0 ? <span class="muted">Submitting ends the test. Unanswered questions count as missed.</span> : null}
+          <div class="row-wrap">
+            <button type="button" class="btn btn-ghost" onClick={() => setConfirming(false)}>
+              Keep Working
+            </button>
+            <button type="button" class="btn btn-primary" onClick={() => act((s) => advanceSection(spec, s, now(), scorer))} data-testid="exam-advance">
+              {last ? "Submit" : "Continue to the Next Section"}
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Intro(props: { spec: ExamSpec; onStart: () => void; back: preact.ComponentChildren }) {
+  const { spec } = props;
+  const total = spec.sections.reduce((n, s) => n + s.items.length, 0);
+  const adaptive = new Set(spec.sections.map((s) => s.title)).size < spec.sections.length;
+  return (
+    <div class="card stack-md exam-shell" data-testid="exam-intro">
+      <div class="row-wrap">
+        <span class="pill pill-indigo">{examLabel(spec)}</span>
+        <span class="pill pill-slate">Form {spec.form}</span>
+      </div>
+      <h2 style={{ margin: 0 }}>{spec.title}</h2>
+      {spec.mode === "challenge" ? (
+        <div class="alert alert-warn">
+          One attempt. Score {Math.round((spec.passPct ?? 0.9) * 100)}% or higher and the unit opens right away; its skills start as Proficient and get quick
+          follow-up checks in your next warm-ups.
+        </div>
+      ) : spec.passPct !== null ? (
+        <p class="muted" style={{ margin: 0 }}>
+          Score {Math.round(spec.passPct * 100)}% to pass. If you do not pass yet, a short Recovery Checklist unlocks a retake on a fresh form.
+        </p>
+      ) : null}
+      <ul class="stack-xs" style={{ margin: 0 }}>
+        <li>{adaptive ? "Two modules; the second adapts to how the first went." : `${total} questions`}</li>
+        {spec.sections.length > 1 && !adaptive
+          ? spec.sections.map((s) => (
+              <li key={s.id}>
+                {s.title}: {s.items.length} questions, {s.allowedTools.length > 0 ? "calculator allowed" : "no calculator"}
+                {s.timeLimitMs ? `, ${Math.round(s.timeLimitMs / 60_000)} min` : ""}
+                {s.lockOnAdvance ? " (locks when you continue)" : ""}
+              </li>
+            ))
+          : null}
+        {spec.sections.some((s) => s.timeLimitMs) && adaptive ? <li>{Math.round((spec.sections[0]!.timeLimitMs ?? 0) / 60_000)} minutes per module</li> : null}
+        {spec.totalTimeMs ? <li>Time limit: {Math.round(spec.totalTimeMs / 60_000)} minutes</li> : null}
+        <li>Skip around and mark questions for review; you get a Check-Your-Work screen before each section ends.</li>
+      </ul>
+      <div class="row-wrap">
+        <button type="button" class="btn btn-primary" onClick={props.onStart}>
+          Start
+        </button>
+        {props.back}
+      </div>
+    </div>
+  );
+}
+
+function Results(props: { spec: ExamSpec; record: TestRecord; module: CourseModule; back: preact.ComponentChildren }) {
+  const { spec, record } = props;
+  const config = props.module.config;
+  const pct = Math.round(record.pct * 100);
+  const ungraded = Object.keys(record.frq).length;
+  const avgSec = record.items.length ? Math.round(record.items.reduce((s, i) => s + i.ms, 0) / record.items.length / 1000) : 0;
+  const unitTitle = config.units.find((u) => u.id === spec.unitId)?.title ?? "";
+  const nextUnit = config.units.find((u) => u.number === (config.units.find((x) => x.id === spec.unitId)?.number ?? -9) + 1);
+  return (
+    <div class="card stack-md exam-shell" data-testid="exam-results" data-passed={String(record.passed)}>
+      <ToolBar resolved={{ tools: [], showTips: false, isAssessment: true }} />
+      <h2 style={{ margin: 0 }}>{spec.title}: Results</h2>
+      <p style={{ margin: 0 }} data-testid="exam-score">
+        Score: {record.score} / {record.total} ({pct}%)
+      </p>
+      {record.scaledScore !== null ? (
+        <div class="alert alert-info">
+          <strong>Estimated scaled score: {record.scaledScore}</strong>
+        </div>
+      ) : null}
+      {spec.mode === "challenge" ? (
+        record.passed ? (
+          <div class="alert alert-success">Test-Out passed. {unitTitle} is open, and its skills start as Proficient with quick follow-up checks in your next warm-ups.</div>
+        ) : (
+          <div class="alert alert-warn">Not this time. The Test-Out is used; keep going through the unit in order and it will open when you pass the unit before it.</div>
+        )
+      ) : spec.passPct !== null ? (
+        record.passed ? (
+          <div class="alert alert-success">Passed. {nextUnit ? `${nextUnit.id}: ${nextUnit.title} is open.` : "Nice work."}</div>
+        ) : (
+          <div class="alert alert-warn">
+            Not passed yet. Your Recovery Checklist is ready on Today's Session: a few clean reps on each missed skill unlock a retake on a fresh form.
+          </div>
+        )
+      ) : spec.mode === "diagnostic" ? (
+        <div class="alert alert-info">Placement saved. Units where you scored {Math.round(config.unitGating.diagnosticUnlockPct * 100)}% or more are open.</div>
+      ) : null}
+      {ungraded > 0 ? <p class="muted" style={{ margin: 0 }}>{ungraded} written response{ungraded === 1 ? "" : "s"} will be scored with the rubric and are not in this score.</p> : null}
+      <p class="muted" style={{ margin: 0 }}>Average pace: {avgSec}s per question.</p>
+      <div class="row-wrap">
+        <a class="btn btn-primary" href={routePath({ name: "review", courseId: config.id, attemptId: record.id })} onClick={onLinkClick} data-testid="exam-review-link">
+          Review This Attempt
+        </a>
+        {props.back}
+      </div>
+    </div>
+  );
+}
+

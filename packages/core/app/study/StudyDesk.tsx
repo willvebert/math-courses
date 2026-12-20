@@ -4,12 +4,14 @@
  */
 import { useEffect, useMemo, useState } from "preact/hooks";
 import type { CourseModule, Lesson } from "@vdm/contracts";
-import { buildWarmUpQueue, type QueueItem } from "@vdm/math-kernel";
+import { buildWarmUpQueue, hashSeed, type QueueItem } from "@vdm/math-kernel";
 import { LessonView } from "../../lessons/LessonView.tsx";
 import { applyRep, humanizeTag, localDayKey, markLessonDone, pendingTutorAlerts, topWatchouts, unlockedCandidates } from "../../learn/progress.ts";
 import type { CourseSync } from "../../sync/client.ts";
 import { currentUnitId, useCourseData, type CourseData } from "../course-data.ts";
-import { onLinkClick, routePath } from "../router.ts";
+import { navigate, onLinkClick, routePath } from "../router.ts";
+import { testRecord, testRecords } from "../../exam/records.ts";
+import { ReviewItem } from "../review/ReviewItem.tsx";
 import { useSessionUser } from "../services.tsx";
 import { PhoneQr } from "./PhoneQr.tsx";
 import { PracticeRunner, type PracticeMode } from "./PracticeRunner.tsx";
@@ -38,19 +40,30 @@ export function StudyDesk(props: StudyDeskProps) {
   const data = useCourseData(module, sync, user);
   const unitId = currentUnitId(module, data);
   const unit = config.units.find((u) => u.id === unitId) ?? config.units[0]!;
-  const [tab, setTab] = useState<StudyTab>(props.initialTab ?? "today");
+  const [tab, setTab] = useState<StudyTab>(() => (typeof location !== "undefined" && new URLSearchParams(location.search).has("missed") ? "practice" : (props.initialTab ?? "today")));
   const [skillId, setSkillId] = useState<string>(() => {
     const saved = data.meta.activeSkill;
     return typeof saved === "string" && data.skills.has(saved) ? saved : (unit.skills[0]?.id ?? "");
   });
-  const [run, setRun] = useState<Run>(null);
+  // "Drill My Missed Skills" from Post-Test Review arrives as ?missed=<attemptId>.
+  const [run, setRun] = useState<Run>(() => {
+    const q = typeof location !== "undefined" ? new URLSearchParams(location.search) : null;
+    const id = q?.get("missed");
+    const queue = id ? missedQueue(config, sync.state(), id) : [];
+    return queue.length > 0 ? { key: now(), mode: { kind: "review", queue } } : null;
+  });
+  const [callPen, setCallPen] = useState(() => parseReviewParam(typeof location !== "undefined" ? location.search : "", data.skills));
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    if (q.has("missed")) navigate(location.pathname, { replace: true });
+  }, []);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   // Stuck-student alert: queue each gate_stuck Pin once (the event id is deterministic server-side too).
   useEffect(() => {
     if (!user) return;
     const sent = Array.isArray(data.meta.sentAlerts) ? (data.meta.sentAlerts as string[]) : [];
-    const alerts = pendingTutorAlerts({ config, attempts: data.boot.recentAttempts, userId: user.id, now: now(), alreadySent: sent });
+    const alerts = pendingTutorAlerts({ config, attempts: data.boot.recentAttempts, userId: user.id, now: now(), alreadySent: sent, state: sync.state() });
     if (alerts.length === 0) return;
     for (const ev of alerts) sync.enqueueEvent(ev);
     sync.updateMeta({ sentAlerts: [...sent, ...alerts.map((e) => e.eventId as string)].slice(-50) });
@@ -98,6 +111,26 @@ export function StudyDesk(props: StudyDeskProps) {
         />
       </aside>
       <div class="stack-md">
+        {callPen ? (
+          <div class="card stack-sm call-pen" data-testid="call-pen">
+            <div class="row-between">
+              <strong>
+                Review · {callPen.skillId} {data.skills.get(callPen.skillId)?.title ?? ""}
+              </strong>
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm"
+                onClick={() => {
+                  setCallPen(null);
+                  navigate(location.pathname, { replace: true });
+                }}
+              >
+                Close
+              </button>
+            </div>
+            <CallPenItem module={module} skillId={callPen.skillId} seed={callPen.seed} {...(props.mathLoader ? { mathLoader: props.mathLoader } : {})} />
+          </div>
+        ) : null}
         <div class="desk-nav-tabs no-print" role="tablist" aria-label="Study Desk">
           {(["today", "lesson", "practice"] as const).map((t) => (
             <button key={t} type="button" role="tab" aria-selected={tab === t} class={`desk-tab${tab === t ? " active" : ""}`} onClick={() => openTab(t)}>
@@ -158,6 +191,13 @@ function TodayTab(
   const note = data.boot.mentorNote;
   const recoveries = Object.values(data.state.recovery).filter((cl) => cl.items.some((it) => it.completedReps < it.requiredReps));
   const watchouts = topWatchouts(data.state);
+  const records = testRecords(data.state).slice(0, 5);
+  // Non-gate assessments a student can open from here (unit gates live on the unit map, the diagnostic above).
+  const gateIds = new Set(config.units.map((u) => u.gateAssessmentId ?? u.id));
+  const openUnits = new Set(data.access.filter((a) => a.unlocked).map((a) => a.unitId));
+  const practiceTests = config.assessments.filter(
+    (a) => (a.type === "checkin" || a.type === "mock-exam" || a.type === "final") && !gateIds.has(a.id) && !a.staffGated && (!a.unitId || openUnits.has(a.unitId))
+  );
   const labels = module.watchoutLabels ?? {};
   const diag = config.diagnostic?.enabled ? config.diagnostic : null;
   const diagDone = !!diag && data.boot.recentAttempts.some((a) => a.assessmentId === diag.assessmentId);
@@ -262,6 +302,39 @@ function TodayTab(
         </div>
       </div>
 
+      {practiceTests.length > 0 ? (
+        <div class="card stack-xs" data-testid="practice-tests">
+          <strong>Practice Tests & Check-Ins</strong>
+          {practiceTests.map((a) => (
+            <div key={a.id} class="row-between">
+              <span>
+                {a.title} · {servedCount(a)} questions{a.timeLimitMinutes ? ` · ${a.timeLimitMinutes} min` : ""}
+              </span>
+              <a class="btn btn-ghost btn-sm" href={examHref(config.id, a.id)} onClick={onLinkClick}>
+                Start
+              </a>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {records.length > 0 ? (
+        <div class="card stack-xs" data-testid="recent-checks">
+          <strong>Recent Checks</strong>
+          {records.map((r) => (
+            <div key={r.id} class="row-between">
+              <span>
+                {r.title} · Form {r.form} · {r.score}/{r.total} ({Math.round(r.pct * 100)}%)
+                {r.passed === true ? " · Passed" : r.passed === false ? (r.mode === "challenge" ? " · Test-Out not passed" : " · Not passed yet") : ""}
+              </span>
+              <a class="btn btn-ghost btn-sm" href={routePath({ name: "review", courseId: config.id, attemptId: r.id })} onClick={onLinkClick}>
+                Review
+              </a>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
       {watchouts.length > 0 ? (
         <div class="watchout-card stack-xs" data-testid="watchouts">
           <div class="eyebrow">Your Personal Watch-Outs</div>
@@ -344,4 +417,47 @@ function LessonTab(props: StudyDeskProps & { skillId: string; onPractice: () => 
       />
     </div>
   );
+}
+
+/** `?review=SKILL:SEED` (Pins and problem reports): a known skill and a whole-number seed, else null. */
+export function parseReviewParam(search: string, skills: ReadonlyMap<string, unknown>): { skillId: string; seed: number } | null {
+  const raw = new URLSearchParams(search).get("review");
+  const m = raw ? /^([^:\s]{1,64}):(\d{1,10})$/.exec(raw) : null;
+  if (!m || !skills.has(m[1]!)) return null;
+  const seed = Number(m[2]);
+  return Number.isSafeInteger(seed) ? { skillId: m[1]!, seed } : null;
+}
+
+/** Two fresh items per missed skill of a saved attempt (seeds derived from the attempt id). */
+export function missedQueue(config: CourseModule["config"], state: ReturnType<CourseSync["state"]>, attemptId: string): QueueItem[] {
+  const rec = testRecord(state, attemptId);
+  if (!rec) return [];
+  const unitOf = new Map(config.units.flatMap((u) => u.skills.map((sk) => [sk.id, u.id] as const)));
+  const skills = [...new Set(rec.items.filter((i) => !i.ok).map((i) => i.s))].filter((id) => unitOf.has(id));
+  return skills.flatMap((skillId) => [0, 1].map((k) => ({ skillId, unitId: unitOf.get(skillId)!, reason: "review" as const, seed: hashSeed(`${attemptId}:missed:${skillId}:${k}`) })));
+}
+
+function CallPenItem(props: { module: CourseModule; skillId: string; seed: number; mathLoader?: () => Promise<boolean> }) {
+  const problem = useMemo(() => {
+    try {
+      return props.module.engine.generate(props.skillId, props.seed, { surface: "study" });
+    } catch {
+      return null;
+    }
+  }, [props.skillId, props.seed]);
+  if (!problem) return <div class="alert alert-warn">This problem could not be rebuilt.</div>;
+  return <ReviewItem problem={problem} {...(props.mathLoader ? { mathLoader: props.mathLoader } : {})} />;
+}
+
+/** Questions a student actually sees: adaptive alternatives share a title (Module 2 easy / hard), so count one. */
+export function servedCount(a: CourseModule["config"]["assessments"][number]): number {
+  if (a.sections.length === 0) return a.itemCount + a.spiralTailCount;
+  const seen = new Set<string>();
+  let n = 0;
+  for (const sec of a.sections) {
+    if (seen.has(sec.title)) continue;
+    seen.add(sec.title);
+    n += sec.itemEnd - sec.itemStart + 1;
+  }
+  return n;
 }
