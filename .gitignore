@@ -12,3 +12,7 @@ node_modules/
 dist/
 coverage/
 tests/golden/.tmp/
+
+# Local Claude Code preview/permission config (machine-specific)
+.claude/launch.json
+.claude/settings.local.json
