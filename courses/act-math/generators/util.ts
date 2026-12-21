@@ -1,0 +1,31 @@
+/** Small helpers shared by the Unit 4+ generators. */
+export const sgn = (n: number): string => (n < 0 ? "-" : "+");
+/** `a x + b` text. */
+export const lin = (a: number, b: number, v = "x"): string => {
+  const head = a === 1 ? v : a === -1 ? `-${v}` : `${a}${v}`;
+  return b === 0 ? head : `${head} ${sgn(b)} ${Math.abs(b)}`;
+};
+/** `(x - h)` text for a root at h. */
+export const xm = (h: number, v = "x"): string => (h === 0 ? v : `${v} ${h < 0 ? "+" : "-"} ${Math.abs(h)}`);
+export const frac = (n: string, d: string): string => `\\frac{${n}}{${d}}`;
+export const nonzero = (lo: number, hi: number, rng: { int(a: number, b: number): number }): number => {
+  let v = 0;
+  for (let i = 0; i < 100 && v === 0; i++) v = rng.int(lo, hi);
+  return v === 0 ? hi : v;
+};
+export const ipow = (b: number, e: number): number => b ** e;
+/** `n / d` when exact, else null. */
+export const exact = (n: number, d: number): number | null => (d !== 0 && n % d === 0 ? n / d : null);
+/** Shuffle-free pick of a permutation of 1..n that moves every item (a derangement), drawn deterministically. */
+export function derangement(rng: { int(a: number, b: number): number }, n: number): number[] {
+  for (let t = 0; t < 100; t++) {
+    const a = Array.from({ length: n }, (_, i) => i + 1);
+    for (let i = n - 1; i > 0; i--) { const j = rng.int(0, i); [a[i], a[j]] = [a[j]!, a[i]!]; }
+    if (a.every((v, i) => v !== i + 1)) return a;
+  }
+  return Array.from({ length: n }, (_, i) => ((i + 1) % n) + 1);
+}
+/** Multiple of pi as text: `3\\pi`, `\\pi`, or `0`. */
+export const piText = (k: number): string => (k === 0 ? "0" : k === 1 ? "\\pi" : `${k}\\pi`);
+/** Pythagorean triples (a, b, c) with a < b. */
+export const TRIPLES: ReadonlyArray<readonly [number, number, number]> = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [20, 21, 29], [9, 12, 15], [6, 8, 10], [15, 20, 25]];

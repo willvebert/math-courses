@@ -33,9 +33,16 @@ Read the relevant specs before modifying core modules or authoring a cartridge:
 - `docs/01-platform-sync-and-deployment-v3.md` (v4.2): Cloudflare Worker/D1 auth & session parity, `0019_learning_platform.sql`, revision sync, 5 `Sync.enqueue()` triggers, staff/admin endpoints, Service Worker `coreAssetVersion` parity & `_headers` contract.
 - `docs/02-platform-ui-ux-and-build-handoff.md` (v1.3.2): Design tokens, `widgets-core.js`, `study-desk.js`, `drill-app.js`, `print-engine.js` (including `multi_select`), Desmos `#calc` drawer, Reference Sheet, Desmos/Paper toggle, scaled score estimation.
 - `docs/03-platform-data-contracts-and-schemas.md` (v1.3.2): Deterministic PRNG, `ProblemObject` (including `multi_select`), 5-step `wordScaffold`, `desmosGuides[]`, `SpiralConfig`, `AssessmentSection`, `scoreScale`, `FRQPacket`, `svgData`, `LessonsData` (structured `keyRule`/`steps`/`traps`), canonical widget schemas + legacy aliases, and `*italic*` / LaTeX-aware `looksLikeCurrencySpan()`.
-- Cartridge-specific specs live in `docs/prealgebra-specs/`, `docs/act-math-cartridge-specs/`, and `docs/vdm-sat-math-specs/`.
+- Cartridge-specific specs live in `docs/prealgebra-specs/` and `docs/act-math-cartridge-specs/`. The v1 SAT specs (v1.2.x, plus stale v2.0.1 drafts) are archived in `docs/vdm-sat-math-specs-old/`; `docs/vdm-sat-math-specs/` is intentionally empty.
 
-> **Legacy Cartridge Spec Precedence:** Root `docs/00`–`03` (`v1.3.2` / `v4.2`) are the sole source of truth for platform architecture, auth/sync, and QA. They supersede any older `v1.2.x` cartridge spec references to Google Sheets, Base32 Sync Codes, local Mentor PINs, or the old 6-assertion harness.
+### v2 Specifications (`docs/v2/`, `v2-refactor` branch)
+
+Read these, in this order, before working on the v2 platform (`packages/`, `courses/*/` TypeScript cartridges):
+1. `docs/v2/v2-handoff.md`: Post-spec decisions, spec corrections, verified repo facts, and Phase 1 scope. **Wins over every other spec where they disagree.**
+2. `docs/v2/04-platform-v2-refactor-spec-and-handoff.md` (v2.0.3): Platform Core v2 (Vite + TypeScript + Preact + Zod `@vdm/contracts` + `@vdm/math-kernel` + Vitest), Worker + Pages bridge hosting, `0020_learning_v2_platform.sql`, client-evaluated unit gating, Test-Out, Recovery, and mastery. Wins on any platform question over the cartridge specs.
+3. `docs/v2/vdm-sat-math-v2-specs/` (SAT v2.0.4): The current SAT cartridge specs (10 units, 56 skills, 22 Micro-Labs, 18 assessments, 64 `WATCHOUT_LABELS`). Start with its `README.md`, then `01` architecture PRD → `02` resources, CB style & scope → `03` curriculum blueprint → `04` Desmos playbook & word problems → `05` widgets, Micro-Labs & lessons → `06` engine, `config.ts` & build handoff.
+
+> **Spec Precedence:** For v1 (`main`, `core/`), root `docs/00`–`03` (`v1.3.2` / `v4.2`) are the source of truth for platform architecture, auth/sync, and QA. They supersede any older `v1.2.x` cartridge spec references to Google Sheets, Base32 Sync Codes, local Mentor PINs, or the old 6-assertion harness. For v2 work, `docs/v2/v2-handoff.md` → `docs/v2/04-…` (v2.0.3) → `docs/v2/vdm-sat-math-v2-specs/` (v2.0.4) take precedence, in that order; the archived `docs/vdm-sat-math-specs-old/` files are reference only.
 
 ---
 

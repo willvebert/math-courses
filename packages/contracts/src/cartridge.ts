@@ -23,6 +23,8 @@ export interface GeneratedAssessmentItem {
   problem: ProblemObject;
   /** True for Unit 2+ spiral-tail items. */
   spiral?: boolean;
+  /** True for field-test items on a linear mock: shown like the rest, never counted in the raw score. */
+  unscored?: boolean;
   sectionId?: string;
 }
 

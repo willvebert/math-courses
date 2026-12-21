@@ -106,7 +106,7 @@ export function buildExam(input: {
   const items: ExamItem[] = generated.items
     .slice()
     .sort((x, y) => x.index - y.index)
-    .map((g, i) => ({ index: i, problem: g.problem, sectionId: g.sectionId ?? "", spiral: !!g.spiral }));
+    .map((g, i) => ({ index: i, problem: g.problem, sectionId: g.sectionId ?? "", spiral: !!g.spiral, ...(g.unscored ? { unscored: true } : {}) }));
 
   const gateUnit = unitOfGate(module, a.id);
   const unitId = a.unitId ?? gateUnit?.id ?? null;

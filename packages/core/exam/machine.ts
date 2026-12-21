@@ -19,6 +19,8 @@ export interface ExamItem {
   sectionId: string;
   /** Unit 2+ spiral-tail item (prior-unit skill). */
   spiral: boolean;
+  /** Field-test item on a linear mock: served and recorded like the rest, never counted in `score` or `total`. */
+  unscored?: boolean;
 }
 
 export interface ExamSection {
@@ -307,8 +309,10 @@ export function scoreExam(spec: ExamSpec, st: ExamState, scorer?: CourseScorer):
     const g = auto && a.trim() !== "" ? gradeItem(it.problem, a) : null;
     const ok = !!g && counts(g.status);
     if (auto) {
-      total += 1;
-      if (ok) score += 1;
+      if (!it.unscored) {
+        total += 1;
+        if (ok) score += 1;
+      }
     } else if (a) frq[String(it.index)] = a;
     items.push({
       s: it.problem.skillId,
@@ -323,7 +327,7 @@ export function scoreExam(spec: ExamSpec, st: ExamState, scorer?: CourseScorer):
     indices.push(it.index);
   }
   const pct = total > 0 ? score / total : 0;
-  const outcomes = items.filter((_, k) => isAutoGraded(spec.items[indices[k]!]!.problem)).map((i) => ({ skillId: i.s, ok: i.ok }));
+  const outcomes = items.filter((_, k) => isAutoGraded(spec.items[indices[k]!]!.problem) && !spec.items[indices[k]!]!.unscored).map((i) => ({ skillId: i.s, ok: i.ok }));
   const scaled = scorer?.scaledScore?.({ assessmentId: spec.assessmentId, correct: score, total, outcomes }) ?? null;
   return {
     items,
