@@ -36,6 +36,15 @@ const DEV_COURSES: CourseEntry[] = import.meta.env.DEV
         load: () => import("./mock-testprep/index.ts").then((m) => m.default)
       },
       {
+        id: "prealgebra",
+        title: "Prealgebra (v2 build)",
+        category: "Development",
+        subtitle: "Complete v2 cartridge: 10 units, 51 skills, 51 lessons, 24 Micro-Labs, 14 assessments, and 100% golden-seed parity.",
+        status: "beta",
+        devOnly: true,
+        load: () => import("./prealgebra/index.ts").then((m) => m.default)
+      },
+      {
         id: "sat-math",
         title: "Digital SAT Math (v2 build)",
         category: "Development",
