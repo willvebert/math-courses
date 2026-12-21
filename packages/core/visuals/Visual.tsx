@@ -63,7 +63,7 @@ export function NumberLine(props: { spec: NumberLineSpec }) {
         <g key={`t${i}`}>
           <line x1={X(v)} y1={axisY - 7} x2={X(v)} y2={axisY + 7} stroke={TONE_VAR.axis} stroke-width={1.5} />
           {i % labelEvery === 0 ? (
-            <text x={X(v)} y={axisY + 24} text-anchor="middle" font-size={12} fill={TEXT}>
+            <text x={X(v)} y={axisY + 24} text-anchor="middle" font-size={phoneFontSize(12)} fill={TEXT}>
               {fmt(v)}
             </text>
           ) : null}
@@ -85,7 +85,7 @@ export function NumberLine(props: { spec: NumberLineSpec }) {
         <g key={`p${i}`}>
           {dot(p.x, p.open, p.tone ?? "primary", "d")}
           {p.label ? (
-            <text x={X(p.x)} y={axisY - 14} text-anchor="middle" font-size={12} font-weight={700} fill={TONE_VAR[p.tone ?? "primary"]}>
+            <text x={X(p.x)} y={axisY - 14} text-anchor="middle" font-size={phoneFontSize(12)} font-weight={700} fill={TONE_VAR[p.tone ?? "primary"]}>
               {p.label}
             </text>
           ) : null}
@@ -137,7 +137,7 @@ export function CoordPlane(props: { spec: CoordSpec }) {
       {yMin <= 0 && yMax >= 0 ? (
         <g>
           <line x1={pad} y1={Y(0)} x2={w - pad} y2={Y(0)} stroke={TONE_VAR.axis} stroke-width={2} />
-          <text x={w - pad + 10} y={Y(0) + 4} font-size={12} font-style="italic" fill={TONE_VAR.axis}>
+          <text x={w - pad + 10} y={Y(0) + 4} font-size={phoneFontSize(12)} font-style="italic" fill={TONE_VAR.axis}>
             x
           </text>
         </g>
@@ -145,7 +145,7 @@ export function CoordPlane(props: { spec: CoordSpec }) {
       {xMin <= 0 && xMax >= 0 ? (
         <g>
           <line x1={X(0)} y1={pad} x2={X(0)} y2={h - pad} stroke={TONE_VAR.axis} stroke-width={2} />
-          <text x={X(0) - 4} y={pad - 10} font-size={12} font-style="italic" fill={TONE_VAR.axis}>
+          <text x={X(0) - 4} y={pad - 10} font-size={phoneFontSize(12)} font-style="italic" fill={TONE_VAR.axis}>
             y
           </text>
         </g>
@@ -162,7 +162,7 @@ export function CoordPlane(props: { spec: CoordSpec }) {
         <g key={`p${i}`}>
           <circle cx={X(p.x)} cy={Y(p.y)} r={5} fill={p.open ? PAPER : TONE_VAR.primary} stroke={TONE_VAR.primary} stroke-width={2} />
           {p.label ? (
-            <text x={X(p.x) + 8} y={Y(p.y) - 8} font-size={12} font-weight={700} fill={TEXT}>
+            <text x={X(p.x) + 8} y={Y(p.y) - 8} font-size={phoneFontSize(12)} font-weight={700} fill={TEXT}>
               {p.label}
             </text>
           ) : null}
@@ -217,6 +217,15 @@ export function ImageVisual(props: { spec: ImageSpec }) {
   );
 }
 
+/**
+ * SVG text sizes are in viewBox units, so a wide figure shrinks 11-12px labels to about 4px on a phone.
+ * On narrow screens lift small text to roughly 8px effective and larger text proportionally less.
+ */
+export function phoneFontSize(n: number): number {
+  const phone = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 520px)").matches;
+  return phone ? Math.round(Math.max(n * 1.2, Math.min(n * 1.65, 20)) * 10) / 10 : n;
+}
+
 const SVG_TAGS = new Set<SvgNode["tag"]>(["g", "line", "path", "circle", "ellipse", "rect", "polygon", "polyline", "text", "tspan"]);
 const SVG_ATTRS = new Set([
   "x", "y", "x1", "y1", "x2", "y2", "cx", "cy", "r", "rx", "ry", "width", "height", "d", "points", "transform",
@@ -234,7 +243,7 @@ export function renderSvgNodes(nodes: readonly SvgNode[], depth = 0): ComponentC
     for (const [k, v] of Object.entries(n.attrs ?? {})) {
       if (!SVG_ATTRS.has(k)) continue;
       if ((k === "fill" || k === "stroke") && !SAFE_PAINT.test(String(v))) continue;
-      attrs[k] = v;
+      attrs[k] = k === "font-size" && Number.isFinite(Number(v)) ? phoneFontSize(Number(v)) : v;
     }
     if (n.tone) {
       const paint = TONE_VAR[n.tone];

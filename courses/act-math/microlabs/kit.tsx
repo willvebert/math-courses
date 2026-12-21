@@ -204,7 +204,7 @@ export function plane(
           ? xs
               .filter((x) => x !== 0)
               .map((x) => (
-                <text key={`lx${x}`} x={X(x)} y={Y(Math.max(y0, Math.min(0, y1))) + 14} font-size={11} text-anchor="middle" fill="var(--text-muted)">
+                <text key={`lx${x}`} x={X(x)} y={Y(Math.max(y0, Math.min(0, y1))) + 14} font-size={fs(11)} text-anchor="middle" fill="var(--text-muted)">
                   {x}
                 </text>
               ))
@@ -249,7 +249,7 @@ export function Dot(props: { x: number; y: number; tone?: string; open?: boolean
     <g>
       <circle cx={props.x} cy={props.y} r={props.r ?? 6} fill={props.open ? "var(--bg-card)" : tone} stroke={tone} stroke-width={2.5} />
       {props.label ? (
-        <text x={props.x + (props.dx ?? 10)} y={props.y + (props.dy ?? -10)} font-size={12} font-weight={700} fill="var(--text-primary)">
+        <text x={props.x + (props.dx ?? 10)} y={props.y + (props.dy ?? -10)} font-size={fs(12)} font-weight={700} fill="var(--text-primary)">
           {props.label}
         </text>
       ) : null}
@@ -257,20 +257,50 @@ export function Dot(props: { x: number; y: number; tone?: string; open?: boolean
   );
 }
 
+/**
+ * SVG text sizes are in viewBox units, so a 680-wide figure shrinks 12px labels to about 5px on a phone.
+ * On narrow screens lift small text to roughly 8px effective and larger text proportionally less.
+ */
+export function fs(n: number): number {
+  const phone = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 520px)").matches;
+  return phone ? Math.round(Math.max(n * 1.2, Math.min(n * 1.65, 20)) * 10) / 10 : n;
+}
+
 export function Txt(props: { x: number; y: number; children: ComponentChildren; size?: number; anchor?: "start" | "middle" | "end"; tone?: string; weight?: number; italic?: boolean }) {
+  const size = fs(props.size ?? 13);
+  const anchor = props.anchor ?? "middle";
+  const text = typeof props.children === "string" ? props.children : null;
+  // Long single-line captions would run off a phone-width figure at the larger text size: wrap them at a word boundary.
+  // Room left in the 680-wide figure on the anchored side (text grows right from `start`, left from `end`, both ways from `middle`).
+  const room = Math.max(120, anchor === "start" ? 672 - props.x : anchor === "end" ? props.x - 8 : 2 * Math.min(props.x, 680 - props.x) - 16);
+  const wrap = text !== null && size !== (props.size ?? 13) && text.length * size * (props.weight ? 0.62 : 0.54) > room;
+  const lines = wrap ? splitLines(text, Math.max(12, Math.floor(room / (size * (props.weight ? 0.62 : 0.54))))) : null;
   return (
     <text
       x={props.x}
-      y={props.y}
-      font-size={props.size ?? 13}
-      text-anchor={props.anchor ?? "middle"}
+      y={lines && props.y > 160 ? props.y - (lines.length - 1) * size * 1.15 : props.y}
+      font-size={size}
+      text-anchor={anchor}
       fill={props.tone ?? "var(--text-primary)"}
       {...(props.weight ? { "font-weight": props.weight } : {})}
       {...(props.italic ? { "font-style": "italic" } : {})}
     >
-      {props.children}
+      {lines ? lines.map((ln, i) => <tspan key={i} x={props.x} dy={i === 0 ? 0 : size * 1.15}>{ln}</tspan>) : props.children}
     </text>
   );
+}
+
+function splitLines(text: string, max: number): string[] {
+  const out: string[] = [];
+  let cur = "";
+  for (const w of text.split(" ")) {
+    if (cur && (cur + " " + w).length > max) {
+      out.push(cur);
+      cur = w;
+    } else cur = cur ? `${cur} ${w}` : w;
+  }
+  if (cur) out.push(cur);
+  return out;
 }
 
 export const TONE = {

@@ -263,8 +263,10 @@ export function Txt(props: { x: number; y: number; children: ComponentChildren; 
   const anchor = props.anchor ?? "middle";
   const text = typeof props.children === "string" ? props.children : null;
   // Long single-line captions would run off a phone-width figure at the larger text size: wrap them at a word boundary.
-  const wrap = text !== null && size !== (props.size ?? 13) && text.length * size * (props.weight ? 0.62 : 0.54) > 580;
-  const lines = wrap ? splitLines(text, Math.max(20, Math.floor(580 / (size * (props.weight ? 0.62 : 0.54))))) : null;
+  // Room left in the 680-wide figure on the anchored side (text grows right from `start`, left from `end`, both ways from `middle`).
+  const room = Math.max(120, anchor === "start" ? 672 - props.x : anchor === "end" ? props.x - 8 : 2 * Math.min(props.x, 680 - props.x) - 16);
+  const wrap = text !== null && size !== (props.size ?? 13) && text.length * size * (props.weight ? 0.62 : 0.54) > room;
+  const lines = wrap ? splitLines(text, Math.max(12, Math.floor(room / (size * (props.weight ? 0.62 : 0.54))))) : null;
   return (
     <text
       x={props.x}
