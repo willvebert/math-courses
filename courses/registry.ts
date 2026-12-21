@@ -1,6 +1,7 @@
 /**
  * v2 course registry: every entry lazy-imports its cartridge so each course is its own chunk.
- * Production lists no courses until Phase 3 ports them; mock cartridges are dev / test only.
+ * Production lists the live courses (Prealgebra); SAT and ACT stay dev-only until their release gates clear.
+ * Mock cartridges are dev / test only.
  */
 import type { CourseModule } from "@vdm/contracts";
 
@@ -36,28 +37,19 @@ const DEV_COURSES: CourseEntry[] = import.meta.env.DEV
         load: () => import("./mock-testprep/index.ts").then((m) => m.default)
       },
       {
-        id: "prealgebra",
-        title: "Prealgebra (v2 build)",
-        category: "Development",
-        subtitle: "Complete v2 cartridge: 10 units, 51 skills, 51 lessons, 24 Micro-Labs, 14 assessments, and 100% golden-seed parity.",
-        status: "beta",
-        devOnly: true,
-        load: () => import("./prealgebra/index.ts").then((m) => m.default)
-      },
-      {
         id: "sat-math",
-        title: "Digital SAT Math (v2 build)",
+        title: "Digital SAT Math",
         category: "Development",
-        subtitle: "In-progress v2 cartridge: all 56 generators, 18 assessments, visuals and 22 Micro-Labs; 56 lessons and 20 Hack Cards.",
+        subtitle: "Digital SAT Math: 56 skills, 56 lessons, 22 Micro-Labs, 20 Hack Cards and 18 assessments.",
         status: "beta",
         devOnly: true,
         load: () => import("./sat-math/index.ts").then((m) => m.default)
       },
       {
         id: "act-math",
-        title: "Enhanced ACT Math (v2 build)",
+        title: "Enhanced ACT Math",
         category: "Development",
-        subtitle: "Complete v2 cartridge: 46 skills, 46 lessons, 21 Micro-Labs, 47-formula deck, 9 unit checks, 3 cumulative tests, 6 mocks and diagnostic.",
+        subtitle: "Enhanced ACT Math: 46 skills, 46 lessons, 21 Micro-Labs, a 47-formula deck, unit checks, cumulative tests, 6 mocks and a diagnostic.",
         status: "beta",
         devOnly: true,
         load: () => import("./act-math/index.ts").then((m) => m.default)
@@ -65,7 +57,18 @@ const DEV_COURSES: CourseEntry[] = import.meta.env.DEV
     ]
   : [];
 
-const ALL: CourseEntry[] = [...DEV_COURSES];
+const LIVE_COURSES: CourseEntry[] = [
+  {
+    id: "prealgebra",
+    title: "Prealgebra",
+    category: "Core Math",
+    subtitle: "10 units, 51 skills, 51 lessons, 24 Micro-Labs and 14 assessments.",
+    status: "live",
+    load: () => import("./prealgebra/index.ts").then((m) => m.default)
+  }
+];
+
+const ALL: CourseEntry[] = [...LIVE_COURSES, ...DEV_COURSES];
 
 export function listCourses(opts: { dev: boolean }): CourseEntry[] {
   return ALL.filter((c) => opts.dev || !c.devOnly);
