@@ -139,7 +139,7 @@ function gradeExpression(raw: string, answer: GradeAnswer, opts: GradeOptions): 
   const probeOpts = { seed: opts.seed ?? 0x5eed, ...(answer.variables ? { variables: answer.variables } : {}), ...(opts.angleMode ? { angleMode: opts.angleMode } : {}) };
   const verdict = probeExpressions(expected, student, probeOpts);
   if (verdict.equivalent) {
-    const nudge = expressionFormatNudge(raw, requiredForm(answer));
+    const nudge = expressionFormatNudge(raw, requiredForm(answer), expected);
     if (nudge) return result({ status: "needs_format", nudgeCode: nudge, feedback: FORMAT_NUDGE_MESSAGES[nudge], normalizedInput: raw });
     return result({ status: "correct", feedback: "Correct!", normalizedInput: raw });
   }
@@ -149,7 +149,7 @@ function gradeExpression(raw: string, answer: GradeAnswer, opts: GradeOptions): 
   return result({ status: "incorrect", feedback: "Not equivalent yet.", normalizedInput: raw, counterexample });
 }
 
-type Sentinel = "UNDEFINED" | "NO_SOLUTION" | "INFINITE";
+type Sentinel = "UNDEFINED" | "NO_SOLUTION" | "INFINITE" | "PRIME";
 
 function classifySentinel(raw: string): Sentinel | null {
   const s = raw
@@ -161,6 +161,7 @@ function classifySentinel(raw: string): Sentinel | null {
   if (s === "undefined" || s === "undef" || s === "dne" || s === "does not exist" || s === "no slope") return "UNDEFINED";
   if (s === "no solution" || s === "nosolution" || s === "none" || s === "empty" || s === "∅" || s === "\\emptyset" || s === "\\varnothing") return "NO_SOLUTION";
   if (s === "infinite" || s === "infinitely many" || s === "infinitely many solutions" || s === "all real numbers" || s === "all reals" || s === "all real" || s === "identity" || s === "ims") return "INFINITE";
+  if (s === "prime" || s === "irreducible" || s === "cannot be factored" || s === "not factorable") return "PRIME";
   return null;
 }
 

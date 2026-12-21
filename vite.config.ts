@@ -29,7 +29,7 @@ const VENDOR_DIRS: Array<[string, string]> = [
 ];
 
 /** Courses in the production build. Keep in step with `courses/registry.ts` (enforced by `tests/build/course-images.test.ts`). */
-export const PRODUCTION_COURSES = ["prealgebra", "sat-math", "act-math"];
+export const PRODUCTION_COURSES = ["prealgebra", "algebra1", "sat-math", "act-math"];
 
 /** Each production course's `images/` folder is served at `/courses/<id>/images/` (cartridges write `./images/x.webp`). */
 for (const id of PRODUCTION_COURSES) {

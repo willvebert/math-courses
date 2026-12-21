@@ -27,6 +27,14 @@ const LIVE_COURSES: CourseEntry[] = [
     load: () => import("./prealgebra/index.ts").then((m) => m.default)
   },
   {
+    id: "algebra1",
+    title: "Algebra 1",
+    category: "Core Math",
+    subtitle: "9 units, 52 skills, 52 lessons, 14 Micro-Labs and 14 assessments.",
+    status: "live",
+    load: () => import("./algebra1/index.ts").then((m) => m.default)
+  },
+  {
     id: "sat-math",
     title: "Digital SAT Math",
     category: "Test Prep",

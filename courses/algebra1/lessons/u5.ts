@@ -1,0 +1,547 @@
+/** Algebra 1 Unit 5 canonical v2 lessons (U5.S1–U5.S7). */
+import type { Lesson } from "@vdm/contracts";
+
+const r = String.raw;
+
+export const U5_LESSONS: Record<string, Lesson> = {
+  "U5.S1": {
+    id: "U5.S1",
+    unit: "U5",
+    title: "Adding & Subtracting Polynomials",
+    estimatedMinutes: 10,
+    prereqs: ["U4.S1"],
+    whyItMatters:
+      "Polynomials are the building blocks of quadratics, geometry area models, and revenue-minus-cost profit functions. Distributing subtraction cleanly across parentheses and writing terms in descending degree order prevents sign errors across the entire second half of Algebra 1.",
+    intuition:
+      "Like terms are terms with the exact same variable raised to the exact same exponent ($3x^2$ and $-5x^2$ combine to $-2x^2$, keeping $x^2$ unchanged—just like 3 apples minus 5 apples is $-2$ apples, not $-2$ apples squared!). The only major danger in polynomial arithmetic is subtracting a parenthesized polynomial: that leading minus sign acts like multiplying by $-1$, flipping the sign of EVERY single term inside the second parentheses.",
+    keyRule: {
+      label: "Distribute Subtraction First, Keep Exponents Fixed",
+      latex: r`(ax^2 + bx + c) - (dx^2 - ex - f) = (a - d)x^2 + (b + e)x + (c + f)`,
+      summary: "Flip every sign inside a subtracted polynomial, combine matching powers without changing exponents, and sort from highest degree down."
+    },
+    steps: [
+      { title: "Distribute any minus sign in front of parentheses", body: "Flip the sign of EVERY term inside the subtracted polynomial." },
+      { title: "Group matching variable powers", body: "Pair $x^3$ with $x^3$, $x^2$ with $x^2$, $x$ with $x$, and constants with constants." },
+      { title: "Combine coefficients in standard form", body: "Add coefficients while keeping exponents untouched, ordered from highest degree to constant." }
+    ],
+    microLabId: null,
+    contrastCard: {
+      type: "contrast-card",
+      title: "Adding vs. Subtracting Negatives Inside Parentheses",
+      left: { title: "Addition", latex: r`(2x^2 + 3x) + (x^2 - 4x) = 3x^2 - x`, summary: "Signs in the second polynomial stay as-is." },
+      right: { title: "Subtraction", latex: r`(2x^2 + 3x) - (x^2 - 4x) = x^2 + 7x`, summary: "$-(-4x)$ flips to $+4x$!" }
+    },
+    examples: [
+      {
+        type: "worked-example",
+        title: "Example 1 — Subtracting Negative Terms",
+        prompt: "Simplify $(4x^2 - 3x + 5) - (2x^2 - 7x - 3)$.",
+        steps: [
+          { latex: r`4x^2 - 3x + 5 - 2x^2 + 7x + 3`, annotation: "Flip every sign inside the second parentheses." },
+          { latex: r`2x^2 + 4x + 8`, annotation: "Combine like terms in descending degree order." }
+        ]
+      },
+      {
+        type: "worked-example",
+        title: "Example 2 — Missing-Degree Term",
+        prompt: "Simplify $(3x^3 - 2x + 4) + (x^2 + 5x - 9)$.",
+        steps: [
+          { latex: r`3x^3 + x^2 + (-2 + 5)x + (4 - 9)`, annotation: "Notice $x^3$ and $x^2$ have no partners." },
+          { latex: r`3x^3 + x^2 + 3x - 5`, annotation: "Write in descending standard form." }
+        ]
+      }
+    ],
+    traps: [
+      {
+        title: "Subtracting only the first term of the second polynomial",
+        text: "A minus sign in front of parentheses flips ALL terms inside, not just the leading $x^2$ term.",
+        wrongLatex: r`(4x^2 - 3x) - (2x^2 - 7x) = 2x^2 - 10x`,
+        rightLatex: r`(4x^2 - 3x) - (2x^2 - 7x) = 2x^2 + 4x`
+      }
+    ],
+    errorDebugger: {
+      type: "error-debugger",
+      title: "Spot the Partial Sign Flip",
+      prompt: "Find the mistake in simplifying $(5x^2 + 2x - 1) - (3x^2 - 4x - 6)$:",
+      lines: [
+        { latex: r`5x^2 + 2x - 1 - 3x^2 - 4x - 6` },
+        { latex: r`2x^2 - 2x - 7` }
+      ],
+      errorLineIndex: 0,
+      reasons: [
+        { label: "The minus sign was only applied to $3x^2$; $-4x$ and $-6$ must flip to $+4x$ and $+6$.", correct: true },
+        { label: "$5x^2 - 3x^2$ equals $2x^4$.", correct: false },
+        { label: "Constants cannot be combined across parentheses.", correct: false }
+      ],
+      counterexample: "Plug in $x = 1$: $(6) - (-7) = 13$, whereas $2(1)^2 - 2(1) - 7 = -7 \\neq 13$.",
+      fixedLatex: r`5x^2 + 2x - 1 - 3x^2 + 4x + 6 = 2x^2 + 6x + 5`
+    },
+    widgets: [],
+    visual: null,
+    hasWordScaffold: false,
+    refresherId: "REF.DIST_LIKE"
+  },
+
+  "U5.S2": {
+    id: "U5.S2",
+    unit: "U5",
+    title: "Multiplying Polynomials & Special Products",
+    estimatedMinutes: 12,
+    prereqs: ["U5.S1"],
+    whyItMatters:
+      "Expanding polynomial products—especially squared binomials and conjugate pairs—lays the direct reverse blueprint for factoring quadratics and completing the square. Banishing the 'Freshman's Dream' error $(a+b)^2 = a^2+b^2$ forever pays dividends in every future math course.",
+    intuition:
+      "Multiplying $(a + b)(c + d)$ is just finding the area of a $2 \\times 2$ rectangle split into four rooms: $ac + ad + bc + bd$. When you square a binomial $(ax + b)^2 = (ax + b)(ax + b)$, the two off-diagonal rooms are IDENTICAL ($abx + abx = 2abx$)—they DO NOT vanish! By contrast, when you multiply a conjugate pair $(ax + b)(ax - b)$, the two off-diagonal rooms are exact OPPOSITES ($-abx + abx = 0$) and cancel, leaving the clean difference of squares $a^2x^2 - b^2$.",
+    keyRule: {
+      label: "Two Special Product Identities",
+      latex: r`(A \pm B)^2 = A^2 \pm 2AB + B^2, \qquad (A + B)(A - B) = A^2 - B^2`,
+      summary: "Squared binomials ALWAYS keep the middle term $\\pm 2AB$; only opposite-sign conjugate pairs cancel the middle term."
+    },
+    steps: [
+      { title: "Rewrite squared binomials as two copies", body: "Turn $(ax + b)^2$ into $(ax + b)(ax + b)$ if there is any doubt about the middle term." },
+      { title: "Multiply every pair cleanly", body: "Use the $2 \\times 2$ area box or FOIL so every term in the first factor meets every term in the second." },
+      { title: "Combine like middle terms", body: "Add the $x$-terms carefully (watching signs) and write in standard form." }
+    ],
+    microLabId: null,
+    contrastCard: {
+      type: "contrast-card",
+      title: "Square of a Binomial vs. Conjugate Pair",
+      left: { title: "Squared Binomial (3 terms!)", latex: r`(2x - 3)^2 = 4x^2 - 12x + 9`, summary: "Middle term $-12x$ doubles $-6x$." },
+      right: { title: "Conjugate Pair (2 terms!)", latex: r`(2x - 3)(2x + 3) = 4x^2 - 9`, summary: "Outer $+6x$ and inner $-6x$ cancel." }
+    },
+    examples: [
+      {
+        type: "worked-example",
+        title: "Example 1 — Beating Freshman's Dream",
+        prompt: "Expand $(3x - 4)^2$.",
+        steps: [
+          { latex: r`(3x - 4)(3x - 4) = 9x^2 - 12x - 12x + 16`, annotation: "Multiply all four pairs." },
+          { latex: r`9x^2 - 24x + 16`, annotation: "Combine $-12x - 12x = -24x$." }
+        ]
+      },
+      {
+        type: "worked-example",
+        title: "Example 2 — Difference of Squares",
+        prompt: "Expand $(5x + 2)(5x - 2)$.",
+        steps: [
+          { latex: r`25x^2 - 10x + 10x - 4`, annotation: "Notice $-10x$ and $+10x$ cancel." },
+          { latex: r`25x^2 - 4`, annotation: "Leaves $A^2 - B^2$." }
+        ]
+      }
+    ],
+    traps: [
+      {
+        title: "Freshman's Dream: distributing an exponent over addition or subtraction",
+        text: "Test $x = 2$: $(2 + 3)^2 = 25$, whereas $2^2 + 3^2 = 13$! Never drop the $2AB$ middle term.",
+        wrongLatex: r`(x + 3)^2 = x^2 + 9`,
+        rightLatex: r`(x + 3)^2 = x^2 + 6x + 9`
+      }
+    ],
+    errorDebugger: {
+      type: "error-debugger",
+      title: "Spot the Freshman's Dream Error",
+      prompt: "Find the mistake in expanding $(2x + 5)^2$:",
+      lines: [
+        { latex: r`(2x + 5)^2 = (2x)^2 + 5^2` },
+        { latex: r`= 4x^2 + 25` }
+      ],
+      errorLineIndex: 0,
+      reasons: [
+        { label: "Exponents do not distribute across sums; $(2x + 5)(2x + 5)$ includes the middle term $+20x$.", correct: true },
+        { label: "$(2x)^2$ equals $2x^2$, not $4x^2$.", correct: false },
+        { label: "The constant should be $-25$.", correct: false }
+      ],
+      counterexample: "Test $x = 1$: $(2(1) + 5)^2 = 49$, whereas $4(1)^2 + 25 = 29 \\neq 49$.",
+      fixedLatex: r`(2x + 5)^2 = 4x^2 + 20x + 25`
+    },
+    widgets: [],
+    visual: null,
+    hasWordScaffold: false,
+    refresherId: "REF.DIST_LIKE"
+  },
+
+  "U5.S3": {
+    id: "U5.S3",
+    unit: "U5",
+    title: "Factoring Out the GCF & Factoring by Grouping",
+    estimatedMinutes: 12,
+    prereqs: ["U5.S2"],
+    whyItMatters:
+      "Pulling out the greatest common factor is ALWAYS Step 1 of every factoring problem in algebra. And factoring by grouping is both a standalone tool for 4-term polynomials and the engine inside the AC method for general quadratics.",
+    intuition:
+      "Factoring out the GCF simply runs the distributive property in reverse: pull out the largest integer dividing every coefficient AND the lowest shared power of $x$ across all terms. For a 4-term polynomial like $x^3 + 3x^2 - 2x - 6$, there is no overall GCF, so split it into two pairs: $x^2(x + 3) - 2(x + 3)$. When the third term is negative, pull out a NEGATIVE GCF from the second pair so the leftover binomial matches $(x + 3)$ identically—then pull that matching binomial out front!",
+    keyRule: {
+      label: "GCF & 4-Term Grouping",
+      latex: r`ax^3 + bx^2 - cx - d = x^2(ax + b) - k(ax + b) = (ax + b)(x^2 - k)`,
+      summary: "Check numeric AND variable GCF first; for 4 terms, group pairs and pull a negative from the second pair when needed to match binomials."
+    },
+    steps: [
+      { title: "Extract both numeric and variable GCF", body: "Find the largest integer dividing all terms and the smallest power of $x$ appearing in every term." },
+      { title: "Check leftovers for remaining common factors", body: "Ensure the remaining coefficients share $\\gcd = 1$ and no variable appears in every leftover term." },
+      { title: "On 4 terms, factor each pair separately", body: "Pull a negative GCF from the second pair if the third term is negative so both parentheses match." },
+      { title: "Factor out the shared binomial", body: "Write $(\\text{shared binomial})(\\text{outer pieces})$ and multiply back mentally to verify." }
+    ],
+    microLabId: null,
+    contrastCard: {
+      type: "contrast-card",
+      title: "Partial vs. Complete GCF",
+      left: { title: "Incomplete GCF (Needs Format)", latex: r`6x^2 + 15x = 3(2x^2 + 5x)`, summary: "Left $x$ inside both terms!" },
+      right: { title: "Complete GCF", latex: r`6x^2 + 15x = 3x(2x + 5)`, summary: "Pulled out BOTH $3$ and $x$." }
+    },
+    examples: [
+      {
+        type: "worked-example",
+        title: "Example 1 — Numeric + Variable GCF",
+        prompt: "Factor $12x^2 - 18x$ completely.",
+        steps: [
+          { latex: r`\text{GCF} = 6x`, annotation: "$\\gcd(12, 18) = 6$ and lowest shared power is $x^1$." },
+          { latex: r`6x(2x - 3)`, annotation: "Divide each term by $6x$." }
+        ]
+      },
+      {
+        type: "worked-example",
+        title: "Example 2 — 4-Term Grouping With Negative Pull-Out",
+        prompt: "Factor $x^3 + 4x^2 - 3x - 12$ by grouping.",
+        steps: [
+          { latex: r`x^2(x + 4) - 3(x + 4)`, annotation: "Factor $-3$ from $-3x - 12$ so both parentheses match $(x + 4)$." },
+          { latex: r`(x + 4)(x^2 - 3)`, annotation: "Pull out the common binomial $(x + 4)$." }
+        ]
+      }
+    ],
+    traps: [
+      {
+        title: "Forgetting to flip the last sign when pulling a negative GCF in grouping",
+        text: "Pulling $-3$ out of $-3x - 12$ yields $-3(x + 4)$ because $(-3)(+4) = -12$.",
+        wrongLatex: r`-3x - 12 = -3(x - 4)`,
+        rightLatex: r`-3x - 12 = -3(x + 4)`
+      }
+    ],
+    errorDebugger: {
+      type: "error-debugger",
+      title: "Spot the Incomplete GCF",
+      prompt: "Find why this GCF factorization of $8x^2 + 12x$ is incomplete:",
+      lines: [
+        { latex: r`8x^2 + 12x = 2x(4x + 6)` }
+      ].concat([{ latex: r`\text{Completely factored!}` }]),
+      errorLineIndex: 0,
+      reasons: [
+        { label: "$4x + 6$ still shares a factor of $2$; the true GCF is $4x$, giving $4x(2x + 3)$.", correct: true },
+        { label: "You should not pull out $x$.", correct: false },
+        { label: "$2x(4x + 6)$ is not equivalent to $8x^2 + 12x$.", correct: false }
+      ],
+      counterexample: "Inside $(4x + 6)$, $\\gcd(4, 6) = 2 > 1$.",
+      fixedLatex: r`4x(2x + 3)`
+    },
+    widgets: [],
+    visual: null,
+    hasWordScaffold: false,
+    refresherId: "REF.SQUARES"
+  },
+
+  "U5.S4": {
+    id: "U5.S4",
+    unit: "U5",
+    title: "Factoring Monic Quadratics ($x^2+bx+c$)",
+    estimatedMinutes: 12,
+    prereqs: ["U5.S3"],
+    whyItMatters:
+      "Monic trinomials $x^2 + bx + c$ appear everywhere in quadratic equations, parabola zeros, rational expressions, and SAT/ACT algebra. Being able to read the sign pattern of $b$ and $c$ instantly eliminates trial-and-error sign mistakes.",
+    intuition:
+      "Expanding $(x + p)(x + q)$ always produces $x^2 + (p + q)x + pq$. So factoring $x^2 + bx + c$ is simply a two-clue number puzzle: find two integers $p$ and $q$ whose PRODUCT is $c$ and whose SUM is $b$. Let the sign of $c$ guide you immediately: if $c > 0$, both numbers share the SAME sign as $b$ (so look at $x^2 - 5x + 6 = (x - 2)(x - 3)$); if $c < 0$, the two numbers have OPPOSITE signs with the larger magnitude matching $b$ (so $x^2 - 5x - 6 = (x - 6)(x + 1)$)!",
+    keyRule: {
+      label: "Sum-Product Rule for Monic Quadratics",
+      latex: r`x^2 + bx + c = (x + p)(x + q) \iff p \cdot q = c \text{ and } p + q = b`,
+      summary: "Check the sign of $c$ first (same signs if $c > 0$, opposite signs if $c < 0$), then match the pair whose sum is $b$."
+    },
+    steps: [
+      { title: "Read the sign of c first", body: "Positive $c$ means same signs (both match $b$); negative $c$ means opposite signs." },
+      { title: "List factor pairs of |c|", body: "Find the pair whose signed sum equals $b$." },
+      { title: "Write (x + p)(x + q) and FOIL-check", body: "Multiply the outer + inner terms mentally to confirm both $b$ and $c$ match." }
+    ],
+    microLabId: "U5.M1",
+    contrastCard: null,
+    examples: [
+      {
+        type: "worked-example",
+        title: "Example 1 — Classic Neighbor Trap (c > 0)",
+        prompt: "Factor $x^2 - 5x + 6$.",
+        steps: [
+          { latex: r`pq = +6, \quad p + q = -5 \Rightarrow (-2, -3)`, annotation: "Positive product + negative sum means BOTH factors are negative." },
+          { latex: r`(x - 2)(x - 3)`, annotation: "Check: $(-2)(-3) = +6$ and $-2 + (-3) = -5$." }
+        ]
+      },
+      {
+        type: "worked-example",
+        title: "Example 2 — Classic Neighbor Trap (c < 0)",
+        prompt: "Factor $x^2 - 5x - 6$.",
+        steps: [
+          { latex: r`pq = -6, \quad p + q = -5 \Rightarrow (-6, +1)`, annotation: "Negative product means OPPOSITE signs; $-6 + 1 = -5$." },
+          { latex: r`(x - 6)(x + 1)`, annotation: "Check: $(-6)(+1) = -6$ and $-6 + 1 = -5$." }
+        ]
+      }
+    ],
+    traps: [
+      {
+        title: "Confusing x^2 - 5x + 6 with x^2 - 5x - 6",
+        text: "Both use factors of 6 and sum to $-5$, yet $(x - 2)(x - 3)$ gives $+6$ while $(x - 6)(x + 1)$ gives $-6$. Always check the sign of $c$!",
+        wrongLatex: r`x^2 - 5x - 6 = (x - 2)(x - 3)`,
+        rightLatex: r`x^2 - 5x - 6 = (x - 6)(x + 1)`
+      }
+    ],
+    errorDebugger: {
+      type: "error-debugger",
+      title: "Spot the Neighbor Sign Trap",
+      prompt: "Find the mistake in factoring $x^2 + 5x - 6$:",
+      lines: [
+        { latex: r`2 + 3 = 5 \text{ and } 2 \cdot 3 = 6` },
+        { latex: r`x^2 + 5x - 6 = (x + 2)(x + 3)` }
+      ],
+      errorLineIndex: 1,
+      reasons: [
+        { label: "$(x + 2)(x + 3)$ multiplies to $+6$, not $-6$; we need opposite signs $(+6, -1)$ giving $(x + 6)(x - 1)$.", correct: true },
+        { label: "It should be $(x - 2)(x - 3)$.", correct: false },
+        { label: "$x^2 + 5x - 6$ is prime.", correct: false }
+      ],
+      counterexample: "$(x + 2)(x + 3) = x^2 + 5x + 6 \\neq x^2 + 5x - 6$.",
+      fixedLatex: r`(x + 6)(x - 1)`
+    },
+    widgets: [],
+    visual: null,
+    hasWordScaffold: false,
+    refresherId: "REF.SQUARES"
+  },
+
+  "U5.S5": {
+    id: "U5.S5",
+    unit: "U5",
+    title: "Factoring General Quadratics ($ax^2+bx+c$)",
+    estimatedMinutes: 13,
+    prereqs: ["U5.S3", "U5.S4"],
+    whyItMatters:
+      "When the leading coefficient $a \\neq 1$ cannot be factored out as a GCF, monic shortcuts fail. The AC-splitting and grouping method gives you a guaranteed, methodical procedure that factors any factorable quadratic without aimless guessing.",
+    intuition:
+      "When you multiply $(mx + p)(nx + q) = mnx^2 + (mq + np)x + pq$, notice a hidden symmetry: the product of the two middle-term coefficients $(mq)(np)$ equals $mnpq$, which is literally $a \\cdot c$! That is why the AC method works every single time: compute $ac$, find two integers $u$ and $v$ that multiply to $ac$ and add to $b$, split $bx$ into $ux + vx$, and finish with 4-term grouping from `U5.S3`.",
+    keyRule: {
+      label: "AC Method + Grouping",
+      latex: r`ax^2 + bx + c \;\xrightarrow{uv = ac,\; u+v = b}\; ax^2 + ux + vx + c \;\xrightarrow{\text{group}}\; (mx + p)(nx + q)`,
+      summary: "After confirming $\\gcd(a, b, c) = 1$, find $uv = ac$ with $u + v = b$, split the middle term, and factor by grouping."
+    },
+    steps: [
+      { title: "Check GCF = 1, then compute ac", body: "Multiply the leading coefficient $a$ by the constant $c$ (keeping signs)." },
+      { title: "Find the split pair (u, v)", body: "Find two integers multiplying to $ac$ and adding to $b$." },
+      { title: "Split bx and group", body: "Rewrite $ax^2 + ux + vx + c$ and factor each pair by grouping." },
+      { title: "FOIL-check all three terms", body: "Verify leading term, middle term, and constant match the original quadratic." }
+    ],
+    microLabId: null,
+    contrastCard: {
+      type: "contrast-card",
+      title: "Monic vs. General AC Factoring",
+      left: { title: "a = 1 (Direct)", latex: r`x^2 + 5x + 6 = (x + 2)(x + 3)`, summary: "Product is $c = 6$ directly." },
+      right: { title: "a > 1 (Use ac)", latex: r`2x^2 + 7x + 3 \xrightarrow{ac=6} 2x^2 + 6x + x + 3 = (2x+1)(x+3)`, summary: "Product is $ac = 6$, then split and group." }
+    },
+    examples: [
+      {
+        type: "worked-example",
+        title: "Example 1 — AC Method With Negative c",
+        prompt: "Factor $3x^2 + 7x - 6$ completely.",
+        steps: [
+          { latex: r`ac = 3(-6) = -18 \Rightarrow (+9, -2)`, annotation: "$9(-2) = -18$ and $9 + (-2) = 7$." },
+          { latex: r`3x^2 + 9x - 2x - 6 = 3x(x + 3) - 2(x + 3)`, annotation: "Split $7x$ and group." },
+          { latex: r`(3x - 2)(x + 3)`, annotation: "Pull out the shared binomial $(x + 3)$." }
+        ]
+      },
+      {
+        type: "worked-example",
+        title: "Example 2 — Composite Leading Coefficient a = 6",
+        prompt: "Factor $6x^2 - 11x + 4$.",
+        steps: [
+          { latex: r`ac = 24 \Rightarrow (-8, -3)`, annotation: "Both negative since $ac > 0$ and $b < 0$." },
+          { latex: r`6x^2 - 8x - 3x + 4 = 2x(3x - 4) - 1(3x - 4) = (2x - 1)(3x - 4)`, annotation: "Factor $-1$ from the second pair to match $(3x - 4)$." }
+        ]
+      }
+    ],
+    traps: [
+      {
+        title: "Plugging the AC split numbers directly into (x + u)(x + v) without grouping",
+        text: "When $a \\neq 1$, $u$ and $v$ are ONLY the middle-term split numbers—you must still group to get the true factors.",
+        wrongLatex: r`2x^2 + 7x + 3 = (x + 6)(x + 1)`,
+        rightLatex: r`2x^2 + 7x + 3 = (2x + 1)(x + 3)`
+      }
+    ],
+    errorDebugger: {
+      type: "error-debugger",
+      title: "Spot the Skipped Grouping Step",
+      prompt: "Find the mistake in factoring $2x^2 + 5x + 3$:",
+      lines: [
+        { latex: r`ac = 6 \Rightarrow u = 2,\; v = 3 \text{ since } 2 + 3 = 5` },
+        { latex: r`2x^2 + 5x + 3 = (x + 2)(x + 3)` }
+      ],
+      errorLineIndex: 1,
+      reasons: [
+        { label: "You must split $5x$ into $2x + 3x$ and group: $2x(x + 1) + 3(x + 1) = (2x + 3)(x + 1)$.", correct: true },
+        { label: "$ac$ should equal $5$.", correct: false },
+        { label: "$2x^2 + 5x + 3$ is prime.", correct: false }
+      ],
+      counterexample: "$(x + 2)(x + 3) = x^2 + 5x + 6$, which misses the $2x^2$ and $+3$!",
+      fixedLatex: r`2x^2 + 2x + 3x + 3 = (2x + 3)(x + 1)`
+    },
+    widgets: [],
+    visual: null,
+    hasWordScaffold: false,
+    refresherId: "REF.SQUARES"
+  },
+
+  "U5.S6": {
+    id: "U5.S6",
+    unit: "U5",
+    title: "Special Patterns & Complete Multi-Step Factoring",
+    estimatedMinutes: 12,
+    prereqs: ["U5.S4", "U5.S5"],
+    whyItMatters:
+      "Many algebraic expressions hide a special pattern behind a GCF—like $2x^2 - 18$ hiding $x^2 - 9$. Checking GCF first, spotting difference of squares and perfect-square trinomials, and knowing when a sum of squares is PRIME completes your factoring toolkit.",
+    intuition:
+      "Think of complete factoring like prime factorization of numbers: you never stop factoring $24$ at $2 \\cdot 12$ while $12$ still breaks down! On polynomials, always pull out the GCF FIRST, then inspect every leftover factor. Two perfect squares SUBTRACTED ($A^2 - B^2$) always split into $(A - B)(A + B)$. Two perfect squares ADDED with no GCF ($x^2 + 9$, $4x^2 + 25$) NEVER factor over the real numbers—those are PRIME! Always inspect your final answer to make sure no factor still hides a GCF or a difference of squares.",
+    keyRule: {
+      label: "Complete Factoring Patterns & Prime Sum of Squares",
+      latex: r`A^2 - B^2 = (A - B)(A + B), \quad A^2 \pm 2AB + B^2 = (A \pm B)^2, \quad A^2 + B^2 \text{ (GCF 1)} = \text{PRIME}`,
+      summary: "Pull GCF first, factor remaining squares or trinomials completely, and recognize sum-of-squares ($A^2 + B^2$ with GCF 1) as PRIME."
+    },
+    steps: [
+      { title: "Step 1: Always pull out GCF first", body: "Remove any numeric or variable GCF before checking special patterns." },
+      { title: "Step 2: Check special patterns", body: "Match 2-term subtraction to $A^2 - B^2$, or 3-term squares to $(A \\pm B)^2$." },
+      { title: "Step 3: Check for PRIME sum of squares", body: "If GCF is 1 and you have $A^2 + B^2$ (positive sum of squares), stop and report `PRIME`." },
+      { title: "Step 4: Scan every factor again", body: "Verify no factor still contains a GCF or an unfactored quadratic." }
+    ],
+    microLabId: null,
+    contrastCard: {
+      type: "contrast-card",
+      title: "Difference vs. Sum of Squares",
+      left: { title: "Difference of Squares", latex: r`x^2 - 9 = (x - 3)(x + 3)`, summary: "Factors cleanly into conjugates." },
+      right: { title: "Sum of Squares (GCF 1)", latex: r`x^2 + 9 \;\Rightarrow\; \text{PRIME}`, summary: "Never equals $(x + 3)^2$ (that has $+6x$)." }
+    },
+    examples: [
+      {
+        type: "worked-example",
+        title: "Example 1 — Mandatory 2-Step GCF + Difference of Squares",
+        prompt: "Factor $3x^2 - 48$ completely.",
+        steps: [
+          { latex: r`3(x^2 - 16)`, annotation: "Factor out GCF $3$ first to expose $x^2 - 16$." },
+          { latex: r`3(x - 4)(x + 4)`, annotation: "Factor the remaining difference of squares." }
+        ]
+      },
+      {
+        type: "worked-example",
+        title: "Example 2 — Prime Sum of Squares",
+        prompt: "Factor $4x^2 + 25$ over the integers.",
+        steps: [
+          { latex: r`\gcd(4, 25) = 1`, annotation: "No common factor." },
+          { latex: r`\text{PRIME}`, annotation: "Sum of two squares with GCF 1 is irreducible over the reals." }
+        ]
+      }
+    ],
+    traps: [
+      {
+        title: "Stopping after the GCF step when a difference of squares remains",
+        text: "$2(x^2 - 9)$ is equivalent to $2x^2 - 18$, yet it is NOT completely factored until $x^2 - 9$ becomes $(x - 3)(x + 3)$.",
+        wrongLatex: r`2x^2 - 18 = 2(x^2 - 9)`,
+        rightLatex: r`2x^2 - 18 = 2(x - 3)(x + 3)`
+      }
+    ],
+    errorDebugger: {
+      type: "error-debugger",
+      title: "Spot the Sum-of-Squares Myth",
+      prompt: "Find the mistake in factoring $x^2 + 16$:",
+      lines: [
+        { latex: r`x^2 + 16 = (x + 4)(x + 4)` }
+      ].concat([{ latex: r`= (x + 4)^2` }]),
+      errorLineIndex: 0,
+      reasons: [
+        { label: "$(x + 4)^2 = x^2 + 8x + 16$, not $x^2 + 16$; $x^2 + 16$ is PRIME over the reals.", correct: true },
+        { label: "It should factor as $(x - 4)(x + 4)$.", correct: false },
+        { label: "You must pull out a GCF of $4$ first.", correct: false }
+      ],
+      counterexample: "Test $x = 1$: $1^2 + 16 = 17$, whereas $(1 + 4)^2 = 25 \\neq 17$.",
+      fixedLatex: r`x^2 + 16 \text{ is PRIME}`
+    },
+    widgets: [],
+    visual: null,
+    hasWordScaffold: false,
+    refresherId: "REF.SQUARES"
+  },
+
+  "U5.S7": {
+    id: "U5.S7",
+    unit: "U5",
+    title: "Choosing the Smartest Factoring Strategy",
+    estimatedMinutes: 9,
+    prereqs: ["U5.S3", "U5.S4", "U5.S5", "U5.S6"],
+    whyItMatters:
+      "In mixed assessments, Algebra 2, and standardized tests, factoring problems never arrive neatly labeled by section or method. Running a fast four-step decision ladder in your head lets you pick the optimal first move in seconds, avoid wasted arithmetic, and prevent dead-end work.",
+    intuition:
+      "Always run the Factoring Triage Ladder in exact order. Rung 1: Do all terms share a numeric or variable GCF? Pull out the GCF FIRST (for example, $3x^2 - 12x - 36$ immediately shrinks to $3(x^2 - 4x - 12)$!). Rung 2: Count the remaining terms. Two terms? Check for Difference of Squares $A^2 - B^2$. Three terms with $a = 1$? Use Monic Trinomial sum-product directly. Three terms with $a > 1$ (and GCF 1) or four terms? Use AC Method / Grouping!",
+    keyRule: {
+      label: "4-Step Factoring Triage Ladder",
+      latex: r`\text{1. GCF First} \;\to\; \text{2. 2 Terms: } A^2 - B^2 \;\to\; \text{3. } a=1\text{: Monic} \;\to\; \text{4. } a>1\text{ / 4 Terms: AC/Group}`,
+      summary: "Check GCF before anything else; then route by term count and leading coefficient."
+    },
+    steps: [
+      { title: "Check GCF across all terms first", body: "Never skip GCF—it turns scary $a > 1$ quadratics into easy monics." },
+      { title: "Count terms (2 vs. 3 vs. 4)", body: "2 terms $\\to$ Difference of Squares (or prime sum); 4 terms $\\to$ Grouping." },
+      { title: "Check a = 1 vs. a > 1 on trinomials", body: "Use Monic sum-product when $a = 1$ and AC/Grouping when $a > 1$." }
+    ],
+    microLabId: null,
+    contrastCard: {
+      type: "contrast-card",
+      title: "GCF First vs. Direct AC Method",
+      left: { title: "GCF First!", latex: r`3x^2 - 12x - 36 = 3(x^2 - 4x - 12)`, summary: "All terms divide by $3$ — pull GCF first!" },
+      right: { title: "AC Method Needed", latex: r`6x^2 + 11x - 10`, summary: "$\\gcd(6, 11, 10) = 1$, so jump straight to AC." }
+    },
+    examples: [
+      {
+        type: "worked-example",
+        title: "Example 1 — Spotting a Hidden GCF",
+        prompt: "Choose the smartest first move for $4x^2 - 36$.",
+        steps: [
+          { latex: r`\gcd(4, 36) = 4`, annotation: "Pull out the GCF $4$ FIRST to get $4(x^2 - 9)$, then factor $(x-3)(x+3)$." }
+        ]
+      },
+      {
+        type: "worked-example",
+        title: "Example 2 — Pure Difference of Squares",
+        prompt: "Choose the smartest first move for $25x^2 - 16$.",
+        steps: [
+          { latex: r`\gcd(25, 16) = 1`, annotation: "No GCF; two perfect squares subtracted $\\to$ Difference of Squares $(5x-4)(5x+4)$." }
+        ]
+      }
+    ],
+    traps: [
+      {
+        title: "Running AC method on 3x^2 - 12x - 36 without pulling out GCF 3 first",
+        text: "Computing $ac = -108$ wastes time AND risks leaving an unfactored $3$ trapped inside one of the binomials!",
+        wrongLatex: r`(3x - 18)(x + 2)`,
+        rightLatex: r`3(x - 6)(x + 2)`
+      }
+    ],
+    errorDebugger: {
+      type: "error-debugger",
+      title: "Spot the Missed GCF Triage",
+      prompt: "A student factored $2x^2 + 10x + 12$ via AC method and submitted $(2x + 4)(x + 3)$:",
+      lines: [
+        { latex: r`ac = 24 \Rightarrow (2x + 4)(x + 3)` },
+        { latex: r`\text{Completely factored!}` }
+      ],
+      errorLineIndex: 1,
+      reasons: [
+        { label: "The factor $(2x + 4)$ still contains a GCF of $2$; pulling out GCF first yields $2(x + 2)(x + 3)$.", correct: true },
+        { label: "$(2x + 4)(x + 3)$ does not expand to $2x^2 + 10x + 12$.", correct: false },
+        { label: "It is a difference of squares.", correct: false }
+      ],
+      counterexample: "$2x + 4 = 2(x + 2)$ still shares a common factor of $2$.",
+      fixedLatex: r`2(x^2 + 5x + 6) = 2(x + 2)(x + 3)`
+    },
+    widgets: [],
+    visual: null,
+    hasWordScaffold: false,
+    refresherId: null
+  }
+};

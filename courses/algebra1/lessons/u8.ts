@@ -1,0 +1,392 @@
+/** Algebra 1 Unit 8 canonical v2 lessons (U8.S1–U8.S5). */
+import type { Lesson } from "@vdm/contracts";
+
+const r = String.raw;
+
+export const U8_LESSONS: Record<string, Lesson> = {
+  "U8.S1": {
+    id: "U8.S1",
+    unit: "U8",
+    title: "Simplifying Square Roots & Variable Radicals",
+    estimatedMinutes: 12,
+    prereqs: ["U4.S1"],
+    whyItMatters:
+      "Exact simplified radicals appear throughout the Quadratic Formula, the Distance Formula, Pythagorean geometry, and right-triangle trigonometry. Pulling out the largest perfect square—including even variable powers—keeps exact answers crisp and comparable without losing accuracy to rounded calculator decimals.",
+    intuition:
+      "By the product property $\\sqrt{ab} = \\sqrt{a}\\cdot\\sqrt{b}$ (for $a, b \\ge 0$), any perfect square factor inside a radical escapes cleanly outside as its square root! Watch out for 'double-square traps' like $\\sqrt{72}$: if you split it as $\\sqrt{4 \\cdot 18} = 2\\sqrt{18}$, you are NOT done because $18$ still hides $9$—splitting with the LARGEST square gives $\\sqrt{36 \\cdot 2} = 6\\sqrt{2}$ in one shot. For variables ($x \\ge 0$), every PAIR of $x$'s escapes: $\\sqrt{x^5} = \\sqrt{x^4 \\cdot x} = x^2\\sqrt{x}$ (divide the even part of the exponent by 2, and leave at most one $x$ inside if the exponent was odd).",
+    keyRule: {
+      label: "Largest Perfect Square + Variable Power Split",
+      latex: r`\sqrt{a^2 b} = a\sqrt{b}, \qquad \sqrt{x^{2k}} = x^k, \qquad \sqrt{x^{2k+1}} = x^k\sqrt{x} \quad (a, x \ge 0)`,
+      summary: "Extract the largest perfect square numeric factor AND the largest even variable power so no square remains inside."
+    },
+    steps: [
+      { title: "Test perfect squares from largest down", body: "Check $100, 81, 64, 49, 36, 25, 16, 9, 4$ to catch double-square traps like $72 = 36 \\cdot 2$." },
+      { title: "Split odd variable exponents into even + 1", body: "Rewrite $x^5$ as $x^4 \\cdot x$, then halve the even exponent to pull $x^2$ outside." },
+      { title: "Verify the leftover radicand", body: "Confirm no square ($4, 9, 16, 25, x^2$) still divides what remains under $\\sqrt{\\phantom{x}}$." }
+    ],
+    microLabId: "U8.M1",
+    contrastCard: null,
+    examples: [
+      {
+        type: "worked-example",
+        title: "Example 1 — Double-Square Trap",
+        prompt: "Simplify $\\sqrt{72}$ completely.",
+        steps: [
+          { latex: r`\sqrt{72} = \sqrt{36 \cdot 2}`, annotation: "Use $36$ (largest square), not $4$ or $9$." },
+          { latex: r`6\sqrt{2}`, annotation: "$2$ has no square factors, so it is completely simplified." }
+        ]
+      },
+      {
+        type: "worked-example",
+        title: "Example 2 — Variable Radical With Odd Exponent",
+        prompt: "Simplify $\\sqrt{48x^5}$ completely ($x \\ge 0$).",
+        steps: [
+          { latex: r`\sqrt{16 \cdot 3 \cdot x^4 \cdot x}`, annotation: "Separate perfect squares $16$ and $x^4$ from leftovers $3$ and $x$." },
+          { latex: r`4x^2\sqrt{3x}`, annotation: "Take $\\sqrt{16x^4} = 4x^2$ outside." }
+        ]
+      }
+    ],
+    traps: [
+      {
+        title: "Stopping before all perfect squares are extracted",
+        text: "Always scan the leftover radicand: if $4, 9, 16$, or $x^2$ still divides it, keep simplifying!",
+        wrongLatex: r`\sqrt{72} = 2\sqrt{18}`,
+        rightLatex: r`\sqrt{72} = 6\sqrt{2}`
+      }
+    ],
+    errorDebugger: {
+      type: "error-debugger",
+      title: "Spot the Leftover Square Inside",
+      prompt: "Identify why this simplification of $\\sqrt{48x^5}$ ($x \\ge 0$) is incomplete:",
+      lines: [
+        { latex: r`\sqrt{48x^5} = \sqrt{4 \cdot 12 \cdot x^2 \cdot x^3}` },
+        { latex: r`= 2x\sqrt{12x^3}` }
+      ],
+      errorLineIndex: 1,
+      reasons: [
+        { label: "Both $12$ (divisible by $4$) and $x^3$ (contains $x^2$) still hide squares; the fully simplified form is $4x^2\\sqrt{3x}$.", correct: true },
+        { label: "$2x\\sqrt{12x^3}$ is not equivalent to $\\sqrt{48x^5}$.", correct: false },
+        { label: "Odd powers of $x$ cannot be simplified under a square root.", correct: false }
+      ],
+      counterexample: "$12 = 4 \\cdot 3$ and $x^3 = x^2 \\cdot x$ still have square factors inside the radical.",
+      fixedLatex: r`\sqrt{16x^4 \cdot 3x} = 4x^2\sqrt{3x}`
+    },
+    widgets: [],
+    visual: null,
+    hasWordScaffold: false,
+    refresherId: "REF.SQUARES"
+  },
+
+  "U8.S2": {
+    id: "U8.S2",
+    unit: "U8",
+    title: "Adding & Subtracting Radical Expressions",
+    estimatedMinutes: 11,
+    prereqs: ["U8.S1"],
+    whyItMatters:
+      "Radical expressions frequently disguise matching terms behind unsimplified square roots—just like $\\sqrt{50} + \\sqrt{18}$ secretly hides two multiples of $\\sqrt{2}$. Mastering how to simplify first and combine like radicands lets you clean up exact perimeter, distance, and quadratic answers accurately.",
+    intuition:
+      "Treat square roots with matching radicands exactly like algebraic variables: $5\\sqrt{2} + 3\\sqrt{2} = 8\\sqrt{2}$ (just like $5x + 3x = 8x$), while $5\\sqrt{3} + 2\\sqrt{2}$ cannot combine at all (just like $5x + 2y$ must stay separate!). Never add numbers directly inside two separate square roots—check with perfect squares: $\\sqrt{9} + \\sqrt{16} = 3 + 4 = 7$, which is definitely NOT $\\sqrt{25} = 5$! Always simplify EVERY individual radical completely first, multiply any waiting outside coefficients, and then combine only the terms sharing the exact same radicand.",
+    keyRule: {
+      label: "Simplify First, Combine Only Like Radicands",
+      latex: r`a\sqrt{d} \pm b\sqrt{d} = (a \pm b)\sqrt{d}, \qquad \sqrt{a} + \sqrt{b} \neq \sqrt{a + b}`,
+      summary: "Simplify every radical completely first, then add/subtract outside coefficients only on matching radicands."
+    },
+    steps: [
+      { title: "Simplify each square root individually", body: "Pull out the largest perfect square from every term." },
+      { title: "Multiply any outside coefficients", body: "For example, $3\\sqrt{18} = 3(3\\sqrt{2}) = 9\\sqrt{2}$." },
+      { title: "Combine only matching radicands", body: "Add/subtract the outside numbers and leave unlike radicands separate." }
+    ],
+    microLabId: null,
+    contrastCard: {
+      type: "contrast-card",
+      title: "Like vs. Unlike Radicals",
+      left: { title: "Disguised Like Radicals", latex: r`\sqrt{50} + \sqrt{18} = 5\sqrt{2} + 3\sqrt{2} = 8\sqrt{2}`, summary: "Both reduce to $\\sqrt{2}$ and combine!" },
+      right: { title: "Unlike Radicals (Stop!)", latex: r`5\sqrt{3} + 2\sqrt{2}`, summary: "Different radicands cannot be merged." }
+    },
+    examples: [
+      {
+        type: "worked-example",
+        title: "Example 1 — Three Disguised Like Radicals",
+        prompt: "Simplify $\\sqrt{50} + 3\\sqrt{18} - \\sqrt{8}$.",
+        steps: [
+          { latex: r`5\sqrt{2} + 3(3\sqrt{2}) - 2\sqrt{2}`, annotation: "Simplify each square root first." },
+          { latex: r`(5 + 9 - 2)\sqrt{2} = 12\sqrt{2}`, annotation: "Combine coefficients of $\\sqrt{2}$." }
+        ]
+      },
+      {
+        type: "worked-example",
+        title: "Example 2 — Mixed Radicands",
+        prompt: "Simplify $\\sqrt{27} + \\sqrt{8} + \\sqrt{12}$.",
+        steps: [
+          { latex: r`3\sqrt{3} + 2\sqrt{2} + 2\sqrt{3}`, annotation: "Pull out squares from all three terms." },
+          { latex: r`5\sqrt{3} + 2\sqrt{2}`, annotation: "Combine only the $\\sqrt{3}$ terms; keep $+2\\sqrt{2}$ separate." }
+        ]
+      }
+    ],
+    traps: [
+      {
+        title: "Adding radicands directly inside the square root",
+        text: "You can multiply inside radicals ($\\sqrt{a}\\sqrt{b} = \\sqrt{ab}$), NEVER add inside radicals!",
+        wrongLatex: r`\sqrt{8} + \sqrt{18} = \sqrt{26}`,
+        rightLatex: r`\sqrt{8} + \sqrt{18} = 2\sqrt{2} + 3\sqrt{2} = 5\sqrt{2}`
+      }
+    ],
+    errorDebugger: {
+      type: "error-debugger",
+      title: "Spot the Radicand Addition Trap",
+      prompt: "Find the mistake in simplifying $\\sqrt{12} + \\sqrt{27}$:",
+      lines: [
+        { latex: r`\sqrt{12} + \sqrt{27} = \sqrt{12 + 27}` },
+        { latex: r`= \sqrt{39}` }
+      ],
+      errorLineIndex: 0,
+      reasons: [
+        { label: "Radicals cannot be added under one root; simplify first to $2\\sqrt{3} + 3\\sqrt{3} = 5\\sqrt{3}$.", correct: true },
+        { label: "$12 + 27$ equals $49$.", correct: false },
+        { label: "$\\sqrt{39}$ simplifies to $3\\sqrt{13}$.", correct: false }
+      ],
+      counterexample: "Numeric check: $\\sqrt{12} + \\sqrt{27} \\approx 3.46 + 5.20 = 8.66$, whereas $\\sqrt{39} \\approx 6.24$.",
+      fixedLatex: r`2\sqrt{3} + 3\sqrt{3} = 5\sqrt{3}`
+    },
+    widgets: [],
+    visual: null,
+    hasWordScaffold: false,
+    refresherId: "REF.SQUARES"
+  },
+
+  "U8.S3": {
+    id: "U8.S3",
+    unit: "U8",
+    title: "Multiplying Radicals & Rationalizing Denominators",
+    estimatedMinutes: 12,
+    prereqs: ["U5.S2", "U8.S2"],
+    whyItMatters:
+      "Multiplying radical expressions reuses the exact same FOIL and conjugate patterns from Unit 5 polynomials, and rationalizing denominators converts exact fractional answers into standard simplified form required across Algebra 2, Geometry, trigonometry, and standardized exams without leaving roots on the bottom.",
+    intuition:
+      "When multiplying radicals, outside numbers multiply outside numbers and inside radicands multiply inside radicands: $(a\\sqrt{b})(c\\sqrt{d}) = ac\\sqrt{bd}$, with the favorite shortcut $(\\sqrt{d})^2 = d$. Multiply radical binomials with the exact same FOIL grid you already know—and notice how conjugate pairs $(a + \\sqrt{b})(a - \\sqrt{b}) = a^2 - b$ magically erase every radical! To rationalize a monomial denominator like $\\frac{6}{\\sqrt{3}}$, multiply top and bottom by $\\frac{\\sqrt{3}}{\\sqrt{3}}$ (a clever form of $1$) so $\\sqrt{3}\\cdot\\sqrt{3} = 3$ clears the root from the bottom.",
+    keyRule: {
+      label: "Radical Multiplication, Conjugates & Rationalizing",
+      latex: r`(a + \sqrt{b})(a - \sqrt{b}) = a^2 - b, \qquad \frac{k}{\sqrt{d}} = \frac{k\sqrt{d}}{d}`,
+      summary: "Multiply outside-by-outside and inside-by-inside, simplify $(\\sqrt{d})^2 = d$, and multiply by $\\frac{\\sqrt{d}}{\\sqrt{d}}$ to clear a denominator root."
+    },
+    steps: [
+      { title: "Multiply outside and inside factors separately", body: "Apply FOIL for binomial radical products." },
+      { title: "Replace every (sqrt(d))^2 with d", body: "Pull out any newly formed perfect squares immediately." },
+      { title: "Rationalize denominator radicals", body: "Multiply numerator and denominator by $\\sqrt{d}$, then reduce the resulting integer fraction outside the radical." }
+    ],
+    microLabId: null,
+    contrastCard: {
+      type: "contrast-card",
+      title: "Monomial Rationalization vs. Conjugate Product",
+      left: { title: "Rationalize Monomial", latex: r`\frac{10}{\sqrt{5}} \cdot \frac{\sqrt{5}}{\sqrt{5}} = \frac{10\sqrt{5}}{5} = 2\sqrt{5}`, summary: "Clears $\\sqrt{5}$ from denominator and reduces $10/5$." },
+      right: { title: "Conjugate Pair", latex: r`(4 + \sqrt{3})(4 - \sqrt{3}) = 16 - 3 = 13`, summary: "Radical terms cancel completely." }
+    },
+    examples: [
+      {
+        type: "worked-example",
+        title: "Example 1 — Monomial Rationalization",
+        prompt: "Rationalize and simplify $\\frac{12}{\\sqrt{6}}$.",
+        steps: [
+          { latex: r`\frac{12}{\sqrt{6}} \cdot \frac{\sqrt{6}}{\sqrt{6}} = \frac{12\sqrt{6}}{6}`, annotation: "Multiply top and bottom by $\\sqrt{6}$." },
+          { latex: r`2\sqrt{6}`, annotation: "Reduce outside integers $\\frac{12}{6} = 2$ (never divide inside $\\sqrt{6}$!)." }
+        ]
+      },
+      {
+        type: "worked-example",
+        title: "Example 2 — Binomial Radical Product",
+        prompt: "Multiply $(2 + \\sqrt{3})(5 - \\sqrt{3})$.",
+        steps: [
+          { latex: r`10 - 2\sqrt{3} + 5\sqrt{3} - 3`, annotation: "FOIL and simplify $(\\sqrt{3})^2 = 3$." },
+          { latex: r`7 + 3\sqrt{3}`, annotation: "Combine integers ($10 - 3$) and like radicals ($-2\\sqrt{3} + 5\\sqrt{3}$)." }
+        ]
+      }
+    ],
+    traps: [
+      {
+        title: "Dividing an outside denominator into a number trapped inside a radical",
+        text: "In $\\frac{12\\sqrt{6}}{6}$, you divide $12$ by $6$ to get $2\\sqrt{6}$ — NEVER divide the $6$ inside $\\sqrt{6}$ by the outside $6$!",
+        wrongLatex: r`\frac{12\sqrt{6}}{6} = 12\sqrt{1} = 12`,
+        rightLatex: r`\frac{12\sqrt{6}}{6} = 2\sqrt{6}`
+      }
+    ],
+    errorDebugger: {
+      type: "error-debugger",
+      title: "Spot the Inside-Outside Cancellation Trap",
+      prompt: "Find the mistake in rationalizing $\\frac{6}{\\sqrt{3}}$:",
+      lines: [
+        { latex: r`\frac{6}{\sqrt{3}} \cdot \frac{\sqrt{3}}{\sqrt{3}} = \frac{6\sqrt{3}}{3}` },
+        { latex: r`= 6\sqrt{1} = 6` }
+      ],
+      errorLineIndex: 1,
+      reasons: [
+        { label: "Only outside numbers cancel with outside numbers: $\\frac{6}{3} = 2$, leaving $2\\sqrt{3}$.", correct: true },
+        { label: "$\\sqrt{3} \\cdot \\sqrt{3}$ equals $9$.", correct: false },
+        { label: "You cannot rationalize $\\frac{6}{\\sqrt{3}}$.", correct: false }
+      ],
+      counterexample: "$\\frac{6}{\\sqrt{3}} \\approx 3.46$, whereas $2\\sqrt{3} \\approx 3.46$ (not $6$).",
+      fixedLatex: r`\frac{6\sqrt{3}}{3} = 2\sqrt{3}`
+    },
+    widgets: [],
+    visual: null,
+    hasWordScaffold: false,
+    refresherId: "REF.SQUARES"
+  },
+
+  "U8.S4": {
+    id: "U8.S4",
+    unit: "U8",
+    title: "Solving Radical Equations & Extraneous Solutions",
+    estimatedMinutes: 13,
+    prereqs: ["U7.S1", "U8.S3"],
+    whyItMatters:
+      "Squaring both sides of an equation is a non-reversible move that can manufacture 'ghost' answers called extraneous solutions. Checking every candidate in the original equation is mandatory here and is one of the top trap skills on both the SAT and ACT.",
+    intuition:
+      "The square-root symbol $\\sqrt{\\phantom{x}}$ ALWAYS means the non-negative PRINCIPAL root (so $\\sqrt{9} = +3$, never $-3$). Look at what happens if you square both sides of $\\sqrt{x + 2} = -3$: squaring erases the minus sign and turns a false equation into $x + 2 = 9 \\Rightarrow x = 7$! Similarly, when solving $\\sqrt{ax + b} = x - c$, squaring creates a quadratic with two roots, and often ONE of those roots makes $x - c < 0$ so it fails in the original equation. Always isolate the radical FIRST, square both sides, and plug EVERY candidate back into the original equation!",
+    keyRule: {
+      label: "Isolate -> Square -> Mandatory Check",
+      latex: r`\sqrt{u} = v \;\Rightarrow\; u = v^2 \quad \text{AND must verify } v \ge 0 \text{ in original equation}`,
+      summary: "Isolate the radical before squaring, expand binomials cleanly, and reject any candidate that fails the original equation."
+    },
+    steps: [
+      { title: "Isolate the square root first", body: "Move outside constants to the other side; if $\\sqrt{\\dots} = \\text{negative}$, stop immediately (`NO_SOLUTION`)." },
+      { title: "Square both sides cleanly", body: "Remember to expand binomials like $(x - 3)^2 = x^2 - 6x + 9$ (no Freshman's Dream!)." },
+      { title: "Solve the linear or quadratic equation", body: "Find all candidate values of $x$." },
+      { title: "MANDATORY check in the ORIGINAL equation", body: "Reject any extraneous root; if all candidates fail, report `NO_SOLUTION`." }
+    ],
+    microLabId: null,
+    contrastCard: {
+      type: "contrast-card",
+      title: "Valid Root vs. Extraneous Root",
+      left: { title: "Passes Check (Keep)", latex: r`x = 6 \text{ in } \sqrt{3x - 2} = x - 2 \Rightarrow \sqrt{16} = 4 \;\checkmark`, summary: "Both sides equal $+4$." },
+      right: { title: "Fails Check (Reject!)", latex: r`x = 1 \text{ in } \sqrt{3x - 2} = x - 2 \Rightarrow \sqrt{1} = 1 \neq -1`, summary: "RHS is negative — extraneous!" }
+    },
+    examples: [
+      {
+        type: "worked-example",
+        title: "Example 1 — Quadratic With One Extraneous Root",
+        prompt: "Solve $\\sqrt{3x - 2} = x - 2$.",
+        steps: [
+          { latex: r`3x - 2 = (x - 2)^2 = x^2 - 4x + 4`, annotation: "Square both sides (include middle term $-4x$)." },
+          { latex: r`x^2 - 7x + 6 = 0 \Rightarrow (x - 6)(x - 1) = 0 \Rightarrow x = 6,\; 1`, annotation: "Solve the quadratic for both candidates." },
+          { latex: r`x = 6 \text{ only } (x = 1 \text{ gives } 1 = -1 \text{, extraneous})`, annotation: "Reject $x = 1$ after checking in the original equation." }
+        ]
+      },
+      {
+        type: "worked-example",
+        title: "Example 2 — Negative Isolated RHS (No Solution)",
+        prompt: "Solve $\\sqrt{x + 5} + 7 = 4$.",
+        steps: [
+          { latex: r`\sqrt{x + 5} = -3`, annotation: "Isolate the square root first." },
+          { latex: r`\text{No real solution}`, annotation: "Principal square root is never negative." }
+        ]
+      }
+    ],
+    traps: [
+      {
+        title: "Submitting both quadratic roots without checking for extraneous solutions",
+        text: "Nearly half of radical-quadratic equations produce an extraneous root — skipping the check loses the problem every time.",
+        wrongLatex: r`x = 1,\; 6`,
+        rightLatex: r`x = 6 \text{ (only valid solution)}`
+      }
+    ],
+    errorDebugger: {
+      type: "error-debugger",
+      title: "Spot the Unchecked Extraneous Root",
+      prompt: "Find the mistake in solving $\\sqrt{x + 7} = x + 1$:",
+      lines: [
+        { latex: r`x + 7 = x^2 + 2x + 1 \Rightarrow x^2 + x - 6 = 0` },
+        { latex: r`(x + 3)(x - 2) = 0 \Rightarrow \text{Solutions: } x = -3 \text{ and } x = 2` }
+      ],
+      errorLineIndex: 1,
+      reasons: [
+        { label: "Plugging $x = -3$ into the original equation gives $\\sqrt{4} = -2$ (false), so $x = -3$ is extraneous and only $x = 2$ is valid.", correct: true },
+        { label: "$(x + 1)^2$ equals $x^2 + 1$.", correct: false },
+        { label: "Both roots are extraneous.", correct: false }
+      ],
+      counterexample: "Check $x = -3$: $\\sqrt{-3 + 7} = \\sqrt{4} = +2 \\neq -3 + 1 = -2$.",
+      fixedLatex: r`x = 2 \text{ only } (x = -3 \text{ is extraneous})`
+    },
+    widgets: [],
+    visual: null,
+    hasWordScaffold: false,
+    refresherId: null
+  },
+
+  "U8.S5": {
+    id: "U8.S5",
+    unit: "U8",
+    title: "Distance, Midpoint & Radical Modeling",
+    estimatedMinutes: 12,
+    prereqs: ["U8.S1", "U8.S4"],
+    whyItMatters:
+      "The Distance and Midpoint formulas connect radical algebra directly to the coordinate plane, laying a rock-solid bridge into Geometry and coordinate proofs. Radical physics formulas like free-fall time $t = \\sqrt{h/16}$ also show square roots modeling gravity and speed.",
+    intuition:
+      "Do not memorize the Distance Formula as random symbols—it is literally the Pythagorean Theorem $a^2 + b^2 = c^2$ drawn on a grid! The horizontal leg is $\\Delta x = x_2 - x_1$, the vertical leg is $\\Delta y = y_2 - y_1$, and the diagonal distance is $d = \\sqrt{(\\Delta x)^2 + (\\Delta y)^2}$. Because you square both differences, distance is ALWAYS positive. Meanwhile, the Midpoint simply AVERAGES the two $x$-values and AVERAGES the two $y$-values—remember: Distance SUBTRACTS coordinates; Midpoint ADDS coordinates and divides by 2!",
+    keyRule: {
+      label: "Distance & Midpoint Formulas",
+      latex: r`d = \sqrt{(x_2 - x_1)^2 + (y_2 - y_1)^2}, \qquad M = \left(\frac{x_1 + x_2}{2},\; \frac{y_1 + y_2}{2}\right)`,
+      summary: "Distance subtracts coordinates (Pythagorean Theorem) and simplifies the radical; Midpoint adds coordinates and halves them."
+    },
+    steps: [
+      { title: "Compute horizontal and vertical legs", body: "Find $\\Delta x = x_2 - x_1$ and $\\Delta y = y_2 - y_1$ (watching double negatives)." },
+      { title: "Square, add, and simplify the radical", body: "Evaluate $\\sqrt{(\\Delta x)^2 + (\\Delta y)^2}$ and pull out any perfect square factor." },
+      { title: "For midpoint, add and divide by 2", body: "Average $x_1 + x_2$ and $y_1 + y_2$ separately and write as $(x_m, y_m)$." }
+    ],
+    microLabId: null,
+    contrastCard: {
+      type: "contrast-card",
+      title: "Distance (Subtract) vs. Midpoint (Add)",
+      left: { title: "Distance Formula", latex: r`\sqrt{(x_2 - x_1)^2 + (y_2 - y_1)^2}`, summary: "Subtracts coordinates to measure leg lengths." },
+      right: { title: "Midpoint Formula", latex: r`\left(\frac{x_1 + x_2}{2},\; \frac{y_1 + y_2}{2}\right)`, summary: "Adds coordinates to find the average center." }
+    },
+    examples: [
+      {
+        type: "worked-example",
+        title: "Example 1 — Exact Simplified Distance",
+        prompt: "Find the exact distance between $(-1, 2)$ and $(3, 8)$.",
+        steps: [
+          { latex: r`\Delta x = 3 - (-1) = 4, \quad \Delta y = 8 - 2 = 6`, annotation: "Find both triangle legs." },
+          { latex: r`d = \sqrt{4^2 + 6^2} = \sqrt{16 + 36} = \sqrt{52} = 2\sqrt{13}`, annotation: "Simplify $\\sqrt{52} = \\sqrt{4 \\cdot 13}$." }
+        ]
+      },
+      {
+        type: "worked-example",
+        title: "Example 2 — Midpoint & Radical Physics",
+        prompt: "Find the midpoint of $(-4, 7)$ and $(2, -3)$.",
+        steps: [
+          { latex: r`M = \left(\frac{-4 + 2}{2},\; \frac{7 + (-3)}{2}\right) = (-1, 2)`, annotation: "Average the $x$'s and average the $y$'s." }
+        ]
+      }
+    ],
+    traps: [
+      {
+        title: "Subtracting instead of adding inside the Midpoint formula (or vice versa)",
+        text: "Midpoint is an AVERAGE (plus sign); Distance measures GAP LENGTH (minus sign).",
+        wrongLatex: r`M = \left(\frac{x_2 - x_1}{2},\; \frac{y_2 - y_1}{2}\right)`,
+        rightLatex: r`M = \left(\frac{x_1 + x_2}{2},\; \frac{y_1 + y_2}{2}\right)`
+      }
+    ],
+    errorDebugger: {
+      type: "error-debugger",
+      title: "Spot the Unsimplified Square-Root Distribution",
+      prompt: "Find the mistake when computing distance from $(0, 0)$ to $(3, 4)$:",
+      lines: [
+        { latex: r`d = \sqrt{3^2 + 4^2}` },
+        { latex: r`= \sqrt{3^2} + \sqrt{4^2} = 3 + 4 = 7` }
+      ],
+      errorLineIndex: 1,
+      reasons: [
+        { label: "You cannot split a square root across addition; add inside first: $\\sqrt{9 + 16} = \\sqrt{25} = 5$.", correct: true },
+        { label: "$3^2$ equals $6$.", correct: false },
+        { label: "Distance should subtract $4^2 - 3^2$.", correct: false }
+      ],
+      counterexample: "A 3-4-5 right triangle has hypotenuse $5$, never $3 + 4 = 7$ (walking around the two legs!).",
+      fixedLatex: r`d = \sqrt{9 + 16} = \sqrt{25} = 5`
+    },
+    widgets: [],
+    visual: null,
+    hasWordScaffold: true,
+    refresherId: null
+  }
+};

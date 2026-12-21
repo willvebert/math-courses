@@ -1,0 +1,466 @@
+/** Algebra 1 Unit 7 canonical v2 lessons (U7.S1–U7.S6). */
+import type { Lesson } from "@vdm/contracts";
+
+const r = String.raw;
+
+export const U7_LESSONS: Record<string, Lesson> = {
+  "U7.S1": {
+    id: "U7.S1",
+    unit: "U7",
+    title: "Square-Root Property & Zero-Product Property",
+    estimatedMinutes: 12,
+    prereqs: ["U5.S6", "U6.S3"],
+    whyItMatters:
+      "Before reaching for heavy formulas, most quadratic equations in algebra yield in seconds to two crisp properties: isolating a lone square with the Square-Root Property or factoring when set equal to zero with the Zero-Product Property. Mastering both saves time and eliminates needless expansion.",
+    intuition:
+      "When $x$ only appears inside a single square like $2(x - 3)^2 - 8 = 10$, peel off the outside layers to isolate $(x - 3)^2 = 9$. Taking the square root gives BOTH signs ($x - 3 = \\pm 3$) because both $+3$ and $-3$ square to $9$—and if the isolated square equals a negative number, STOP immediately (No Real Solution)! When an equation has both $x^2$ and $x$ terms, you MUST move everything onto one side equal to $0$ BEFORE factoring: the Zero-Product Property works ONLY for $0$ (if $ab = 12$, neither factor needs to equal $12$, whereas if $ab = 0$, at least one factor MUST be $0$).",
+    keyRule: {
+      label: "Two Fast Quadratic Solvers",
+      latex: r`u^2 = k \;(k \ge 0) \iff u = \pm\sqrt{k}, \qquad A \cdot B = 0 \iff A = 0 \text{ or } B = 0`,
+      summary: "Always include $\\pm$ on the Square-Root Property (and check $k < 0$), and always set equal to $0$ before using the Zero-Product Property."
+    },
+    steps: [
+      { title: "Check whether x sits in a single square", body: "If no lone linear $x$-term exists, isolate $(x - h)^2 = k$." },
+      { title: "Take +/- square root (or stop if k < 0)", body: "If $k < 0$, report `NO_SOLUTION`; otherwise write $x - h = \\pm\\sqrt{k}$ and solve both branches." },
+      { title: "For factoring, set equal to 0 FIRST", body: "Move all terms to one side so RHS $= 0$, factor completely, and set every variable factor to $0$." }
+    ],
+    microLabId: null,
+    contrastCard: {
+      type: "contrast-card",
+      title: "Valid Zero-Product vs. Non-Zero Trap",
+      left: { title: "Valid (= 0)", latex: r`(x - 2)(x + 5) = 0 \Rightarrow x = 2, -5`, summary: "Only $0$ forces a factor to vanish." },
+      right: { title: "Invalid (= 12)", latex: r`x(x - 4) = 12 \not\Rightarrow x = 12 \text{ or } x - 4 = 12`, summary: "Must rewrite $x^2 - 4x - 12 = 0$ first!" }
+    },
+    examples: [
+      {
+        type: "worked-example",
+        title: "Example 1 — Square-Root Property",
+        prompt: "Solve $3(x + 2)^2 - 5 = 22$.",
+        steps: [
+          { latex: r`3(x + 2)^2 = 27 \Rightarrow (x + 2)^2 = 9`, annotation: "Isolate the squared binomial first." },
+          { latex: r`x + 2 = \pm 3 \Rightarrow x = 1,\; -5`, annotation: "Include both $+3$ and $-3$." }
+        ]
+      },
+      {
+        type: "worked-example",
+        title: "Example 2 — Rearranging to Zero Before Factoring",
+        prompt: "Solve $x^2 - 5x = 14$.",
+        steps: [
+          { latex: r`x^2 - 5x - 14 = 0`, annotation: "Subtract $14$ so the equation equals $0$." },
+          { latex: r`(x - 7)(x + 2) = 0 \Rightarrow x = 7,\; -2`, annotation: "Factor and apply the Zero-Product Property." }
+        ]
+      }
+    ],
+    traps: [
+      {
+        title: "Forgetting the negative branch when taking a square root",
+        text: "Both $(+4)^2$ and $(-4)^2$ equal $16$, so $(x - 1)^2 = 16$ always has TWO solutions.",
+        wrongLatex: r`(x - 1)^2 = 16 \Rightarrow x = 5`,
+        rightLatex: r`(x - 1)^2 = 16 \Rightarrow x = 5,\; -3`
+      }
+    ],
+    errorDebugger: {
+      type: "error-debugger",
+      title: "Spot the Missing Zero Trap",
+      prompt: "Find the mistake in solving $x^2 - 3x = 10$:",
+      lines: [
+        { latex: r`x(x - 3) = 10` },
+        { latex: r`x = 10 \text{ or } x - 3 = 10 \Rightarrow x = 10,\; 13` }
+      ],
+      errorLineIndex: 1,
+      reasons: [
+        { label: "The Zero-Product Property only works when the right side is $0$; rewrite as $x^2 - 3x - 10 = 0 \\Rightarrow (x - 5)(x + 2) = 0$.", correct: true },
+        { label: "$x^2 - 3x$ cannot be factored as $x(x - 3)$.", correct: false },
+        { label: "There are no real solutions.", correct: false }
+      ],
+      counterexample: "Plug $x = 10$: $10^2 - 3(10) = 70 \\neq 10$.",
+      fixedLatex: r`x^2 - 3x - 10 = 0 \Rightarrow (x - 5)(x + 2) = 0 \Rightarrow x = 5,\; -2`
+    },
+    widgets: [],
+    visual: null,
+    hasWordScaffold: false,
+    refresherId: "REF.SQUARES"
+  },
+
+  "U7.S2": {
+    id: "U7.S2",
+    unit: "U7",
+    title: "Completing the Square",
+    estimatedMinutes: 13,
+    prereqs: ["U6.S2", "U7.S1"],
+    whyItMatters:
+      "Completing the square works on EVERY quadratic equation—even non-factorable ones—and simultaneously converts standard form into vertex form. It is also the exact geometric trick that derives the Quadratic Formula and puts circle equations into standard form in Geometry and SAT Math.",
+    intuition:
+      "Picture $x^2 + 6x$ as a square tile ($x \\times x$) plus a $6 \\times x$ rectangle. Slice that $6 \\times x$ rectangle cleanly in HALF into two $3 \\times x$ strips and wrap them along two sides of the $x \\times x$ square. Your shape is now almost a bigger $(x + 3) \\times (x + 3)$ square—it is just missing one tiny $3 \\times 3 = 9$ corner tile! Drop that missing corner $(b/2)^2$ onto BOTH sides of the equation to keep balance, collapse the left side into $(x + b/2)^2$, and finish with the Square-Root Property.",
+    keyRule: {
+      label: "The Missing Corner Constant",
+      latex: r`x^2 + bx + \left(\frac{b}{2}\right)^2 = \left(x + \frac{b}{2}\right)^2`,
+      summary: "Ensure $a = 1$ first, add $(b/2)^2$ to BOTH sides, rewrite as $(x + b/2)^2$, and solve using $\\pm\\sqrt{}$."
+    },
+    steps: [
+      { title: "Ensure leading coefficient a = 1", body: "If $a \\neq 1$, divide every term on both sides by $a$ first." },
+      { title: "Move the constant to the right", body: "Isolate $x^2 + bx = c$." },
+      { title: "Add (b/2)^2 to BOTH sides", body: "Halve $b$, square it, and add that number to the left AND the right." },
+      { title: "Factor and apply Square-Root Property", body: "Collapse the left side to $(x + b/2)^2$ and take $\\pm\\sqrt{}$." }
+    ],
+    microLabId: "U7.M1",
+    contrastCard: null,
+    examples: [
+      {
+        type: "worked-example",
+        title: "Example 1 — Solving by Completing the Square",
+        prompt: "Solve $x^2 - 8x = 9$ by completing the square.",
+        steps: [
+          { latex: r`\left(\frac{-8}{2}\right)^2 = (-4)^2 = 16`, annotation: "Halve $-8$ and square it." },
+          { latex: r`x^2 - 8x + 16 = 9 + 16 \Rightarrow (x - 4)^2 = 25`, annotation: "Add $16$ to BOTH sides." },
+          { latex: r`x - 4 = \pm 5 \Rightarrow x = 9,\; -1`, annotation: "Take $\\pm\\sqrt{25} = \\pm 5$ and add $4$." }
+        ]
+      },
+      {
+        type: "worked-example",
+        title: "Example 2 — Leading Coefficient a = 2",
+        prompt: "Solve $2x^2 + 12x = 14$ by completing the square.",
+        steps: [
+          { latex: r`x^2 + 6x = 7`, annotation: "Divide every term by $2$ first." },
+          { latex: r`x^2 + 6x + 9 = 7 + 9 \Rightarrow (x + 3)^2 = 16`, annotation: "Add $(6/2)^2 = 9$ to both sides." },
+          { latex: r`x + 3 = \pm 4 \Rightarrow x = 1,\; -7`, annotation: "Solve both square-root branches." }
+        ]
+      }
+    ],
+    traps: [
+      {
+        title: "Adding (b/2)^2 to the left side but forgetting to add it to the right side",
+        text: "An equation stays balanced only when you add $(b/2)^2$ to BOTH sides.",
+        wrongLatex: r`x^2 - 8x + 16 = 9`,
+        rightLatex: r`x^2 - 8x + 16 = 9 + 16`
+      }
+    ],
+    errorDebugger: {
+      type: "error-debugger",
+      title: "Spot the Unbalanced Right Side",
+      prompt: "Find the mistake in completing the square for $x^2 + 6x = 7$:",
+      lines: [
+        { latex: r`x^2 + 6x + 9 = 7` },
+        { latex: r`(x + 3)^2 = 7 \Rightarrow x = -3 \pm \sqrt{7}` }
+      ],
+      errorLineIndex: 0,
+      reasons: [
+        { label: "Adding $9$ to the left side requires adding $9$ to the right side too, giving $(x + 3)^2 = 16$ and $x = 1, -7$.", correct: true },
+        { label: "Half of $6$ squared is $36$.", correct: false },
+        { label: "The left side factors as $(x - 3)^2$.", correct: false }
+      ],
+      counterexample: "Plug $x = 1$: $1^2 + 6(1) = 7$ works, whereas $-3 + \\sqrt{7}$ fails!",
+      fixedLatex: r`x^2 + 6x + 9 = 7 + 9 \Rightarrow (x + 3)^2 = 16 \Rightarrow x = 1,\; -7`
+    },
+    widgets: [],
+    visual: null,
+    hasWordScaffold: false,
+    refresherId: "REF.SQUARES"
+  },
+
+  "U7.S3": {
+    id: "U7.S3",
+    unit: "U7",
+    title: "The Quadratic Formula & Exact Radical Roots",
+    estimatedMinutes: 13,
+    prereqs: ["U7.S2"],
+    whyItMatters:
+      "The Quadratic Formula is the universal master key that solves every single quadratic equation—rational, irrational, or applied decimal—without exception. Mastering sign discipline inside the discriminant $b^2 - 4ac$ and simplifying exact radicals makes this method completely reliable under exam pressure.",
+    intuition:
+      "Completing the square once on the general equation $ax^2 + bx + c = 0$ produces the Quadratic Formula $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$. Notice its geometric structure: $-\\frac{b}{2a}$ is the parabola's axis of symmetry, and $\\pm\\frac{\\sqrt{b^2 - 4ac}}{2a}$ steps symmetrically left and right from the axis to reach both $x$-intercepts! Always move all terms to one side ($= 0$) BEFORE reading $a, b, c$, wrap negative $b$ in parentheses so $(-b)^2$ stays positive, and divide the ENTIRE numerator by $2a$.",
+    keyRule: {
+      label: "The Quadratic Formula",
+      latex: r`ax^2 + bx + c = 0 \;\Rightarrow\; x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
+      summary: "Set equal to $0$ first, evaluate $\\Delta = b^2 - 4ac$ with parentheses around negatives, then simplify both $\\pm$ branches."
+    },
+    steps: [
+      { title: "Rewrite in standard form = 0", body: "Move every term to one side so you read the true signed values of $a, b, c$." },
+      { title: "Compute the discriminant first", body: "Calculate $\\Delta = (b)^2 - 4(a)(c)$ carefully, watching double negatives when $a$ and $c$ have opposite signs." },
+      { title: "Plug into the formula and simplify", body: "Compute $\\frac{-b \\pm \\sqrt{\\Delta}}{2a}$, dividing BOTH $-b$ and $\\sqrt{\\Delta}$ by $2a$ (or round applied contexts to hundredths)." }
+    ],
+    microLabId: null,
+    contrastCard: {
+      type: "contrast-card",
+      title: "Exact Roots vs. Applied Decimal Roots",
+      left: { title: "Pure Algebra (Exact)", latex: r`x = \frac{5 \pm \sqrt{49}}{4} \Rightarrow 3,\; -\frac{1}{2}`, summary: "Keep exact fractions or simplified radicals (no calculator)." },
+      right: { title: "Physics Context (Decimal)", latex: r`t = \frac{36 + \sqrt{2064}}{32} \approx 2.54 \text{ s}`, summary: "Keep physical $t > 0$ root and round cleanly." }
+    },
+    examples: [
+      {
+        type: "worked-example",
+        title: "Example 1 — Rearrange to Zero & Solve",
+        prompt: "Solve $2x^2 - 5x = 3$ using the Quadratic Formula.",
+        steps: [
+          { latex: r`2x^2 - 5x - 3 = 0 \Rightarrow a = 2,\; b = -5,\; c = -3`, annotation: "Move $3$ to the left side first." },
+          { latex: r`\Delta = (-5)^2 - 4(2)(-3) = 25 + 24 = 49`, annotation: "Watch $(-5)^2 = +25$ and $-4(2)(-3) = +24$." },
+          { latex: r`x = \frac{5 \pm 7}{4} \Rightarrow x = 3,\; -\frac{1}{2}`, annotation: "Simplify both branches." }
+        ]
+      },
+      {
+        type: "worked-example",
+        title: "Example 2 — Applied Projectile Landing Time",
+        prompt: "Find when $h(t) = -16t^2 + 32t + 10$ hits the ground ($h = 0$), to the nearest hundredth.",
+        steps: [
+          { latex: r`\Delta = 32^2 - 4(-16)(10) = 1024 + 640 = 1664`, annotation: "Compute discriminant." },
+          { latex: r`t = \frac{-32 - \sqrt{1664}}{-32} = \frac{32 + \sqrt{1664}}{32} \approx 2.27 \text{ s}`, annotation: "Keep the positive time root." }
+        ]
+      }
+    ],
+    traps: [
+      {
+        title: "Dividing only -b by 2a instead of the entire numerator",
+        text: "The fraction bar stretches under BOTH $-b$ AND $\\pm\\sqrt{\\Delta}$ — cancel a common factor ONLY when it divides all three pieces.",
+        wrongLatex: r`\frac{4 \pm \sqrt{12}}{2} = 2 \pm \sqrt{12}`,
+        rightLatex: r`\frac{4 \pm 2\sqrt{3}}{2} = 2 \pm \sqrt{3}`
+      }
+    ],
+    errorDebugger: {
+      type: "error-debugger",
+      title: "Spot the Discriminant Sign Error",
+      prompt: "Find the mistake in solving $x^2 - 4x - 5 = 0$:",
+      lines: [
+        { latex: r`a = 1,\; b = -4,\; c = -5` },
+        { latex: r`\Delta = -4^2 - 4(1)(-5) = -16 + 20 = 4` }
+      ],
+      errorLineIndex: 1,
+      reasons: [
+        { label: "$b^2 = (-4)^2 = +16$, not $-16$; the true discriminant is $16 + 20 = 36$, giving roots $5$ and $-1$.", correct: true },
+        { label: "$-4(1)(-5)$ equals $-20$.", correct: false },
+        { label: "$a$ should equal $0$.", correct: false }
+      ],
+      counterexample: "Check factored form: $(x - 5)(x + 1) = 0$ has roots $5$ and $-1$, not $1$ and $3$.",
+      fixedLatex: r`\Delta = (-4)^2 - 4(1)(-5) = 16 + 20 = 36 \Rightarrow x = 5,\; -1`
+    },
+    widgets: [],
+    visual: null,
+    hasWordScaffold: true,
+    refresherId: "REF.SQUARES"
+  },
+
+  "U7.S4": {
+    id: "U7.S4",
+    unit: "U7",
+    title: "The Discriminant & Number of Real Solutions",
+    estimatedMinutes: 11,
+    prereqs: ["U7.S3"],
+    whyItMatters:
+      "You do not need to solve a quadratic completely just to know how many times its parabola crosses the $x$-axis. The discriminant $\\Delta = b^2 - 4ac$ answers solution-count and tangency questions in one 5-second calculation and is a favorite on the SAT and ACT.",
+    intuition:
+      "Inside the Quadratic Formula sits $\\pm\\sqrt{b^2 - 4ac}$. Everything about the NUMBER of real solutions comes down to the sign of that single expression $\\Delta = b^2 - 4ac$ under the square root! If $\\Delta > 0$, $\\pm\\sqrt{\\Delta}$ produces TWO distinct real roots (parabola crosses the $x$-axis twice). If $\\Delta = 0$, $\\pm\\sqrt{0} = 0$ collapses both branches onto ONE repeated root (vertex sits tangent right on the $x$-axis). If $\\Delta < 0$, the square root of a negative has ZERO real solutions (parabola floats completely above or below the $x$-axis).",
+    keyRule: {
+      label: "Discriminant Classification",
+      latex: r`\Delta = b^2 - 4ac: \quad \Delta > 0 \Rightarrow 2 \text{ real}; \quad \Delta = 0 \Rightarrow 1 \text{ real (tangent)}; \quad \Delta < 0 \Rightarrow 0 \text{ real}`,
+      summary: "Set the quadratic to $0$, compute $\\Delta = (b)^2 - 4(a)(c)$ with parentheses, and read the sign."
+    },
+    steps: [
+      { title: "Set the equation equal to 0", body: "Confirm $ax^2 + bx + c = 0$ before reading $a, b, c$." },
+      { title: "Evaluate b^2 - 4ac with parentheses", body: "Square $b$ positively and check the product $-4ac$ carefully when $a$ or $c$ is negative." },
+      { title: "Match the sign of Delta to the graph", body: "Positive $\\to$ 2 crossings; zero $\\to$ 1 tangent touch; negative $\\to$ 0 crossings." }
+    ],
+    microLabId: "U7.M2",
+    contrastCard: null,
+    examples: [
+      {
+        type: "worked-example",
+        title: "Example 1 — Tangent Parabola (Delta = 0)",
+        prompt: "Classify the real solutions of $4x^2 - 12x + 9 = 0$.",
+        steps: [
+          { latex: r`\Delta = (-12)^2 - 4(4)(9) = 144 - 144 = 0`, annotation: "Zero discriminant." },
+          { latex: r`1 \text{ repeated real solution}`, annotation: "The parabola touches the $x$-axis at a single tangent vertex." }
+        ]
+      },
+      {
+        type: "worked-example",
+        title: "Example 2 — Opposite Signs on a and c",
+        prompt: "Classify the real solutions of $-2x^2 + 3x + 5 = 0$.",
+        steps: [
+          { latex: r`\Delta = 3^2 - 4(-2)(5) = 9 + 40 = 49 > 0`, annotation: "Whenever $a$ and $c$ have opposite signs, $-4ac > 0$ guarantees 2 real roots!" }
+        ]
+      }
+    ],
+    traps: [
+      {
+        title: "Treating Delta = 0 as zero real solutions",
+        text: "When $\\Delta = 0$, the Quadratic Formula yields $x = \\frac{-b \\pm 0}{2a} = -\\frac{b}{2a}$ — that is ONE real solution, not zero!",
+        wrongLatex: r`\Delta = 0 \Rightarrow 0 \text{ real solutions}`,
+        rightLatex: r`\Delta = 0 \Rightarrow 1 \text{ repeated real solution}`
+      }
+    ],
+    errorDebugger: {
+      type: "error-debugger",
+      title: "Spot the Delta = 0 Misreading",
+      prompt: "Find the mistake in classifying $x^2 - 6x + 9 = 0$:",
+      lines: [
+        { latex: r`\Delta = (-6)^2 - 4(1)(9) = 36 - 36 = 0` },
+        { latex: r`\text{Since } \Delta = 0, \text{ there are } 0 \text{ real solutions.}` }
+      ],
+      errorLineIndex: 1,
+      reasons: [
+        { label: "$\\Delta = 0$ means 1 repeated real solution ($x = 3$), NOT 0 solutions; 0 real solutions happens only when $\\Delta < 0$.", correct: true },
+        { label: "$(-6)^2$ equals $-36$.", correct: false },
+        { label: "There are 2 distinct real solutions.", correct: false }
+      ],
+      counterexample: "Plug $x = 3$: $3^2 - 6(3) + 9 = 0$, proving $x = 3$ is a real solution!",
+      fixedLatex: r`\Delta = 0 \Rightarrow 1 \text{ repeated real solution } (x = 3)`
+    },
+    widgets: [],
+    visual: null,
+    hasWordScaffold: false,
+    refresherId: null
+  },
+
+  "U7.S5": {
+    id: "U7.S5",
+    unit: "U7",
+    title: "Choosing the Smartest Quadratic Strategy",
+    estimatedMinutes: 9,
+    prereqs: ["U7.S1", "U7.S2", "U7.S3", "U7.S4"],
+    whyItMatters:
+      "You now own four complete ways to solve any quadratic equation: Square-Root Property, Factoring, Completing the Square, and the Quadratic Formula. Pausing for three seconds to inspect structure and pick the smartest strategy prevents messy arithmetic, saves minutes on exams, and deepens algebraic fluency.",
+    intuition:
+      "Run the 4-step Quadratic Triage Ladder from fastest to most general. Step 1: Is there NO lone linear $x$-term (like $3(x - 4)^2 = 27$)? Use the Square-Root Property immediately. Step 2: Does it factor cleanly in under 5 seconds (like $x^2 - 5x - 14 = 0$)? Use Factoring + Zero-Product Property. Step 3: Is $a = 1$ with an EVEN $b$ and non-factorable integers (like $x^2 + 6x = 5$)? Completing the Square takes two clean lines. Step 4: For everything else ($a > 1$, odd $b$, ugly decimals), deploy the Quadratic Formula!",
+    keyRule: {
+      label: "4-Step Quadratic Triage Ladder",
+      latex: r`\text{1. Lone square} \to \pm\sqrt{} \;\mid\; \text{2. Clean factors} \to \text{ZPP} \;\mid\; \text{3. } a=1,\text{ even }b \to \text{CTS} \;\mid\; \text{4. Else} \to \text{QF}`,
+      summary: "Match the solver to the structure of the quadratic instead of grinding the Quadratic Formula on every problem."
+    },
+    steps: [
+      { title: "Look for an isolated square first", body: "Equations like $a(x - h)^2 + k = c$ solve fastest with $\\pm\\sqrt{}$." },
+      { title: "Test quick integer factoring second", body: "Especially when $a = 1$ and $c$ has obvious factor pairs." },
+      { title: "Use Completing the Square or Quadratic Formula when non-factorable", body: "Pick Completing the Square for $a = 1$ with even $b$; pick Quadratic Formula for general $a, b, c$." }
+    ],
+    microLabId: null,
+    contrastCard: {
+      type: "contrast-card",
+      title: "Square-Root vs. Quadratic Formula",
+      left: { title: "Pick Square-Root Property", latex: r`2(x - 5)^2 = 18 \Rightarrow x = 5 \pm 3`, summary: "Takes 2 lines — never expand!" },
+      right: { title: "Pick Quadratic Formula", latex: r`3x^2 - 5x - 4 = 0`, summary: "$a=3$, odd $b$, non-square $\\Delta = 73$." }
+    },
+    examples: [
+      {
+        type: "worked-example",
+        title: "Example 1 — Don't Expand a Ready Square",
+        prompt: "Pick the smartest method for $(x + 3)^2 = 20$.",
+        steps: [
+          { latex: r`\text{Square-Root Property} \Rightarrow x = -3 \pm 2\sqrt{5}`, annotation: "Expanding $(x+3)^2$ just creates extra work." }
+        ]
+      },
+      {
+        type: "worked-example",
+        title: "Example 2 — Clean Completing the Square",
+        prompt: "Pick the smartest method for $x^2 - 8x = 3$.",
+        steps: [
+          { latex: r`\text{Completing the Square} \Rightarrow (x - 4)^2 = 19 \Rightarrow x = 4 \pm \sqrt{19}`, annotation: "$a = 1$ and even $b = -8$ makes $(b/2)^2 = 16$ effortless." }
+        ]
+      }
+    ],
+    traps: [
+      {
+        title: "Expanding a ready-made vertex square into standard form to use the Quadratic Formula",
+        text: "Expanding $3(x - 4)^2 - 27 = 0$ into $3x^2 - 24x + 21 = 0$ triples the arithmetic and increases sign-error risk.",
+        wrongLatex: r`3x^2 - 24x + 21 = 0 \to \text{Quadratic Formula}`,
+        rightLatex: r`(x - 4)^2 = 9 \Rightarrow x = 4 \pm 3 = 7,\; 1`
+      }
+    ],
+    errorDebugger: {
+      type: "error-debugger",
+      title: "Spot the Unnecessary Expansion",
+      prompt: "For $4(x - 1)^2 = 36$, a student expanded the entire equation first:",
+      lines: [
+        { latex: r`4(x^2 - 2x + 1) = 36 \Rightarrow 4x^2 - 8x - 32 = 0` },
+        { latex: r`\text{The Quadratic Formula is the smartest first move here.}` }
+      ],
+      errorLineIndex: 1,
+      reasons: [
+        { label: "Dividing by $4$ gives $(x - 1)^2 = 9$, so the Square-Root Property finishes immediately with $x = 4, -2$.", correct: true },
+        { label: "$(x - 1)^2$ expands to $x^2 - 1$.", correct: false },
+        { label: "The equation has no real solutions.", correct: false }
+      ],
+      counterexample: "$(x - 1)^2 = 9 \\Rightarrow x - 1 = \\pm 3 \\Rightarrow x = 4, -2$ in two seconds!",
+      fixedLatex: r`(x - 1)^2 = 9 \Rightarrow x = 1 \pm 3 = 4,\; -2`
+    },
+    widgets: [],
+    visual: null,
+    hasWordScaffold: false,
+    refresherId: null
+  },
+
+  "U7.S6": {
+    id: "U7.S6",
+    unit: "U7",
+    title: "Linear–Quadratic Systems",
+    estimatedMinutes: 12,
+    prereqs: ["U2.S2", "U7.S1"],
+    whyItMatters:
+      "When a straight line meets a parabola, it can slice through at two points, kiss the curve at one tangent point, or miss completely. Solving linear–quadratic systems unifies Unit 2 substitution with Unit 7 quadratic solving and discriminants.",
+    intuition:
+      "Because both equations describe $y$ in terms of $x$, set the parabola equal to the line: $ax^2 + bx + c = mx + k$. Move the linear terms across so the right side equals $0$, turning the system into ONE familiar quadratic equation! The number of solutions of that quadratic tells you the exact geometry: 2 roots = 2 intersections, 1 repeated root ($\\Delta = 0$) = tangent line touching at 1 point, and 0 real roots ($\\Delta < 0$) = the line misses the parabola completely (`NO_SOLUTION`).",
+    keyRule: {
+      label: "Equate, Set to Zero, Solve, Back-Substitute",
+      latex: r`ax^2 + bx + c = mx + k \;\Rightarrow\; ax^2 + (b - m)x + (c - k) = 0`,
+      summary: "Substitute the linear rule into the quadratic, move all terms to one side ($= 0$), solve for $x$, and plug into the LINEAR equation for $y$."
+    },
+    steps: [
+      { title: "Substitute to eliminate y", body: "Set the quadratic expression equal to the linear expression." },
+      { title: "Collect everything on one side = 0", body: "Combine $x$-terms and constants cleanly to form a single quadratic $= 0$." },
+      { title: "Solve for x (watch 2, 1, or 0 roots)", body: "Factor or use the discriminant/Quadratic Formula to find all real $x$-coordinates." },
+      { title: "Use the linear equation to get y", body: "Plug each $x$-value into the simpler linear equation if full ordered pairs $(x, y)$ are requested." }
+    ],
+    microLabId: null,
+    contrastCard: {
+      type: "contrast-card",
+      title: "Three Line–Parabola Outcomes",
+      left: { title: "2 Crossings / 1 Tangent", latex: r`\Delta > 0 \text{ (2 pts)} \quad \text{or} \quad \Delta = 0 \text{ (1 pt)}`, summary: "Line slices or kisses the parabola." },
+      right: { title: "Complete Miss", latex: r`x^2 + 4 = 1 \Rightarrow x^2 = -3 \Rightarrow \emptyset`, summary: "No real solution (`NO_SOLUTION`)." }
+    },
+    examples: [
+      {
+        type: "worked-example",
+        title: "Example 1 — Two Intersections",
+        prompt: "Find the $x$-coordinates where $y = x^2 - 2x - 3$ and $y = x + 1$ intersect.",
+        steps: [
+          { latex: r`x^2 - 2x - 3 = x + 1 \Rightarrow x^2 - 3x - 4 = 0`, annotation: "Equate and set to $0$." },
+          { latex: r`(x - 4)(x + 1) = 0 \Rightarrow x = -1,\; 4`, annotation: "Factor and solve." }
+        ]
+      },
+      {
+        type: "worked-example",
+        title: "Example 2 — Single Tangent Point",
+        prompt: "Find the tangent point of $y = x^2 + 2x + 5$ and $y = 4x + 4$.",
+        steps: [
+          { latex: r`x^2 - 2x + 1 = 0 \Rightarrow (x - 1)^2 = 0 \Rightarrow x = 1`, annotation: "Repeated root signals tangency." },
+          { latex: r`y = 4(1) + 4 = 8 \Rightarrow (1, 8)`, annotation: "Substitute into the linear equation." }
+        ]
+      }
+    ],
+    traps: [
+      {
+        title: "Forgetting to subtract BOTH mx and k when moving the line across",
+        text: "Moving $y = 2x + 3$ to the left side subtracts $2x$ AND subtracts $3$.",
+        wrongLatex: r`x^2 + 5x + 1 = 2x + 3 \Rightarrow x^2 + 3x + 4 = 0`,
+        rightLatex: r`x^2 + 5x + 1 = 2x + 3 \Rightarrow x^2 + 3x - 2 = 0`
+      }
+    ],
+    errorDebugger: {
+      type: "error-debugger",
+      title: "Spot the Sign Error Moving Terms",
+      prompt: "Find the mistake when solving $y = x^2 + x - 2$ and $y = 3x + 1$:",
+      lines: [
+        { latex: r`x^2 + x - 2 = 3x + 1` },
+        { latex: r`x^2 - 2x - 1 = 0` }
+      ],
+      errorLineIndex: 1,
+      reasons: [
+        { label: "Subtracting $+1$ from $-2$ gives $-3$, not $-1$, yielding $x^2 - 2x - 3 = 0$ and $x = 3, -1$.", correct: true },
+        { label: "$x - 3x$ equals $+2x$.", correct: false },
+        { label: "The parabola and line never intersect.", correct: false }
+      ],
+      counterexample: "Check $x = 3$: $3^2 + 3 - 2 = 10$ and $3(3) + 1 = 10$ — exact intersection at $(3, 10)$!",
+      fixedLatex: r`x^2 - 2x - 3 = 0 \Rightarrow (x - 3)(x + 1) = 0 \Rightarrow x = -1,\; 3`
+    },
+    widgets: [],
+    visual: null,
+    hasWordScaffold: false,
+    refresherId: null
+  }
+};

@@ -1,0 +1,463 @@
+/** Algebra 1 Unit 3 canonical v2 lessons (U3.S1–U3.S6). */
+import type { Lesson } from "@vdm/contracts";
+
+const r = String.raw;
+
+export const U3_LESSONS: Record<string, Lesson> = {
+  "U3.S1": {
+    id: "U3.S1",
+    unit: "U3",
+    title: "Functions, Relations & Function Notation $f(x)$",
+    estimatedMinutes: 11,
+    prereqs: ["U1.S1"],
+    whyItMatters:
+      "Function notation $f(x)$ is the universal language of Algebra 1, Algebra 2, Precalculus, Calculus, and computer science. Clearly separating the input inside the parentheses from the output value prevents the single most common error in function problems.",
+    intuition:
+      "A function is a predictable machine: every valid input $x$ produces exactly ONE output $f(x)$ (visually, no vertical line hits its graph twice). Read $f(x)$ as 'f of x', NEVER as '$f$ times $x$'. That unlocks two opposite questions: $f(-3)$ hands you the input $x = -3$ and asks you to plug it in (with parentheses around negative inputs!), whereas $f(x) = -3$ hands you the OUTPUT and asks you to set the formula equal to $-3$ and solve backwards for $x$.",
+    keyRule: {
+      label: "Evaluate vs. Solve Backwards",
+      latex: r`f(a) \to \text{plug in } x = a \qquad \text{vs.} \qquad f(x) = a \to \text{solve formula} = a \text{ for } x`,
+      summary: "Check whether the given number sits inside $f(\\cdot)$ (input) or across the equals sign (output)."
+    },
+    steps: [
+      { title: "Identify input vs. output", body: "If a number is inside $f(a)$, substitute it for $x$; if $f(x) = a$, set the rule equal to $a$." },
+      { title: "Protect negative or expression inputs", body: "Always wrap negative numbers like $(-4)$ or expressions like $(x + 2)$ in parentheses before squaring or multiplying." },
+      { title: "Follow order of operations", body: "Evaluate exponents before multiplying by any leading coefficient." }
+    ],
+    microLabId: null,
+    contrastCard: {
+      type: "contrast-card",
+      title: "Given Input vs. Given Output",
+      left: { title: "Evaluate f(4)", latex: r`f(4) = 3(4) - 5 = 7`, summary: "Plug $4$ in for $x$." },
+      right: { title: "Solve f(x) = 4", latex: r`3x - 5 = 4 \Rightarrow x = 3`, summary: "Set output equal to $4$ and solve for $x$." }
+    },
+    examples: [
+      {
+        type: "worked-example",
+        title: "Example 1 — Quadratic With Negative Input",
+        prompt: "For $f(x) = 2x^2 - 3x + 1$, evaluate $f(-2)$.",
+        steps: [
+          { latex: r`f(-2) = 2(-2)^2 - 3(-2) + 1`, annotation: "Wrap $-2$ in parentheses everywhere." },
+          { latex: r`f(-2) = 2(4) + 6 + 1 = 15`, annotation: "Square $(-2)^2 = 4$ first, then multiply and add." }
+        ]
+      },
+      {
+        type: "worked-example",
+        title: "Example 2 — Solving f(x) = Output",
+        prompt: "For $f(x) = -4x + 7$, find $x$ when $f(x) = -9$.",
+        steps: [
+          { latex: r`-4x + 7 = -9`, annotation: "Set the formula equal to the given output $-9$." },
+          { latex: r`-4x = -16 \Rightarrow x = 4`, annotation: "Subtract $7$ and divide by $-4$." }
+        ]
+      }
+    ],
+    traps: [
+      {
+        title: "Plugging an output value into x instead of solving for x",
+        text: "Read carefully: $f(x) = 10$ means the output is $10$, NOT $x = 10$.",
+        wrongLatex: r`f(x) = 10 \Rightarrow 2(10) - 4 = 16`,
+        rightLatex: r`2x - 4 = 10 \Rightarrow x = 7`
+      }
+    ],
+    errorDebugger: {
+      type: "error-debugger",
+      title: "Spot the Bare Negative Square",
+      prompt: "Find the mistake when evaluating $f(-3)$ for $f(x) = x^2 + 2x$:",
+      lines: [
+        { latex: r`f(-3) = -3^2 + 2(-3)` },
+        { latex: r`f(-3) = -9 - 6 = -15` }
+      ],
+      errorLineIndex: 0,
+      reasons: [
+        { label: "Squaring the negative input requires parentheses: $(-3)^2 = +9$, not $-9$.", correct: true },
+        { label: "$2(-3)$ equals $+6$.", correct: false },
+        { label: "You should solve $x^2 + 2x = -3$ instead.", correct: false }
+      ],
+      counterexample: "$(-3) \\cdot (-3) = +9$, so $9 - 6 = 3$.",
+      fixedLatex: r`f(-3) = (-3)^2 + 2(-3) = 9 - 6 = 3`
+    },
+    widgets: [],
+    visual: null,
+    hasWordScaffold: false,
+    refresherId: "REF.INT_FRAC"
+  },
+
+  "U3.S2": {
+    id: "U3.S2",
+    unit: "U3",
+    title: "Domain & Range (Inequality & Interval Notation)",
+    estimatedMinutes: 12,
+    prereqs: ["U1.S7", "U3.S1"],
+    whyItMatters:
+      "Every graph and real-world model only operates over a valid window of inputs and produces a specific band of outputs. Reading domain and range in interval notation cleanly prepares you for piecewise, exponential, quadratic, and radical functions throughout high school math.",
+    intuition:
+      "Imagine shining a bright spotlight straight down onto the $x$-axis: the shadow cast by the graph from leftmost point to rightmost point is the DOMAIN. Now shine the spotlight horizontally onto the $y$-axis: the shadow from lowest point to highest point is the RANGE. Always write intervals from SMALLEST to LARGEST. Use square brackets `[` or `]` when a solid dot is included, and round parentheses `(` or `)` for open circles or $\\pm\\infty$ (since infinity is never a reachable number).",
+    keyRule: {
+      label: "Shadow Rule + Bracket Rule",
+      latex: r`\text{Domain} = [\text{left}, \text{right}] \;(x), \qquad \text{Range} = [\text{bottom}, \text{top}] \;(y)`,
+      summary: "Domain reads left-to-right on $x$; Range reads bottom-to-top on $y$; solid dot uses `[ ]`, open circle or $\\infty$ uses `( )`."
+    },
+    steps: [
+      { title: "Identify whether Domain or Range is requested", body: "Domain = $x$-axis (left to right); Range = $y$-axis (bottom to top)." },
+      { title: "Locate the extreme endpoints", body: "Check if arrows continue forever ($-\\infty$ or $\\infty$) or stop at endpoints." },
+      { title: "Match bracket types to dots", body: "Use `[` / `]` for solid included dots and `(` / `)` for open circles and $\\pm\\infty$." }
+    ],
+    microLabId: "U3.M1",
+    contrastCard: null,
+    examples: [
+      {
+        type: "worked-example",
+        title: "Example 1 — Bounded Segment With Mixed Endpoints",
+        prompt: "A segment runs from open circle $(-3, 1)$ to solid dot $(4, 6)$. State its domain and range.",
+        steps: [
+          { latex: r`\text{Domain: } (-3, 4]`, annotation: "Leftmost $x = -3$ (open) to rightmost $x = 4$ (closed)." },
+          { latex: r`\text{Range: } (1, 6]`, annotation: "Lowest $y = 1$ (open) to highest $y = 6$ (closed)." }
+        ]
+      },
+      {
+        type: "worked-example",
+        title: "Example 2 — Ray Continuing Forever",
+        prompt: "A curve starts at solid point $(2, -1)$ and rises up and right forever. State domain and range.",
+        steps: [
+          { latex: r`\text{Domain: } [2, \infty)`, annotation: "$x$ starts at $2$ (included) and extends to $+\\infty$." },
+          { latex: r`\text{Range: } [-1, \infty)`, annotation: "$y$ starts at $-1$ (included) and rises to $+\\infty$." }
+        ]
+      }
+    ],
+    traps: [
+      {
+        title: "Putting brackets on infinity or reversing endpoint order",
+        text: "Infinity is never included (always use parentheses), and intervals must always go from smaller number to larger number.",
+        wrongLatex: r`[5, -2) \text{ or } [2, \infty]`,
+        rightLatex: r`(-2, 5] \text{ and } [2, \infty)`
+      }
+    ],
+    errorDebugger: {
+      type: "error-debugger",
+      title: "Spot the Axis Swap",
+      prompt: "A segment connects solid $(-2, 5)$ to open $(3, -1)$. A student wrote the range as $[-2, 3)$:",
+      lines: [
+        { latex: r`\text{Endpoints: } (-2, 5) \text{ closed and } (3, -1) \text{ open}` },
+        { latex: r`\text{Range} = [-2, 3)` }
+      ],
+      errorLineIndex: 1,
+      reasons: [
+        { label: "$[-2, 3)$ is the DOMAIN ($x$-values); the RANGE uses $y$-values from lowest to highest: $(-1, 5]$.", correct: true },
+        { label: "Both endpoints should be closed brackets.", correct: false },
+        { label: "The range should be written $[5, -1)$.", correct: false }
+      ],
+      counterexample: "The lowest $y$-value is $-1$ (open) and the highest $y$-value is $5$ (closed).",
+      fixedLatex: r`\text{Range} = (-1, 5]`
+    },
+    widgets: [],
+    visual: null,
+    hasWordScaffold: false,
+    refresherId: "REF.INT_FRAC"
+  },
+
+  "U3.S3": {
+    id: "U3.S3",
+    unit: "U3",
+    title: "Key Features of Graphs",
+    estimatedMinutes: 11,
+    prereqs: ["U3.S2"],
+    whyItMatters:
+      "Graphs summarize complex behavior at a glance: where a quantity peaks, where it turns downward, where it crosses zero, and how it behaves in the long run. Reading these key features accurately is essential for quadratic optimization, exponential trends, and AP Calculus.",
+    intuition:
+      "Always read a graph from LEFT to RIGHT, like reading a sentence. Where the curve climbs uphill as $x$ increases, the function is INCREASING; where it falls downhill, it is DECREASING. Here is the #1 rule that separates Algebra 1 masters from beginners: even though you LOOK at $y$ to decide whether the graph is rising or falling, you ALWAYS report the interval using $x$-values! Similarly, a function is positive ($f(x) > 0$) wherever the curve lies above the $x$-axis.",
+    keyRule: {
+      label: "Always Report Intervals in x-Values",
+      latex: r`\text{Increasing/Decreasing/Positive/Negative intervals use } x\text{-coordinates, never } y\text{-coordinates}`,
+      summary: "Trace left to right to judge rising vs. falling, then write the $x$-interval over which that behavior occurs."
+    },
+    steps: [
+      { title: "Locate intercepts and turning points", body: "Mark $x$-intercepts (zeros), the $y$-intercept, and any relative peaks (max) or valleys (min)." },
+      { title: "Trace left to right for rising vs. falling", body: "Split the $x$-axis at the $x$-coordinate of each turning point." },
+      { title: "Write intervals using x-values only", body: "Use open parentheses around turning points when reporting increasing or decreasing intervals." }
+    ],
+    microLabId: null,
+    contrastCard: {
+      type: "contrast-card",
+      title: "Maximum Value vs. Increasing Interval",
+      left: { title: "Maximum Value (y)", latex: r`\text{Vertex } (2, 7) \Rightarrow \text{Max value is } y = 7`, summary: "How HIGH the peak reaches." },
+      right: { title: "Increasing Interval (x)", latex: r`\text{Increasing on } (-\infty, 2)`, summary: "Which $x$-values climb up toward the peak." }
+    },
+    examples: [
+      {
+        type: "worked-example",
+        title: "Example 1 — Downward Parabola Turning Point",
+        prompt: "A downward-opening parabola has vertex $(3, 8)$. Where is it increasing and where is it decreasing?",
+        steps: [
+          { latex: r`\text{Increasing: } (-\infty, 3)`, annotation: "Left of $x = 3$, the curve climbs up to the peak." },
+          { latex: r`\text{Decreasing: } (3, \infty)`, annotation: "Right of $x = 3$, the curve falls downhill." }
+        ]
+      },
+      {
+        type: "worked-example",
+        title: "Example 2 — Positive Interval",
+        prompt: "An upward parabola crosses the $x$-axis at $(-2, 0)$ and $(4, 0)$. Where is $f(x) < 0$?",
+        steps: [
+          { latex: r`(-2, 4)`, annotation: "Between the two zeros, the U-shaped curve dips below the $x$-axis." }
+        ]
+      }
+    ],
+    traps: [
+      {
+        title: "Using the vertex y-coordinate inside an increasing/decreasing interval",
+        text: "An interval of increase answers 'for which $x$-values is the graph going up?', so its endpoint must be $h$, never $k$.",
+        wrongLatex: r`\text{Vertex } (3, 8) \Rightarrow \text{Increasing on } (-\infty, 8)`,
+        rightLatex: r`\text{Vertex } (3, 8) \Rightarrow \text{Increasing on } (-\infty, 3)`
+      }
+    ],
+    errorDebugger: {
+      type: "error-debugger",
+      title: "Spot the y-Coordinate Interval Trap",
+      prompt: "An upward parabola has vertex $(-1, -6)$. Find the error:",
+      lines: [
+        { latex: r`\text{The graph falls on the left and rises on the right.}` },
+        { latex: r`\text{Increasing on } (-6, \infty)` }
+      ],
+      errorLineIndex: 1,
+      reasons: [
+        { label: "Increasing intervals use $x$-values, so the endpoint is $x = -1$, giving $(-1, \\infty)$.", correct: true },
+        { label: "An upward parabola is never increasing.", correct: false },
+        { label: "It should be decreasing on $(-6, \\infty)$.", correct: false }
+      ],
+      counterexample: "At $x = -4$ (which is $> -6$), the parabola is still moving DOWN toward $x = -1$.",
+      fixedLatex: r`\text{Increasing on } (-1, \infty)`
+    },
+    widgets: [],
+    visual: null,
+    hasWordScaffold: false,
+    refresherId: null
+  },
+
+  "U3.S4": {
+    id: "U3.S4",
+    unit: "U3",
+    title: "Average Rate of Change Over an Interval",
+    estimatedMinutes: 12,
+    prereqs: ["U1.S1", "U3.S1", "U3.S3"],
+    whyItMatters:
+      "Nonlinear curves constantly change steepness, so they do not have a single slope everywhere. Average rate of change measures the overall slope of the straight secant line connecting two endpoints—it is literally the direct precursor to the derivative in Calculus.",
+    intuition:
+      "If you drive 150 miles in 3 hours, your speedometer might bounce between 35 and 70 mph, yet your average speed is simply $\\frac{\\text{total distance}}{\\text{total time}} = 50$ mph. Average rate of change over $[a, b]$ works the exact same way: compute $f(a)$ and $f(b)$, find the net change in output $f(b) - f(a)$, and divide by the width of the input interval $b - a$. Always check the denominator—do NOT assume $\\Delta x = 1$!",
+    keyRule: {
+      label: "Average Rate of Change Formula",
+      latex: r`\text{AROC}_{[a,b]} = \frac{f(b) - f(a)}{b - a}`,
+      summary: "Evaluate $f$ at both interval endpoints and compute the secant slope $\\frac{f(b) - f(a)}{b - a}$."
+    },
+    steps: [
+      { title: "Identify interval endpoints a and b", body: "Read $a$ and $b$ from $[a, b]$ or from the requested table rows." },
+      { title: "Compute both outputs", body: "Find $f(a)$ and $f(b)$ carefully, wrapping negative inputs in parentheses." },
+      { title: "Divide change in output by change in input", body: "Compute $\\frac{f(b) - f(a)}{b - a}$ and reduce the fraction completely." }
+    ],
+    microLabId: null,
+    contrastCard: {
+      type: "contrast-card",
+      title: "Net Change vs. Average Rate of Change",
+      left: { title: "Net Change", latex: r`f(5) - f(2) = 27 - 6 = 21`, summary: "Total change in $y$ only (forgets to divide by $\\Delta x$)." },
+      right: { title: "Average Rate of Change", latex: r`\frac{f(5) - f(2)}{5 - 2} = \frac{21}{3} = 7`, summary: "Change in $y$ PER unit of $x$." }
+    },
+    examples: [
+      {
+        type: "worked-example",
+        title: "Example 1 — Nonlinear Equation Over [1, 4]",
+        prompt: "Find the average rate of change of $f(x) = x^2 + 2$ on $[1, 4]$.",
+        steps: [
+          { latex: r`f(1) = 3, \quad f(4) = 18`, annotation: "Evaluate at both endpoints." },
+          { latex: r`\frac{18 - 3}{4 - 1} = \frac{15}{3} = 5`, annotation: "Divide net output change by $\\Delta x = 3$." }
+        ]
+      },
+      {
+        type: "worked-example",
+        title: "Example 2 — Negative Interval With Negative Rate",
+        prompt: "Find the average rate of change of $f(x) = -2x^2 + 5$ on $[0, 3]$.",
+        steps: [
+          { latex: r`f(0) = 5, \quad f(3) = -13`, annotation: "Compute $f(0)$ and $f(3)$." },
+          { latex: r`\frac{-13 - 5}{3 - 0} = \frac{-18}{3} = -6`, annotation: "Simplify to $-6$." }
+        ]
+      }
+    ],
+    traps: [
+      {
+        title: "Forgetting to divide by b - a when Delta x is not 1",
+        text: "Subtracting $f(b) - f(a)$ alone gives total change, not rate per unit of $x$. Always divide by $b - a$.",
+        wrongLatex: r`\text{AROC} = f(4) - f(1) = 15`,
+        rightLatex: r`\text{AROC} = \frac{f(4) - f(1)}{4 - 1} = 5`
+      }
+    ],
+    errorDebugger: {
+      type: "error-debugger",
+      title: "Spot the Missing Run Denominator",
+      prompt: "For $f(x) = x^2$ on $[2, 5]$, spot the mistake:",
+      lines: [
+        { latex: r`f(2) = 4, \quad f(5) = 25` },
+        { latex: r`\text{Average rate of change} = 25 - 4 = 21` }
+      ],
+      errorLineIndex: 1,
+      reasons: [
+        { label: "You must divide $25 - 4$ by the interval width $5 - 2 = 3$, giving $7$.", correct: true },
+        { label: "$f(5)$ equals $10$, not $25$.", correct: false },
+        { label: "Average rate of change subtracts $4 - 25$.", correct: false }
+      ],
+      counterexample: "Over 3 units of $x$, rising by 21 means an average climb of $21 / 3 = 7$ per unit.",
+      fixedLatex: r`\frac{25 - 4}{5 - 2} = \frac{21}{3} = 7`
+    },
+    widgets: [],
+    visual: null,
+    hasWordScaffold: true,
+    refresherId: "REF.SLOPE_INT"
+  },
+
+  "U3.S5": {
+    id: "U3.S5",
+    unit: "U3",
+    title: "Absolute-Value & Simple Piecewise Graphs",
+    estimatedMinutes: 12,
+    prereqs: ["U1.S6", "U3.S1"],
+    whyItMatters:
+      "The transformation parameters $a, h, k$ in $f(x) = a|x - h| + k$ work identically for parabolas in Unit 6 and almost every function family in Algebra 2. Piecewise functions also model real-world tiered pricing, tax brackets, and shipping rates.",
+    intuition:
+      "The parent V-graph $f(x) = |x|$ has its sharp corner (vertex) at $(0, 0)$ with branches of slope $\\pm 1$. In $f(x) = a|x - h| + k$, the vertex shifts to $(h, k)$—notice $h$ is the number that makes the inside equal zero, so $(x + 3)$ shifts LEFT to $h = -3$! The multiplier $a$ stretches or flips the V upside down when $a < 0$. For a piecewise function, treat the right-hand conditions ($x \\le c$ vs. $x > c$) like traffic gates: check which gate your input enters first, then evaluate ONLY that single branch.",
+    keyRule: {
+      label: "Vertex Shift & Piecewise Gate Rule",
+      latex: r`f(x) = a|x - h| + k \;\Rightarrow\; \text{Vertex } (h, k), \text{ opens } (a > 0 \text{ up}, a < 0 \text{ down})`,
+      summary: "Find $h$ by setting the inside of $|\\cdot|$ to $0$; on piecewise functions, test the domain inequality first—especially at the boundary."
+    },
+    steps: [
+      { title: "Read vertex (h, k) from a|x - h| + k", body: "Set $x - h = 0$ to find $h$ (opposite sign!) and read $k$ directly with its own sign." },
+      { title: "Check opening and slope a", body: "Positive $a$ opens upward (V); negative $a$ opens downward (inverted V)." },
+      { title: "Check the piecewise inequality gate", body: "Compare your input $x$ to the boundary cutoff; an inclusive symbol ($\\le$ or $\\ge$) claims the boundary point." }
+    ],
+    microLabId: "U3.M2",
+    contrastCard: null,
+    examples: [
+      {
+        type: "worked-example",
+        title: "Example 1 — Vertex & Opening of Absolute-Value Graph",
+        prompt: "Find the vertex and opening direction of $f(x) = -2|x + 4| + 3$.",
+        steps: [
+          { latex: r`x + 4 = 0 \Rightarrow h = -4`, annotation: "Inside sign flips: $+4$ shifts $4$ units left." },
+          { latex: r`\text{Vertex } (-4, 3), \text{ opens downward}`, annotation: "$k = 3$ shifts up $3$, and $a = -2 < 0$ flips the V upside down." }
+        ]
+      },
+      {
+        type: "worked-example",
+        title: "Example 2 — Piecewise Boundary Evaluation",
+        prompt: "Evaluate $f(2)$ for $f(x) = 3x - 1$ if $x \\le 2$, and $f(x) = -x + 10$ if $x > 2$.",
+        steps: [
+          { latex: r`2 \le 2 \text{ is True}`, annotation: "Use the top branch because $\\le$ includes the boundary $2$." },
+          { latex: r`f(2) = 3(2) - 1 = 5`, annotation: "Evaluate only the selected branch." }
+        ]
+      }
+    ],
+    traps: [
+      {
+        title: "Flipping the horizontal shift direction",
+        text: "Because the formula has a built-in minus sign $x - h$, $|x + 4|$ has vertex at $x = -4$, not $+4$.",
+        wrongLatex: r`|x + 4| + 3 \Rightarrow \text{Vertex } (4, 3)`,
+        rightLatex: r`|x + 4| + 3 \Rightarrow \text{Vertex } (-4, 3)`
+      }
+    ],
+    errorDebugger: {
+      type: "error-debugger",
+      title: "Spot the Boundary Branch Error",
+      prompt: "For $f(x) = 2x + 1$ ($x \\le 3$) and $f(x) = x - 5$ ($x > 3$), a student evaluated $f(3)$:",
+      lines: [
+        { latex: r`\text{Since } x = 3 \text{ is at the boundary, plug into the bottom rule.}` },
+        { latex: r`f(3) = 3 - 5 = -2` }
+      ],
+      errorLineIndex: 0,
+      reasons: [
+        { label: "$3 > 3$ is false while $3 \\le 3$ is true, so $f(3)$ must use the top branch ($2(3) + 1 = 7$).", correct: true },
+        { label: "You must average both branches at $x = 3$.", correct: false },
+        { label: "Piecewise functions are always undefined at the cutoff.", correct: false }
+      ],
+      counterexample: "The inequality $x \\le 3$ explicitly includes $3$.",
+      fixedLatex: r`f(3) = 2(3) + 1 = 7`
+    },
+    widgets: [],
+    visual: null,
+    hasWordScaffold: false,
+    refresherId: "REF.INT_FRAC"
+  },
+
+  "U3.S6": {
+    id: "U3.S6",
+    unit: "U3",
+    title: "Arithmetic Sequences",
+    estimatedMinutes: 11,
+    prereqs: ["U1.S1", "U3.S1"],
+    whyItMatters:
+      "Arithmetic sequences are simply linear functions restricted to positive integer inputs $n = 1, 2, 3, \\dots$ Recognizing the constant step $d$ lets you leap straight to the 25th or 100th term in one calculation instead of listing terms one by one.",
+    intuition:
+      "An arithmetic sequence adds the exact same common difference $d$ at every step: $a_1, a_1 + d, a_1 + 2d, \\dots$ Notice the off-by-one pattern: term 1 takes $0$ steps of $d$, term 2 takes $1$ step, term 3 takes $2$ steps, and term $n$ takes $(n - 1)$ steps! That explains why the explicit formula is $a_n = a_1 + (n - 1)d$. If you distribute and simplify, it becomes $a_n = dn + (a_1 - d)$, which is literally $y = mx + b$ with slope $d$.",
+    keyRule: {
+      label: "Explicit & Recursive Arithmetic Formulas",
+      latex: r`a_n = a_1 + (n - 1)d, \qquad a_n = a_{n-1} + d`,
+      summary: "Find $d = a_2 - a_1$ and jump directly to term $n$ with $(n - 1)$ steps from $a_1$."
+    },
+    steps: [
+      { title: "Verify the common difference d", body: "Subtract $a_2 - a_1$ and confirm $a_3 - a_2$ gives the same signed difference $d$." },
+      { title: "Write the explicit formula", body: "Substitute $a_1$ and $d$ into $a_n = a_1 + (n - 1)d$." },
+      { title: "Evaluate the target term", body: "Plug in $n$, subtract $1$ FIRST, then multiply by $d$ and add $a_1$." }
+    ],
+    microLabId: null,
+    contrastCard: {
+      type: "contrast-card",
+      title: "Recursive vs. Explicit Formula",
+      left: { title: "Recursive", latex: r`a_1 = 5,\; a_n = a_{n-1} + 4`, summary: "Great for finding the next term, slow for finding $a_{25}$." },
+      right: { title: "Explicit", latex: r`a_n = 5 + (n - 1)(4) = 4n + 1`, summary: "Computes $a_{25} = 101$ directly in one step." }
+    },
+    examples: [
+      {
+        type: "worked-example",
+        title: "Example 1 — Decreasing Arithmetic Sequence",
+        prompt: "Find $a_{20}$ for $14, 11, 8, 5, \\dots$",
+        steps: [
+          { latex: r`a_1 = 14, \quad d = 11 - 14 = -3`, annotation: "Note that $d$ is negative because the terms decrease." },
+          { latex: r`a_{20} = 14 + (20 - 1)(-3) = 14 - 57 = -43`, annotation: "Use $19$ steps of $-3$." }
+        ]
+      },
+      {
+        type: "worked-example",
+        title: "Example 2 — Simplified Explicit Rule",
+        prompt: "Write a simplified explicit formula for $-4, 2, 8, 14, \\dots$",
+        steps: [
+          { latex: r`a_n = -4 + (n - 1)(6)`, annotation: "$a_1 = -4$ and $d = 6$." },
+          { latex: r`a_n = 6n - 10`, annotation: "Distribute $6$ and combine $-4 - 6 = -10$." }
+        ]
+      }
+    ],
+    traps: [
+      {
+        title: "Multiplying d by n instead of (n - 1)",
+        text: "Because $a_1$ is already term 1, reaching term $n$ takes $n - 1$ additions of $d$, not $n$.",
+        wrongLatex: r`a_{25} = a_1 + 25d`,
+        rightLatex: r`a_{25} = a_1 + 24d`
+      }
+    ],
+    errorDebugger: {
+      type: "error-debugger",
+      title: "Spot the Off-by-One Term Slip",
+      prompt: "Find the mistake when computing $a_{10}$ for $5, 9, 13, 17, \\dots$:",
+      lines: [
+        { latex: r`a_1 = 5,\quad d = 4` },
+        { latex: r`a_{10} = 5 + 10(4) = 45` }
+      ],
+      errorLineIndex: 1,
+      reasons: [
+        { label: "The explicit formula uses $(n - 1) = 9$ steps from $a_1$, giving $5 + 9(4) = 41$.", correct: true },
+        { label: "The common difference is $-4$.", correct: false },
+        { label: "You must multiply $5$ by $10$ first.", correct: false }
+      ],
+      counterexample: "Test $n = 1$: $5 + 1(4) = 9 \\neq 5$, proving $a_1 + nd$ is shifted by one term.",
+      fixedLatex: r`a_{10} = 5 + (10 - 1)(4) = 41`
+    },
+    widgets: [],
+    visual: null,
+    hasWordScaffold: true,
+    refresherId: "REF.SLOPE_INT"
+  }
+};

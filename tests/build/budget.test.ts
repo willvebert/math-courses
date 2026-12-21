@@ -90,14 +90,14 @@ describe.skipIf(!built)("production bundle budget", () => {
     const raw = listed.reduce((n, p) => n + read(p === "/" ? "index.html" : p).length, 0);
     expect(listed.length, `precache files ${listed.length}`).toBeLessThanOrEqual(BUDGET.precache.files);
     expect(raw, `precache raw ${raw}`).toBeLessThanOrEqual(BUDGET.precache.raw);
-    expect(listed.filter((p) => /\/(StaffShell|prealgebra|sat-math|act-math|mathlive|Print|StudyPrintDoc|MentorPrintDoc|u\d)/.test(p))).toEqual([]);
+    expect(listed.filter((p) => /\/(StaffShell|prealgebra|algebra1|sat-math|act-math|mathlive|Print|StudyPrintDoc|MentorPrintDoc|u\d)/.test(p))).toEqual([]);
     expect(listed.filter((p) => p.startsWith("/vendor/mathlive/"))).toEqual([]);
   });
 
   it("ships exactly the production courses, each as its own lazy chunk", () => {
     const plan = JSON.parse(read("precache-manifest.json").toString("utf8")) as { courses: Record<string, string[]> };
-    expect(Object.keys(plan.courses).sort()).toEqual(["act-math", "prealgebra", "sat-math"]);
-    for (const id of ["prealgebra", "sat-math", "act-math"]) expect(jsFiles.some((f) => f.startsWith(`assets/${id}-`)), id).toBe(true);
+    expect(Object.keys(plan.courses).sort()).toEqual(["act-math", "algebra1", "prealgebra", "sat-math"]);
+    for (const id of ["prealgebra", "algebra1", "sat-math", "act-math"]) expect(jsFiles.some((f) => f.startsWith(`assets/${id}-`)), id).toBe(true);
   });
 });
 

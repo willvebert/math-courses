@@ -48,8 +48,8 @@ describe.skipIf(!built)("dist/ contents", () => {
     const assets = files.filter((f) => f.startsWith("assets/") && /\.(js|css)$/.test(f));
     expect(assets.length).toBeGreaterThan(2);
     expect(listed.has("/sw.js")).toBe(false);
-    expect([...listed].some((p) => /\/(StaffShell|prealgebra|mathlive)/.test(p))).toBe(false);
-    expect(Object.keys(plan.courses).sort()).toEqual(["act-math", "prealgebra", "sat-math"]);
+    expect([...listed].some((p) => /\/(StaffShell|prealgebra|algebra1|mathlive)/.test(p))).toBe(false);
+    expect(Object.keys(plan.courses).sort()).toEqual(["act-math", "algebra1", "prealgebra", "sat-math"]);
     const covered = new Set([...listed, ...plan.shared, ...Object.values(plan.courses).flat()]);
     // Only the staff area (and its print preview) is outside every list (staff are online; it is cached at runtime on first use).
     expect(assets.filter((f) => !covered.has(`/${f}`)).every((f) => /^assets\/(StaffShell|MentorPrintDoc)-/.test(f))).toBe(true);

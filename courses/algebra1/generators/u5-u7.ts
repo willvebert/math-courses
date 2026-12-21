@@ -1,0 +1,1040 @@
+/**
+ * Algebra 1 Domain C generators:
+ * - Unit 5 (`U5.S1`–`U5.S7`): Polynomials & Factoring
+ * - Unit 6 (`U6.S1`–`U6.S5`): Quadratic Functions & Graphs
+ * - Unit 7 (`U7.S1`–`U7.S6`): Solving Quadratic Equations
+ */
+import type { Surface, WordScaffold } from "@vdm/contracts";
+import type { Rng } from "@vdm/math-kernel";
+import {
+  buildChoices,
+  fmtCoeffVar,
+  fmtFactorLatex,
+  fmtQuadCanon,
+  fmtQuadLatex,
+  fmtRadicalCanon,
+  fmtRadicalLatex,
+  fmtSigned,
+  fracCanon,
+  fracLatex,
+  gcd,
+  pickInt,
+  sampleCurve,
+  simplifySqrtParts,
+  type RawDraft,
+  type SkillGenerator
+} from "./helpers.ts";
+
+const r = String.raw;
+
+// ---------- UNIT 5: Polynomials & Factoring ----------
+
+function genU5S1(rng: Rng): RawDraft {
+  // Adding & Subtracting Polynomials (>=60% subtraction with negative terms inside second parenthesis)
+  const isSub = rng.int(1, 10) <= 7;
+  const a1 = pickInt(rng, -5, 6, [0]);
+  const b1 = pickInt(rng, -7, 7, [0]);
+  const c1 = pickInt(rng, -8, 8, [0]);
+  const a2 = pickInt(rng, -4, 5, [0, isSub ? a1 : -a1]);
+  const b2 = -rng.int(2, 7); // negative term inside second parens to test sign distribution
+  const c2 = -rng.int(1, 8);
+
+  const p1 = fmtQuadLatex(a1, b1, c1);
+  const p2 = fmtQuadLatex(a2, b2, c2);
+  const ra = isSub ? a1 - a2 : a1 + a2;
+  const rb = isSub ? b1 - b2 : b1 + b2;
+  const rc = isSub ? c1 - c2 : c1 + c2;
+  const ansLat = fmtQuadLatex(ra, rb, rc);
+
+  return {
+    answerType: "expression",
+    canonical: fmtQuadCanon(ra, rb, rc),
+    answerLatex: ansLat,
+    variables: ["x"],
+    promptText: `Simplify and write the result in standard descending form:`,
+    promptLatex: `(${p1}) ${isSub ? "-" : "+"} (${p2})`,
+    hints: [
+      isSub ? "Distribute the minus sign to EVERY term inside the second set of parentheses before combining." : "Combine coefficients of matching powers of $x$.",
+      "Keep exponents unchanged when adding or subtracting like terms."
+    ],
+    steps: [
+      { latex: isSub ? `${p1} ${fmtCoeffVar(-a2, "x^2")} ${fmtCoeffVar(-b2, "x")} ${fmtSigned(-c2)}` : `${p1} + ${p2}`, annotation: isSub ? "Flip the sign of every term in the second polynomial." : "Remove parentheses." },
+      { latex: `(${a1} ${isSub ? "-" : "+"} ${a2})x^2 + (${b1} ${isSub ? "-" : "+"} (${b2}))x + (${c1} ${isSub ? "-" : "+"} (${c2}))`, annotation: "Group like terms by degree." },
+      { latex: ansLat, annotation: "Simplify into descending standard form." }
+    ],
+    misconceptions: isSub
+      ? [{ tag: "sign_flip_point_slope", match: fmtQuadCanon(a1 - a2, b1 + b2, c1 + c2), feedback: "Remember to distribute the minus sign to the $x$-term and constant term in the second polynomial too." }]
+      : []
+  };
+}
+
+function genU5S2(rng: Rng): RawDraft {
+  // Multiplying Polynomials & Special Products ((ax +- b)^2 Freshman's Dream, difference of squares, binomial x binomial)
+  const kind = rng.int(0, 2);
+  if (kind === 0) {
+    // Square of a binomial (ax +- b)^2
+    const a = rng.pick([1, 2, 3]);
+    const b = pickInt(rng, -6, 6, [0]);
+    const expanded = fmtQuadLatex(a * a, 2 * a * b, b * b);
+    const binom = fmtFactorLatex(a, b);
+    return {
+      answerType: "expression",
+      canonical: fmtQuadCanon(a * a, 2 * a * b, b * b),
+      answerLatex: expanded,
+      variables: ["x"],
+      promptText: `Expand and simplify the special product:`,
+      promptLatex: `${binom}^2`,
+      hints: [
+        `Write ${binom}^2 as ${binom}${binom} — never square each term separately!`,
+        `The middle term is $2(${a === 1 ? "" : a}x)(${b}) = ${2 * a * b}x$.`
+      ],
+      steps: [
+        { latex: `${binom}${binom}`, annotation: "Write out both identical binomial factors." },
+        { latex: `${a * a}x^2 ${fmtCoeffVar(a * b, "x")} ${fmtCoeffVar(a * b, "x")} + ${b * b}`, annotation: "Multiply all four pairs (FOIL / area model)." },
+        { latex: expanded, annotation: "Combine the two identical middle terms." }
+      ],
+      misconceptions: [
+        { tag: "freshman_dream", match: fmtQuadCanon(a * a, 0, b * b), feedback: r`Freshman's Dream trap! $(ax + b)^2$ always includes the middle term $2abx = ${2 * a * b}x$.` }
+      ]
+    };
+  }
+  if (kind === 1) {
+    // Difference of squares (ax + b)(ax - b)
+    const a = rng.pick([2, 3, 4]);
+    const b = rng.int(2, 7);
+    const expanded = fmtQuadLatex(a * a, 0, -b * b);
+    return {
+      answerType: "expression",
+      canonical: fmtQuadCanon(a * a, 0, -b * b),
+      answerLatex: expanded,
+      variables: ["x"],
+      promptText: `Multiply and simplify:`,
+      promptLatex: `(${a}x + ${b})(${a}x - ${b})`,
+      hints: ["The outer and inner products are exact opposites and cancel."],
+      steps: [
+        { latex: `${a * a}x^2 - ${a * b}x + ${a * b}x - ${b * b}`, annotation: "Expand the conjugate pair." },
+        { latex: expanded, annotation: "Cancel the middle terms to get a difference of squares." }
+      ]
+    };
+  }
+
+  // General binomial x binomial
+  const a = rng.pick([1, 2, 3]);
+  const c = rng.pick([1, 2]);
+  const b = pickInt(rng, -6, 6, [0]);
+  const d = pickInt(rng, -6, 6, [0, -b]);
+  const expanded = fmtQuadLatex(a * c, a * d + b * c, b * d);
+  return {
+    answerType: "expression",
+    canonical: fmtQuadCanon(a * c, a * d + b * c, b * d),
+    answerLatex: expanded,
+    variables: ["x"],
+    promptText: `Multiply and write in standard form:`,
+    promptLatex: `${fmtFactorLatex(a, b)}${fmtFactorLatex(c, d)}`,
+    hints: ["Multiply each term in the first binomial by every term in the second, then combine $x$-terms."],
+    steps: [
+      { latex: `${a * c}x^2 ${fmtCoeffVar(a * d, "x")} ${fmtCoeffVar(b * c, "x")} ${fmtSigned(b * d)}`, annotation: "Distribute each term cleanly." },
+      { latex: expanded, annotation: "Combine like middle terms." }
+    ]
+  };
+}
+
+function genU5S3(rng: Rng): RawDraft {
+  // Factoring Out the GCF & Factoring by Grouping (requiredForm: "factored_gcf")
+  const isGrouping = (rng.int(0, 1) === 1);
+  if (!isGrouping) {
+    const g = rng.pick([2, 3, 4, 5, 6]);
+    const p = rng.pick([2, 3, 5]);
+    const q = rng.pick([-7, -5, -4, -3, 3, 4, 7].filter((v) => gcd(Math.abs(v), p) === 1));
+    const polyLat = `${g * p}x^2 ${fmtCoeffVar(g * q, "x")}`;
+    const ansLat = `${g}x(${p}x ${fmtSigned(q)})`;
+    return {
+      answerType: "expression",
+      canonical: `${g}x(${p}x ${fmtSigned(q)})`,
+      answerLatex: ansLat,
+      variables: ["x"],
+      answerMeta: { requiredForm: "factored_gcf" },
+      promptText: `Factor out the greatest common factor (GCF) completely:`,
+      promptLatex: polyLat,
+      hints: [
+        `Find the largest integer dividing both $${g * p}$ and $${Math.abs(g * q)}$ (it is $${g}$).`,
+        `Both terms also share $x$, so the full GCF is $${g}x$.`
+      ],
+      steps: [
+        { latex: `\\text{GCF} = ${g}x`, annotation: "Extract both the numeric GCF and lowest shared power of $x$." },
+        { latex: ansLat, annotation: "Divide each original term by the GCF to build the inside factor." }
+      ]
+    };
+  }
+
+  // 4-term grouping with negative pull-out on second pair: (ax + b)(x^2 - c) or (x + p)(x^2 - q)? Keep linear x linear in x and y!
+  // Clean single-var cubic grouping: (x^2 + k)(m x + p) where k > 0 (irreducible!) and second pair pulls out negative!
+  const k = rng.pick([2, 3, 5]);
+  const m = rng.pick([2, 3]);
+  const p = -rng.pick([2, 3, 5, 7].filter((v) => gcd(v, m) === 1)); // negative so second group requires negative pull-out!
+  // Wait: (m x + p)(x^2 + k) = m x^3 + p x^2 + m k x + p k -> pair 1: x^2(mx + p), pair 2: k(mx + p).
+  // To force negative pull-out on second pair: (x^2 - k) or better yet use 2 vars: a x + a y - b x - b y -> (a - b)(x + y)
+  // Better: x^3 + p x^2 - k x - p k where k is non-square (2, 3, 5, 7) so x^2 - k is irreducible over Q!
+  const pPos = rng.pick([2, 3, 4, 5]);
+  const polyLat = `x^3 + ${pPos}x^2 - ${k}x - ${pPos * k}`;
+  const ansLat = `(x + ${pPos})(x^2 - ${k})`;
+  return {
+    answerType: "expression",
+    canonical: `(x + ${pPos})(x^2 - ${k})`,
+    answerLatex: ansLat,
+    variables: ["x"],
+    answerMeta: { requiredForm: "factored_gcf" },
+    promptText: `Factor the four-term polynomial by grouping:`,
+    promptLatex: polyLat,
+    hints: [
+      `Group the first two terms and the last two terms: $(x^3 + ${pPos}x^2) + (-${k}x - ${pPos * k})$.`,
+      `Pull out $-${k}$ from the second pair so both pairs share $(x + ${pPos})$.`
+    ],
+    steps: [
+      { latex: `x^2(x + ${pPos}) - ${k}(x + ${pPos})`, annotation: `Factor $x^2$ from the first pair and $-${k}$ from the second pair.` },
+      { latex: ansLat, annotation: `Factor out the shared binomial $(x + ${pPos})$.` }
+    ]
+  };
+}
+
+function genU5S4(rng: Rng): RawDraft {
+  // Factoring Monic Quadratics (x^2 + bx + c), roots p,q in [-12,12]\{0}, all 4 sign combos, requiredForm: "factored_complete"
+  const p = pickInt(rng, -9, 9, [0]);
+  const q = pickInt(rng, -9, 9, [0, -p]);
+  const b = p + q;
+  const c = p * q;
+  const polyLat = fmtQuadLatex(1, b, c);
+  const ansLat = p === q ? `(x ${fmtSigned(p)})^2` : `(x ${fmtSigned(p)})(x ${fmtSigned(q)})`;
+  return {
+    answerType: "expression",
+    canonical: `(x ${fmtSigned(p)})(x ${fmtSigned(q)})`,
+    answerLatex: ansLat,
+    variables: ["x"],
+    answerMeta: { requiredForm: "factored_complete" },
+    promptText: `Factor the quadratic completely:`,
+    promptLatex: polyLat,
+    hints: [
+      `Find two integers $p$ and $q$ with product $pq = ${c}$ and sum $p + q = ${b}$.`,
+      c > 0 ? "Positive product means both numbers share the SAME sign as $b$." : "Negative product means the two numbers have OPPOSITE signs."
+    ],
+    steps: [
+      { latex: `p \\cdot q = ${c}, \\quad p + q = ${b} \\Rightarrow (${p}, ${q})`, annotation: "Test factor pairs of $c$ until their sum equals $b$." },
+      { latex: ansLat, annotation: "Write the factored binomials and check by multiplying back." }
+    ]
+  };
+}
+
+function genU5S5(rng: Rng): RawDraft {
+  // Factoring General Quadratics (ax^2 + bx + c): strictly a in {2,3,4,5,6}, gcd(a,b,c) = 1, requiredForm: "factored_complete"
+  const leadSplits: readonly [number, number][] = [[2, 1], [3, 1], [2, 2], [5, 1], [3, 2], [4, 1]];
+  let m = 2, n = 1, p = 3, q = -2;
+  for (let attempt = 0; attempt < 100; attempt++) {
+    [m, n] = rng.pick(leadSplits);
+    p = pickInt(rng, -7, 7, [0]);
+    q = pickInt(rng, -7, 7, [0]);
+    const a = m * n;
+    const b = m * q + n * p;
+    const c = p * q;
+    if (a >= 2 && a <= 6 && b !== 0 && gcd(m, Math.abs(p)) === 1 && gcd(n, Math.abs(q)) === 1 && gcd(gcd(a, Math.abs(b)), Math.abs(c)) === 1) {
+      break;
+    }
+  }
+  const a = m * n;
+  const b = m * q + n * p;
+  const c = p * q;
+  const polyLat = fmtQuadLatex(a, b, c);
+  const ansLat = `${fmtFactorLatex(m, p)}${fmtFactorLatex(n, q)}`;
+  return {
+    answerType: "expression",
+    canonical: ansLat,
+    answerLatex: ansLat,
+    variables: ["x"],
+    answerMeta: { requiredForm: "factored_complete" },
+    promptText: `Factor the quadratic completely:`,
+    promptLatex: polyLat,
+    hints: [
+      `Use the AC method: compute $ac = ${a}(${c}) = ${a * c}$.`,
+      `Split $${b}x$ into $${m * q}x ${fmtCoeffVar(n * p, "x")}$ and factor by grouping.`
+    ],
+    steps: [
+      { latex: `ac = ${a * c} = (${m * q})(${n * p}), \\quad ${m * q} + (${n * p}) = ${b}`, annotation: "Find two integers multiplying to $ac$ and adding to $b$." },
+      { latex: `${a}x^2 ${fmtCoeffVar(m * q, "x")} ${fmtCoeffVar(n * p, "x")} ${fmtSigned(c)}`, annotation: "Rewrite the middle term using that pair." },
+      { latex: ansLat, annotation: "Factor each pair by grouping and pull out the shared binomial." }
+    ]
+  };
+}
+
+function genU5S6(rng: Rng): RawDraft {
+  // Special Patterns & Complete Multi-Step Factoring (Diff of squares, perfect square, GCF-first 2-step, 15% PRIME)
+  const roll = rng.int(1, 20);
+  if (roll <= 3) {
+    // 15% irreducible sum of squares (PRIME)
+    const a = rng.pick([1, 2, 3]);
+    const b = rng.pick([2, 3, 4, 5, 7].filter((v) => gcd(a, v) === 1));
+    const polyLat = fmtQuadLatex(a * a, 0, b * b);
+    return {
+      answerType: "expression",
+      canonical: "PRIME",
+      answerLatex: r`\text{Prime}`,
+      variables: ["x"],
+      answerMeta: { requiredForm: "factored_complete" },
+      promptText: `Factor completely over the integers (enter \`PRIME\` if irreducible):`,
+      promptLatex: polyLat,
+      hints: [
+        "Check for a numeric GCF first (here GCF = 1).",
+        "A SUM of two squares $A^2 + B^2$ cannot be factored over the real numbers."
+      ],
+      steps: [
+        { latex: `\\gcd(${a * a}, ${b * b}) = 1`, annotation: "There is no common factor greater than 1." },
+        { latex: r`\text{Prime}`, annotation: "A sum of squares with no GCF is prime (irreducible) over the integers." }
+      ]
+    };
+  }
+  if (roll <= 11) {
+    // Mandatory GCF-first 2-step difference of squares: g(x^2 - k^2) = g(x-k)(x+k)
+    const g = rng.pick([2, 3, 4, 5]);
+    const k = rng.pick([2, 3, 4, 5, 6]);
+    const polyLat = `${g}x^2 - ${g * k * k}`;
+    const ansLat = `${g}(x - ${k})(x + ${k})`;
+    return {
+      answerType: "expression",
+      canonical: ansLat,
+      answerLatex: ansLat,
+      variables: ["x"],
+      answerMeta: { requiredForm: "factored_complete" },
+      promptText: `Factor completely:`,
+      promptLatex: polyLat,
+      hints: [
+        `Always pull out the GCF ($${g}$) FIRST.`,
+        `Then factor the remaining difference of squares $x^2 - ${k * k}$.`
+      ],
+      steps: [
+        { latex: `${g}(x^2 - ${k * k})`, annotation: `Factor out the GCF $${g}$.` },
+        { latex: ansLat, annotation: "Apply difference of squares $A^2 - B^2 = (A - B)(A + B)$." }
+      ],
+      misconceptions: [
+        { tag: "unfactored_gcf", match: `${g}(x^2 - ${k * k})`, feedback: "Keep going! $x^2 - " + k * k + "$ still factors as a difference of squares." }
+      ]
+    };
+  }
+
+  // Perfect square trinomial or a^2x^2 - b^2
+  if ((rng.int(0, 1) === 1)) {
+    const a = rng.pick([2, 3, 4, 5]);
+    const b = rng.pick([3, 5, 7].filter((v) => gcd(a, v) === 1));
+    const polyLat = `${a * a}x^2 - ${b * b}`;
+    const ansLat = `(${a}x - ${b})(${a}x + ${b})`;
+    return {
+      answerType: "expression",
+      canonical: ansLat,
+      answerLatex: ansLat,
+      variables: ["x"],
+      answerMeta: { requiredForm: "factored_complete" },
+      promptText: `Factor completely:`,
+      promptLatex: polyLat,
+      hints: [`Spot the difference of squares: $(${a}x)^2 - ${b}^2$.`],
+      steps: [
+        { latex: `(${a}x)^2 - (${b})^2`, annotation: "Identify $A = " + a + "x$ and $B = " + b + "$." },
+        { latex: ansLat, annotation: "Apply $(A - B)(A + B)$." }
+      ]
+    };
+  }
+
+  const a = rng.pick([2, 3]);
+  const b = pickInt(rng, -5, 5, [0]);
+  const bSafe = gcd(a, Math.abs(b)) === 1 ? b : (b > 0 ? 5 : -5);
+  const polyLat = fmtQuadLatex(a * a, 2 * a * bSafe, bSafe * bSafe);
+  const ansLat = `${fmtFactorLatex(a, bSafe)}^2`;
+  return {
+    answerType: "expression",
+    canonical: ansLat,
+    answerLatex: ansLat,
+    variables: ["x"],
+    answerMeta: { requiredForm: "factored_complete" },
+    promptText: `Factor completely:`,
+    promptLatex: polyLat,
+    hints: [`Check whether this is a perfect-square trinomial $(Ax \\pm B)^2$.`],
+    steps: [
+      { latex: `(${a}x)^2 ${fmtSigned(2 * a * bSafe)}x + (${bSafe})^2`, annotation: `Verify the middle term equals $2(${a}x)(${bSafe}) = ${2 * a * bSafe}x$.` },
+      { latex: ansLat, annotation: "Write as a squared binomial." }
+    ]
+  };
+}
+
+function genU5S7(rng: Rng): RawDraft {
+  // Choosing the Smartest Factoring Strategy (4 tiles)
+  const cases = [
+    { best: "Factor Out GCF First", expr: "3x^2 - 12x - 36", why: "Every term is divisible by 3; pulling out the GCF immediately turns it into a simpler monic quadratic." },
+    { best: "Monic Trinomial", expr: "x^2 - 7x + 12", why: "The leading coefficient is $a = 1$ with no GCF, so finding two numbers multiplying to 12 and adding to -7 finishes in one step." },
+    { best: "Difference of Squares", expr: "16x^2 - 49", why: "Two perfect-square terms separated by subtraction factor directly as $(4x - 7)(4x + 7)$." },
+    { best: "AC Method / Grouping", expr: "6x^2 + 11x - 10", why: "There is no common factor and $a = 6 \\neq 1$, so splitting the middle term via $ac = -60$ is the direct method." }
+  ] as const;
+
+  const picked = rng.pick(cases);
+  const tiles = ["Factor Out GCF First", "Monic Trinomial", "Difference of Squares", "AC Method / Grouping"] as const;
+  const choices = buildChoices(
+    rng,
+    tiles.map((t) => ({
+      label: t,
+      latex: null,
+      isCorrect: t === picked.best,
+      misconceptionTag: t === picked.best ? null : "unfactored_gcf",
+      feedback: t === picked.best ? `Correct! ${picked.why}` : `${picked.best} is the best first move here: ${picked.why}`
+    }))
+  );
+
+  return {
+    answerType: "choice",
+    canonical: choices.find((c) => c.isCorrect)!.id,
+    choices,
+    promptText: `Which factoring strategy is the smartest FIRST move for this expression?`,
+    promptLatex: picked.expr,
+    hints: ["Always check GCF first, then count terms (2 terms = difference of squares, 3 terms with $a=1$ = monic, $a>1$ = AC/grouping)."],
+    steps: [{ latex: picked.expr, annotation: picked.why }]
+  };
+}
+
+// ---------- UNIT 6: Quadratic Functions & Graphs ----------
+
+function genU6S1(rng: Rng): RawDraft {
+  // Parabola Key Features & Standard Form (a in {+-1, +-2}, clean integer axis h in [-5,5], vertex in [-9,9]^2)
+  const a = rng.pick([-2, -1, 1, 2]);
+  const h = pickInt(rng, -5, 5, [0]);
+  const k = pickInt(rng, -6, 6, [0]);
+  const b = -2 * a * h;
+  const c = a * h * h + k;
+  const fLat = fmtQuadLatex(a, b, c);
+  return {
+    answerType: "ordered_pair",
+    canonical: `(${h}, ${k})`,
+    answerLatex: `(${h}, ${k})`,
+    promptText: `Find the vertex $(h, k)$ of the parabola $f(x) = ${fLat}$:`,
+    hints: [
+      r`Use the axis of symmetry formula $x = -\frac{b}{2a}$ to find $h$.`,
+      `Plug $x = h$ back into $f(x)$ to find $k$.`
+    ],
+    steps: [
+      { latex: `h = -\\frac{${b}}{2(${a})} = ${h}`, annotation: "Compute the $x$-coordinate of the vertex." },
+      { latex: `k = f(${h}) = ${a}(${h})^2 ${fmtSigned(b)}(${h}) ${fmtSigned(c)} = ${k}`, annotation: "Evaluate $f(h)$ to find the $y$-coordinate." },
+      { latex: `(${h}, ${k})`, annotation: "Write the vertex as an ordered pair." }
+    ]
+  };
+}
+
+function genU6S2(rng: Rng): RawDraft {
+  // Vertex Form & Quadratic Transformations: f(x) = a(x - h)^2 + k
+  const a = rng.pick([-2, -1, 1, 2]);
+  const h = pickInt(rng, -6, 6, [0]);
+  const k = pickInt(rng, -6, 6, [0]);
+  const aStr = a === 1 ? "" : a === -1 ? "-" : String(a);
+  const fLat = `${aStr}(x ${fmtSigned(-h)})^2 ${fmtSigned(k)}`;
+  const askVertex = (rng.int(0, 1) === 1);
+  if (askVertex) {
+    return {
+      answerType: "ordered_pair",
+      canonical: `(${h}, ${k})`,
+      answerLatex: `(${h}, ${k})`,
+      promptText: `Identify the vertex $(h, k)$ of the parabola $f(x) = ${fLat}$:`,
+      hints: [
+        r`Compare directly with $f(x) = a(x - h)^2 + k$.`,
+        `Watch the sign inside $(x - h)^2$: $(x ${fmtSigned(-h)})$ gives $h = ${h}$.`
+      ],
+      steps: [
+        { latex: `h = ${h}, \\quad k = ${k}`, annotation: "Read $h$ (opposite sign inside parentheses) and $k$ (same sign outside)." },
+        { latex: `(${h}, ${k})`, annotation: "Write the vertex as an ordered pair." }
+      ],
+      misconceptions: [
+        { tag: "sign_flip_point_slope", match: `(${-h}, ${k})`, feedback: `Inside $(x - h)^2$, the sign flips: $x ${fmtSigned(-h)} = 0 \\Rightarrow h = ${h}$.` }
+      ]
+    };
+  }
+  const yInt = a * h * h + k;
+  return {
+    answerType: "integer",
+    canonical: String(yInt),
+    answerLatex: String(yInt),
+    promptText: `Find the $y$-intercept value $f(0)$ of the quadratic $f(x) = ${fLat}$:`,
+    hints: [`Plug $x = 0$ into $f(x)$ — do NOT just read $k = ${k}$!`],
+    steps: [
+      { latex: `f(0) = ${aStr}(0 ${fmtSigned(-h)})^2 ${fmtSigned(k)} = ${a}(${h * h}) ${fmtSigned(k)} = ${yInt}`, annotation: "Substitute $x = 0$, square first, then multiply by $a$ and add $k$." }
+    ],
+    misconceptions: [
+      { tag: "function_input_vs_output", match: String(k), feedback: `$k = ${k}$ is the vertex $y$-value, not the $y$-intercept! Plug in $x = 0$.` }
+    ]
+  };
+}
+
+function genU6S3(rng: Rng): RawDraft {
+  // Factored Form & Connecting Zeros to Intercepts: f(x) = a(x - r)(x - s)
+  const a = rng.pick([-2, -1, 1, 2]);
+  const r1 = pickInt(rng, -6, 2, [0]);
+  const r2 = r1 + rng.pick([2, 4, 6]); // even difference -> clean integer midpoint h
+  const h = (r1 + r2) / 2;
+  const k = a * (h - r1) * (h - r2);
+  const aStr = a === 1 ? "" : a === -1 ? "-" : String(a);
+  const fLat = `${aStr}(x ${fmtSigned(-r1)})(x ${fmtSigned(-r2)})`;
+  const askAxis = (rng.int(0, 1) === 1);
+
+  if (askAxis) {
+    return {
+      answerType: "integer",
+      canonical: String(h),
+      answerLatex: String(h),
+      promptText: `For $f(x) = ${fLat}$, find the $x$-coordinate of the vertex (the axis of symmetry):`,
+      hints: [
+        `Read the two zeros $r = ${r1}$ and $s = ${r2}$ (flip signs from the factors).`,
+        `By symmetry, the vertex sits halfway between them: $h = \\frac{r + s}{2}$.`
+      ],
+      steps: [
+        { latex: `r = ${r1}, \\quad s = ${r2}`, annotation: "Set each factor equal to $0$ to find the $x$-intercepts." },
+        { latex: `h = \\frac{${r1} + ${r2}}{2} = ${h}`, annotation: "Average the two zeros to locate the axis of symmetry." }
+      ]
+    };
+  }
+
+  return {
+    answerType: "ordered_pair",
+    canonical: `(${h}, ${k})`,
+    answerLatex: `(${h}, ${k})`,
+    promptText: `Find the vertex $(h, k)$ of the parabola $f(x) = ${fLat}$:`,
+    hints: [
+      `Find the zeros $${r1}$ and $${r2}$ and average them to get $h = ${h}$.`,
+      `Plug $x = ${h}$ into $f(x)$ to find $k$.`
+    ],
+    steps: [
+      { latex: `h = \\frac{${r1} + ${r2}}{2} = ${h}`, annotation: "Find the midpoint of the zeros." },
+      { latex: `k = ${a}(${h - r1})(${h - r2}) = ${k} \\Rightarrow (${h}, ${k})`, annotation: "Evaluate $f(h)$ to get the vertex." }
+    ]
+  };
+}
+
+function genU6S4(rng: Rng): RawDraft {
+  // Comparing All Three Quadratic Forms (which form directly displays vertex, y-int, or zeros without computing)
+  const items = [
+    {
+      ask: "the vertex $(h, k)$ directly without computing",
+      correct: "Vertex form: $f(x) = 2(x - 3)^2 - 8$",
+      d1: "Standard form: $f(x) = 2x^2 - 12x + 10$",
+      d2: "Factored form: $f(x) = 2(x - 1)(x - 5)$",
+      d3: "Expanded sum: $f(x) = 2x(x - 6) + 10$"
+    },
+    {
+      ask: "the $x$-intercepts (zeros) directly without factoring",
+      correct: "Factored form: $f(x) = (x - 4)(x + 2)$",
+      d1: "Standard form: $f(x) = x^2 - 2x - 8$",
+      d2: "Vertex form: $f(x) = (x - 1)^2 - 9$",
+      d3: "Shifted square: $f(x) = x(x - 2) - 8$"
+    },
+    {
+      ask: "the $y$-intercept directly as the standalone constant term",
+      correct: "Standard form: $f(x) = -x^2 + 6x - 5$",
+      d1: "Vertex form: $f(x) = -(x - 3)^2 + 4$",
+      d2: "Factored form: $f(x) = -(x - 1)(x - 5)$",
+      d3: "Partial factor: $f(x) = -x(x - 6) - 5$"
+    }
+  ] as const;
+
+  const picked = rng.pick(items);
+  const choices = buildChoices(rng, [
+    { label: picked.correct, latex: null, isCorrect: true },
+    { label: picked.d1, latex: null, isCorrect: false, misconceptionTag: "function_input_vs_output", feedback: `Match the form to the feature: Standard shows $y$-intercept, Vertex shows $(h, k)$, Factored shows zeros.` },
+    { label: picked.d2, latex: null, isCorrect: false, misconceptionTag: "function_input_vs_output", feedback: `That form is equivalent, but it does not display ${picked.ask}.` },
+    { label: picked.d3, latex: null, isCorrect: false, misconceptionTag: "function_input_vs_output", feedback: "Look for one of the three canonical quadratic forms." }
+  ]);
+
+  return {
+    answerType: "choice",
+    canonical: choices.find((c) => c.isCorrect)!.id,
+    choices,
+    promptText: `All four choices describe the same parabola. Which form displays **${picked.ask}**?`,
+    hints: ["Standard $ax^2+bx+c$ reveals $y$-intercept $c$; Vertex $a(x-h)^2+k$ reveals $(h,k)$; Factored $a(x-r)(x-s)$ reveals zeros $r,s$."],
+    steps: [{ annotation: `${picked.correct} displays ${picked.ask}.` }]
+  };
+}
+
+function genU6S5(rng: Rng, surface: Surface): RawDraft {
+  // Projectile & Area Optimization Modeling
+  // Clean integer peaks: allowedTools: []; applied decimal items: ["scientific", "desmos"] in Study Mode only!
+  const isAppliedDecimal = (rng.int(0, 1) === 1) && surface !== "drill";
+  if (!isAppliedDecimal) {
+    // Clean integer peak projectile h(t) = -16t^2 + v0*t + h0 with v0 = 32*tPeak
+    const tPeak = rng.pick([2, 3, 4]);
+    const v0 = 32 * tPeak;
+    const h0 = rng.pick([4, 8, 12, 16, 20]);
+    const maxH = -16 * tPeak * tPeak + v0 * tPeak + h0;
+    const eqLat = `h(t) = -16t^2 + ${v0}t + ${h0}`;
+    const scaffold: WordScaffold = {
+      targetPrompt: "Find the maximum height reached by the ball.",
+      targetQuantity: "maximum height $h(t_{\\text{peak}})$",
+      targetUnits: "feet",
+      noisePhrases: ["launched straight up"],
+      cluePhrases: [
+        { text: `Height model $${eqLat}$`, role: "downward parabola ($a = -16$)", mathPiece: `t = -\\frac{${v0}}{2(-16)} = ${tPeak}` }
+      ],
+      varPrompt: "Which part of the vertex $(t, h)$ gives the maximum height?",
+      varOptions: [
+        { label: "The $y$-value ($h$ coordinate) after plugging in $t_{\\text{peak}}$", correct: true },
+        { label: "The $x$-value ($t_{\\text{peak}}$) alone", correct: false }
+      ],
+      concreteCheck: { prompt: `At what time $t$ (seconds) does the ball peak?`, answer: String(tPeak) },
+      translationSteps: [{ english: "Find peak time then evaluate height", mathLatex: `h(${tPeak}) = -16(${tPeak})^2 + ${v0}(${tPeak}) + ${h0} = ${maxH}` }],
+      modelCanonical: String(maxH),
+      modelLatex: String(maxH),
+      unitLabel: "feet",
+      sanityQuestion: `Should the maximum height exceed the launch height of ${h0} ft?`,
+      sanityAnswer: `Yes: ${maxH} ft > ${h0} ft.`,
+      unitTrapCheck: "Report the height in feet, not the time in seconds."
+    };
+
+    return {
+      answerType: "integer",
+      canonical: String(maxH),
+      answerLatex: String(maxH),
+      studyTools: [],
+      promptText: `A model rocket's height in feet after $t$ seconds is modeled by $${eqLat}$. What is the **maximum height** (in feet) reached by the rocket?`,
+      hints: [
+        r`Find the peak time using $t = -\frac{b}{2a} = -\frac{${v0}}{2(-16)}$.`,
+        `Plug $t = ${tPeak}$ back into $h(t)$ to find the maximum height.`
+      ],
+      steps: [
+        { latex: `t = -\\frac{${v0}}{2(-16)} = ${tPeak}`, annotation: "Compute the time at the vertex." },
+        { latex: `h(${tPeak}) = -16(${tPeak})^2 + ${v0}(${tPeak}) + ${h0} = ${maxH}`, annotation: "Evaluate $h(t)$ at the peak time." }
+      ],
+      misconceptions: [
+        { tag: "function_input_vs_output", match: String(tPeak), feedback: `${tPeak} seconds is the TIME of the peak — plug $t = ${tPeak}$ into $h(t)$ to get the HEIGHT (${maxH} ft).` }
+      ],
+      wordScaffold: surface === "study" ? scaffold : null
+    };
+  }
+
+  // Applied decimal fencing / projectile item with Study Desmos + Scientific
+  const v0 = rng.pick([44, 52, 60, 68]);
+  const h0 = rng.pick([5, 7, 9]);
+  const tPeak = v0 / 32;
+  const maxH = -16 * tPeak * tPeak + v0 * tPeak + h0;
+  const rounded = Math.round(maxH * 100) / 100;
+  return {
+    answerType: "decimal",
+    canonical: rounded.toFixed(2),
+    answerLatex: rounded.toFixed(2),
+    tolerance: 0.05,
+    studyTools: ["scientific", "desmos"],
+    promptText: `A ball is thrown upward with height $h(t) = -16t^2 + ${v0}t + ${h0}$ feet. Find its maximum height (in feet), rounded to the nearest hundredth.`,
+    hints: [
+      `Find the vertex time $t = \\frac{${v0}}{32} = ${tPeak}$ and evaluate $h(${tPeak})$.`,
+      "In Study Mode you can also graph $y = -16x^2 + " + v0 + "x + " + h0 + "$ in Desmos and click the vertex."
+    ],
+    steps: [
+      { latex: `t = \\frac{${v0}}{32} = ${tPeak}`, annotation: "Find the time at the vertex." },
+      { latex: `h(${tPeak}) = ${rounded.toFixed(2)}`, annotation: "Evaluate and round to the nearest hundredth." }
+    ]
+  };
+}
+
+// ---------- UNIT 7: Solving Quadratic Equations ----------
+
+function genU7S1(rng: Rng): RawDraft {
+  // Square-Root Property & Zero-Product Property (15% NO_SOLUTION, exact roots, rearrange = 0 before factoring)
+  const roll = rng.int(1, 20);
+  if (roll <= 3) {
+    // 15% negative squared RHS -> NO_SOLUTION
+    const a = rng.pick([2, 3]);
+    const h = pickInt(rng, -5, 5, [0]);
+    const k = rng.int(5, 12);
+    const c = k - a * rng.int(2, 5);
+    return {
+      answerType: "list",
+      canonical: "NO_SOLUTION",
+      answerLatex: r`\text{No real solution}`,
+      promptText: `Solve for all real values of $x$ (enter \`NO_SOLUTION\` if there are no real roots):`,
+      promptLatex: `${a}(x ${fmtSigned(-h)})^2 + ${k} = ${c}`,
+      hints: [
+        `Isolate $(x ${fmtSigned(-h)})^2$ first.`,
+        `Can a squared real expression equal a negative number?`
+      ],
+      steps: [
+        { latex: `${a}(x ${fmtSigned(-h)})^2 = ${c - k}`, annotation: `Subtract ${k} from both sides.` },
+        { latex: `(x ${fmtSigned(-h)})^2 = ${(c - k) / a}`, annotation: `Divide by ${a}. The right side is negative.` },
+        { latex: r`\text{No real solution}`, annotation: "A square of a real number cannot be negative." }
+      ]
+    };
+  }
+  if (roll <= 11) {
+    // Square-root property with clean integer roots
+    const a = rng.pick([2, 3]);
+    const h = pickInt(rng, -5, 5, [0]);
+    const d = rng.pick([2, 3, 4, 5]);
+    const k = pickInt(rng, -8, 8, [0]);
+    const c = a * d * d + k;
+    const r1 = h - d;
+    const r2 = h + d;
+    return {
+      answerType: "list",
+      canonical: `${r1}, ${r2}`,
+      answerLatex: `${r1}, ${r2}`,
+      promptText: `Solve using the Square-Root Property. Enter both solutions separated by a comma:`,
+      promptLatex: `${a}(x ${fmtSigned(-h)})^2 ${fmtSigned(k)} = ${c}`,
+      hints: [
+        `Isolate $(x ${fmtSigned(-h)})^2$ first.`,
+        `Remember BOTH signs when taking the square root: $\\pm ${d}$!`
+      ],
+      steps: [
+        { latex: `(x ${fmtSigned(-h)})^2 = ${d * d}`, annotation: `Undo ${fmtSigned(k)} and divide by ${a}.` },
+        { latex: `x ${fmtSigned(-h)} = \\pm ${d}`, annotation: "Take the square root of both sides with $\\pm$." },
+        { latex: `x = ${r1},\\ ${r2}`, annotation: `Add ${h} to both $+${d}$ and $-${d}$.` }
+      ],
+      misconceptions: [
+        { tag: "missing_plus_minus", match: String(r2), feedback: `Don't forget the negative square root! $x ${fmtSigned(-h)} = -${d}$ gives the second solution $x = ${r1}$.` }
+      ]
+    };
+  }
+
+  // Zero-Product Property requiring rearrangement to = 0 first
+  const r1 = pickInt(rng, -7, 7, [0]);
+  const r2 = pickInt(rng, -7, 7, [0, r1]);
+  const b = -(r1 + r2);
+  const c = r1 * r2;
+  const shift = -c;
+  return {
+    answerType: "list",
+    canonical: `${Math.min(r1, r2)}, ${Math.max(r1, r2)}`,
+    answerLatex: `${Math.min(r1, r2)}, ${Math.max(r1, r2)}`,
+    promptText: `Solve by factoring (enter both solutions separated by a comma):`,
+    promptLatex: `x^2 ${fmtCoeffVar(b, "x")} = ${shift}`,
+    hints: [
+      `Move all terms to one side so the equation equals $0$ BEFORE factoring.`,
+      `Factor $x^2 ${fmtCoeffVar(b, "x")} ${fmtSigned(c)} = 0$ and set each factor to $0$.`
+    ],
+    steps: [
+      { latex: `${fmtQuadLatex(1, b, c)} = 0`, annotation: "Set the quadratic equal to $0$ first." },
+      { latex: `(x ${fmtSigned(-r1)})(x ${fmtSigned(-r2)}) = 0`, annotation: "Factor the monic trinomial." },
+      { latex: `x = ${Math.min(r1, r2)},\\ ${Math.max(r1, r2)}`, annotation: "Apply the Zero-Product Property to each factor." }
+    ],
+    misconceptions: [
+      { tag: "quadratic_missing_zero", match: `0, ${-b}`, feedback: "You can only apply the Zero-Product Property when one side equals $0$, not " + shift + "!" }
+    ]
+  };
+}
+
+function genU7S2(rng: Rng): RawDraft {
+  // Completing the Square (a=1 with even b in {+-2..+-10}, plus 20% a=2 leading step; vertex conversion or clean roots)
+  const evenB = rng.pick([-10, -8, -6, -4, -2, 2, 4, 6, 8, 10]);
+  const half = evenB / 2;
+  const halfSq = half * half;
+  const d = rng.pick([2, 3, 4, 5]);
+  const rhs = d * d - halfSq; // x^2 + evenB x = rhs -> (x + half)^2 = d^2
+  const r1 = -half - d;
+  const r2 = -half + d;
+  const scale2 = rng.int(1, 5) === 1;
+  const eqLat = scale2
+    ? `2x^2 ${fmtCoeffVar(2 * evenB, "x")} = ${2 * rhs}`
+    : `x^2 ${fmtCoeffVar(evenB, "x")} = ${rhs}`;
+
+  return {
+    answerType: "list",
+    canonical: `${r1}, ${r2}`,
+    answerLatex: `${r1}, ${r2}`,
+    promptText: `Solve by completing the square. Enter both solutions separated by a comma:`,
+    promptLatex: eqLat,
+    hints: [
+      ...(scale2 ? ["First divide every term by $2$ so the leading coefficient is $1$."] : []),
+      `Take half of $${evenB}$ (which is $${half}$), square it ($${halfSq}$), and add $${halfSq}$ to BOTH sides.`
+    ],
+    steps: [
+      { latex: `x^2 ${fmtCoeffVar(evenB, "x")} + ${halfSq} = ${rhs} + ${halfSq}`, annotation: `${scale2 ? "Divide by 2, then add" : "Add"} $(${evenB}/2)^2 = ${halfSq}$ to both sides.` },
+      { latex: `(x ${fmtSigned(half)})^2 = ${d * d}`, annotation: "Rewrite the left side as a perfect square." },
+      { latex: `x ${fmtSigned(half)} = \\pm ${d} \\Rightarrow x = ${r1},\\ ${r2}`, annotation: "Take the square root with $\\pm$ and solve for $x$." }
+    ],
+    misconceptions: [
+      { tag: "missing_plus_minus", match: String(r2), feedback: "Include both the $+$ and $-$ branches when taking the square root." }
+    ]
+  };
+}
+
+function genU7S3(rng: Rng, surface: Surface): RawDraft {
+  // The Quadratic Formula & Exact Radical Roots (exact simplified radicals: allowedTools: []; applied rounding: ["scientific", "reference-sheet"])
+  const applied = (rng.int(0, 1) === 1) && surface !== "drill";
+  if (!applied) {
+    // Construct ax^2 + bx + c = 0 with clean integer roots or clean exact sum/list of roots
+    const a = rng.pick([1, 2, 3]);
+    const r1 = pickInt(rng, -5, 5, [0]);
+    const r2Num = pickInt(rng, -5, 5, [0, r1 * a]);
+    // Roots: r1 and r2Num/a -> a(x - r1)(x - r2Num/a) = (x - r1)(ax - r2Num) = a x^2 - (a r1 + r2Num)x + r1*r2Num
+    const b = -(a * r1 + r2Num);
+    const c = r1 * r2Num;
+    const disc = b * b - 4 * a * c;
+    const cShift = -c;
+    const r2Str = fracCanon(r2Num, a);
+    const r2Lat = fracLatex(r2Num, a);
+    return {
+      answerType: "list",
+      canonical: `${r1}, ${r2Str}`,
+      answerLatex: `${r1},\\ ${r2Lat}`,
+      studyTools: [],
+      promptText: `Solve using the Quadratic Formula (enter both exact solutions separated by a comma):`,
+      promptLatex: `${a === 1 ? "" : a}x^2 ${fmtCoeffVar(b, "x")} = ${cShift}`,
+      hints: [
+        `First rewrite in standard form $= 0$: $${fmtQuadLatex(a, b, c)} = 0$.`,
+        r`Compute the discriminant $\Delta = b^2 - 4ac = ${disc}$.`
+      ],
+      steps: [
+        { latex: `${fmtQuadLatex(a, b, c)} = 0`, annotation: `Move $${cShift}$ to the left so $a = ${a}, b = ${b}, c = ${c}$.` },
+        { latex: `\\Delta = (${b})^2 - 4(${a})(${c}) = ${disc}`, annotation: "Compute the discriminant carefully with parentheses around $b$." },
+        { latex: `x = \\frac{${-b} \\pm ${Math.round(Math.sqrt(disc))}}{${2 * a}} \\Rightarrow x = ${r1},\\ ${r2Lat}`, annotation: "Simplify both branches of the Quadratic Formula." }
+      ]
+    };
+  }
+
+  // Applied hundredths rounding with Quadratic Formula (non-square discriminant -> positive physical time root)
+  const v0 = rng.pick([28, 36, 44, 52]);
+  const h0 = rng.pick([6, 10, 14, 18]);
+  // -16t^2 + v0 t + h0 = 0 -> 16t^2 - v0 t - h0 = 0
+  const disc = v0 * v0 + 64 * h0;
+  const tLand = (v0 + Math.sqrt(disc)) / 32;
+  const rounded = Math.round(tLand * 100) / 100;
+  const scaffold: WordScaffold = {
+    targetPrompt: "Find the time $t > 0$ when the object hits the ground ($h = 0$).",
+    targetQuantity: "landing time $t$",
+    targetUnits: "seconds",
+    noisePhrases: ["from a rooftop"],
+    cluePhrases: [
+      { text: `Height $h(t) = -16t^2 + ${v0}t + ${h0}$`, role: "quadratic model", mathPiece: `-16t^2 + ${v0}t + ${h0} = 0` },
+      { text: "hits the ground", role: "$h(t) = 0$", mathPiece: "h = 0" }
+    ],
+    varPrompt: "Which of the two Quadratic Formula roots makes physical sense here?",
+    varOptions: [
+      { label: "The positive time root ($t > 0$)", correct: true },
+      { label: "The negative time root ($t < 0$)", correct: false }
+    ],
+    concreteCheck: { prompt: "What height value represents the ground?", answer: "0" },
+    translationSteps: [{ english: "Set height to 0 and apply Quadratic Formula", mathLatex: `t = \\frac{-${v0} - \\sqrt{${disc}}}{-32} \\approx ${rounded.toFixed(2)}` }],
+    modelCanonical: rounded.toFixed(2),
+    modelLatex: rounded.toFixed(2),
+    unitLabel: "seconds",
+    sanityQuestion: "Must elapsed time after launch be positive?",
+    sanityAnswer: `Yes, $t \\approx ${rounded.toFixed(2)}$ seconds.`,
+    unitTrapCheck: "Round to the nearest hundredth (two decimal places)."
+  };
+
+  return {
+    answerType: "decimal",
+    canonical: rounded.toFixed(2),
+    answerLatex: rounded.toFixed(2),
+    tolerance: 0.02,
+    studyTools: ["scientific", "reference-sheet"],
+    promptText: `An object's height (in feet) after $t$ seconds is $h(t) = -16t^2 + ${v0}t + ${h0}$. Use the Quadratic Formula to find when it hits the ground ($h = 0$), rounded to the nearest hundredth of a second.`,
+    hints: [
+      `Set $-16t^2 + ${v0}t + ${h0} = 0$ with $a = -16$, $b = ${v0}$, $c = ${h0}$.`,
+      `Discard the negative root because time $t > 0$.`
+    ],
+    steps: [
+      { latex: `-16t^2 + ${v0}t + ${h0} = 0`, annotation: "Set height equal to $0$." },
+      { latex: `\\Delta = (${v0})^2 - 4(-16)(${h0}) = ${disc}`, annotation: "Compute the discriminant (watch the double negative)." },
+      { latex: `t = \\frac{${v0} + \\sqrt{${disc}}}{32} \\approx ${rounded.toFixed(2)}`, annotation: "Keep the positive time root and round to two decimal places." }
+    ],
+    wordScaffold: surface === "study" ? scaffold : null
+  };
+}
+
+function genU7S4(rng: Rng): RawDraft {
+  // The Discriminant & Number of Real Solutions (negative a, c traps; classify 2 real, 1 tangent, 0 real)
+  const target = rng.pick([2, 1, 0] as const);
+  let a = 1, b = 4, c = 4;
+  if (target === 1) {
+    const m = rng.pick([1, 2, 3]);
+    const k = rng.pick([-3, -2, 2, 3, 4]);
+    a = m * m;
+    b = 2 * m * k;
+    c = k * k;
+  } else if (target === 2) {
+    a = rng.pick([-2, -1, 2, 3]);
+    b = pickInt(rng, -5, 5, [0]);
+    c = a > 0 ? -rng.int(1, 5) : rng.int(1, 5); // opposite signs guarantee -4ac > 0!
+  } else {
+    a = rng.pick([1, 2, 3]);
+    b = rng.pick([-4, -2, 2, 4]);
+    c = Math.floor((b * b) / (4 * a)) + rng.int(2, 5);
+  }
+  const disc = b * b - 4 * a * c;
+  const eqLat = `${fmtQuadLatex(a, b, c)} = 0`;
+  const correctLabel =
+    target === 2
+      ? `2 distinct real solutions ($\\Delta = ${disc} > 0$)`
+      : target === 1
+        ? `1 repeated real solution ($\\Delta = 0$, tangent to the $x$-axis)`
+        : `0 real solutions ($\\Delta = ${disc} < 0$)`;
+
+  const choices = buildChoices(rng, [
+    { label: correctLabel, latex: null, isCorrect: true },
+    {
+      label: target === 2 ? `0 real solutions ($\\Delta < 0$)` : `2 distinct real solutions ($\\Delta > 0$)`,
+      latex: null,
+      isCorrect: false,
+      misconceptionTag: "sign_flip_point_slope",
+      feedback: `Check the sign of $-4ac$: $\\Delta = (${b})^2 - 4(${a})(${c}) = ${disc}$.`
+    },
+    {
+      label: target === 1 ? `0 real solutions ($\\Delta < 0$)` : `1 repeated real solution ($\\Delta = 0$)`,
+      latex: null,
+      isCorrect: false,
+      misconceptionTag: "quadratic_missing_zero",
+      feedback: `$\\Delta = 0$ gives 1 repeated root; here $\\Delta = ${disc}$.`
+    },
+    {
+      label: "Infinitely many real solutions",
+      latex: null,
+      isCorrect: false,
+      misconceptionTag: "quadratic_missing_zero",
+      feedback: "A non-zero quadratic equation has at most 2 real roots."
+    }
+  ]);
+
+  return {
+    answerType: "choice",
+    canonical: choices.find((c) => c.isCorrect)!.id,
+    choices,
+    promptText: `Use the discriminant $\\Delta = b^2 - 4ac$ to classify the real solutions of $${eqLat}$:`,
+    hints: [`Evaluate $(${b})^2 - 4(${a})(${c})$ carefully, keeping negative signs in parentheses.`],
+    steps: [
+      { latex: `\\Delta = (${b})^2 - 4(${a})(${c}) = ${b * b} ${fmtSigned(-4 * a * c)} = ${disc}`, annotation: "Compute the discriminant." },
+      { annotation: correctLabel }
+    ]
+  };
+}
+
+function genU7S5(rng: Rng): RawDraft {
+  // Choosing the Smartest Quadratic Strategy (4 tiles)
+  const cases = [
+    { best: "Square-Root Property", eq: "3(x - 4)^2 - 27 = 0", why: "There is only one squared binomial term and no lone linear $x$-term, so isolating the square and taking $\\pm\\sqrt{}$ is fastest." },
+    { best: "Factoring (Zero-Product)", eq: "x^2 - 5x - 14 = 0", why: "Monic quadratic with clean integer factor pair $(-7, 2)$ factors immediately as $(x - 7)(x + 2) = 0$." },
+    { best: "Completing the Square", eq: "x^2 + 6x = 5", why: "Leading coefficient $a = 1$ with even $b = 6$ and non-factorable integers makes adding $(6/2)^2 = 9$ effortless." },
+    { best: "Quadratic Formula", eq: "3x^2 - 5x - 4 = 0", why: "Leading coefficient $a = 3$, odd $b = -5$, and non-square discriminant $\\Delta = 73$ make the Quadratic Formula the cleanest route." }
+  ] as const;
+
+  const picked = rng.pick(cases);
+  const tiles = ["Square-Root Property", "Factoring (Zero-Product)", "Completing the Square", "Quadratic Formula"] as const;
+  const choices = buildChoices(
+    rng,
+    tiles.map((t) => ({
+      label: t,
+      latex: null,
+      isCorrect: t === picked.best,
+      misconceptionTag: t === picked.best ? null : "quadratic_missing_zero",
+      feedback: t === picked.best ? `Correct! ${picked.why}` : `${picked.best} is the cleanest route here: ${picked.why}`
+    }))
+  );
+
+  return {
+    answerType: "choice",
+    canonical: choices.find((c) => c.isCorrect)!.id,
+    choices,
+    promptText: `Which method is the smartest first move to solve this quadratic equation?`,
+    promptLatex: picked.eq,
+    hints: ["Check in order: isolated square -> quick factoring -> $a=1$ even $b$ completing the square -> Quadratic Formula."],
+    steps: [{ latex: picked.eq, annotation: picked.why }]
+  };
+}
+
+function genU7S6(rng: Rng): RawDraft {
+  // Linear-Quadratic Systems: 2 intersections, 1 tangent, or NO_SOLUTION (15%)
+  const roll = rng.int(1, 20);
+  if (roll <= 3) {
+    // 15% NO_SOLUTION (parabola y = x^2 + c above line y = k with k < c)
+    const c = rng.int(3, 6);
+    const k = rng.int(-3, c - 2);
+    return {
+      answerType: "list",
+      canonical: "NO_SOLUTION",
+      answerLatex: r`\text{No real solution}`,
+      promptText: `Find the $x$-coordinate(s) where the parabola and line intersect (enter \`NO_SOLUTION\` if they do not intersect):`,
+      promptLatex: `\\begin{cases} y = x^2 + ${c} \\\\ y = ${k} \\end{cases}`,
+      hints: [`Set $x^2 + ${c} = ${k}$ and solve for $x^2$.`],
+      steps: [
+        { latex: `x^2 + ${c} = ${k} \\Rightarrow x^2 = ${k - c}`, annotation: "Set the two $y$-expressions equal and isolate $x^2$." },
+        { latex: r`\text{No real solution}`, annotation: `Because $x^2 = ${k - c} < 0$, the line lies below the parabola's vertex.` }
+      ]
+    };
+  }
+
+  // Clean factorable intersection: x^2 + bx + c = m x + k -> (x - r1)(x - r2) = 0
+  const r1 = pickInt(rng, -4, 4, [0]);
+  const isTangent = roll <= 6;
+  const r2 = isTangent ? r1 : pickInt(rng, -4, 5, [0, r1]);
+  const m = rng.pick([-2, -1, 1, 2, 3]);
+  const k = pickInt(rng, -4, 4, [0]);
+  const b = m - (r1 + r2);
+  const c = k + r1 * r2;
+  const parabLat = fmtQuadLatex(1, b, c);
+  const lineLat = `${fmtCoeffVar(m, "x", true)} ${fmtSigned(k)}`;
+  const c1 = sampleCurve((x) => x * x + b * x + c, -6, 6, 49, [-12, 12]);
+  const c2 = sampleCurve((x) => m * x + k, -6, 6, 25, [-12, 12]);
+
+  if (isTangent) {
+    const y1 = m * r1 + k;
+    return {
+      answerType: "ordered_pair",
+      canonical: `(${r1}, ${y1})`,
+      answerLatex: `(${r1}, ${y1})`,
+      promptText: `The line is tangent to the parabola at a single point. Find the intersection point $(x, y)$:`,
+      promptLatex: `\\begin{cases} y = ${parabLat} \\\\ y = ${lineLat} \\end{cases}`,
+      visual: {
+        type: "coord-plane",
+        xRange: [-6, 6],
+        yRange: [-10, 10],
+        gridStep: 2,
+        points: [],
+        curves: [
+          { points: c1, tone: "primary", dashed: false },
+          { points: c2, tone: "secondary", dashed: false }
+        ],
+        regions: []
+      },
+      hints: ["Set both $y$-expressions equal, move all terms to one side ($= 0$), and factor."],
+      steps: [
+        { latex: `${parabLat} = ${lineLat}`, annotation: "Substitute the linear expression for $y$." },
+        { latex: `(x ${fmtSigned(-r1)})^2 = 0 \\Rightarrow x = ${r1}`, annotation: "Move all terms to one side and factor the perfect square." },
+        { latex: `y = ${m}(${r1}) ${fmtSigned(k)} = ${y1} \\Rightarrow (${r1}, ${y1})`, annotation: "Plug $x$ into the linear equation to get $y$." }
+      ]
+    };
+  }
+
+  return {
+    answerType: "list",
+    canonical: `${Math.min(r1, r2)}, ${Math.max(r1, r2)}`,
+    answerLatex: `${Math.min(r1, r2)}, ${Math.max(r1, r2)}`,
+    promptText: `Find both $x$-coordinates where the parabola and line intersect (separated by a comma):`,
+    promptLatex: `\\begin{cases} y = ${parabLat} \\\\ y = ${lineLat} \\end{cases}`,
+    hints: ["Set both equations equal, move everything to one side ($= 0$), and factor."],
+    steps: [
+      { latex: `${parabLat} = ${lineLat}`, annotation: "Equate both expressions for $y$." },
+      { latex: `${fmtQuadLatex(1, -(r1 + r2), r1 * r2)} = 0`, annotation: "Move all terms to the left side." },
+      { latex: `(x ${fmtSigned(-r1)})(x ${fmtSigned(-r2)}) = 0 \\Rightarrow x = ${Math.min(r1, r2)},\\ ${Math.max(r1, r2)}`, annotation: "Factor and solve for both $x$-values." }
+    ]
+  };
+}
+
+// Keep unused imports clean (simplifySqrtParts/fmtRadical* used if needed, remove if unused via TS check)
+void simplifySqrtParts;
+void fmtRadicalCanon;
+void fmtRadicalLatex;
+
+export const U5_U7_GENERATORS: Record<string, SkillGenerator> = {
+  "U5.S1": (rng) => genU5S1(rng),
+  "U5.S2": (rng) => genU5S2(rng),
+  "U5.S3": (rng) => genU5S3(rng),
+  "U5.S4": (rng) => genU5S4(rng),
+  "U5.S5": (rng) => genU5S5(rng),
+  "U5.S6": (rng) => genU5S6(rng),
+  "U5.S7": (rng) => genU5S7(rng),
+  "U6.S1": (rng) => genU6S1(rng),
+  "U6.S2": (rng) => genU6S2(rng),
+  "U6.S3": (rng) => genU6S3(rng),
+  "U6.S4": (rng) => genU6S4(rng),
+  "U6.S5": (rng, surface) => genU6S5(rng, surface),
+  "U7.S1": (rng) => genU7S1(rng),
+  "U7.S2": (rng) => genU7S2(rng),
+  "U7.S3": (rng, surface) => genU7S3(rng, surface),
+  "U7.S4": (rng) => genU7S4(rng),
+  "U7.S5": (rng) => genU7S5(rng),
+  "U7.S6": (rng) => genU7S6(rng)
+};

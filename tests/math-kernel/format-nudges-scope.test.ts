@@ -5,7 +5,7 @@ import { engine as actEngine } from "../../courses/act-math/engine.ts";
 import { SAT_SKILLS } from "../../courses/sat-math/curriculum.ts";
 import { ACT_SKILLS } from "../../courses/act-math/curriculum.ts";
 
-const NEW_FORMS = ["prime_factorization", "scientific_notation", "simplified_radical", "exact_pi"];
+const NEW_FORMS = ["prime_factorization", "scientific_notation", "simplified_radical", "exact_pi", "factored_complete", "factored_gcf"];
 
 describe("new expression format nudges stay opt-in", () => {
   it("equivalent expressions are correct when no required form is set", () => {

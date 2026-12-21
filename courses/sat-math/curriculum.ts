@@ -86,11 +86,11 @@ export const SAT_UNITS: readonly SatUnitRow[] = [
     skills: [
       { id: "U3.S1", title: "Polynomial Operations, Factoring & Difference of Squares", domain: "ADV", level: "L1–L2", band: [1, 4], conceptId: "alg.poly.ops_factoring", drill: "choice", labs: [], word: false, faded: false, errDbg: true, traps: ["freshman_dream_square", "neg_distrib_drop"] },
       { id: "U3.S2", title: "Equivalent Expressions: Graph Overlap & List Identity (`x1=[1...10]`)", domain: "ADV", level: "L2–L4", band: [4, 7], conceptId: "alg.poly.equivalent_identities", drill: "choice", labs: ["U3.M1"], word: false, faded: false, errDbg: false, traps: ["desmos_regression_nonzero_residual"] },
-      { id: "U3.S3", title: "Laws of Exponents, Rational Exponents & Same-Base Equations", domain: "ADV", level: "L1–L3", band: [2, 6], conceptId: "alg.exp.laws_rational_exp", drill: "sat_spr", labs: [], word: false, faded: false, errDbg: true, traps: ["exponent_add_vs_mult", "neg_base_no_parens"] },
-      { id: "U3.S4", title: "Radical & Rational Equations (Extraneous Solution Traps)", domain: "ADV", level: "L2–L3", band: [4, 6], conceptId: "alg.rad_rat.equations_extraneous", drill: "sat_spr", labs: ["U3.M2"], word: false, faded: true, errDbg: true, traps: ["extraneous_root_unchecked"] },
-      { id: "U3.S5", title: "Literal Equations (\"Isolate a Variable in Terms of Others\")", domain: "ADV", level: "L1–L3", band: [2, 6], conceptId: "alg.literal.isolate_variable", drill: "choice", labs: [], word: false, faded: false, errDbg: false, traps: [] },
+      { id: "U3.S3", title: "Laws of Exponents, Rational Exponents & Same-Base Equations", domain: "ADV", level: "L1–L3", band: [2, 6], conceptId: "fn.exp.laws_rational", drill: "sat_spr", labs: [], word: false, faded: false, errDbg: true, traps: ["exponent_add_vs_mult", "neg_base_no_parens"] },
+      { id: "U3.S4", title: "Radical & Rational Equations (Extraneous Solution Traps)", domain: "ADV", level: "L2–L3", band: [4, 6], conceptId: "alg.radicals.equations_extraneous", drill: "sat_spr", labs: ["U3.M2"], word: false, faded: true, errDbg: true, traps: ["extraneous_root_unchecked"] },
+      { id: "U3.S5", title: "Literal Equations (\"Isolate a Variable in Terms of Others\")", domain: "ADV", level: "L1–L3", band: [2, 6], conceptId: "alg.linear.literal_formulas.isolate", drill: "choice", labs: [], word: false, faded: false, errDbg: false, traps: [] },
       { id: "U3.S6", title: "Polynomial Factors, Zeros & Remainder Theorem ($p(c)=0$)", domain: "ADV", level: "L2–L4", band: [4, 7], conceptId: "alg.poly.zeros_remainder", drill: "sat_spr", labs: [], word: false, faded: false, errDbg: false, traps: ["factor_root_sign_flip"] },
-      { id: "U3.S7", title: "Rational Simplification, Polynomial Division, Holes & Lost Roots", domain: "ADV", level: "L3–L4", band: [5, 7], conceptId: "alg.rat.division_holes_structure", drill: "choice", labs: ["U3.M3"], word: false, faded: true, errDbg: true, traps: ["rational_hole_hidden_desmos", "divided_by_variable_lost_root"] },
+      { id: "U3.S7", title: "Rational Simplification, Polynomial Division, Holes & Lost Roots", domain: "ADV", level: "L3–L4", band: [5, 7], conceptId: "alg.rational.division_holes", drill: "choice", labs: ["U3.M3"], word: false, faded: true, errDbg: true, traps: ["rational_hole_hidden_desmos", "divided_by_variable_lost_root"] },
     ]
   },
   {
@@ -117,11 +117,11 @@ export const SAT_UNITS: readonly SatUnitRow[] = [
     track: "ADV",
     prereqUnits: ["U4"],
     skills: [
-      { id: "U5.S1", title: "Function Notation, Evaluation, Composition & Table Lookups", domain: "ADV", level: "L1–L2", band: [1, 4], conceptId: "alg.func.eval_composition", drill: "sat_spr", labs: [], word: false, faded: false, errDbg: false, traps: [] },
-      { id: "U5.S2", title: "Function Translations & Reflections ($f(x-h)+k$, $-f(x)$)", domain: "ADV", level: "L2–L3", band: [3, 6], conceptId: "alg.func.transformations", drill: "choice", labs: ["U5.M1"], word: false, faded: false, errDbg: true, traps: ["horiz_shift_direction_flip"] },
-      { id: "U5.S3", title: "Exponential Growth/Decay ($a(1\\pm r)^t$) vs. Linear Change", domain: "ADV", level: "L1–L2", band: [1, 4], conceptId: "alg.exp.growth_decay_linear", drill: "choice", labs: [], word: true, faded: true, errDbg: false, traps: ["growth_factor_vs_rate", "non_consecutive_table_step"] },
-      { id: "U5.S4", title: "Rewriting Exponential Time Periods ($t/n$, $kt$) & Equivalent Rates", domain: "ADV", level: "L3–L4", band: [5, 7], conceptId: "alg.exp.period_rewrites", drill: "choice", labs: ["U5.M2"], word: false, faded: true, errDbg: true, traps: ["exp_period_mult_vs_div"] },
-      { id: "U5.S5", title: "Shifted Exponentials ($a\\cdot b^x + c$), $y$-Intercepts, Asymptotes & Regression", domain: "ADV", level: "L2–L4", band: [4, 7], conceptId: "alg.exp.shifted_asymptote_fit", drill: "choice", labs: [], word: false, faded: false, errDbg: false, traps: ["exp_shifted_yintercept_trap"] },
+      { id: "U5.S1", title: "Function Notation, Evaluation, Composition & Table Lookups", domain: "ADV", level: "L1–L2", band: [1, 4], conceptId: "fn.notation.eval_compose", drill: "sat_spr", labs: [], word: false, faded: false, errDbg: false, traps: [] },
+      { id: "U5.S2", title: "Function Translations & Reflections ($f(x-h)+k$, $-f(x)$)", domain: "ADV", level: "L2–L3", band: [3, 6], conceptId: "fn.transform.shifts_scale", drill: "choice", labs: ["U5.M1"], word: false, faded: false, errDbg: true, traps: ["horiz_shift_direction_flip"] },
+      { id: "U5.S3", title: "Exponential Growth/Decay ($a(1\\pm r)^t$) vs. Linear Change", domain: "ADV", level: "L1–L2", band: [1, 4], conceptId: "fn.exp.growth_decay", drill: "choice", labs: [], word: true, faded: true, errDbg: false, traps: ["growth_factor_vs_rate", "non_consecutive_table_step"] },
+      { id: "U5.S4", title: "Rewriting Exponential Time Periods ($t/n$, $kt$) & Equivalent Rates", domain: "ADV", level: "L3–L4", band: [5, 7], conceptId: "fn.exp.period_rewrites", drill: "choice", labs: ["U5.M2"], word: false, faded: true, errDbg: true, traps: ["exp_period_mult_vs_div"] },
+      { id: "U5.S5", title: "Shifted Exponentials ($a\\cdot b^x + c$), $y$-Intercepts, Asymptotes & Regression", domain: "ADV", level: "L2–L4", band: [4, 7], conceptId: "fn.exp.shifted_asymptote", drill: "choice", labs: [], word: false, faded: false, errDbg: false, traps: ["exp_shifted_yintercept_trap"] },
       { id: "U5.S6", title: "Nonlinear Word Problems & Context Domain Constraints", domain: "ADV", level: "L2–L3", band: [3, 6], conceptId: "alg.quad_exp.context_domain", drill: "choice", labs: [], word: true, faded: true, errDbg: false, traps: [] },
     ]
   },
@@ -132,11 +132,11 @@ export const SAT_UNITS: readonly SatUnitRow[] = [
     track: "PSDA",
     prereqUnits: [],
     skills: [
-      { id: "U6.S1", title: "Ratios, Proportions & Part-to-Part vs. Part-to-Whole", domain: "PSDA", level: "L1–L2", band: [1, 4], conceptId: "alg.ratio.part_whole_prop", drill: "sat_spr", labs: [], word: true, faded: true, errDbg: false, traps: ["part_to_part_vs_whole"] },
-      { id: "U6.S2", title: "Multi-Step Unit Conversions & Squared/Cubed Units", domain: "PSDA", level: "L2–L3", band: [3, 6], conceptId: "alg.units.dimensional_power", drill: "sat_spr", labs: [], word: true, faded: true, errDbg: true, traps: ["unit_square_cube_forgot_power"] },
-      { id: "U6.S3", title: "Percentages, Percent Change & Reverse Percentages", domain: "PSDA", level: "L1–L2", band: [1, 5], conceptId: "alg.percent.change_reverse", drill: "sat_spr", labs: [], word: true, faded: true, errDbg: true, traps: ["reverse_percent_multiply_trap"] },
-      { id: "U6.S4", title: "Successive Percent Changes & Multi-Variable Percent Chains", domain: "PSDA", level: "L2–L4", band: [4, 7], conceptId: "alg.percent.chains_multi_var", drill: "sat_spr", labs: ["U6.M1"], word: true, faded: true, errDbg: true, traps: ["successive_percent_add_trap", "percent_of_vs_greater_than"] },
-      { id: "U6.S5", title: "Density ($D=m/V$), Harmonic Average Speed & Proportional Scaling", domain: "PSDA", level: "L2–L3", band: [3, 6], conceptId: "alg.rates.density_avg_speed", drill: "sat_spr", labs: [], word: true, faded: true, errDbg: false, traps: [] },
+      { id: "U6.S1", title: "Ratios, Proportions & Part-to-Part vs. Part-to-Whole", domain: "PSDA", level: "L1–L2", band: [1, 4], conceptId: "ratio.proportion.scale", drill: "sat_spr", labs: [], word: true, faded: true, errDbg: false, traps: ["part_to_part_vs_whole"] },
+      { id: "U6.S2", title: "Multi-Step Unit Conversions & Squared/Cubed Units", domain: "PSDA", level: "L2–L3", band: [3, 6], conceptId: "ratio.rates.units.power", drill: "sat_spr", labs: [], word: true, faded: true, errDbg: true, traps: ["unit_square_cube_forgot_power"] },
+      { id: "U6.S3", title: "Percentages, Percent Change & Reverse Percentages", domain: "PSDA", level: "L1–L2", band: [1, 5], conceptId: "ratio.percent.change", drill: "sat_spr", labs: [], word: true, faded: true, errDbg: true, traps: ["reverse_percent_multiply_trap"] },
+      { id: "U6.S4", title: "Successive Percent Changes & Multi-Variable Percent Chains", domain: "PSDA", level: "L2–L4", band: [4, 7], conceptId: "ratio.percent.chains", drill: "sat_spr", labs: ["U6.M1"], word: true, faded: true, errDbg: true, traps: ["successive_percent_add_trap", "percent_of_vs_greater_than"] },
+      { id: "U6.S5", title: "Density ($D=m/V$), Harmonic Average Speed & Proportional Scaling", domain: "PSDA", level: "L2–L3", band: [3, 6], conceptId: "ratio.rates.density_speed", drill: "sat_spr", labs: [], word: true, faded: true, errDbg: false, traps: [] },
     ]
   },
   {
@@ -163,8 +163,8 @@ export const SAT_UNITS: readonly SatUnitRow[] = [
       { id: "U8.S1", title: "Intersecting Lines, Parallel Transversals & Polygon/Triangle Angles", domain: "GEO", level: "L1–L2", band: [1, 4], conceptId: "geo.angles.parallel_triangles", drill: "sat_spr", labs: [], word: false, faded: false, errDbg: false, traps: [] },
       { id: "U8.S2", title: "Congruence, Similarity, Altitude-to-Hypotenuse & Area Scale ($k^2$)", domain: "GEO", level: "L2–L4", band: [3, 7], conceptId: "geo.triangles.similarity_area", drill: "sat_spr", labs: [], word: false, faded: true, errDbg: false, traps: ["scale_area_forgot_square"] },
       { id: "U8.S3", title: "Pythagorean Triples, Special Right Triangles & Composite Figures", domain: "GEO", level: "L1–L4", band: [2, 7], conceptId: "geo.triangles.pythag_special", drill: "choice", labs: [], word: false, faded: false, errDbg: false, traps: [] },
-      { id: "U8.S4", title: "Right-Triangle Trig (SOHCAHTOA), Similar-Triangle Trig & Cofunctions", domain: "GEO", level: "L2–L4", band: [3, 7], conceptId: "geo.trig.right_cofunction", drill: "sat_spr", labs: ["U8.M1"], word: false, faded: false, errDbg: true, traps: ["trig_opp_adj_swap"] },
-      { id: "U8.S5", title: "Radians, Degree–Radian Conversion & Special-Angle Trig (DEG/RAD Trap)", domain: "GEO", level: "L2–L3", band: [4, 6], conceptId: "geo.trig.radians_unit_circle", drill: "choice", labs: [], word: false, faded: false, errDbg: false, traps: ["desmos_deg_rad_mismatch"] },
+      { id: "U8.S4", title: "Right-Triangle Trig (SOHCAHTOA), Similar-Triangle Trig & Cofunctions", domain: "GEO", level: "L2–L4", band: [3, 7], conceptId: "trig.right.cofunction", drill: "sat_spr", labs: ["U8.M1"], word: false, faded: false, errDbg: true, traps: ["trig_opp_adj_swap"] },
+      { id: "U8.S5", title: "Radians, Degree–Radian Conversion & Special-Angle Trig (DEG/RAD Trap)", domain: "GEO", level: "L2–L3", band: [4, 6], conceptId: "trig.unit_circle.radians", drill: "choice", labs: [], word: false, faded: false, errDbg: false, traps: ["desmos_deg_rad_mismatch"] },
     ]
   },
   {

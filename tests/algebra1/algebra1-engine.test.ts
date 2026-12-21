@@ -1,0 +1,142 @@
+import { describe, expect, it } from "vitest";
+import { CourseConfigSchema, ProblemObjectSchema } from "@vdm/contracts";
+import { config } from "../../courses/algebra1/config.ts";
+import { ALG1_REFRESHERS, ALG1_SKILLS, ALG1_UNITS, type Alg1RefresherId } from "../../courses/algebra1/curriculum.ts";
+import { engine, getRefresher } from "../../courses/algebra1/engine.ts";
+import { visuals } from "../../courses/algebra1/visuals.ts";
+import { WATCHOUT_LABELS } from "../../courses/algebra1/watchouts.ts";
+import { gradeItem } from "../../packages/core/items/grade.ts";
+
+describe("Algebra 1 v2 config & curriculum", () => {
+  it("validates strictly as a linear math course (9 units, 52 skills, 14 assessments, no prereqUnits)", () => {
+    const parsed = CourseConfigSchema.parse(config);
+    expect(parsed.id).toBe("algebra1");
+    expect(parsed.subject).toBe("math");
+    expect(parsed.syncPrefix).toBe("A1");
+    expect(parsed.desmosUrl).toBe("https://www.desmos.com/testing/collegeboard/graphing");
+    expect(parsed.units).toHaveLength(9);
+    expect(ALG1_UNITS).toHaveLength(9);
+    expect(ALG1_SKILLS).toHaveLength(52);
+    expect(parsed.assessments).toHaveLength(14);
+    for (const u of parsed.units) expect(u.prereqUnits).toBeUndefined();
+
+    // MIDTERM & FINAL are staff-gated; U2-U9 have 3 spiral tail items
+    const byId = Object.fromEntries(parsed.assessments.map((a) => [a.id, a]));
+    expect(byId.MIDTERM?.staffGated).toBe(true);
+    expect(byId.FINAL?.staffGated).toBe(true);
+    expect(byId.U1?.spiralTailCount).toBe(0);
+    for (const uid of ["U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9"]) {
+      expect(byId[uid]?.spiralTailCount, uid).toBe(3);
+    }
+  });
+
+  it("includes all 14 canonical watch-out labels and 5 refresher drawers", () => {
+    expect(Object.keys(WATCHOUT_LABELS)).toHaveLength(14);
+    expect(Object.keys(ALG1_REFRESHERS)).toHaveLength(5);
+  });
+
+  it("uses canonical cross-course conceptIds with zero duplicates across the 52 skills", () => {
+    const ids = ALG1_SKILLS.map((s) => s.conceptId);
+    expect(new Set(ids).size).toBe(52);
+    for (const id of ids) {
+      expect(id).toMatch(/^(num|ratio|alg|fn|geo|trig|stats|vec|calc)\./);
+    }
+  });
+});
+
+describe("Algebra 1 v2 engine & kernel grading", () => {
+  it("is 100% deterministic, schema-valid, choice-hygienic, and self-grading across 52 skills × 100 seeds × study/drill", () => {
+    const failures: string[] = [];
+    const desmosAllowedSkills = new Set(["U6.S5", "U9.S4", "U9.S5"]);
+
+    for (const skill of ALG1_SKILLS) {
+      for (const surface of ["study", "drill"] as const) {
+        for (let seed = 1; seed <= 100; seed++) {
+          const prob = engine.generate(skill.id, seed, { surface });
+          const parsed = ProblemObjectSchema.safeParse(prob);
+          if (!parsed.success) {
+            failures.push(`schema ${skill.id}|${surface}|${seed}: ${parsed.error.issues[0]?.message}`);
+            continue;
+          }
+          if (seed <= 5) {
+            const again = engine.generate(skill.id, seed, { surface });
+            if (JSON.stringify(again) !== JSON.stringify(prob)) {
+              failures.push(`nondet ${skill.id}|${surface}|${seed}`);
+            }
+          }
+          if (surface === "drill" && prob.allowedTools.length > 0) {
+            failures.push(`drill-tools ${skill.id}|${seed}: ${JSON.stringify(prob.allowedTools)}`);
+          }
+          if (prob.allowedTools.includes("desmos") && (surface !== "study" || !desmosAllowedSkills.has(skill.id))) {
+            failures.push(`illegal-desmos ${skill.id}|${surface}|${seed}`);
+          }
+          if (prob.choices) {
+            for (const c of prob.choices) {
+              if (!c.isCorrect && !c.misconceptionTag) {
+                failures.push(`missing-tag ${skill.id}|${surface}|${seed}|${c.id}`);
+              }
+            }
+          }
+          const graded = gradeItem(prob, prob.answer.canonical);
+          if (graded.status !== "correct") {
+            failures.push(
+              `grade ${skill.id}|${surface}|${seed} (${prob.answerType} / ${JSON.stringify(prob.answer.canonical)}): got ${graded.status} (${graded.nudgeCode ?? graded.feedback})`
+            );
+          }
+        }
+      }
+    }
+    expect(failures.slice(0, 20), `${failures.length} failures`).toEqual([]);
+  });
+
+  it("enforces Desmos OFF on all exam assessments, including U6 and U9", () => {
+    for (const a of config.assessments) {
+      const built = engine.generateAssessment(a, "A", 77, "exam");
+      const base = built.items.filter((it) => !it.spiral);
+      const tail = built.items.filter((it) => it.spiral);
+      expect(base.length, a.id).toBe(a.itemCount);
+      expect(tail.length, `${a.id} spiral`).toBe(a.spiralTailCount);
+      const sigs = new Set(built.items.map((it) => `${it.problem.promptText}||${it.problem.promptLatex ?? ""}||${JSON.stringify(it.problem.visual ?? null)}`));
+      expect(sigs.size, `${a.id} unique prompts`).toBe(built.items.length);
+      for (const it of built.items) {
+        expect(it.problem.allowedTools, `${a.id} item ${it.index} no desmos`).not.toContain("desmos");
+        expect(gradeItem(it.problem, it.problem.answer.canonical).status, `${a.id} item ${it.index}`).toBe("correct");
+      }
+    }
+  });
+
+  it("generates distinct twins via generateTwin and valid reactive refreshers via getRefresher", () => {
+    for (const skillId of ["U1.S1", "U2.S3", "U3.S4", "U4.S1", "U5.S5", "U6.S2", "U7.S2", "U8.S4", "U9.S4"]) {
+      const p = engine.generate(skillId, 42, { surface: "study" });
+      const t = engine.generateTwin(p);
+      expect(t.skillId).toBe(skillId);
+      expect(t.seed).not.toBe(p.seed);
+      expect(t.promptLatex !== p.promptLatex || t.promptText !== p.promptText).toBe(true);
+    }
+
+    for (const refId of Object.keys(ALG1_REFRESHERS) as Alg1RefresherId[]) {
+      const p = getRefresher(refId, 17, "study");
+      expect(ProblemObjectSchema.safeParse(p).success).toBe(true);
+      expect(gradeItem(p, p.answer.canonical).status).toBe("correct");
+    }
+  });
+
+  it("renders all 3 Unit 9 custom visuals with CSS-tokenized allowlisted paints only (zero hex colors)", () => {
+    const samples: Array<[string, Record<string, unknown>]> = [
+      ["algebra-box-plot", { title: "Scores", min: 10, q1: 14, median: 18, q3: 22, max: 28, outliers: [42] }],
+      ["algebra-dot-plot", { values: [5, 6, 6, 7, 8, 8, 8, 9], labelA: "Sample" }],
+      ["algebra-dot-plot", { seriesA: [10, 11, 12, 12, 13, 14], seriesB: [7, 8, 12, 12, 16, 17], labelA: "Set A", labelB: "Set B" }],
+      ["algebra-scatter-residual", { mode: "both", points: [{ x: 1, y: 3 }, { x: 2, y: 6 }, { x: 3, y: 8 }], slope: 2.5, intercept: 0.5 }],
+      ["algebra-scatter-residual", { mode: "residual", points: [{ x: 1, y: 1 }, { x: 2, y: -2 }, { x: 3, y: 1.5 }] }]
+    ];
+    for (const [type, data] of samples) {
+      const fn = visuals[type];
+      expect(fn, type).toBeTypeOf("function");
+      const out = fn!(data);
+      expect(out.viewBox).toMatch(/^0 0 \d+ \d+$/);
+      expect(out.ariaLabel.length).toBeGreaterThan(5);
+      expect(out.nodes.length).toBeGreaterThan(0);
+      expect(JSON.stringify(out.nodes), `${type} hex color`).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+    }
+  });
+});
