@@ -1,6 +1,6 @@
 /**
  * v2 course registry: every entry lazy-imports its cartridge so each course is its own chunk.
- * Production lists the live courses (Prealgebra); SAT and ACT stay dev-only until their release gates clear.
+ * Production lists the live courses (Prealgebra, SAT); ACT stays dev-only until its release gates clear.
  */
 import type { CourseModule } from "@vdm/contracts";
 
@@ -17,15 +17,6 @@ export interface CourseEntry {
 
 const DEV_COURSES: CourseEntry[] = import.meta.env.DEV
   ? [
-      {
-        id: "sat-math",
-        title: "Digital SAT Math",
-        category: "Development",
-        subtitle: "Digital SAT Math: 56 skills, 56 lessons, 22 Micro-Labs, 20 Hack Cards and 18 assessments.",
-        status: "beta",
-        devOnly: true,
-        load: () => import("./sat-math/index.ts").then((m) => m.default)
-      },
       {
         id: "act-math",
         title: "Enhanced ACT Math",
@@ -46,6 +37,14 @@ const LIVE_COURSES: CourseEntry[] = [
     subtitle: "10 units, 51 skills, 51 lessons, 24 Micro-Labs and 14 assessments.",
     status: "live",
     load: () => import("./prealgebra/index.ts").then((m) => m.default)
+  },
+  {
+    id: "sat-math",
+    title: "Digital SAT Math",
+    category: "Test Prep",
+    subtitle: "Digital SAT Math: 56 skills, 56 lessons, 22 Micro-Labs, 20 Hack Cards and 18 assessments.",
+    status: "live",
+    load: () => import("./sat-math/index.ts").then((m) => m.default)
   }
 ];
 
