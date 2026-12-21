@@ -204,3 +204,10 @@ describe("cache versioning and cleanup", () => {
     expect(await sw.caches.keys()).toContain(coursesCacheName(CORE));
   });
 });
+
+describe("page/worker message contract", () => {
+  it("uses the same message type on both sides", async () => {
+    const src = (await import("node:fs")).readFileSync(new URL("../../packages/core/sw/warm.ts", import.meta.url), "utf8");
+    expect(src).toContain(`const WARM_COURSE_MESSAGE = "${WARM_COURSE_MESSAGE}"`);
+  });
+});

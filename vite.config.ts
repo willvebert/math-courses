@@ -147,6 +147,10 @@ function vdmStaticPlugin(): Plugin {
         this.error("sw.js chunk missing from bundle");
         return;
       }
+      if (/^\s*(import|export)\b|\bimport\s*\(/m.test(sw.code)) {
+        this.error("sw.js must be a self-contained classic script (no import/export); keep modules shared with the app out of sw.ts");
+        return;
+      }
       const literal = new RegExp(`["'\`]${SW_PLACEHOLDER}["'\`]`, "g");
       if (!literal.test(sw.code)) {
         this.error(`sw.js does not contain the ${SW_PLACEHOLDER} string literal`);

@@ -101,3 +101,12 @@ describe.skipIf(!built)("production bundle budget", () => {
     expect(Object.keys(plan.courses)).toEqual(["prealgebra"]);
   });
 });
+
+describe.skipIf(!built)("Service Worker script", () => {
+  it("is a self-contained classic script: no static or dynamic import/export (it is registered without type: module)", () => {
+    const sw = read("sw.js").toString("utf8");
+    expect(sw).not.toMatch(/(^|[;}\s])import\s*[\w{*"'`(]/);
+    expect(sw).not.toMatch(/(^|[;}\s])export\s*[\w{*]/);
+    expect(sw).not.toMatch(/\bimport\s*\(/);
+  });
+});
