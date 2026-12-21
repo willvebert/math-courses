@@ -12,7 +12,7 @@
  * | MathLive (vendor, lazy)                   | 803 KB / 219 KB | 850 KB / 235 KB |
  * | Precache manifest (core shell, on install)| 34 files, 1.30 MB | 45 files, 1.6 MB |
  *
- * Also asserted: MathLive and the print chunks are reachable only through dynamic import(), ACT never reaches
+ * Also asserted: MathLive and the print chunks are reachable only through dynamic import(), every production course is its own lazy chunk in
  * the production build, and the precache holds no course, staff, print or MathLive chunks.
  * Raising a threshold is a deliberate decision: change it here with the reason.
  */
@@ -90,15 +90,14 @@ describe.skipIf(!built)("production bundle budget", () => {
     const raw = listed.reduce((n, p) => n + read(p === "/" ? "index.html" : p).length, 0);
     expect(listed.length, `precache files ${listed.length}`).toBeLessThanOrEqual(BUDGET.precache.files);
     expect(raw, `precache raw ${raw}`).toBeLessThanOrEqual(BUDGET.precache.raw);
-    expect(listed.filter((p) => /\/(StaffShell|prealgebra|sat-math|mathlive|Print|StudyPrintDoc|MentorPrintDoc|u\d)/.test(p))).toEqual([]);
+    expect(listed.filter((p) => /\/(StaffShell|prealgebra|sat-math|act-math|mathlive|Print|StudyPrintDoc|MentorPrintDoc|u\d)/.test(p))).toEqual([]);
     expect(listed.filter((p) => p.startsWith("/vendor/mathlive/"))).toEqual([]);
   });
 
-  it("ships no ACT cartridge in production", () => {
-    expect(jsFiles.filter((f) => /act-math|^assets\/act-/.test(f))).toEqual([]);
-    for (const f of jsFiles) expect(read(f).toString("utf8"), f).not.toMatch(/["'`]act-math["'`]/);
+  it("ships exactly the production courses, each as its own lazy chunk", () => {
     const plan = JSON.parse(read("precache-manifest.json").toString("utf8")) as { courses: Record<string, string[]> };
-    expect(Object.keys(plan.courses).sort()).toEqual(["prealgebra", "sat-math"]);
+    expect(Object.keys(plan.courses).sort()).toEqual(["act-math", "prealgebra", "sat-math"]);
+    for (const id of ["prealgebra", "sat-math", "act-math"]) expect(jsFiles.some((f) => f.startsWith(`assets/${id}-`)), id).toBe(true);
   });
 });
 

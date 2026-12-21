@@ -1,6 +1,6 @@
 /**
  * v2 course registry: every entry lazy-imports its cartridge so each course is its own chunk.
- * Production lists the live courses (Prealgebra, SAT); ACT stays dev-only until its release gates clear.
+ * Production lists every live course (Prealgebra, SAT, ACT); a `devOnly` entry is dropped from production builds.
  */
 import type { CourseModule } from "@vdm/contracts";
 
@@ -15,19 +15,7 @@ export interface CourseEntry {
   load(): Promise<CourseModule>;
 }
 
-const DEV_COURSES: CourseEntry[] = import.meta.env.DEV
-  ? [
-      {
-        id: "act-math",
-        title: "Enhanced ACT Math",
-        category: "Development",
-        subtitle: "Enhanced ACT Math: 46 skills, 46 lessons, 21 Micro-Labs, a 47-formula deck, unit checks, cumulative tests, 6 mocks and a diagnostic.",
-        status: "beta",
-        devOnly: true,
-        load: () => import("./act-math/index.ts").then((m) => m.default)
-      }
-    ]
-  : [];
+const DEV_COURSES: CourseEntry[] = [];
 
 const LIVE_COURSES: CourseEntry[] = [
   {
@@ -45,6 +33,14 @@ const LIVE_COURSES: CourseEntry[] = [
     subtitle: "Digital SAT Math: 56 skills, 56 lessons, 22 Micro-Labs, 20 Hack Cards and 18 assessments.",
     status: "live",
     load: () => import("./sat-math/index.ts").then((m) => m.default)
+  },
+  {
+    id: "act-math",
+    title: "Enhanced ACT Math",
+    category: "Test Prep",
+    subtitle: "Enhanced ACT Math: 46 skills, 46 lessons, 21 Micro-Labs, a 47-formula deck, unit checks, cumulative tests, 6 mocks and a diagnostic.",
+    status: "live",
+    load: () => import("./act-math/index.ts").then((m) => m.default)
   }
 ];
 
