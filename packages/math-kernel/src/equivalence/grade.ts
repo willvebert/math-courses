@@ -1,7 +1,7 @@
 import type { GradeResult } from "@vdm/contracts";
 import { IntervalSet } from "../exact/interval.ts";
 import { Rational } from "../exact/rational.ts";
-import { FORMAT_NUDGE_MESSAGES, numericFormatNudge, relationFormatNudge, type RequiredForm } from "./format.ts";
+import { FORMAT_NUDGE_MESSAGES, expressionFormatNudge, numericFormatNudge, relationFormatNudge, type RequiredForm } from "./format.ts";
 import { evaluate, parseExpression, parseStatement, type AngleMode, type Statement } from "./parser.ts";
 import { describeCounterexample, probeExpressions, probeRelations } from "./prober.ts";
 import { detectTrigModeTrap } from "./trig-traps.ts";
@@ -138,14 +138,118 @@ function gradeExpression(raw: string, answer: GradeAnswer, opts: GradeOptions): 
   }
   const probeOpts = { seed: opts.seed ?? 0x5eed, ...(answer.variables ? { variables: answer.variables } : {}), ...(opts.angleMode ? { angleMode: opts.angleMode } : {}) };
   const verdict = probeExpressions(expected, student, probeOpts);
-  if (verdict.equivalent) return result({ status: "correct", feedback: "Correct!", normalizedInput: raw });
+  if (verdict.equivalent) {
+    const nudge = expressionFormatNudge(raw, requiredForm(answer));
+    if (nudge) return result({ status: "needs_format", nudgeCode: nudge, feedback: FORMAT_NUDGE_MESSAGES[nudge], normalizedInput: raw });
+    return result({ status: "correct", feedback: "Correct!", normalizedInput: raw });
+  }
   const trap = matchMisconception(opts.misconceptions, (m) => probeExpressions(parseExpression(m.match), student, probeOpts).equivalent);
   if (trap) return result({ status: "incorrect", misconceptionTag: trap.tag, feedback: trap.feedback, normalizedInput: raw });
   const counterexample = "counterexample" in verdict && verdict.counterexample ? describeCounterexample(verdict.counterexample) : null;
   return result({ status: "incorrect", feedback: "Not equivalent yet.", normalizedInput: raw, counterexample });
 }
 
+type Sentinel = "UNDEFINED" | "NO_SOLUTION" | "INFINITE";
+
+function classifySentinel(raw: string): Sentinel | null {
+  const s = raw
+    .trim()
+    .replace(/^\\(?:text|mathrm)\{([^}]*)\}$/i, "$1")
+    .trim()
+    .toLowerCase()
+    .replace(/[_\s]+/g, " ");
+  if (s === "undefined" || s === "undef" || s === "dne" || s === "does not exist" || s === "no slope") return "UNDEFINED";
+  if (s === "no solution" || s === "nosolution" || s === "none" || s === "empty" || s === "∅" || s === "\\emptyset" || s === "\\varnothing") return "NO_SOLUTION";
+  if (s === "infinite" || s === "infinitely many" || s === "infinitely many solutions" || s === "all real numbers" || s === "all reals" || s === "all real" || s === "identity" || s === "ims") return "INFINITE";
+  return null;
+}
+
+const OR_SPLIT = /\s+(?:\\text\{\s*)?or(?:\s*\})?\s+/i;
+const AND_SPLIT = /\s+(?:\\text\{\s*)?and(?:\s*\})?\s+/i;
+
+function splitConjunction(src: string): Statement[] | null {
+  const parts = src.split(AND_SPLIT).map((p) => p.trim()).filter(Boolean);
+  if (parts.length > 1) {
+    const parsed = parts.map((p) => parseStatement(p));
+    return parsed.every((st) => st.kind === "relation") ? parsed : null;
+  }
+  const single = parseStatement(src);
+  if (single.kind === "relation" && single.ops.length === 2 && single.terms.length === 3) {
+    return [
+      { kind: "relation", terms: [single.terms[0]!, single.terms[1]!], ops: [single.ops[0]!] },
+      { kind: "relation", terms: [single.terms[1]!, single.terms[2]!], ops: [single.ops[1]!] }
+    ];
+  }
+  return null;
+}
+
+function matchUnorderedRelations(expected: Statement[], actual: Statement[], probeOpts: { seed: number; variables?: readonly string[] }): boolean {
+  if (expected.length !== actual.length) return false;
+  const remaining = [...expected];
+  for (const a of actual) {
+    const idx = remaining.findIndex((e) => probeRelations(e, a, probeOpts).equivalent);
+    if (idx < 0) return false;
+    remaining.splice(idx, 1);
+  }
+  return true;
+}
+
+function gradeCompoundInequality(raw: string, answer: GradeAnswer, opts: GradeOptions): GradeResult | null {
+  const expHasOr = OR_SPLIT.test(answer.canonical);
+  const stuHasOr = OR_SPLIT.test(raw);
+  const expHasAnd = AND_SPLIT.test(answer.canonical);
+  const stuHasAnd = AND_SPLIT.test(raw);
+  if (!expHasOr && !stuHasOr && !expHasAnd && !stuHasAnd) return null;
+
+  const probeOpts = { seed: opts.seed ?? 0x5eed, ...(answer.variables ? { variables: answer.variables } : {}) };
+  if (expHasOr || stuHasOr) {
+    if (!expHasOr || !stuHasOr) {
+      return result({ status: "incorrect", feedback: "Check whether the compound inequality uses AND (between) or OR (outside).", normalizedInput: raw });
+    }
+    let expParts: Statement[];
+    let stuParts: Statement[];
+    try {
+      stuParts = raw.split(OR_SPLIT).map((p) => parseStatement(p.trim()));
+    } catch {
+      return result({ status: "invalid", feedback: INVALID_PARSE, normalizedInput: raw });
+    }
+    if (stuParts.some((s) => s.kind !== "relation")) {
+      return result({ status: "invalid", feedback: "Enter two inequalities joined by 'or' (e.g. x < -2 or x > 3).", normalizedInput: raw });
+    }
+    try {
+      expParts = answer.canonical.split(OR_SPLIT).map((p) => parseStatement(p.trim()));
+    } catch {
+      return result({ status: "invalid", feedback: "This item's answer key could not be read.", normalizedInput: raw });
+    }
+    const ok = matchUnorderedRelations(expParts, stuParts, probeOpts);
+    return result({ status: ok ? "correct" : "incorrect", feedback: ok ? "Correct!" : "Check both branches and inequality signs.", normalizedInput: raw });
+  }
+
+  let expConj: Statement[] | null;
+  let stuConj: Statement[] | null;
+  try {
+    stuConj = splitConjunction(raw);
+  } catch {
+    return result({ status: "invalid", feedback: INVALID_PARSE, normalizedInput: raw });
+  }
+  if (!stuConj) {
+    return result({ status: "incorrect", feedback: "Enter a compound AND inequality (e.g. -2 <= x < 5).", normalizedInput: raw });
+  }
+  try {
+    expConj = splitConjunction(answer.canonical);
+  } catch {
+    return result({ status: "invalid", feedback: "This item's answer key could not be read.", normalizedInput: raw });
+  }
+  if (!expConj) return null;
+  const ok = matchUnorderedRelations(expConj, stuConj, probeOpts);
+  return result({ status: ok ? "correct" : "incorrect", feedback: ok ? "Correct!" : "Check both endpoints and inequality signs.", normalizedInput: raw });
+}
+
 function gradeRelation(raw: string, answer: GradeAnswer, opts: GradeOptions): GradeResult {
+  if (answer.type === "inequality") {
+    const compound = gradeCompoundInequality(raw, answer, opts);
+    if (compound) return compound;
+  }
   let student: Statement;
   let expected: Statement;
   try {
@@ -165,7 +269,8 @@ function gradeRelation(raw: string, answer: GradeAnswer, opts: GradeOptions): Gr
   const probeOpts = { seed: opts.seed ?? 0x5eed, ...(answer.variables ? { variables: answer.variables } : {}) };
   const verdict = probeRelations(expected, student, probeOpts);
   if (verdict.equivalent) {
-    const dependent = answer.variables && answer.variables.includes("y") ? "y" : (answer.variables?.[answer.variables.length - 1] ?? "y");
+    const targetMeta = typeof answer.meta?.targetVar === "string" ? answer.meta.targetVar : null;
+    const dependent = targetMeta ?? (answer.variables && answer.variables.includes("y") ? "y" : (answer.variables?.[answer.variables.length - 1] ?? "y"));
     const nudge = relationFormatNudge(raw, requiredForm(answer), dependent);
     if (nudge) return result({ status: "needs_format", nudgeCode: nudge, feedback: FORMAT_NUDGE_MESSAGES[nudge], normalizedInput: raw });
     return result({ status: "correct", feedback: "Correct!", normalizedInput: raw });
@@ -196,8 +301,9 @@ function splitTopLevel(s: string): string[] {
 
 function gradeList(raw: string, answer: GradeAnswer, ordered: boolean): GradeResult {
   const strip = (s: string) => s.trim().replace(/^\(|\)$/g, "").replace(/^\\left\(|\\right\)$/g, "");
-  const studentParts = splitTopLevel(ordered ? strip(raw) : raw).map(numericValue);
-  const expectedParts = splitTopLevel(ordered ? strip(answer.canonical) : answer.canonical).map(numericValue);
+  const splitList = (s: string) => (ordered ? splitTopLevel(strip(s)) : splitTopLevel(s.replace(/\s+(?:\\text\{\s*)?and(?:\s*\})?\s+/gi, ", ")));
+  const studentParts = splitList(raw).map(numericValue);
+  const expectedParts = splitList(answer.canonical).map(numericValue);
   if (studentParts.some((v) => v === null)) return result({ status: "invalid", feedback: INVALID_PARSE, normalizedInput: raw });
   if (studentParts.length !== expectedParts.length) {
     return result({ status: "incorrect", feedback: ordered ? "An ordered pair needs exactly two coordinates." : `Expected ${expectedParts.length} value(s).`, normalizedInput: raw });
@@ -225,6 +331,24 @@ export function gradeResponse(rawInput: unknown, answer: GradeAnswer, opts: Grad
   const raw = String(rawInput ?? "").trim();
   if (!raw) return result({ status: "invalid", feedback: INVALID_EMPTY });
   try {
+    if (answer.type !== "choice" && answer.type !== "multi_select") {
+      const expSent = classifySentinel(answer.canonical);
+      const stuSent = classifySentinel(raw);
+      if (expSent || stuSent) {
+        if (expSent && stuSent === expSent) {
+          return result({ status: "correct", feedback: "Correct!", normalizedInput: expSent });
+        }
+        const trap = matchMisconception(opts.misconceptions, (m) => {
+          const ms = classifySentinel(m.match);
+          if (ms && stuSent) return ms === stuSent;
+          const mv = numericValue(m.match);
+          const sv = numericValue(raw);
+          return mv !== null && sv !== null && Math.abs(mv - sv) <= 1e-9;
+        });
+        if (trap) return result({ status: "incorrect", misconceptionTag: trap.tag, feedback: trap.feedback, normalizedInput: stuSent ?? raw });
+        return result({ status: "incorrect", feedback: "Not quite. Check each step and try again.", normalizedInput: stuSent ?? raw });
+      }
+    }
     switch (answer.type) {
       case "choice": {
         const id = raw.toUpperCase();
