@@ -98,6 +98,15 @@ export function defineLab<S extends object>(def: LabDef<S>): DefinedLab {
   };
 }
 
+/**
+ * SVG text sizes are in viewBox units, so a 680-wide figure shrinks 12px labels to about 5px on a phone.
+ * On narrow screens lift small text to roughly 8px effective and larger text proportionally less.
+ */
+export function fs(n: number): number {
+  const phone = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 520px)").matches;
+  return phone ? Math.round(Math.max(n * 1.2, Math.min(n * 1.65, 20)) * 10) / 10 : n;
+}
+
 export function Btn(props: { on(): void; children: ComponentChildren; active?: boolean; label?: string }) {
   return (
     <button type="button" class={`btn btn-sm ${props.active ? "btn-primary" : "btn-ghost"}`} aria-pressed={props.active ?? false} aria-label={props.label} onClick={props.on}>
@@ -200,7 +209,7 @@ export function plane(
           ? xs
               .filter((x) => x !== 0)
               .map((x) => (
-                <text key={`lx${x}`} x={X(x)} y={Y(Math.max(y0, Math.min(0, y1))) + 14} font-size={11} text-anchor="middle" fill="var(--text-muted)">
+                <text key={`lx${x}`} x={X(x)} y={Y(Math.max(y0, Math.min(0, y1))) + 14} font-size={fs(11)} text-anchor="middle" fill="var(--text-muted)">
                   {x}
                 </text>
               ))
@@ -226,7 +235,7 @@ export function NumberLineBase(props: { min: number; max: number; step?: number;
       {ticks.map((v) => (
         <g key={v}>
           <line x1={X(v)} y1={y - 7} x2={X(v)} y2={y + 7} stroke={v === 0 ? TONE.axis : TONE.grid} stroke-width={v === 0 ? 2.2 : 1.3} />
-          <text x={X(v)} y={y + 24} font-size={12} text-anchor="middle" fill={v === 0 ? "var(--text-primary)" : "var(--text-muted)"} font-weight={v === 0 ? 700 : 400}>
+          <text x={X(v)} y={y + 24} font-size={fs(12)} text-anchor="middle" fill={v === 0 ? "var(--text-primary)" : "var(--text-muted)"} font-weight={v === 0 ? 700 : 400}>
             {v}
           </text>
         </g>
@@ -241,7 +250,7 @@ export function Dot(props: { x: number; y: number; tone?: string; open?: boolean
     <g>
       <circle cx={props.x} cy={props.y} r={props.r ?? 6} fill={props.open ? "var(--bg-card)" : tone} stroke={tone} stroke-width={2.5} />
       {props.label ? (
-        <text x={props.x + (props.dx ?? 10)} y={props.y + (props.dy ?? -10)} font-size={12} font-weight={700} fill="var(--text-primary)">
+        <text x={props.x + (props.dx ?? 10)} y={props.y + (props.dy ?? -10)} font-size={fs(12)} font-weight={700} fill="var(--text-primary)">
           {props.label}
         </text>
       ) : null}
@@ -250,19 +259,38 @@ export function Dot(props: { x: number; y: number; tone?: string; open?: boolean
 }
 
 export function Txt(props: { x: number; y: number; children: ComponentChildren; size?: number; anchor?: "start" | "middle" | "end"; tone?: string; weight?: number; italic?: boolean }) {
+  const size = fs(props.size ?? 13);
+  const anchor = props.anchor ?? "middle";
+  const text = typeof props.children === "string" ? props.children : null;
+  // Long single-line captions would run off a phone-width figure at the larger text size: wrap them at a word boundary.
+  const wrap = text !== null && size !== (props.size ?? 13) && text.length * size * (props.weight ? 0.62 : 0.54) > 580;
+  const lines = wrap ? splitLines(text, Math.max(20, Math.floor(580 / (size * (props.weight ? 0.62 : 0.54))))) : null;
   return (
     <text
       x={props.x}
-      y={props.y}
-      font-size={props.size ?? 13}
-      text-anchor={props.anchor ?? "middle"}
+      y={lines && props.y > 160 ? props.y - (lines.length - 1) * size * 1.15 : props.y}
+      font-size={size}
+      text-anchor={anchor}
       fill={props.tone ?? "var(--text-primary)"}
       {...(props.weight ? { "font-weight": props.weight } : {})}
       {...(props.italic ? { "font-style": "italic" } : {})}
     >
-      {props.children}
+      {lines ? lines.map((ln, i) => <tspan key={i} x={props.x} dy={i === 0 ? 0 : size * 1.15}>{ln}</tspan>) : props.children}
     </text>
   );
+}
+
+function splitLines(text: string, max: number): string[] {
+  const out: string[] = [];
+  let cur = "";
+  for (const w of text.split(" ")) {
+    if (cur && (cur + " " + w).length > max) {
+      out.push(cur);
+      cur = w;
+    } else cur = cur ? `${cur} ${w}` : w;
+  }
+  if (cur) out.push(cur);
+  return out;
 }
 
 export const fmt = (n: number) => String(Math.round(n * 1000) / 1000);

@@ -583,3 +583,16 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+/* Phones: finger-sized hit areas for lab inputs. */
+@media (max-width: 520px) {
+  .micro-lab input[type="range"] {
+    min-height: 2.25rem;
+    min-width: 10rem;
+  }
+
+  .micro-lab input:not([type="range"]),
+  .micro-lab select {
+    min-height: 2.25rem;
+  }
+}

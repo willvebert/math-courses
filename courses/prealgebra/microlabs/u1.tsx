@@ -70,7 +70,7 @@ const U1_M2 = defineLab<{ start: number; op: "+" | "-"; delta: number }>({
           <NumberLineBase min={-12} max={12} step={2} y={180} />
           <path d={`M ${X(s.start)} 172 Q ${midX} 92 ${X(end)} 172`} fill="none" stroke={net >= 0 ? TONE.secondary : TONE.error} stroke-width={3} />
           <Txt x={midX} y={108} size={13} weight={700} tone={net >= 0 ? TONE.secondary : TONE.error}>{net >= 0 ? `+${net} (right)` : `${net} (left)`}</Txt>
-          <Dot x={X(s.start)} y={180} tone={TONE.axis} label={`start ${s.start}`} dy={38} dx={0} />
+          <Dot x={X(s.start)} y={180} tone={TONE.axis} label={`start ${s.start}`} dy={50} dx={0} />
           <Dot x={X(end)} y={180} tone={TONE.primary} label={`end ${end}`} dy={-18} dx={0} />
           <Txt x={340} y={54} size={18} weight={700}>{`${expr} = ${end}`}</Txt>
         </g>

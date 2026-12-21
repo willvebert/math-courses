@@ -70,8 +70,8 @@ const U8_M1 = defineLab<{ x1: number; y1: number; x2: number; y2: number }>({
           <line x1={P.X(s.x1)} y1={P.Y(s.y1)} x2={P.X(s.x2)} y2={P.Y(s.y2)} stroke={TONE.primary} stroke-width={3} />
           <Dot x={P.X(s.x1)} y={P.Y(s.y1)} tone={TONE.axis} label={`A(${s.x1},${s.y1})`} />
           <Dot x={P.X(s.x2)} y={P.Y(s.y2)} tone={TONE.primary} label={`B(${s.x2},${s.y2})`} />
-          <Txt x={515} y={36} size={13} weight={700} tone={TONE.primary}>{`Rise Δy = ${dy}, Run Δx = ${dx}`}</Txt>
-          <Txt x={515} y={56} size={13} weight={700} tone={dx === 0 ? TONE.error : TONE.secondary}>{`m = ${slopeText}`}</Txt>
+          <Txt x={515} y={22} size={13} weight={700} tone={TONE.primary}>{`Rise Δy = ${dy}, Run Δx = ${dx}`}</Txt>
+          <Txt x={515} y={42} size={13} weight={700} tone={dx === 0 ? TONE.error : TONE.secondary}>{`m = ${slopeText}`}</Txt>
         </g>
       ),
       controls: (
