@@ -43,6 +43,8 @@ export interface Spec {
   visual?: VisualSpec;
   /** Extra widgets (e.g. additional worked examples). */
   widgets?: readonly LessonWidget[];
+  /** Foundation refresher bullets (>= 3 on `foundation: true` skills; flagged for a future refresher registry while `refresherId` stays `null`). */
+  refresherBullets?: readonly [string, string, string, ...string[]];
   refresher?: string;
   prereqs?: readonly string[];
 }
@@ -86,6 +88,13 @@ function contrastOf(c: NonNullable<Spec["contrast"]>): ContrastCardWidget {
   };
 }
 
+/** Maps each calculator move id (`C1`–`C12`) to the first skill in `ACT_SKILLS` that teaches it (`04` §5). */
+export const CALC_FIRST_TAUGHT: ReadonlyMap<string, string> = (() => {
+  const map = new Map<string, string>();
+  for (const s of ACT_SKILLS) for (const m of s.calcMoves) if (!map.has(m)) map.set(m, s.id);
+  return map;
+})();
+
 /** The calculator card for a move, as a worked-example widget placed in the lesson that first teaches it. */
 export function calcWidget(moveId: string): WorkedExampleWidget {
   const c = CALC_CARDS[moveId];
@@ -97,8 +106,29 @@ export function calcWidget(moveId: string): WorkedExampleWidget {
     steps: [
       ...c.desmos.map((k, i) => ({ annotation: `Desmos ${i + 1}. ${k}` })),
       ...c.handheld.map((k, i) => ({ annotation: `Handheld ${i + 1}. ${k}` })),
-      { annotation: c.status === "verify" ? `Status: verify. ${c.note}` : `Status: ${c.status}. ${c.note}` }
+      { annotation: c.status === "verify" ? `Status: verify (check on practice test). ${c.note}` : `Status: ${c.status}. ${c.note}` }
     ]
+  };
+}
+
+function calcRefStep(moveId: string): { title: string; body: string } {
+  const c = CALC_CARDS[moveId];
+  const first = CALC_FIRST_TAUGHT.get(moveId);
+  if (!c || !first) throw new Error(`No calculator card for move ${moveId}`);
+  const suffix = c.status === "verify" ? " (check on practice test)" : "";
+  return {
+    title: `Calculator shortcut (${moveId})`,
+    body: `Reuse ${c.title} from ${first}: ${c.when}${suffix}`
+  };
+}
+
+/** Placeholder refresher card until the platform ships a cross-course refresher registry (`refresherId` stays `null`). */
+function refresherWidget(skillId: string, bullets: readonly string[]): WorkedExampleWidget {
+  return {
+    type: "worked-example",
+    title: "Foundation refresher",
+    prompt: `Quick review before ${skillId} (flagged for the cross-course refresher registry):`,
+    steps: bullets.map((annotation) => ({ annotation }))
   };
 }
 
@@ -107,8 +137,16 @@ const skillMeta = new Map(config.units.flatMap((u) => u.skills.map((s) => [s.id,
 export function lesson(s: Spec): Lesson {
   const meta = skillMeta.get(s.id);
   if (!meta) throw new Error(`Unknown skill ${s.id}`);
+  const moves = ACT_SKILLS.find((k) => k.id === s.id)?.calcMoves ?? [];
+  const taughtHere = moves.filter((m) => CALC_FIRST_TAUGHT.get(m) === s.id);
+  const reusedHere = moves.filter((m) => CALC_FIRST_TAUGHT.get(m) !== s.id);
+  const steps = [
+    ...s.steps.map(([title, body, latex]) => ({ title, body, ...(latex ? { latex } : {}) })),
+    ...reusedHere.map(calcRefStep)
+  ];
   const widgets: LessonWidget[] = [
-    ...(ACT_SKILLS.find((k) => k.id === s.id)?.calcMoves ?? []).map(calcWidget),
+    ...taughtHere.map(calcWidget),
+    ...(s.refresherBullets ? [refresherWidget(s.id, s.refresherBullets)] : []),
     ...(s.widgets ?? []),
     { type: "inline-check", skillId: s.id, reps: 2 },
     ...(meta.hasWordScaffold ? [{ type: "word-scaffold" as const, skillId: s.id }] : [])
@@ -122,7 +160,7 @@ export function lesson(s: Spec): Lesson {
     whyItMatters: s.why,
     intuition: s.intuition,
     keyRule: s.rule,
-    steps: s.steps.map(([title, body, latex]) => ({ title, body, ...(latex ? { latex } : {}) })),
+    steps,
     microLabId: meta.microLabId ?? null,
     contrastCard: s.contrast ? contrastOf(s.contrast) : null,
     examples: s.ex.map(worked),

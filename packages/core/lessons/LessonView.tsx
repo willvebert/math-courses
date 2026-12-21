@@ -16,17 +16,36 @@ export interface LessonViewProps {
   courseId: string;
   engine: CourseEngine;
   loadMicroLabs?: (unitId: string) => Promise<MicroLab[]>;
+  /** Preferred calculator path for calculator-card widgets (`handheld` shows Handheld steps before Desmos). */
+  calcPreference?: "desmos" | "handheld";
   onRep?: (o: RepOutcome) => void;
   onComplete?: () => void;
   onPractice?: () => void;
   mathLoader?: () => Promise<boolean>;
 }
 
-function LessonWidgetView(props: { widget: LessonWidget; courseId: string; engine: CourseEngine; onRep?: (o: RepOutcome) => void; mathLoader?: () => Promise<boolean> }) {
-  const w = props.widget;
+/** Reorders Desmos vs. Handheld steps on calculator-card widgets when the student prefers handheld. */
+function orientCalcWidget(w: LessonWidget, pref?: "desmos" | "handheld"): LessonWidget {
+  if (pref !== "handheld" || w.type !== "worked-example" || !w.title.startsWith("Calculator card ")) return w;
+  const handheld = w.steps.filter((s) => s.annotation.startsWith("Handheld "));
+  const desmos = w.steps.filter((s) => s.annotation.startsWith("Desmos "));
+  const other = w.steps.filter((s) => !s.annotation.startsWith("Handheld ") && !s.annotation.startsWith("Desmos "));
+  if (handheld.length === 0 || desmos.length === 0) return w;
+  return { ...w, steps: [...handheld, ...desmos, ...other] };
+}
+
+function LessonWidgetView(props: {
+  widget: LessonWidget;
+  courseId: string;
+  engine: CourseEngine;
+  calcPreference?: "desmos" | "handheld";
+  onRep?: (o: RepOutcome) => void;
+  mathLoader?: () => Promise<boolean>;
+}) {
+  const w = orientCalcWidget(props.widget, props.calcPreference);
   switch (w.type) {
     case "worked-example":
-      return <WorkedExample widget={w} predict />;
+      return <WorkedExample widget={w} predict={!w.title.startsWith("Calculator card ") && w.title !== "Foundation refresher"} />;
     case "error-debugger":
       return <ErrorDebugger widget={w} />;
     case "contrast-card":
@@ -160,6 +179,7 @@ export function LessonView(props: LessonViewProps) {
           widget={w}
           courseId={props.courseId}
           engine={props.engine}
+          {...(props.calcPreference ? { calcPreference: props.calcPreference } : {})}
           {...(props.onRep ? { onRep: props.onRep } : {})}
           {...(props.mathLoader ? { mathLoader: props.mathLoader } : {})}
         />

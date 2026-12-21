@@ -48,6 +48,38 @@ export interface QueuePin {
   unitId: string;
 }
 
+export interface BandPaceRow {
+  band: "early" | "middle" | "late";
+  label: string;
+  items: number;
+  medianSeconds: number | null;
+  budgetSeconds: number;
+}
+
+export interface FrontierSkillRow {
+  skillId: string;
+  title: string;
+  stage: 0 | 1 | 2 | 3;
+}
+
+export interface TestPrepSummary {
+  attemptPlan: SyncStateV2["attemptPlan"];
+  latestMock: {
+    assessmentId: string;
+    score: number;
+    total: number;
+    answered: number;
+    quickOrBlankGuesses: number;
+    timeLeftSeconds: number | null;
+    followedPlan: boolean | null;
+  } | null;
+  bandPace: BandPaceRow[];
+  frontier: FrontierSkillRow[];
+  ladderCounts: [number, number, number, number];
+  ladderTracked: Array<{ skillId: string; stage: number; medianSeconds: number | null }>;
+  preferences: SyncStateV2["preferences"];
+}
+
 export interface MentorSummary {
   state: SyncStateV2;
   activeDays7: number;
@@ -60,6 +92,7 @@ export interface MentorSummary {
   tuneUps: SkillRow[];
   pins: QueuePin[];
   resolvedPins: SyncStateV2["pins"];
+  testPrep: TestPrepSummary | null;
 }
 
 function utcDay(ms: number): string {
@@ -147,6 +180,88 @@ export function summarize(config: CourseConfig, snap: StudentSnapshot, now: numb
     }));
   const pins = [...gateStuckPins(snap.events), ...student].sort((a, b) => b.createdAt - a.createdAt);
 
+function medianVal(xs: readonly number[]): number | null {
+  if (xs.length === 0) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
+}
+
+function summarizeTestPrep(config: CourseConfig, snap: StudentSnapshot, state: SyncStateV2): TestPrepSummary | null {
+  const f = config.features;
+  const hasSkillGraph = config.units.some((u) => u.skills.some((s) => (s.prereqSkills?.length ?? 0) > 0));
+  if (!f?.attemptPlan && !f?.timingLadder && !hasSkillGraph) return null;
+
+  const mockIds = new Set(config.assessments.filter((a) => a.type === "mock-exam").map((a) => a.id));
+  const latestMockAttempt = snap.attempts.find((a) => mockIds.has(a.assessmentId)) ?? null;
+  const mockAssessment = latestMockAttempt ? config.assessments.find((a) => a.id === latestMockAttempt.assessmentId) : null;
+
+  let latestMock: TestPrepSummary["latestMock"] = null;
+  const bands = [
+    { band: "early" as const, label: "Early (Q1–14)", lo: 1, hi: 14, budgetSeconds: 50 },
+    { band: "middle" as const, label: "Middle (Q15–28)", lo: 15, hi: 28, budgetSeconds: 65 },
+    { band: "late" as const, label: "Late (Q29+)", lo: 29, hi: 99, budgetSeconds: 80 }
+  ];
+  const bandPace: BandPaceRow[] = bands.map((b) => {
+    const secs = latestMockAttempt
+      ? latestMockAttempt.items
+          .map((it, idx) => ({ pos: idx + 1, ms: it.ms }))
+          .filter((r) => r.pos >= b.lo && r.pos <= b.hi && r.ms > 0)
+          .map((r) => r.ms / 1000)
+      : [];
+    return { band: b.band, label: b.label, items: secs.length, medianSeconds: medianVal(secs), budgetSeconds: b.budgetSeconds };
+  });
+
+  if (latestMockAttempt) {
+    const quickOrBlankGuesses = latestMockAttempt.items.filter((it) => !it.a.trim() || it.ms < 10_000).length;
+    const answered = latestMockAttempt.items.length - quickOrBlankGuesses;
+    const limitSec = mockAssessment?.timeLimitMinutes ? mockAssessment.timeLimitMinutes * 60 : null;
+    const timeLeftSeconds = limitSec !== null ? Math.max(0, limitSec - Math.round(latestMockAttempt.elapsedMs / 1000)) : null;
+    const followedPlan = state.attemptPlan ? Math.abs(answered - state.attemptPlan.attempt) <= 2 : null;
+    latestMock = {
+      assessmentId: latestMockAttempt.assessmentId,
+      score: latestMockAttempt.score,
+      total: latestMockAttempt.total,
+      answered,
+      quickOrBlankGuesses,
+      timeLeftSeconds,
+      followedPlan
+    };
+  }
+
+  // Ready-to-learn frontier: every skill whose prereqSkills are Stage 2+ and not yet Verified (Stage 3).
+  const frontier: FrontierSkillRow[] = [];
+  for (const u of config.units) {
+    for (const sk of u.skills) {
+      const stage = state.skills[sk.id]?.stage ?? 0;
+      if (stage >= 3) continue;
+      const prereqs = sk.prereqSkills ?? [];
+      if (prereqs.every((p) => (state.skills[p]?.stage ?? 0) >= 2)) {
+        frontier.push({ skillId: sk.id, title: sk.title, stage });
+      }
+    }
+  }
+
+  const ladderCounts: [number, number, number, number] = [0, 0, 0, 0];
+  const ladderTracked: Array<{ skillId: string; stage: number; medianSeconds: number | null }> = [];
+  for (const [skillId, entry] of Object.entries(state.timingLadder)) {
+    const st = Math.max(0, Math.min(3, Math.trunc(entry.stage))) as 0 | 1 | 2 | 3;
+    ladderCounts[st] += 1;
+    ladderTracked.push({ skillId, stage: st, medianSeconds: medianVal(entry.recentSeconds) });
+  }
+  ladderTracked.sort((a, b) => a.skillId.localeCompare(b.skillId));
+
+  return {
+    attemptPlan: state.attemptPlan,
+    latestMock,
+    bandPace,
+    frontier,
+    ladderCounts,
+    ladderTracked,
+    preferences: state.preferences
+  };
+}
+
   return {
     state,
     activeDays7,
@@ -157,7 +272,8 @@ export function summarize(config: CourseConfig, snap: StudentSnapshot, now: numb
     learning: skills.filter((s) => s.stage === 1).length,
     tuneUps: skills.filter((s) => s.stage === 3 && s.dueAt !== null && s.dueAt <= now).sort((a, b) => (a.dueAt ?? 0) - (b.dueAt ?? 0)),
     pins,
-    resolvedPins: state.pins.filter((p) => p.resolved).sort((a, b) => (b.resolvedAt ?? 0) - (a.resolvedAt ?? 0))
+    resolvedPins: state.pins.filter((p) => p.resolved).sort((a, b) => (b.resolvedAt ?? 0) - (a.resolvedAt ?? 0)),
+    testPrep: summarizeTestPrep(config, snap, state)
   };
 }
 

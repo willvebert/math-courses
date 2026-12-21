@@ -198,6 +198,7 @@ function ExamRunner(props: ExamAppProps & { spec: ExamSpec; back: preact.Compone
   const value = st.answers[String(st.cursor)] ?? "";
   const elim = new Set(eliminated[String(st.cursor)] ?? []);
   const willLock = sec.lockOnAdvance || sec.timeLimitMs !== null;
+  const canHideTimer = config.features?.exam ? config.features.exam.hideTimerToggle : true;
 
   return (
     <div class="card stack-md exam-shell" data-testid="exam-runner" data-section={sec.id}>
@@ -218,10 +219,10 @@ function ExamRunner(props: ExamAppProps & { spec: ExamSpec; back: preact.Compone
         <div class="row-wrap">
           {left !== null ? (
             <span class={`pill ${left < 5 * 60_000 ? "pill-amber" : "pill-slate"}`} data-testid="exam-timer">
-              {hideTimer ? "Timer hidden" : formatClock(left)}
+              {canHideTimer && hideTimer ? "Timer hidden" : formatClock(left)}
             </span>
           ) : null}
-          {left !== null ? (
+          {left !== null && canHideTimer ? (
             <button type="button" class="btn btn-ghost btn-sm" onClick={() => setHideTimer(!hideTimer)}>
               {hideTimer ? "Show" : "Hide"}
             </button>

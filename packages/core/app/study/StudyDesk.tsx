@@ -3,7 +3,7 @@
  * Personal Watch-Outs), the 7-part Lesson, and Practice. Assessments open the exam route (checkpoint 2D).
  */
 import { useEffect, useMemo, useState } from "preact/hooks";
-import type { CourseModule, Lesson } from "@vdm/contracts";
+import type { CourseConfig, CourseModule, FormulaDeckEntry, Lesson, TestDayCard } from "@vdm/contracts";
 import { buildWarmUpQueue, hashSeed, type QueueItem } from "@vdm/math-kernel";
 import { LessonView } from "../../lessons/LessonView.tsx";
 import { applyRep, humanizeTag, localDayKey, markLessonDone, pendingTutorAlerts, topWatchouts, unlockedCandidates } from "../../learn/progress.ts";
@@ -15,11 +15,12 @@ import { navigate, onLinkClick, routePath } from "../router.ts";
 import { testRecord, testRecords } from "../../exam/records.ts";
 import { ReviewItem } from "../review/ReviewItem.tsx";
 import { useSessionUser } from "../services.tsx";
+import { FormulaDeckView, formulaDeckStats } from "./FormulaDeck.tsx";
 import { PhoneQr } from "./PhoneQr.tsx";
 import { PracticeRunner, type PracticeMode } from "./PracticeRunner.tsx";
 import { examHref, UnitMap } from "./UnitMap.tsx";
 
-export type StudyTab = "today" | "lesson" | "practice";
+export type StudyTab = "today" | "lesson" | "practice" | "formulas";
 
 export interface StudyDeskProps {
   module: CourseModule;
@@ -60,6 +61,22 @@ export function StudyDesk(props: StudyDeskProps) {
     if (q.has("missed")) navigate(location.pathname, { replace: true });
   }, []);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [formulaEntries, setFormulaEntries] = useState<readonly FormulaDeckEntry[]>([]);
+  const [testDayCards, setTestDayCards] = useState<readonly TestDayCard[]>([]);
+  const hasFormulaDeck = !!(config.features?.formulaDeck && module.formulaDeck);
+
+  useEffect(() => {
+    let live = true;
+    if (hasFormulaDeck) {
+      module.formulaDeck!().then((xs) => live && setFormulaEntries(xs)).catch(() => undefined);
+    } else setFormulaEntries([]);
+    if (module.testDayCards) {
+      module.testDayCards().then((xs) => live && setTestDayCards(xs)).catch(() => undefined);
+    } else setTestDayCards([]);
+    return () => {
+      live = false;
+    };
+  }, [config.id, hasFormulaDeck]);
 
   // Stuck-student alert: queue each gate_stuck Pin once (the event id is deterministic server-side too).
   useEffect(() => {
@@ -134,16 +151,34 @@ export function StudyDesk(props: StudyDeskProps) {
           </div>
         ) : null}
         <div class="desk-nav-tabs no-print" role="tablist" aria-label="Study Desk">
-          {(["today", "lesson", "practice"] as const).map((t) => (
+          {((hasFormulaDeck ? ["today", "lesson", "practice", "formulas"] : ["today", "lesson", "practice"]) as readonly StudyTab[]).map((t) => (
             <button key={t} type="button" role="tab" aria-selected={tab === t} class={`desk-tab${tab === t ? " active" : ""}`} onClick={() => openTab(t)}>
-              {t === "today" ? "Today's Session" : t === "lesson" ? "Lesson" : "Practice"}
+              {t === "today" ? "Today's Session" : t === "lesson" ? "Lesson" : t === "practice" ? "Practice" : "Formulas"}
             </button>
           ))}
         </div>
         {tab === "today" ? (
-          <TodayTab {...props} data={data} unitId={unitId} activeSkill={activeSkill} onTab={openTab} onRun={startRun} />
+          <TodayTab
+            {...props}
+            data={data}
+            unitId={unitId}
+            activeSkill={activeSkill}
+            formulaEntries={formulaEntries}
+            testDayCards={testDayCards}
+            onTab={openTab}
+            onRun={startRun}
+          />
         ) : tab === "lesson" ? (
-          <LessonTab {...props} skillId={activeSkill} onPractice={() => openTab("practice")} />
+          <LessonTab {...props} data={data} skillId={activeSkill} onPractice={() => openTab("practice")} />
+        ) : tab === "formulas" && hasFormulaDeck ? (
+          <FormulaDeckView
+            entries={formulaEntries}
+            config={config}
+            state={data.state}
+            access={data.access}
+            sync={sync}
+            {...(props.now ? { now: props.now } : {})}
+          />
         ) : run ? (
           <PracticeRunner
             key={run.key}
@@ -183,6 +218,8 @@ function TodayTab(
     data: CourseData;
     unitId: string;
     activeSkill: string;
+    formulaEntries: readonly FormulaDeckEntry[];
+    testDayCards: readonly TestDayCard[];
     onTab: (t: StudyTab) => void;
     onRun: (m: PracticeMode) => void;
   }
@@ -218,6 +255,20 @@ function TodayTab(
       now: t
     });
   }, [data]);
+
+  const formulaStats = useMemo(
+    () => (props.formulaEntries.length > 0 ? formulaDeckStats(props.formulaEntries, config, data.state, data.access, now()) : null),
+    [props.formulaEntries, config, data]
+  );
+  const prefs = data.state.preferences;
+  const activeMode = prefs.testMode ?? data.meta.testFormat;
+  const activeCalc = prefs.calcPreference ?? config.features?.calcPreferences?.[0] ?? "desmos";
+  const orderedTestDay = useMemo(() => {
+    if (props.testDayCards.length === 0) return [];
+    const primary = props.testDayCards.filter((c) => c.mode === activeMode);
+    const rest = props.testDayCards.filter((c) => c.mode !== activeMode);
+    return [...primary, ...rest];
+  }, [props.testDayCards, activeMode]);
 
   return (
     <div class="stack-md">
@@ -302,8 +353,44 @@ function TodayTab(
               Open Drills ↗
             </a>
           </div>
+          {formulaStats ? (
+            <div class="card-subtle session-step-card" data-testid="today-formula-card">
+              <span class="pill pill-amber">Formula Deck</span>
+              <strong>{formulaStats.dueCards} Due Cards</strong>
+              <p class="muted">
+                {formulaStats.unlockedCards} of {formulaStats.totalCards} unlocked · draws due FSRS cards first.
+              </p>
+              <button type="button" class="btn btn-primary btn-sm" onClick={() => props.onTab("formulas")}>
+                Review Formulas
+              </button>
+            </div>
+          ) : null}
         </div>
       </div>
+
+      {config.features?.attemptPlan || config.features?.calcPreferences?.length || config.features?.testModes?.length || config.features?.timerOffOption ? (
+        <StudyPreferencesCard config={config} data={data} sync={sync} activeCalc={activeCalc} activeMode={activeMode} now={now} />
+      ) : null}
+
+      {orderedTestDay.length > 0 ? (
+        <details class="card stack-sm" data-testid="test-day-playbook">
+          <summary style={{ cursor: "pointer", fontWeight: 700 }}>
+            Test-Day Playbook ({activeMode === "paper" ? "Paper first" : "Digital first"} · {orderedTestDay.length} cards)
+          </summary>
+          <div class="stack-sm">
+            {orderedTestDay.map((card) => (
+              <div key={card.id} class="card-subtle stack-xs" data-testday-card={card.id}>
+                <strong>{card.title}</strong>
+                <ul class="stack-xs" style={{ margin: 0 }}>
+                  {card.bullets.map((b, i) => (
+                    <li key={i}>{b}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </details>
+      ) : null}
 
       {practiceTests.length > 0 ? (
         <div class="card stack-xs" data-testid="practice-tests">
@@ -354,7 +441,170 @@ function TodayTab(
   );
 }
 
-function LessonTab(props: StudyDeskProps & { skillId: string; onPractice: () => void }) {
+function computeAttemptPlan(config: CourseConfig, targetScale: number, accuracy: number) {
+  const sc = config.scoring;
+  const n = sc?.questionsScored ?? 41;
+  const total = sc?.questionsTotal ?? n;
+  const minutes = sc?.minutes ?? 50;
+  const g = sc?.guessRate ?? 0.25;
+  let targetRaw = n;
+  if (sc?.rawToScaleDefault) {
+    for (let r = 0; r <= n; r++) {
+      if ((sc.rawToScaleDefault[String(r)] ?? 0) >= targetScale) {
+        targetRaw = r;
+        break;
+      }
+    }
+  }
+  if (!(accuracy > g)) {
+    const attempt = Math.min(10, n);
+    return { targetRaw, attempt, guess: n - attempt, secondsEach: Math.floor((minutes * 60) / ((attempt * total) / n)), buildFirst: true };
+  }
+  const attempt = Math.min(n, Math.max(0, Math.ceil((targetRaw - g * n) / (accuracy - g) - 1e-9)));
+  const secondsEach = attempt > 0 ? Math.floor((minutes * 60) / ((attempt * total) / n)) : 0;
+  return { targetRaw, attempt, guess: n - attempt, secondsEach, buildFirst: false };
+}
+
+function StudyPreferencesCard(props: {
+  config: CourseConfig;
+  data: CourseData;
+  sync: CourseSync;
+  activeCalc: "desmos" | "handheld";
+  activeMode: "digital" | "paper";
+  now: () => number;
+}) {
+  const { config, data, sync } = props;
+  const prefs = data.state.preferences;
+  const savedPlan = data.state.attemptPlan;
+  const [targetScale, setTargetScale] = useState(savedPlan?.targetScale ?? config.targetScore?.default ?? 24);
+  const [accPct, setAccPct] = useState(Math.round((savedPlan?.accuracy ?? 0.8) * 100));
+  const plan = computeAttemptPlan(config, targetScale, accPct / 100);
+
+  return (
+    <div class="card stack-sm" data-testid="study-setup">
+      <strong>Study Setup &amp; Pacing Plan</strong>
+      <div class="row-wrap">
+        {config.features?.calcPreferences?.length ? (
+          <div class="row-wrap" role="group" aria-label="Calculator preference">
+            <span class="muted">Calculator:</span>
+            {config.features.calcPreferences.map((c) => (
+              <button
+                key={c}
+                type="button"
+                class={`btn btn-sm ${props.activeCalc === c ? "btn-primary" : "btn-ghost"}`}
+                aria-pressed={props.activeCalc === c}
+                onClick={() =>
+                  sync.update((s) => {
+                    s.preferences = { ...s.preferences, calcPreference: c };
+                  })
+                }
+              >
+                {c === "desmos" ? "Desmos" : "Handheld"}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {config.features?.testModes?.length ? (
+          <div class="row-wrap" role="group" aria-label="Test mode">
+            <span class="muted">Test mode:</span>
+            {config.features.testModes.map((m) => (
+              <button
+                key={m}
+                type="button"
+                class={`btn btn-sm ${props.activeMode === m ? "btn-primary" : "btn-ghost"}`}
+                aria-pressed={props.activeMode === m}
+                onClick={() => {
+                  sync.update((s) => {
+                    s.preferences = { ...s.preferences, testMode: m };
+                  });
+                  sync.updateMeta({ testFormat: m });
+                }}
+              >
+                {m === "digital" ? "Digital" : "Paper"}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {config.features?.timerOffOption ? (
+          <button
+            type="button"
+            class={`btn btn-sm ${prefs.timerOff ? "btn-primary" : "btn-ghost"}`}
+            aria-pressed={prefs.timerOff}
+            onClick={() =>
+              sync.update((s) => {
+                s.preferences = { ...s.preferences, timerOff: !s.preferences.timerOff };
+              })
+            }
+          >
+            {prefs.timerOff ? "Timer: Off (Untimed)" : "Timer: On"}
+          </button>
+        ) : null}
+      </div>
+      {config.features?.attemptPlan ? (
+        <div class="card-subtle stack-xs" data-testid="attempt-plan-widget">
+          <div class="row-wrap">
+            <label class="row-wrap">
+              <span>Target score</span>
+              <input
+                type="number"
+                class="input-sm"
+                aria-label="Target score"
+                min={config.targetScore?.min ?? 1}
+                max={config.targetScore?.max ?? 36}
+                value={targetScale}
+                onInput={(e) => {
+                  const v = Number((e.currentTarget as HTMLInputElement).value);
+                  if (Number.isFinite(v)) setTargetScale(Math.max(1, Math.min(36, Math.round(v))));
+                }}
+              />
+            </label>
+            <label class="row-wrap">
+              <span>Attempted accuracy (%)</span>
+              <input
+                type="number"
+                class="input-sm"
+                aria-label="Attempted accuracy (%)"
+                min={20}
+                max={100}
+                value={accPct}
+                onInput={(e) => {
+                  const v = Number((e.currentTarget as HTMLInputElement).value);
+                  if (Number.isFinite(v)) setAccPct(Math.max(20, Math.min(100, Math.round(v))));
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              onClick={() =>
+                sync.update((s) => {
+                  s.attemptPlan = {
+                    targetScale,
+                    targetRaw: plan.targetRaw,
+                    accuracy: accPct / 100,
+                    attempt: plan.attempt,
+                    guess: plan.guess,
+                    updatedAt: props.now()
+                  };
+                })
+              }
+            >
+              Save Attempt Plan
+            </button>
+          </div>
+          <span class="muted" style={{ fontSize: "0.9rem" }}>
+            {plan.buildFirst
+              ? `Raw needed: ${plan.targetRaw}. Build accuracy first — answer ${plan.attempt} easy questions and guess ${plan.guess}.`
+              : `Raw needed: ${plan.targetRaw} · Attempt ${plan.attempt}, guess ${plan.guess} (~${plan.secondsEach}s per attempted question).`}
+            {savedPlan ? ` (Saved: target ${savedPlan.targetScale}, attempt ${savedPlan.attempt} / guess ${savedPlan.guess})` : ""}
+          </span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function LessonTab(props: StudyDeskProps & { data: CourseData; skillId: string; onPractice: () => void }) {
   const { module, sync } = props;
   const now = props.now ?? Date.now;
   const info = useMemo(() => module.config.units.flatMap((u) => u.skills.map((s) => ({ s, u }))).find((x) => x.s.id === props.skillId), [props.skillId, module]);
@@ -401,6 +651,7 @@ function LessonTab(props: StudyDeskProps & { skillId: string; onPractice: () => 
         lesson={lesson}
         courseId={module.config.id}
         engine={module.engine}
+        {...(props.data.state.preferences.calcPreference ? { calcPreference: props.data.state.preferences.calcPreference } : {})}
         {...(module.microlabs ? { loadMicroLabs: (u: string) => module.microlabs!(u) } : {})}
         {...(props.mathLoader ? { mathLoader: props.mathLoader } : {})}
         onRep={(o) => {

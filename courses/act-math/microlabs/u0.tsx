@@ -208,8 +208,8 @@ export const u0m3 = defineLab<Tags>({
             return (
               <g key={i}>
                 <circle cx={52} cy={78 + i * 44} r={14} fill={tag === 0 ? "var(--bg-card)" : wrong ? TONE.error : TONE.primary} stroke={wrong ? TONE.error : TONE.axis} stroke-width={2} />
-                <Txt x={52} y={83} size={13} weight={700} tone={tag === 0 ? "var(--text-muted)" : "var(--bg-card)"}>{GLYPH[tag]!}</Txt>
-                <Txt x={78} y={83} size={14} anchor="start">{text}</Txt>
+                <Txt x={52} y={83 + i * 44} size={13} weight={700} tone={tag === 0 ? "var(--text-muted)" : "var(--bg-card)"}>{GLYPH[tag]!}</Txt>
+                <Txt x={78} y={83 + i * 44} size={14} anchor="start">{text}</Txt>
                 <Txt x={636} y={83 + i * 44} size={11} anchor="end" tone={wrong ? TONE.error : "var(--text-muted)"}>{TAGS[tag]!}{wrong ? " (not quite)" : ""}</Txt>
               </g>
             );

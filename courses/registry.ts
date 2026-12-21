@@ -48,7 +48,7 @@ const DEV_COURSES: CourseEntry[] = import.meta.env.DEV
         id: "act-math",
         title: "Enhanced ACT Math (v2 build)",
         category: "Development",
-        subtitle: "In-progress v2 cartridge: 46 generators, 9 unit checks, 3 cumulative tests, 6 mocks and the diagnostic. Lessons and labs are still to come.",
+        subtitle: "Complete v2 cartridge: 46 skills, 46 lessons, 21 Micro-Labs, 47-formula deck, 9 unit checks, 3 cumulative tests, 6 mocks and diagnostic.",
         status: "beta",
         devOnly: true,
         load: () => import("./act-math/index.ts").then((m) => m.default)

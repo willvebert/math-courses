@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { LessonSchema, type Lesson } from "@vdm/contracts";
 import { ACT_SKILLS } from "../../courses/act-math/curriculum.ts";
 import { CALC_CARDS } from "../../courses/act-math/calc-cards.ts";
+import { CALC_FIRST_TAUGHT } from "../../courses/act-math/lessons/kit.ts";
 import { WORD_SCAFFOLD } from "../../courses/act-math/config.ts";
 
 const ROOT = new URL("../../courses/act-math/lessons/", import.meta.url);
@@ -43,9 +44,23 @@ describe("ACT calculator cards", () => {
 });
 
 describe("ACT lessons authored so far", () => {
-  it("U0 covers all four skills", async () => {
+  it("all 9 units (U0–U8) cover every one of the 46 skills, 25 non-lab contrast cards, 21 labs and 10 Foundation refreshers", async () => {
     const all = await loadAll();
-    expect(Object.keys(all).filter((k) => k.startsWith("U0.")).sort()).toEqual(["U0.S1", "U0.S2", "U0.S3", "U0.S4"]);
+    expect(UNITS).toEqual(["U0", "U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8"]);
+    expect(Object.keys(all).sort()).toEqual(ACT_SKILLS.map((s) => s.id).sort());
+    const withLab = Object.values(all).filter((l) => l.microLabId !== null);
+    const nonLabWithContrast = Object.values(all).filter((l) => l.microLabId === null && l.contrastCard !== null);
+    expect(withLab).toHaveLength(21);
+    expect(nonLabWithContrast).toHaveLength(25);
+    const foundationSkills = ACT_SKILLS.filter((s) => s.foundation);
+    expect(foundationSkills).toHaveLength(10);
+    for (const sk of foundationSkills) {
+      const l = all[sk.id]!;
+      expect(l.refresherId, sk.id).toBeNull();
+      const ref = l.widgets.find((w) => w.type === "worked-example" && w.title === "Foundation refresher");
+      expect(ref, `${sk.id} Foundation refresher`).toBeDefined();
+      if (ref && ref.type === "worked-example") expect(ref.steps.length, sk.id).toBeGreaterThanOrEqual(3);
+    }
   });
   it("every authored lesson parses against the canonical schema and its curriculum entry", async () => {
     const byId = new Map(ACT_SKILLS.map((s) => [s.id, s]));
@@ -91,16 +106,24 @@ describe("ACT lessons authored so far", () => {
       expect(l.widgets.some((w) => w.type === "word-scaffold"), id).toBe(WORD_SCAFFOLD.has(id));
     }
   });
-  it("embeds the calculator card for every move a lesson first teaches", async () => {
+  it("embeds the full calculator card only where first taught, and a one-line reference step elsewhere", async () => {
     const all = await loadAll();
     for (const [id, l] of Object.entries(all)) {
       const moves = ACT_SKILLS.find((s) => s.id === id)!.calcMoves;
       for (const m of moves) {
         const w = l.widgets.find((x) => x.type === "worked-example" && x.title.startsWith(`Calculator card ${m}:`));
-        expect(w, `${id} embeds ${m}`).toBeDefined();
-        const text = JSON.stringify(w);
-        expect(text).toContain("Desmos 1.");
-        expect(text).toContain("Handheld 1.");
+        if (CALC_FIRST_TAUGHT.get(m) === id) {
+          expect(w, `${id} embeds full ${m}`).toBeDefined();
+          const text = JSON.stringify(w);
+          expect(text).toContain("Desmos 1.");
+          expect(text).toContain("Handheld 1.");
+          if (CALC_CARDS[m]!.status === "verify") expect(text).toMatch(/check on practice test/i);
+        } else {
+          expect(w, `${id} should reference ${m}, not duplicate card`).toBeUndefined();
+          const ref = l.steps.find((st) => st.title === `Calculator shortcut (${m})`);
+          expect(ref, `${id} references ${m}`).toBeDefined();
+          expect(ref!.body).toContain(CALC_FIRST_TAUGHT.get(m)!);
+        }
       }
     }
   });

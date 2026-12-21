@@ -47,6 +47,24 @@ interface Slot {
 
 const EVENT_EVERY = 5;
 const REFRESH_AFTER_MISSES = 3;
+const LADDER_LABELS = ["Untimed", "Soft timer", "Hard sprint", "Mock"] as const;
+const DEFAULT_LADDER_BUDGET_S = 65;
+
+function medianOf(xs: readonly number[]): number {
+  if (xs.length === 0) return Infinity;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
+}
+
+function advanceLadderStage(stage: number, recentCorrect: readonly boolean[], recentSeconds: readonly number[], hold: boolean): number {
+  if (hold || stage >= 3) return stage;
+  const last10 = recentCorrect.slice(-10);
+  const acc = last10.length ? last10.filter(Boolean).length / last10.length : 0;
+  if (stage === 0) return last10.length >= 10 && acc >= 0.8 ? 1 : 0;
+  const limit = stage === 1 ? 1.3 : 1.0;
+  return last10.length >= 5 && acc >= 0.75 && medianOf(recentSeconds.slice(-10)) <= limit * DEFAULT_LADDER_BUDGET_S ? stage + 1 : stage;
+}
 
 const isCold = (c: RepContext) => c === "warmup" || c === "mixed_review" || c === "spiral";
 
@@ -56,7 +74,8 @@ export function PracticeRunner(props: PracticeRunnerProps) {
   const now = props.now ?? Date.now;
   const nonce = useMemo(now, []);
   const recent = useRef<string[]>([]);
-  const counters = useRef({ sinceEvent: 0, startedAt: now(), misses: 0 });
+  const counters = useRef({ sinceEvent: 0, startedAt: now(), itemStartedAt: now(), misses: 0 });
+  const [elapsedSec, setElapsedSec] = useState(0);
 
   const [n, setN] = useState(0);
   const [slot, setSlot] = useState<Slot | null>(null);
@@ -116,6 +135,8 @@ export function PracticeRunner(props: PracticeRunnerProps) {
     setEliminated(new Set());
     setShowRefresher(false);
     setLoadError(false);
+    counters.current.itemStartedAt = now();
+    setElapsedSec(0);
     try {
       const next = preset ?? makeSlot(i);
       if (!next) {
@@ -133,6 +154,17 @@ export function PracticeRunner(props: PracticeRunnerProps) {
   }
 
   useEffect(() => load(0), []);
+
+  const timerOff = !!config.features?.timerOffOption && props.data.state.preferences.timerOff;
+  const ladderOn = !!config.features?.timingLadder;
+
+  useEffect(() => {
+    if (!ladderOn || timerOff || finished || !slot || counted) return;
+    const t = setInterval(() => {
+      setElapsedSec(Math.max(0, Math.floor((now() - counters.current.itemStartedAt) / 1000)));
+    }, 500);
+    return () => clearInterval(t);
+  }, [ladderOn, timerOff, finished, slot?.problem.id, n, counted]);
 
   function finishSession() {
     if (!queue || tally.reps === 0) return;
@@ -212,7 +244,16 @@ export function PracticeRunner(props: PracticeRunnerProps) {
         now: now(),
         misconceptionTag: r.misconceptionTag ?? null
       });
-      return outcome.state;
+      const nextState = outcome.state;
+      if (config.features?.timingLadder) {
+        const secs = Math.max(1, Math.min(600, Math.round((now() - counters.current.itemStartedAt) / 1000)));
+        const prev = nextState.timingLadder[p.skillId] ?? { stage: 0, recentSeconds: [], updatedAt: 0 };
+        const recentSeconds = [...prev.recentSeconds, secs].slice(-10);
+        const recentCorrect = nextState.skills[p.skillId]?.recent ?? [];
+        const stage = advanceLadderStage(prev.stage, recentCorrect, recentSeconds, nextState.preferences.ladderHold);
+        nextState.timingLadder = { ...nextState.timingLadder, [p.skillId]: { stage, recentSeconds, updatedAt: now() } };
+      }
+      return nextState;
     });
     const applied = outcome as ReturnType<typeof applyRep> | null;
     if (applied?.conceptDelta) sync.recordConceptDelta(applied.conceptDelta);
@@ -264,6 +305,27 @@ export function PracticeRunner(props: PracticeRunnerProps) {
             <span class="pill pill-amber">
               Recovery {recoveryCl.items.reduce((s, it) => s + it.completedReps, 0)} / {recoveryCl.items.reduce((s, it) => s + it.requiredReps, 0)}
             </span>
+          ) : null}
+          {ladderOn ? (
+            <span class="pill pill-slate" data-testid="ladder-badge">
+              {`Stage ${props.data.state.timingLadder[p.skillId]?.stage ?? 0}: ${LADDER_LABELS[props.data.state.timingLadder[p.skillId]?.stage ?? 0] ?? "Untimed"}`}
+              {!timerOff && (props.data.state.timingLadder[p.skillId]?.stage ?? 0) >= 1 ? ` · ${elapsedSec}s` : ""}
+            </span>
+          ) : null}
+          {config.features?.timerOffOption ? (
+            <button
+              type="button"
+              class={`btn btn-sm ${timerOff ? "btn-primary" : "btn-ghost"}`}
+              aria-pressed={timerOff}
+              data-testid="practice-timer-off"
+              onClick={() =>
+                sync.update((s) => {
+                  s.preferences = { ...s.preferences, timerOff: !s.preferences.timerOff };
+                })
+              }
+            >
+              {timerOff ? "Timer Off" : "Turn Timer Off"}
+            </button>
           ) : null}
         </div>
         <ToolBar resolved={tools} />

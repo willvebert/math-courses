@@ -5,7 +5,16 @@
  * lapses a skill to Stage 1), so stage / FSRS / streak come from the record with the newer activity instead of
  * taking a max. Counters (reps, correct, best streak, misconception tallies) stay max-merged.
  */
-import { SkillProgressSchema, SyncStateV2Schema, type Pin, type RecoveryChecklist, type SkillProgress, type SyncStateV2 } from "@vdm/contracts";
+import {
+  SkillProgressSchema,
+  SyncStateV2Schema,
+  type FSRSState,
+  type Pin,
+  type RecoveryChecklist,
+  type SkillProgress,
+  type SyncStateV2,
+  type TimingLadderEntry
+} from "@vdm/contracts";
 
 export type CourseMeta = Record<string, unknown> & {
   currentUnit: string;
@@ -116,8 +125,51 @@ export function mergeStates(localRaw: SyncStateV2, remoteRaw: SyncStateV2): Sync
     }
   }
 
+function mergeFormulaCard(a: FSRSState | undefined, b: FSRSState | undefined): FSRSState {
+  if (!a) return b as FSRSState;
+  if (!b) return a;
+  const ta = n(a.lastReviewAt);
+  const tb = n(b.lastReviewAt);
+  const newer = ta > tb || (ta === tb && a.reps >= b.reps) ? a : b;
+  return { ...newer, reps: Math.max(a.reps, b.reps), lapses: Math.max(a.lapses, b.lapses) };
+}
+
+function mergeLadderEntry(a: TimingLadderEntry | undefined, b: TimingLadderEntry | undefined): TimingLadderEntry {
+  if (!a) return b as TimingLadderEntry;
+  if (!b) return a;
+  return a.updatedAt >= b.updatedAt ? a : b;
+}
+
   const recovery: SyncStateV2["recovery"] = {};
   for (const u of new Set([...Object.keys(local.recovery), ...Object.keys(remote.recovery)])) recovery[u] = mergeRecovery(local.recovery[u], remote.recovery[u]);
+
+  const formulaDeck: SyncStateV2["formulaDeck"] = {};
+  for (const k of new Set([...Object.keys(local.formulaDeck), ...Object.keys(remote.formulaDeck)])) {
+    formulaDeck[k] = mergeFormulaCard(local.formulaDeck[k], remote.formulaDeck[k]);
+  }
+
+  const timingLadder: SyncStateV2["timingLadder"] = {};
+  for (const k of new Set([...Object.keys(local.timingLadder), ...Object.keys(remote.timingLadder)])) {
+    timingLadder[k] = mergeLadderEntry(local.timingLadder[k], remote.timingLadder[k]);
+  }
+
+  const attemptPlan =
+    local.attemptPlan && remote.attemptPlan
+      ? local.attemptPlan.updatedAt >= remote.attemptPlan.updatedAt
+        ? local.attemptPlan
+        : remote.attemptPlan
+      : (local.attemptPlan ?? remote.attemptPlan);
+
+  const preferences: SyncStateV2["preferences"] = {
+    ...remote.preferences,
+    ...local.preferences,
+    ...(local.preferences.calcPreference ?? remote.preferences.calcPreference
+      ? { calcPreference: local.preferences.calcPreference ?? remote.preferences.calcPreference }
+      : {}),
+    ...(local.preferences.testMode ?? remote.preferences.testMode
+      ? { testMode: local.preferences.testMode ?? remote.preferences.testMode }
+      : {})
+  };
 
   return {
     schemaVersion: 2,
@@ -128,6 +180,10 @@ export function mergeStates(localRaw: SyncStateV2, remoteRaw: SyncStateV2): Sync
     inProgress: newerByField(local.inProgress, remote.inProgress, "updatedAt"),
     seenBankIds: Array.from(new Set([...remote.seenBankIds, ...local.seenBankIds])),
     recovery,
+    formulaDeck,
+    preferences,
+    attemptPlan,
+    timingLadder,
     _sync: {
       revision: Math.max(local._sync.revision, remote._sync.revision),
       updatedAt: Math.max(local._sync.updatedAt, remote._sync.updatedAt),

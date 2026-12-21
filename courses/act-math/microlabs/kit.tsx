@@ -159,6 +159,104 @@ export function NumField(props: { label: string; value: number; on(v: number): v
 export const W = 680;
 export const H = 320;
 
+export interface Plane {
+  X(x: number): number;
+  Y(y: number): number;
+  el: ComponentChildren;
+}
+
+/** Coordinate grid + axes inside the stage; uses CSS tokens only. */
+export function plane(
+  x0: number,
+  x1: number,
+  y0: number,
+  y1: number,
+  o: { x?: number; y?: number; w?: number; h?: number; px?: number; py?: number; gx?: number; gy?: number; labels?: boolean } = {}
+): Plane {
+  const ox = o.x ?? 0;
+  const oy = o.y ?? 0;
+  const w = o.w ?? W;
+  const h = o.h ?? H;
+  const px = o.px ?? 36;
+  const py = o.py ?? 24;
+  const X = (x: number) => ox + px + ((x - x0) / (x1 - x0)) * (w - 2 * px);
+  const Y = (y: number) => oy + h - py - ((y - y0) / (y1 - y0)) * (h - 2 * py);
+  const gx = o.gx ?? 1;
+  const gy = o.gy ?? 1;
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (let x = Math.ceil(x0 / gx) * gx; x <= x1 + 1e-9; x += gx) xs.push(Math.round(x * 1e6) / 1e6);
+  for (let y = Math.ceil(y0 / gy) * gy; y <= y1 + 1e-9; y += gy) ys.push(Math.round(y * 1e6) / 1e6);
+  return {
+    X,
+    Y,
+    el: (
+      <g>
+        {xs.map((x) => (
+          <line key={`gx${x}`} x1={X(x)} y1={Y(y0)} x2={X(x)} y2={Y(y1)} stroke="var(--svg-grid)" stroke-width={1} />
+        ))}
+        {ys.map((y) => (
+          <line key={`gy${y}`} x1={X(x0)} y1={Y(y)} x2={X(x1)} y2={Y(y)} stroke="var(--svg-grid)" stroke-width={1} />
+        ))}
+        {y0 <= 0 && y1 >= 0 ? <line x1={X(x0)} y1={Y(0)} x2={X(x1)} y2={Y(0)} stroke="var(--svg-axis)" stroke-width={2} /> : null}
+        {x0 <= 0 && x1 >= 0 ? <line x1={X(0)} y1={Y(y0)} x2={X(0)} y2={Y(y1)} stroke="var(--svg-axis)" stroke-width={2} /> : null}
+        {o.labels
+          ? xs
+              .filter((x) => x !== 0)
+              .map((x) => (
+                <text key={`lx${x}`} x={X(x)} y={Y(Math.max(y0, Math.min(0, y1))) + 14} font-size={11} text-anchor="middle" fill="var(--text-muted)">
+                  {x}
+                </text>
+              ))
+          : null}
+      </g>
+    )
+  };
+}
+
+/** Polyline sampled over `[x0, x1]`, clipped to `[y0, y1]`, splitting cleanly across gaps. */
+export function Curve(props: { f(x: number): number; x0: number; x1: number; y0: number; y1: number; P: Plane; tone?: string; dashed?: boolean; width?: number; n?: number }) {
+  const n = props.n ?? 160;
+  const segs: string[][] = [[]];
+  for (let i = 0; i <= n; i++) {
+    const x = props.x0 + ((props.x1 - props.x0) * i) / n;
+    const y = props.f(x);
+    if (!Number.isFinite(y) || y < props.y0 || y > props.y1) {
+      if (segs[segs.length - 1]!.length) segs.push([]);
+    } else segs[segs.length - 1]!.push(`${Math.round(props.P.X(x) * 10) / 10},${Math.round(props.P.Y(y) * 10) / 10}`);
+  }
+  return (
+    <g>
+      {segs
+        .filter((s) => s.length > 1)
+        .map((s, i) => (
+          <polyline
+            key={i}
+            points={s.join(" ")}
+            fill="none"
+            stroke={props.tone ?? "var(--svg-curve-primary)"}
+            stroke-width={props.width ?? 3}
+            {...(props.dashed ? { "stroke-dasharray": "7,5" } : {})}
+          />
+        ))}
+    </g>
+  );
+}
+
+export function Dot(props: { x: number; y: number; tone?: string; open?: boolean; r?: number; label?: string; dx?: number; dy?: number }) {
+  const tone = props.tone ?? "var(--svg-curve-primary)";
+  return (
+    <g>
+      <circle cx={props.x} cy={props.y} r={props.r ?? 6} fill={props.open ? "var(--bg-card)" : tone} stroke={tone} stroke-width={2.5} />
+      {props.label ? (
+        <text x={props.x + (props.dx ?? 10)} y={props.y + (props.dy ?? -10)} font-size={12} font-weight={700} fill="var(--text-primary)">
+          {props.label}
+        </text>
+      ) : null}
+    </g>
+  );
+}
+
 export function Txt(props: { x: number; y: number; children: ComponentChildren; size?: number; anchor?: "start" | "middle" | "end"; tone?: string; weight?: number; italic?: boolean }) {
   return (
     <text

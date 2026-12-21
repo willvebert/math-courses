@@ -10,7 +10,7 @@ import type { DefinedLab } from "../../courses/act-math/microlabs/kit.tsx";
 
 afterEach(() => cleanup());
 
-const AUTHORED = ["U0.M1", "U0.M2", "U0.M3"];
+const AUTHORED = ["U0.M1", "U0.M2", "U0.M3", "U1.M1", "U1.M2", "U1.M3", "U2.M1", "U2.M2", "U3.M1", "U3.M2", "U3.M3", "U4.M1", "U4.M2", "U5.M1", "U5.M2", "U5.M3", "U6.M1", "U7.M1", "U7.M2", "U7.M3", "U8.M1"];
 const UNITS = Array.from({ length: 9 }, (_, i) => `U${i}`);
 const load = async () => (await Promise.all(UNITS.map((u) => course.microlabs!(u)))).flat() as DefinedLab[];
 
@@ -120,18 +120,136 @@ describe("ACT Micro-Labs authored so far", () => {
     fireEvent.input(screen.getByLabelText("Accuracy on attempted questions (percent)"), { target: { value: "20" } });
     expect(out()).toMatch(/Build skills first|blind guess/);
   });
+
+  it("walks U1.M1: edge-case counterexamples disprove each claim and fire onComplete", async () => {
+    const lab = (await load()).find((l) => l.id === "U1.M1")!;
+    const done = vi.fn();
+    render(<MicroLabHost lab={lab as MicroLab} seed={1} onComplete={done} />);
+    const picks = ["Test 1/2 (fraction)", "Test 0 (zero)", "Test -2 (negative)"];
+    for (const name of picks) {
+      expect(screen.queryByText("Next Example →")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name }));
+      fireEvent.click(screen.getByText("Next Example →"));
+    }
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it("walks U2.M2: sets 0, 1 and infinitely many solutions in order and completes", async () => {
+    const lab = (await load()).find((l) => l.id === "U2.M2")!;
+    const done = vi.fn();
+    render(<MicroLabHost lab={lab as MicroLab} seed={1} onComplete={done} />);
+    const targets = [
+      { m2: "1", b2: "-2" },
+      { m2: "-1", b2: "3" },
+      { m2: "1", b2: "1" }
+    ];
+    for (const t of targets) {
+      fireEvent.input(screen.getByLabelText("Slope m2"), { target: { value: t.m2 } });
+      fireEvent.input(screen.getByLabelText("Intercept b2"), { target: { value: t.b2 } });
+      fireEvent.click(screen.getByText("Next Example →"));
+    }
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it("walks U3.M3: reduces all 3 exponents mod 4 and completes", async () => {
+    const lab = (await load()).find((l) => l.id === "U3.M3")!;
+    const done = vi.fn();
+    render(<MicroLabHost lab={lab as MicroLab} seed={1} onComplete={done} />);
+    for (const ans of ["-1", "-i", "1"]) {
+      fireEvent.click(screen.getByRole("button", { name: `Choose ${ans}` }));
+      fireEvent.click(screen.getByText("Next Example →"));
+    }
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it("walks U4.M1: verifies all 3 inverse pairs and completes", async () => {
+    const lab = (await load()).find((l) => l.id === "U4.M1")!;
+    const done = vi.fn();
+    render(<MicroLabHost lab={lab as MicroLab} seed={1} onComplete={done} />);
+    for (const btn of ["Yes, g undoes f", "No, not inverses", "Yes, g undoes f"]) {
+      fireEvent.click(screen.getByText(btn));
+      fireEvent.click(screen.getByText("Next Example →"));
+    }
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it("walks U5.M2: predicts k² and k³ for k = 2, 3, 4 and completes", async () => {
+    const lab = (await load()).find((l) => l.id === "U5.M2")!;
+    const done = vi.fn();
+    render(<MicroLabHost lab={lab as MicroLab} seed={1} onComplete={done} />);
+    for (const [a, v] of [["Area ratio ×4", "Volume ratio ×8"], ["Area ratio ×9", "Volume ratio ×27"], ["Area ratio ×16", "Volume ratio ×64"]] as const) {
+      fireEvent.click(screen.getByRole("button", { name: a }));
+      fireEvent.click(screen.getByRole("button", { name: v }));
+      fireEvent.click(screen.getByText("Next Example →"));
+    }
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it("walks U6.M1: matches amplitude and period on all 3 sine waves and completes", async () => {
+    const lab = (await load()).find((l) => l.id === "U6.M1")!;
+    const done = vi.fn();
+    render(<MicroLabHost lab={lab as MicroLab} seed={1} onComplete={done} />);
+    const targets = [
+      { a: "3", b: "1", pick: "Amp 3, Period 360°" },
+      { a: "2", b: "2", pick: "Amp 2, Period 180°" },
+      { a: "4", b: "3", pick: "Amp 4, Period 120°" }
+    ];
+    for (const t of targets) {
+      fireEvent.input(screen.getByLabelText("Amplitude A"), { target: { value: t.a } });
+      fireEvent.input(screen.getByLabelText("Frequency B"), { target: { value: t.b } });
+      fireEvent.click(screen.getByText(t.pick));
+      fireEvent.click(screen.getByText("Next Example →"));
+    }
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it("walks U7.M3: highlights each conditional denominator and completes", async () => {
+    const lab = (await load()).find((l) => l.id === "U7.M3")!;
+    const done = vi.fn();
+    render(<MicroLabHost lab={lab as MicroLab} seed={1} onComplete={done} />);
+    const steps = [
+      { scope: "Given: Tea (40)", frac: "Fraction 24/40" },
+      { scope: "Given: Morning (60)", frac: "Fraction 24/60" },
+      { scope: "Given: Coffee (60)", frac: "Fraction 24/60" }
+    ];
+    for (const st of steps) {
+      fireEvent.click(screen.getByText(st.scope));
+      fireEvent.click(screen.getByRole("button", { name: st.frac }));
+      fireEvent.click(screen.getByText("Next Example →"));
+    }
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it("walks U8.M1: identifies the two biggest over-budget time losses across all 3 sample mocks", async () => {
+    const lab = (await load()).find((l) => l.id === "U8.M1")!;
+    const done = vi.fn();
+    render(<MicroLabHost lab={lab as MicroLab} seed={1} onComplete={done} />);
+    const pairs = [
+      [/^Q9 /, /^Q33 /],
+      [/^Q17 /, /^Q23 /],
+      [/^Q31 /, /^Q41 /]
+    ] as const;
+    for (const [a, b] of pairs) {
+      fireEvent.click(screen.getByRole("button", { name: a }));
+      fireEvent.click(screen.getByRole("button", { name: b }));
+      fireEvent.click(screen.getByText("Next Example →"));
+    }
+    expect(done).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("ACT lessons inside the platform lesson view", () => {
-  it("renders every Unit 0 lesson with its lab or contrast card and no broken text", async () => {
-    const lessons = await course.lessons("U0");
-    for (const [id, lesson] of Object.entries(lessons)) {
-      const { container, unmount } = render(<LessonView lesson={lesson} courseId="act-math" engine={stubEngine} mathLoader={() => Promise.resolve(false)} />);
-      const html = container.innerHTML;
-      expect(html, id).not.toMatch(/NaN|undefined|\[object/);
-      expect(container.textContent, id).toContain("Error Debugger");
-      expect(container.querySelectorAll('[data-widget="worked-example"]').length, id).toBeGreaterThanOrEqual(2);
-      unmount();
+  it("renders every authored lesson with its lab or contrast card and no broken text", async () => {
+    for (const u of UNITS) {
+      const lessons = await course.lessons(u);
+      for (const [id, lesson] of Object.entries(lessons)) {
+        const { container, unmount } = render(<LessonView lesson={lesson} courseId="act-math" engine={stubEngine} mathLoader={() => Promise.resolve(false)} />);
+        const html = container.innerHTML;
+        expect(html, id).not.toMatch(/NaN|undefined|\[object/);
+        expect(container.textContent, id).toContain("Error Debugger");
+        expect(container.querySelectorAll('[data-widget="worked-example"]').length, id).toBeGreaterThanOrEqual(2);
+        unmount();
+      }
     }
   });
 });

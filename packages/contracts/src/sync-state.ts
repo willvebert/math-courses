@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { EpochMsSchema, SkillIdSchema, UnitIdSchema } from "./common.ts";
-import { RecoveryChecklistSchema, SkillProgressSchema, type FSRSState, type MasteryStage, type SkillProgress } from "./learning.ts";
+import { FSRSStateSchema, RecoveryChecklistSchema, SkillProgressSchema, type FSRSState, type MasteryStage, type SkillProgress } from "./learning.ts";
 
 const MS_PER_DAY = 86_400_000;
 /** v1 Leitner intervals (core/platform-sync.js DEFAULT_SPIRAL.intervalsDays). SAT/ACT used [1, 2, 5, 7]. */
@@ -28,6 +28,31 @@ export const PinSchema = z
   .loose();
 export type Pin = z.infer<typeof PinSchema>;
 
+export const CoursePreferencesSchema = z.object({
+  calcPreference: z.enum(["desmos", "handheld"]).optional(),
+  testMode: z.enum(["digital", "paper"]).optional(),
+  timerOff: z.boolean().default(false),
+  ladderHold: z.boolean().default(false)
+});
+export type CoursePreferences = z.infer<typeof CoursePreferencesSchema>;
+
+export const AttemptPlanRecordSchema = z.object({
+  targetScale: z.number().int().min(1).max(36),
+  targetRaw: z.number().int().min(0),
+  accuracy: z.number().min(0).max(1),
+  attempt: z.number().int().min(0),
+  guess: z.number().int().min(0),
+  updatedAt: EpochMsSchema.default(0)
+});
+export type AttemptPlanRecord = z.infer<typeof AttemptPlanRecordSchema>;
+
+export const TimingLadderEntrySchema = z.object({
+  stage: z.number().int().min(0).max(3).default(0),
+  recentSeconds: z.array(z.number().min(0)).max(20).default([]),
+  updatedAt: EpochMsSchema.default(0)
+});
+export type TimingLadderEntry = z.infer<typeof TimingLadderEntrySchema>;
+
 export const SyncStateV2Schema = z.object({
   schemaVersion: z.literal(2),
   skills: z.record(SkillIdSchema, SkillProgressSchema).default({}),
@@ -38,6 +63,14 @@ export const SyncStateV2Schema = z.object({
   seenBankIds: z.array(z.string()).default([]),
   /** Active Recovery Checklists keyed by unit id. */
   recovery: z.record(UnitIdSchema, RecoveryChecklistSchema).default({}),
+  /** Permanent FSRS formula flashcard memory states keyed by `${formulaId}:recall` or `${formulaId}:apply`. */
+  formulaDeck: z.record(z.string(), FSRSStateSchema).default({}),
+  /** Student study preferences (calculator choice, test mode, timer-off & ladder-hold anxiety toggles). */
+  preferences: CoursePreferencesSchema.default({ timerOff: false, ladderHold: false }),
+  /** Score-target attempt plan snapshot (for test-prep courses with `features.attemptPlan`). */
+  attemptPlan: AttemptPlanRecordSchema.nullable().default(null),
+  /** Per-skill timing ladder stage and recent item durations (for courses with `features.timingLadder`). */
+  timingLadder: z.record(SkillIdSchema, TimingLadderEntrySchema).default({}),
   _sync: z
     .object({
       revision: z.number().int().min(0).default(0),

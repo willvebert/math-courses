@@ -107,6 +107,23 @@ export interface CourseTools {
   defaultAngleMode?: "deg" | "rad";
 }
 
+/** Permanent FSRS formula flashcard entry (for exams without a reference sheet, e.g. Enhanced ACT). */
+export interface FormulaDeckEntry {
+  id: string;
+  name: string;
+  unlockedBySkill: string;
+  recall: { prompt: string; formulaLatex: string; note?: string };
+  apply: { prompt: string; answerLatex: string; numericAnswer: number };
+}
+
+/** Concise test-day checklist card ordered by the student's `testMode` (`digital` | `paper`). */
+export interface TestDayCard {
+  id: string;
+  title: string;
+  mode?: "digital" | "paper" | "both";
+  bullets: readonly string[];
+}
+
 export interface CourseModule {
   config: CourseConfig;
   engine: CourseEngine;
@@ -117,6 +134,10 @@ export interface CourseModule {
   tools?: CourseTools;
   /** Printable FRQ booklets with rubrics (rubrics print for tutors/admins only). */
   frqPackets?(): Promise<FRQPacket[]>;
+  /** Permanent FSRS formula flashcard deck (loaded lazily on Study Desk when `features.formulaDeck` is true). */
+  formulaDeck?(): Promise<readonly FormulaDeckEntry[]>;
+  /** Concise test-day card set (paper vs. digital, mode check, pacing, triage). */
+  testDayCards?(): Promise<readonly TestDayCard[]>;
   /** Student-facing names for `misconceptionTag`s (the "Personal Watch-Outs" card); unknown tags are humanized. */
   watchoutLabels?: Readonly<Record<string, string>>;
 }

@@ -71,6 +71,26 @@ describe("mergeStates", () => {
     expect(m.inProgress.k).toEqual({ updatedAt: 9, v: "remote" });
     expect(m.tests.T).toEqual({ recordedAt: 10, score: 5 });
   });
+  it("merges formulaDeck cards, attemptPlan, timingLadder and preferences cleanly", () => {
+    const a = emptySyncStateV2();
+    const b = emptySyncStateV2();
+    a.formulaDeck["slope:recall"] = fsrs(100);
+    b.formulaDeck["slope:recall"] = { ...fsrs(200), reps: 4 };
+    a.formulaDeck["distance:apply"] = fsrs(50);
+    a.attemptPlan = { targetScale: 24, targetRaw: 25, accuracy: 0.85, attempt: 25, guess: 16, updatedAt: 100 };
+    b.attemptPlan = { targetScale: 28, targetRaw: 30, accuracy: 0.8, attempt: 36, guess: 5, updatedAt: 200 };
+    a.timingLadder["U1.S1"] = { stage: 2, recentSeconds: [42, 48], updatedAt: 300 };
+    b.timingLadder["U1.S1"] = { stage: 1, recentSeconds: [60], updatedAt: 100 };
+    a.preferences = { calcPreference: "handheld", timerOff: true, ladderHold: false };
+    b.preferences = { calcPreference: "desmos", testMode: "paper", timerOff: false, ladderHold: true };
+    const m = mergeStates(a, b);
+    expect(m.formulaDeck["slope:recall"]?.lastReviewAt).toBe(200);
+    expect(m.formulaDeck["slope:recall"]?.reps).toBe(4);
+    expect(m.formulaDeck["distance:apply"]?.lastReviewAt).toBe(50);
+    expect(m.attemptPlan?.targetScale).toBe(28);
+    expect(m.timingLadder["U1.S1"]?.stage).toBe(2);
+    expect(m.preferences).toMatchObject({ calcPreference: "handheld", testMode: "paper", timerOff: true, ladderHold: false });
+  });
 });
 
 describe("mergeMeta", () => {

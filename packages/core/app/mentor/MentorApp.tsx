@@ -380,6 +380,8 @@ function Overview(props: { api: StaffApi; snap: StudentSnapshot; module: CourseM
         </div>
       </section>
 
+      {summary.testPrep ? <TestPrepMentorPanels tp={summary.testPrep} /> : null}
+
       <section class="student-progress-block row-wrap">
         <button type="button" class="btn btn-secondary btn-sm" onClick={() => setPrintDoc("call")}>
           Print Call Sheet
@@ -404,6 +406,74 @@ function Kpi(props: { label: string; value: string; note: string }) {
       <strong>{props.value}</strong>
       <small class="muted">{props.note}</small>
     </div>
+  );
+}
+
+const LADDER_STAGE_NAMES = ["Untimed", "Soft timer", "Hard sprint", "Mock"] as const;
+
+function TestPrepMentorPanels(props: { tp: NonNullable<MentorSummary["testPrep"]> }) {
+  const { tp } = props;
+  return (
+    <section class="student-progress-block stack-md" data-testid="mentor-testprep-panels">
+      <h4>Test-Prep Pacing, Ladder &amp; Frontier</h4>
+
+      <div class="card-subtle stack-xs" data-testid="mentor-attempt-plan">
+        <strong>Attempt Plan vs. Actual</strong>
+        {tp.attemptPlan ? (
+          <p style={{ margin: 0 }}>
+            Plan: target {tp.attemptPlan.targetScale} (raw {tp.attemptPlan.targetRaw}) · attempt {tp.attemptPlan.attempt}, planned guesses {tp.attemptPlan.guess}
+          </p>
+        ) : (
+          <p class="muted" style={{ margin: 0 }}>No saved attempt plan yet.</p>
+        )}
+        {tp.latestMock ? (
+          <p class="muted" style={{ margin: 0 }}>
+            Latest mock ({tp.latestMock.assessmentId}): {tp.latestMock.score}/{tp.latestMock.total} · attempted {tp.latestMock.answered}, quick/blank guesses {tp.latestMock.quickOrBlankGuesses}
+            {tp.latestMock.timeLeftSeconds !== null ? ` · ${Math.floor(tp.latestMock.timeLeftSeconds / 60)}m ${tp.latestMock.timeLeftSeconds % 60}s left` : ""}
+            {tp.latestMock.followedPlan !== null ? ` · ${tp.latestMock.followedPlan ? "Followed plan" : "Off plan"}` : ""}
+          </p>
+        ) : (
+          <p class="muted" style={{ margin: 0 }}>No completed mock exam yet.</p>
+        )}
+      </div>
+
+      <div class="card-subtle stack-xs" data-testid="mentor-band-pace">
+        <strong>Time per Question vs. Position Budget</strong>
+        <div class="row-wrap">
+          {tp.bandPace.map((b) => (
+            <span key={b.band} class={`pill ${b.medianSeconds !== null && b.medianSeconds > b.budgetSeconds * 1.2 ? "pill-amber" : "pill-slate"}`}>
+              {b.label}: {b.medianSeconds !== null ? `${Math.round(b.medianSeconds)}s` : "—"} / {b.budgetSeconds}s
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div class="card-subtle stack-xs" data-testid="mentor-frontier">
+        <strong>Ready-to-Learn Skill Frontier ({tp.frontier.length})</strong>
+        <div class="row-wrap">
+          {tp.frontier.slice(0, 12).map((sk) => (
+            <span key={sk.skillId} class={`pill ${STAGE_PILL[sk.stage]}`}>
+              {sk.skillId} · {STAGE_LABEL[sk.stage]}
+            </span>
+          ))}
+          {tp.frontier.length > 12 ? <span class="muted">+{tp.frontier.length - 12} more</span> : null}
+        </div>
+      </div>
+
+      <div class="card-subtle stack-xs" data-testid="mentor-timing-ladder">
+        <strong>Timing Ladder &amp; Preferences</strong>
+        <div class="row-wrap">
+          {LADDER_STAGE_NAMES.map((name, i) => (
+            <span key={name} class="pill pill-slate">
+              Stage {i} ({name}): {tp.ladderCounts[i]}
+            </span>
+          ))}
+          <span class="pill pill-indigo">Calc: {tp.preferences.calcPreference ?? "desmos"}</span>
+          {tp.preferences.timerOff ? <span class="pill pill-amber">Timer Off</span> : null}
+          {tp.preferences.ladderHold ? <span class="pill pill-amber">Ladder Hold</span> : null}
+        </div>
+      </div>
+    </section>
   );
 }
 

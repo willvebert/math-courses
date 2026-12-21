@@ -51,6 +51,7 @@ export function DrillApp(props: DrillAppProps) {
   const [mode, setMode] = useState<Mode>("practice");
   const [scope, setScope] = useState<DrillScope>("unit");
   const [hideTimer, setHideTimer] = useState(false);
+  const timerOff = !!config.features?.timerOffOption && data.state.preferences.timerOff;
   const [n, setN] = useState(0);
   const [item, setItem] = useState<Item | null>(null);
   const [value, setValue] = useState("");
@@ -106,14 +107,14 @@ export function DrillApp(props: DrillAppProps) {
 
   // Sprint clock: derived from the wall clock so a throttled background tab cannot stretch the minute.
   useEffect(() => {
-    if (mode !== "sprint") return;
+    if (mode !== "sprint" || timerOff) return;
     const t = setInterval(() => {
       const left = Math.max(0, Math.ceil((sprint.endsAt - now()) / 1000));
       if (left <= 0) finishSprint();
       else setSprint((s) => (s.left === left ? s : { ...s, left }));
     }, 250);
     return () => clearInterval(t);
-  }, [mode, sprint.endsAt]);
+  }, [mode, sprint.endsAt, timerOff]);
 
   function startSprint() {
     const t = now();
@@ -191,7 +192,7 @@ export function DrillApp(props: DrillAppProps) {
           {mode === "sprint" ? (
             <>
               <span class="pill pill-amber" data-testid="sprint-timer">
-                {hideTimer ? "Timer Hidden" : `${sprint.left}s`}
+                {timerOff ? "Untimed Set" : hideTimer ? "Timer Hidden" : `${sprint.left}s`}
               </span>
               <button type="button" class="btn btn-ghost btn-sm" onClick={finishSprint}>
                 End
@@ -199,9 +200,24 @@ export function DrillApp(props: DrillAppProps) {
             </>
           ) : (
             <button type="button" class="btn btn-secondary btn-sm" onClick={startSprint}>
-              {SPRINT_SECONDS}s Sprint
+              {timerOff ? "Untimed Set" : `${SPRINT_SECONDS}s Sprint`}
             </button>
           )}
+          {config.features?.timerOffOption ? (
+            <button
+              type="button"
+              class={`btn btn-sm ${timerOff ? "btn-primary" : "btn-ghost"}`}
+              aria-pressed={timerOff}
+              data-testid="drill-timer-off"
+              onClick={() =>
+                sync.update((s) => {
+                  s.preferences = { ...s.preferences, timerOff: !s.preferences.timerOff };
+                })
+              }
+            >
+              {timerOff ? "Timer Off" : "Timer On"}
+            </button>
+          ) : null}
           <a class="btn btn-ghost btn-sm" href={routePath({ name: "study", courseId: config.id })} onClick={onLinkClick}>
             ← Desk
           </a>
