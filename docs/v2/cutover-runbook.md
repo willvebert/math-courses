@@ -9,7 +9,6 @@ Owner-run steps. Claude sessions do not run anything in sections 2, 3 or 5: they
 ```bash
 npm run typecheck
 npx vitest run
-node core/test-core.js --all
 npm run build
 git tag -l "v1.3.2-pre-v2"          # must exist; it marks the last v1 commit on main
 ```

@@ -17,7 +17,7 @@ describe.skipIf(!built)("dist/ contents", () => {
   const files = built ? walk(DIST) : [];
 
   it("contains no private repository paths", () => {
-    const forbidden = /^(server|migrations|docs|pages-bridge|packages|tests|scripts|node_modules)\/|(^|\/)\.|wrangler\.toml$|test-core\.js$|package(-lock)?\.json$|\.sql$|\.ts$|\.map$/;
+    const forbidden = /^(server|migrations|docs|pages-bridge|packages|tests|scripts|node_modules)\/|(^|\/)\.|wrangler\.toml$|package(-lock)?\.json$|\.sql$|\.ts$|\.map$/;
     expect(files.filter((f) => forbidden.test(f))).toEqual([]);
   });
 

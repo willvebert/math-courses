@@ -1,5 +1,5 @@
 /**
- * Session auth — a line-for-line typed port of v1 `server/worker.js` (Practice Site parity):
+ * Session auth — a line-for-line typed port of the v1 worker (tag `v1.3.2-pre-v2`; Practice Site parity):
  * `__Host-vdm_session` (`vdm_session` on local http) cookie `v1.<b64 payload>.<HMAC-SHA256 sig>`,
  * `sessions.token_hash = sha256(sid)`, `effectiveRole`, 90-day student inactivity, silent renewal,
  * 5-failure / 15-minute login throttle, `validOrigin` CSRF, optional Turnstile, and a bounded 60s per-isolate cache

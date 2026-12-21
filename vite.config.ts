@@ -24,7 +24,7 @@ export const COURSE_MANIFEST_FILE = "precache-manifest.json";
 
 /** Public vendor directories → source directories (shared by the dev middleware and the build copy). */
 const VENDOR_DIRS: Array<[string, string]> = [
-  [KATEX_PUBLIC_DIR, "core/assets/katex"],
+  [KATEX_PUBLIC_DIR, "vendor/katex"],
   [MATHLIVE_FONTS_PUBLIC_DIR, "node_modules/mathlive/fonts"]
 ];
 

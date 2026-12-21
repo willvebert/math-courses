@@ -1,32 +1,34 @@
 /** v1 parity for the deterministic PRNG and the currency-span heuristic. */
 import fs from "node:fs";
 import path from "node:path";
-import vm from "node:vm";
 import { describe, expect, it } from "vitest";
 import { boundedSample, createRng, deriveSeed, hashSeed, looksLikeCurrencySpan, parseRichText } from "@vdm/math-kernel";
-import { loadV1Engine } from "../../scripts/golden/v1-engines.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
-type V1Engine = { hashSeed(x: unknown): number; createRng(x: unknown): { next(): number; int(a: number, b: number): number; nonZeroInt(a: number, b: number): number; pick<T>(a: T[]): T; shuffle<T>(a: T[]): T[] } };
+type Draws = Array<[number, number, number, string, number[]]>;
+const FIX = JSON.parse(fs.readFileSync(path.join(ROOT, "tests/kernel/v1-parity.fixtures.json"), "utf8")) as {
+  inputs: Array<number | string>;
+  engines: Record<string, { hs: number[]; draws: Record<string, Draws> }>;
+  currency: Array<[string, boolean]>;
+};
 
-describe.each(["sat-math", "act-math"])("PRNG parity with v1 %s engine", (course) => {
-  const v1 = loadV1Engine(ROOT, course) as V1Engine;
-  const inputs: Array<number | string> = [1, 2, 42, 123456, 4294967295, 0, "sat-math:U1:FORM-A", "LIN-SLOPE:default", "", "ü-unicode"];
+/** Expected values were frozen from the v1 engines at git tag `v1.3.2-pre-v2`. */
+describe.each(Object.keys(FIX.engines))("PRNG parity with frozen v1 %s engine", (course) => {
+  const v1 = FIX.engines[course]!;
 
   it("hashSeed matches", () => {
-    for (const x of inputs) expect(hashSeed(x), String(x)).toBe(v1.hashSeed(x));
+    FIX.inputs.forEach((x, i) => expect(hashSeed(x), String(x)).toBe(v1.hs[i]));
   });
 
   it("next/int/nonZeroInt/pick/shuffle sequences match for 500 draws", () => {
-    for (const seed of [1, 7, 99, "abc"]) {
-      const a = createRng(seed);
-      const b = v1.createRng(seed);
-      for (let i = 0; i < 100; i++) {
-        expect(a.next()).toBe(b.next());
-        expect(a.int(-9, 9)).toBe(b.int(-9, 9));
-        expect(a.nonZeroInt(-3, 3)).toBe(b.nonZeroInt(-3, 3));
-        expect(a.pick(["a", "b", "c", "d"])).toBe(b.pick(["a", "b", "c", "d"]));
-        expect(a.shuffle([1, 2, 3, 4, 5])).toEqual(b.shuffle([1, 2, 3, 4, 5]));
+    for (const [key, draws] of Object.entries(v1.draws)) {
+      const a = createRng(key === "abc" ? key : Number(key));
+      for (const [n, i, nz, pick, shuf] of draws) {
+        expect(a.next()).toBe(n);
+        expect(a.int(-9, 9)).toBe(i);
+        expect(a.nonZeroInt(-3, 3)).toBe(nz);
+        expect(a.pick(["a", "b", "c", "d"])).toBe(pick);
+        expect(a.shuffle([1, 2, 3, 4, 5])).toEqual(shuf);
       }
     }
   });
@@ -48,33 +50,9 @@ describe("PRNG helpers", () => {
   });
 });
 
-function loadV1CurrencyFn(): (s: string) => boolean {
-  const src = fs.readFileSync(path.join(ROOT, "core/widgets-core.js"), "utf8");
-  const start = src.indexOf("function looksLikeCurrencySpan(inner) {");
-  const end = src.indexOf("\n  }\n", start);
-  expect(start).toBeGreaterThan(0);
-  const ctx = vm.createContext({});
-  vm.runInContext(`${src.slice(start, end + 4)}; this.fn = looksLikeCurrencySpan;`, ctx);
-  return (ctx as { fn: (s: string) => boolean }).fn;
-}
-
-describe("looksLikeCurrencySpan parity with v1 widgets-core.js", () => {
-  const v1 = loadV1CurrencyFn();
-  const cases = [
-    "5 and costs ",
-    "12.50 per hour, so the total is ",
-    "x^2 + 3x",
-    "\\frac{a}{b}",
-    "\\text{the price per item}",
-    "the sum of these numbers",
-    "\\sqrt{x} \\cdot \\pi r^2",
-    "3,000 dollars",
-    "y = mx + b",
-    "\\operatorname{lcm}(4, 6) for each case here",
-    "\\left(\\frac{1}{2}\\right)^{n}"
-  ];
-  it.each(cases)("%s", (s) => {
-    expect(looksLikeCurrencySpan(s)).toBe(v1(s));
+describe("looksLikeCurrencySpan parity with frozen v1 widgets-core.js", () => {
+  it.each(FIX.currency)("%s", (s, expected) => {
+    expect(looksLikeCurrencySpan(s)).toBe(expected);
   });
 
   it("parseRichText keeps money as text and math as math", () => {

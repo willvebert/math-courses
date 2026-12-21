@@ -3,7 +3,7 @@
 #
 # v2 hosting: the Pages bridge (`vdm-learning`) serves the static `dist/` build itself and forwards only
 # `/api/*` to this Worker through the `MATH_COURSES` service binding. The `[assets]` block stays as the
-# rollback path: restoring the bridge's `_routes.json` include to ["/*"] returns to v1 routing.
+# rollback path: restoring the bridge's `_routes.json` include to ["/*"] returns to the retired v1 routing.
 #
 # `keep_vars = true` preserves plain-text variables added in the Cloudflare Dashboard
 # (e.g. CLOUDFLARE_ACCOUNT_ID, TURNSTILE_SITE_KEY) across deploys.
@@ -20,6 +20,8 @@ keep_vars = true
 directory = "dist"
 binding = "ASSETS"
 run_worker_first = ["/api/*"]
+# Deep links such as /c/prealgebra/study fall back to index.html (the Pages bridge does this by default).
+not_found_handling = "single-page-application"
 
 # Shared `vebert-practice-auth` D1 database (a database_id is a non-secret UUID; never put secrets here).
 # There is deliberately no `migrations_dir`: the shared database is migrated only with

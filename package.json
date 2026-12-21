@@ -18,8 +18,6 @@
     "test:watch": "vitest",
     "check": "npm run typecheck && npm run test",
     "act:blocklist": "node --experimental-transform-types --disable-warning=ExperimentalWarning scripts/act/build-blocklist.ts",
-    "golden:capture": "node scripts/golden/capture.mjs",
-    "qa:v1": "node core/test-core.js courses/prealgebra && node core/test-core.js courses/act-math && node core/test-core.js courses/sat-math",
     "dev:worker": "wrangler dev",
     "dev:bridge": "wrangler pages dev dist --service MATH_COURSES=math-courses"
   },

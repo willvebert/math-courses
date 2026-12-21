@@ -51,7 +51,7 @@ export function isObject(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === "object" && !Array.isArray(v);
 }
 
-/** v1 semantics (`v && typeof v === "object"`): arrays count, matching `server/worker.js` exactly. */
+/** v1 semantics (`v && typeof v === "object"`): arrays count, matching the v1 worker (tag `v1.3.2-pre-v2`) exactly. */
 export function isObjectLike(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === "object";
 }
@@ -102,7 +102,6 @@ export function isPrivatePath(pathname: string): boolean {
     [
       "/wrangler.toml",
       "/wrangler.example.toml",
-      "/core/test-core.js",
       "/.dev.vars",
       "/.assetsignore",
       "/_worker.js",

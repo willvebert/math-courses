@@ -1,4 +1,0 @@
-{
-  "$comment": "Intended golden-seed differences. Each entry: { \"course\", \"skill\", \"surface\" (or \"*\"), \"seeds\" ([n] or \"*\"), \"reason\" }. Empty in Phase 1: v1 output must match exactly.",
-  "entries": []
-}

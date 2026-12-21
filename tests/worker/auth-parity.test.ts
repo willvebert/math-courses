@@ -1,5 +1,5 @@
 /**
- * Auth parity: every case runs against BOTH v1 `server/worker.js` and v2 `server/worker.ts` and must produce the
+ * Auth parity: every case runs against `server/worker.ts` and must produce the
  * same status codes, messages and cookie behavior (Practice Site session parity).
  */
 import { env } from "cloudflare:test";
@@ -156,7 +156,7 @@ describe.each(WORKERS)("%s", (_name, worker) => {
     const res = await call(worker, "/api/nope", { cookie });
     expect(res.status).toBe(404);
     expect(await json(res)).toEqual({ error: "API route not found." });
-    for (const p of ["/server/worker.js", "/migrations/0019_learning_platform.sql", "/.dev.vars", "/wrangler.toml", "/core/test-core.js"]) {
+    for (const p of ["/server/worker.ts", "/migrations/0019_learning_platform.sql", "/.dev.vars", "/wrangler.toml", "/server/auth.ts"]) {
       const priv = await call(worker, p);
       expect(priv.status, p).toBe(404);
       expect(await priv.text()).toBe("Not Found");

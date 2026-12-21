@@ -1,6 +1,5 @@
 /** Shared fixtures for Worker + D1 integration tests (local Miniflare D1 only). */
 import { env } from "cloudflare:test";
-import v1Worker from "../../server/worker.js";
 import v2Worker from "../../server/worker.ts";
 import { clearAuthCache } from "../../server/auth.ts";
 import { b64, derivePassword } from "../../server/crypto.ts";
@@ -10,7 +9,6 @@ export const PASSWORD = "correct horse battery staple";
 
 type FetchWorker = { fetch(request: Request, env: unknown, ctx?: unknown): Promise<Response> | Response };
 export const WORKERS: ReadonlyArray<readonly [string, FetchWorker]> = [
-  ["v1 worker.js", v1Worker as unknown as FetchWorker],
   ["v2 worker.ts", v2Worker as unknown as FetchWorker]
 ];
 
