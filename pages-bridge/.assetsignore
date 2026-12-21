@@ -1,0 +1,4 @@
+# Pages-only bridge files must not be uploaded as public Worker assets.
+_worker.js
+_routes.json
+.assetsignore

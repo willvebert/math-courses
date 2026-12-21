@@ -40,7 +40,7 @@ const MIME: Record<string, string> = { ".webp": "image/webp", ".svg": "image/svg
 
 /** Files that ship in dist/ but must never be precached by the Service Worker. */
 const LEGACY_SW_PATHS = ["prealgebra", "act-math", "sat-math"].map((slug) => `courses/${slug}/service-worker.js`);
-const NEVER_PRECACHE = new Set(["sw.js", "_worker.js", "_routes.json", "_headers", "_redirects", ...LEGACY_SW_PATHS]);
+const NEVER_PRECACHE = new Set(["sw.js", "_worker.js", "_routes.json", ".assetsignore", "_headers", "_redirects", ...LEGACY_SW_PATHS]);
 
 function walk(dir: string): string[] {
   const out: string[] = [];
@@ -121,6 +121,7 @@ function vdmStaticPlugin(): Plugin {
       const copies: Array<[string, string]> = [
         ["pages-bridge/_worker.js", "_worker.js"],
         ["pages-bridge/_routes.json", "_routes.json"],
+        ["pages-bridge/.assetsignore", ".assetsignore"],
         ["_headers", "_headers"],
         ["pages-bridge/_redirects", "_redirects"],
         // v1 per-course Service Workers are retired in place (see the file header); never precached.

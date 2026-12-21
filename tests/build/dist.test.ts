@@ -17,8 +17,15 @@ describe.skipIf(!built)("dist/ contents", () => {
   const files = built ? walk(DIST) : [];
 
   it("contains no private repository paths", () => {
-    const forbidden = /^(server|migrations|docs|pages-bridge|packages|tests|scripts|node_modules)\/|(^|\/)\.|wrangler\.toml$|package(-lock)?\.json$|\.sql$|\.ts$|\.map$/;
+    const forbidden = /^(server|migrations|docs|pages-bridge|packages|tests|scripts|node_modules)\/|(^|\/)\.(?!assetsignore$)|wrangler\.toml$|package(-lock)?\.json$|\.sql$|\.ts$|\.map$/;
     expect(files.filter((f) => forbidden.test(f))).toEqual([]);
+  });
+
+  it("keeps the Pages bridge files out of the Worker's public static assets", () => {
+    const ignore = fs.readFileSync(path.join(DIST, ".assetsignore"), "utf8").split("\n").map((l) => l.trim());
+    expect(ignore).toContain("_worker.js");
+    expect(ignore).toContain("_routes.json");
+    expect(JSON.parse(fs.readFileSync(path.join(DIST, "precache-manifest.json"), "utf8")).version).toBeTruthy();
   });
 
   it("routes only /api/* to the Worker and ships the CSP headers", () => {
