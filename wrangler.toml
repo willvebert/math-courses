@@ -17,8 +17,9 @@ compatibility_date = "2026-12-13"
 keep_vars = true
 
 # Workers Builds only runs `wrangler deploy`; this makes wrangler build `dist/` first (it is not committed).
+# `--include=dev` keeps the build working when the builder sets NODE_ENV=production (vite is a devDependency).
 [build]
-command = "npm run build"
+command = "npm ci --include=dev && npm run build"
 
 [assets]
 directory = "dist"
