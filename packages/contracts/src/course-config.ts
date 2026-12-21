@@ -33,7 +33,9 @@ export const SpiralConfigSchema = z.object({
   includeUnit0InSpiral: z.boolean().default(false),
   /** FSRS target retention (probability of recall at the scheduled review). */
   desiredRetention: z.number().min(0.7).max(0.99).default(0.9),
-  maximumIntervalDays: z.number().int().min(1).max(36500).default(180)
+  maximumIntervalDays: z.number().int().min(1).max(36500).default(180),
+  /** v1 Leitner box intervals (days), used only when importing v1 progress to FSRS due dates. Omitted = `[1, 3, 7, 14]`. */
+  v1ImportIntervalsDays: z.array(z.number().positive()).min(1).max(8).optional()
 });
 export type SpiralConfig = z.infer<typeof SpiralConfigSchema>;
 

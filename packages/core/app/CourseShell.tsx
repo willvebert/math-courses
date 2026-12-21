@@ -80,6 +80,7 @@ export function CourseShell(props: {
           store: services.store,
           session: services.session,
           validSkillIds: skillIds,
+          ...(mod.config.spiral.v1ImportIntervalsDays ? { intervalsDays: mod.config.spiral.v1ImportIntervalsDays } : {}),
           firstUnitId: mod.config.units[0]?.id ?? "",
           schedule: (fn, ms) => {
             const t = setTimeout(fn, ms);

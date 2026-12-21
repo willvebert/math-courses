@@ -29,7 +29,8 @@ const VENDOR_DIRS: Array<[string, string]> = [
 const MIME: Record<string, string> = { ".css": "text/css", ".js": "text/javascript", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf" };
 
 /** Files that ship in dist/ but must never be precached by the Service Worker. */
-const NEVER_PRECACHE = new Set(["sw.js", "_worker.js", "_routes.json", "_headers"]);
+const LEGACY_SW_PATHS = ["prealgebra", "act-math", "sat-math"].map((slug) => `courses/${slug}/service-worker.js`);
+const NEVER_PRECACHE = new Set(["sw.js", "_worker.js", "_routes.json", "_headers", "_redirects", ...LEGACY_SW_PATHS]);
 
 function walk(dir: string): string[] {
   const out: string[] = [];
@@ -55,7 +56,10 @@ function vdmStaticPlugin(): Plugin {
       const copies: Array<[string, string]> = [
         ["pages-bridge/_worker.js", "_worker.js"],
         ["pages-bridge/_routes.json", "_routes.json"],
-        ["_headers", "_headers"]
+        ["_headers", "_headers"],
+        ["pages-bridge/_redirects", "_redirects"],
+        // v1 per-course Service Workers are retired in place (see the file header); never precached.
+        ...LEGACY_SW_PATHS.map((to): [string, string] => ["pages-bridge/legacy-service-worker.js", to])
       ];
       for (const [publicDir, srcDir] of VENDOR_DIRS) {
         const abs = resolve(ROOT, srcDir);

@@ -1,0 +1,27 @@
+# v1 -> v2 URL redirects (Cloudflare Pages `_redirects`, shipped inside dist/ by vite.config.ts).
+# Static rules: they are answered at the edge, never reach the Worker, and `/api/*` is deliberately absent.
+# 302 (not 301) on purpose: the Worker `[assets]` rollback path restores v1 routing, and a cached 301 would
+# keep sending browsers to /c/... after a rollback. Query strings (including ?review=SKILL:SEED) pass through.
+# `courses/*/service-worker.js` is deliberately NOT redirected: browsers reject redirected SW scripts, and
+# those URLs now serve the self-unregistering retirement worker (pages-bridge/legacy-service-worker.js).
+
+# Prealgebra (live)
+/courses/prealgebra            /c/prealgebra/study  302
+/courses/prealgebra/           /c/prealgebra/study  302
+/courses/prealgebra/index.html /c/prealgebra/study  302
+/courses/prealgebra/drill.html /c/prealgebra/drill  302
+
+# SAT and ACT are dev-only; the course route shows a polite "not available yet" page until they are released.
+/courses/sat-math              /c/sat-math/study    302
+/courses/sat-math/             /c/sat-math/study    302
+/courses/sat-math/index.html   /c/sat-math/study    302
+/courses/sat-math/drill.html   /c/sat-math/drill    302
+/courses/act-math              /c/act-math/study    302
+/courses/act-math/             /c/act-math/study    302
+/courses/act-math/index.html   /c/act-math/study    302
+/courses/act-math/drill.html   /c/act-math/drill    302
+
+# Staff and admin workspaces
+/students.html                 /mentor              302
+/admin.html                    /admin               302
+/index.html                    /                    302
