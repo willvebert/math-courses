@@ -1,36 +1,75 @@
 # Digital SAT Math v2 Curriculum Blueprint, 64 Watch-Outs & 18-Assessment Matrix (`03-sat-math-curriculum-blueprint-v2.md`)
 
-**Cartridge:** `courses/sat-math/` (SAT v2.0.4 · Platform Core v2.0.3)  
-**Scope:** 10 Units · 56 Canonical Sub-Skills (`U0.S1`–`U9.S4`) · 64 Synced `WATCHOUT_LABELS` · 7 Prerequisite Refresher Cards · 18 Assessments (including 3 Full 66-Item Adaptive Mocks)
+**Cartridge:** `courses/sat-math/` (SAT v2.0.5 · Platform Core v2.0.4)  
+**Scope:** 10 Units · 56 Canonical Sub-Skills (`U0.S1`–`U9.S4`) · 64 Synced `WATCHOUT_LABELS` · 8 Prerequisite Refresher Cards · 18 Assessments (including 3 Full 66-Item Adaptive Mocks)
 
 ---
 
 ## 1. Complete 10-Unit · 56-Skill Blueprint & `conceptId` Taxonomy
 
-* **Surface Contract:** On `surface: "study"` and `surface: "exam"`, all 56 skills inherit `allowedTools: ["graphing-calc", "reference-sheet"]` (with `desmosGuides[]` enabled in Study only and strictly hidden in Exam). On `surface: "drill"` (desktop & mobile), EVERY skill strictly returns `allowedTools: []` (Mode-Driven No-Calculator Rule).
+* **Surface Contract:** On `surface: "study"` and `surface: "exam"`, all 56 skills inherit `allowedTools: ["graphing-calc", "reference-sheet"]` (with `desmosGuides[]` enabled in Study only and strictly hidden in Exam). On `surface: "drill"` (desktop & mobile), EVERY skill strictly returns `allowedTools: []` (Mode-Driven No-Calculator Rule). On `surface: "sprint"` (desktop/tablet only, v2.0.5), skills return Study-style CB-realistic items with `allowedTools: ["graphing-calc", "reference-sheet"]` and `desmosGuides[]` hidden.
 * **Input Contract:** `answerType: "sat_spr"` uses the exact Bluebook 5/6-character input field (`0–9`, `.`, `/`, `-`) with `SATGridVal` grading; structured algebra/step-check practice reps lazy-load offline MathLive; MCQ items sort numeric choices strictly ascending (`sortNumericChoicesAsc()`).
-* **Knowledge Graph Namespaces:** Shared math concepts (`alg.*`, `stats.*`, `geo.*`) sync across VDM courses via `learning_concept_mastery`; SAT-exclusive concepts (`sat.*`) stay scoped to test-prep strategy, SPR, and Desmos workflows.
+* **Knowledge Graph Namespaces:** Shared math concepts (`alg.*`, `stats.*`, `geo.*`) sync across VDM courses via `learning_concept_mastery`; SAT-exclusive concepts (`sat.*`) stay scoped to test-prep strategy, SPR, and Desmos workflows. Hack stages are tracked as `sat.hack.<stage>` concepts (e.g., `sat.hack.h6`, `sat.hack.h10b`).
+
+### 1A. Skill Metadata Overlay (v2.0.5): Tiers, Early Access, Skill Gates & Hack Dependency Map
+
+**Tiers.** Every skill is `core` except three `stretch` skills: `U3.S7`, `U4.S8`, `U9.S4` (Band 5–7 or Desmos-resistant). Unit-check gates are computed on **core base items only**; stretch items and the `+3` spiral tail are scored and reported but never fail a gate. The plan includes stretch skills only when `targetScore >= 650` or after every core skill is done (`01` §8).
+
+**Early access.** These easy, Module-1-priority skills open before their unit gate. Lessons, practice and FSRS count immediately; the unit check and the unit's own unlock still follow the unit DAG.
+
+| Skill | Opens after | Reason |
+| :--- | :--- | :--- |
+| `U5.S1` | `U1` | Function evaluation and tables need only linear work |
+| `U5.S3` | `U1` | Linear vs. percent-change comparison |
+| `U7.S1`, `U7.S2`, `U7.S3`, `U7.S5` | none (open) | Center, spread, residuals and inference do not need percent/ratio fluency (`U7.S4` stays behind `U6`) |
+
+**Skill gate.** `U9.S4` (capstone) opens only when `U2`, `U5` and `U7` are satisfied, in addition to `U9` itself (which implies `U8`). While locked, its two `U9` check items are replaced by spiral items from unlocked skills.
+
+**Hack Dependency Map (20 stages / 15 hacks).** (Platform names: `teachesCards[]`/`requiresCards[]`, `docs/v2/04` §4.K.) A skill's `teachesHacks[]` embed the Hack Card in the lesson; `requiresHacks[]` trigger the card automatically (≤3 min, with 2 check items) if the stage is unseen. A stage is "seen" when its card is completed, its 2 check items are passed cold, or its teaching skill is completed. **Test-Out and DIAG never mark stages seen.** `U9.S4` requires every stage.
+
+| Stage | First taught in | Also required by (card inserted if unseen) |
+| :--- | :--- | :--- |
+| `H1` | `U0.S4` | `U1.S1`, `U1.S6`, `U3.S4`, `U4.S1` |
+| `H2` | `U0.S4` | `U2.S1`, `U2.S2`, `U4.S5` |
+| `H3a` Gear -> Table | `U0.S4` | `U5.S1` |
+| `H3b` define + `p(c)` | `U3.S6` | `U5.S1`, `U5.S2` |
+| `H3c` `f(x1)` table + composition | `U5.S1` | `U5.S2`, `U5.S4` |
+| `H4` overlap + hole guard | `U0.S4` | `U1.S5`, `U2.S4`, `U3.S1`, `U3.S2`, `U5.S2`, `U5.S4` |
+| `H5` auto-regression | `U1.S2` | `U4.S6`, `U5.S5`, `U7.S3` |
+| `H6` tilde solve + residual check | `U1.S1` | `U3.S3`, `U4.S1`, `U6.S1`, `U6.S3`, `U7.S1` |
+| `H7` list identity | `U3.S2` | `U3.S3` |
+| `H8` bracket regression | `U2.S1` | `U2.S2`, `U2.S5`, `U4.S5`, `U4.S6`, `U5.S5` |
+| `H9a` list testing | `U0.S3` | `U3.S2` |
+| `H9b` slider point-lock | `U1.S4` | — |
+| `H10a` slider sweeps | `U1.S4` | `U2.S3`, `U4.S4`, `U4.S5` |
+| `H10b` domain braces | `U1.S1` | `U4.S1`, `U5.S6` |
+| `H11` implicit circle | `U9.S1` | — |
+| `H12` list stats / `repeat` | `U7.S1` | `U7.S2` |
+| `H13` percent sentences | `U6.S3` | `U6.S4` |
+| `H14a` cofunction probe | `U8.S4` | — |
+| `H14b` DEG/RAD wrench | `U8.S5` | — |
+| `H15` triage gate | `U2.S5` | `U3.S5`, `U3.S7`, `U4.S3`, `U4.S7`, `U4.S8`, `U7.S5` |
 
 ### Unit 0: Digital SAT Playbook, Core Desmos & 5-Step Word-Problem Intro (`prereqUnits: []` · 5 Skills · Est. 3 Days)
 
-> **v2.0.4 — Teach at First Use:** Unit 0 is a short orientation. Every other Desmos hack is taught in the lesson of the first skill that uses it (marked **first taught here** below; full map in `02` §3), so students learn each technique when they meet the math it serves. The 6 Desmos Traps and the "When to Put Desmos Down" triage are consolidated in the `U9.S4` capstone. The in-drawer `desmosGuides[]` reference always shows every hack.
+> **v2.0.4 — Teach at First Use:** Unit 0 is a short orientation. Every other Desmos hack is taught in the lesson of the first skill that uses it (marked **first taught here** below; full map in `02` §3), so students learn each technique when they meet the math it serves. The 6 Desmos Traps and the "When to Put Desmos Down" triage are consolidated in the `U9.S4` capstone. The in-drawer `desmosGuides[]` reference always shows every hack. **v2.0.5:** each first-use is delivered as a Hack Card (§1A), so a student who reaches a skill by any path still meets the hack before the math that needs it.
 
 | Skill ID | Title | Domain | Level / Band | `conceptId` | Drill Mode | Scaffolding / Lab | Generation Constraints, CB Mirroring, Desmos Hacks & Traps |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `U0.S1` | Adaptive 2-Module Pacing, Module 1 Priority & Choice Elimination | META | L1 (1–2) | `sat.strategy.adaptive_pacing` | `choice` | — | Scenario-based adaptive-module decisions (Module 1 routing priority, 2-min mark-and-skip threshold, never leave blank, 2×2 choice elimination). |
 | `U0.S2` | Bluebook SPR Formatting, Negatives & Fill-the-Box Precision | META | L1 (1–2) | `sat.spr.formatting_rules` | `sat_spr` | `U0.M1`, `errDbg` | Convert mixed numbers (`2 3/4 -> 11/4` or `2.75`), strip `$`/`,`/`%`, fit 5-char pos / 6-char neg box (`-.3266`), fill-the-box rounding/truncation (`2/3 -> .6666` or `0.667`). Traps: `sat_spr_no_mixed_number`, `sat_spr_fill_box`. |
-| `U0.S3` | Backsolving, Plugging In & Target-Quantity Traps | META | L1–L2 (2–4) | `sat.strategy.backsolve_plugin` | `choice` | — | Multi-variable expressions solved by testing clean numbers (avoid `0`/`1`), backsolving ascending middle choices (B/C), Desmos list testing of all 4 choices at once (`L = [A, B, C, D]`, `f(L)`; **Hack H9, first taught here**), and CB target twists (*"What is the value of $3x-2$?"*). Trap: `wrong_target_quantity`. |
-| `U0.S4` | Desmos Core Hacks: Variable Swap, Intersections, Tables & Overlap | META | L1–L2 (1–4) | `sat.desmos.core_graph_table` | `choice` | `U0.M2` | **Core Hacks H1–H4 (taught here):** Rename `p, t, n -> x`, graph implicit `Ax+By=C` systems, click gray dots & fraction toggle, **Gear -> Convert to Table**, curve overlap, choice point-plotting. Drill: 4-choice entry/graph-reading items (zero calc). Trap: `desmos_non_x_slider_trap`. |
+| `U0.S3` | Backsolving, Plugging In & Target-Quantity Traps | META | L1–L2 (2–4) | `sat.strategy.backsolve_plugin` | `choice` | — | Multi-variable expressions solved by testing clean numbers (avoid `0`/`1`), backsolving ascending middle choices (B/C), Desmos list testing of all 4 choices at once (`L = [A, B, C, D]`, `f(L)`; **Hack H9a, first taught here**), and CB target twists (*"What is the value of $3x-2$?"*). Trap: `wrong_target_quantity`. |
+| `U0.S4` | Desmos Core Hacks: Variable Swap, Intersections, Tables & Overlap | META | L1–L2 (1–4) | `sat.desmos.core_graph_table` | `choice` | `U0.M2` | **Core Hacks H1–H4 (taught here):** Rename `p, t, n -> x`, graph implicit `Ax+By=C` systems, click gray dots & fraction toggle, **Gear -> Convert to Table**, curve overlap, choice point-plotting. Also **H3a** (Gear -> Table). **H4 guard rail:** matching curves can still hide an excluded-denominator hole (`rational_hole_hidden_desmos`; full treatment in `U3.S7`). Drill: 4-choice entry/graph-reading items (zero calc). Trap: `desmos_non_x_slider_trap`. |
 | `U0.S5` | 5-Step Word-Problem Deconstruction (Strip->Tag->Anchor->Translate->Check) | META | L1–L3 (2–6) | `sat.word.five_step_protocol` | `choice` | `U0.M3`, `word`, `faded`, `errDbg` | **Explicit 5-Step Protocol:** Read target first, tag roles/units (`b`, `m`, `1±r`, constraint, unit trap), concrete anchor test (`Test 1 or 2`), clause-by-clause translation, target/unit sanity gate. Traps: `word_at_least_vs_at_most`, `word_unit_scale_missed`, `word_rate_vs_fixed_swap`. |
 
 ### Unit 1: Linear Equations, Functions, Inequalities & Absolute Value (`prereqUnits: []` · 6 Skills · Est. 7 Days · ~20% Exam)
 
 | Skill ID | Title | Domain | Level / Band | `conceptId` | Drill Mode | Scaffolding / Lab | Generation Constraints, CB Mirroring, Desmos Hacks & Traps |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `U1.S1` | Linear Equations, Clearing Fractions & Solving for $ax+b$ | ALG | L1–L2 (1–4) | `alg.linear.solve_one_var` | `sat_spr` | `U1.M3`, `word`, `faded`, `errDbg` | CB stems (*"If $4(2p-3)+5 = 17$, what is the value of $2p-3$?"*); >= 40% ask for a target expression (`6x-4`) rather than $x$. Hack H1 + **Hack H6 Tilde Direct-Solve, first taught here** (`LHS(x1) ~ RHS(x1) {x1 > 0}`; single-fact constant solve `16 ~ (p-3)*4 + (2p+4)`). Traps: `wrong_target_quantity`, `desmos_tilde_x_not_x1`. |
+| `U1.S1` | Linear Equations, Clearing Fractions & Solving for $ax+b$ | ALG | L1–L2 (1–4) | `alg.linear.solve_one_var` | `sat_spr` | `U1.M3`, `word`, `faded`, `errDbg` | CB stems (*"If $4(2p-3)+5 = 17$, what is the value of $2p-3$?"*); >= 40% ask for a target expression (`6x-4`) rather than $x$. Hack H1 + **Hack H6 Tilde Direct-Solve, first taught here** (`LHS(x1) ~ RHS(x1) {x1 > 0}`; single-fact constant solve `16 ~ (p-3)*4 + (2p+4)`). **H10b domain braces first taught here** (`{x1 > 0}`), and the **residual check** (T5): a `~` on an impossible equation still returns numbers, so verify `LHS - RHS`. Traps: `wrong_target_quantity`, `desmos_tilde_x_not_x1`. |
 | `U1.S2` | Slope, Intercepts, Parallel/Perpendicular Lines & Axis-Scale Traps | ALG | L1–L2 (1–5) | `alg.linear.slope_perp_graph` | `sat_spr` | `U1.M1`, `errDbg` | CB phrasing (*"In the $xy$-plane, line $k$ passes through..."*); `-A/B`, negative reciprocal, unequal $x/y$ axis scales, non-consecutive tables. **Hack H5 Auto-Regression, first taught here** (2-point table -> line). Traps: `perp_missing_neg_recip`, `axis_scale_counting_trap`, `non_consecutive_table_step`. |
-| `U1.S3` | Writing & Interpreting Linear Models ($y=mx+b$, $Ax+By=C$, Shifted $y$-Int) | ALG | L1–L3 (1–5) | `alg.linear.model_interpret` | `choice` | `word`, `faded` | Exact CB phrasing (*"Which of the following is the best interpretation of the number $c$ in this context?"*) with parallel 2×2 distractor grid; unit-scaled outputs ("in thousands") and shifted starting years ("years after 2018"). Traps: `slope_vs_intercept_swap`, `word_unit_scale_missed`. |
-| `U1.S4` | Linear Equations with Constants: No Solution vs. Infinite Solutions | ALG | L2–L3 (4–6) | `alg.linear.constant_sol_count` | `sat_spr` | `errDbg` | Exact CB stem (*"In the given equation, $k$ is a constant. The equation has no solution. What is the value of $k$?"*). **Hack H10 slider sweep, first taught here** (plus H9 slider point-lock for parametric `(r, 3 - 3r)` choices and free-constant test values like $a > b > 87$), or coefficient match. Trap: `inf_vs_no_sol_confusion`. |
+| `U1.S3` | Writing & Interpreting Linear Models ($y=mx+b$, $Ax+By=C$, Shifted $y$-Int) | ALG | L1–L3 (1–5) | `alg.linear.model_interpret` | `choice` | `word`, `faded` | Exact CB phrasing (*"Which of the following is the best interpretation of the number $c$ in this context?"*) with parallel 2×2 distractor grid; unit-scaled outputs ("in thousands") and shifted starting years ("years after 2018"). **Function-notation primer** (`f(x)` as an output, `f(a) = b` as the point $(a, b)$, evaluation; `REF.FUNC_NOTATION`) so `U0.S4`, `U3.S6` and `U5` can assume it. Traps: `slope_vs_intercept_swap`, `word_unit_scale_missed`. |
+| `U1.S4` | Linear Equations with Constants: No Solution vs. Infinite Solutions | ALG | L2–L3 (4–6) | `alg.linear.constant_sol_count` | `sat_spr` | `errDbg` | Exact CB stem (*"In the given equation, $k$ is a constant. The equation has no solution. What is the value of $k$?"*). **Hacks H10a slider sweep + H9b slider point-lock, first taught here** (H9b for parametric `(r, 3 - 3r)` choices and free-constant test values like $a > b > 87$), or coefficient match. Trap: `inf_vs_no_sol_confusion`. |
 | `U1.S5` | Linear Inequalities & 2D Shaded Regions | ALG | L1–L2 (2–5) | `alg.linear.ineq_2d_region` | `choice` | `U1.M2`, `word` | CB inequality stems (*"Which point $(x, y)$ is a solution to the given inequality?"*); negative flip rule & dashed vs. solid boundary. Hack H4. Traps: `neg_divide_no_flip`, `dashed_boundary_included`. |
 | `U1.S6` | Absolute Value Equations & Desmos V-Graph Intersections | ALG | L2–L3 (3–6) | `alg.linear.abs_val_eq` | `sat_spr` | `errDbg` | CB stems (*"What is the sum of the solutions to the given equation?"* for $a\lvert bx+c \rvert + d = e$, plus impossible negative-RHS checks). Hack H1. Trap: `abs_single_branch_only`. |
 
@@ -42,7 +81,7 @@
 | `U2.S2` | Systems Word Problems (Count + Value / Mixture Modeling) | ALG | L1–L3 (2–5) | `alg.systems.word_models` | `choice` | `word`, `faded` | 2-constraint stories (ticket count + revenue, mixture volume + concentration, total weight + unit price) built with 5-Step Protocol then solved via Hack H2/H8. Trap: `word_rate_vs_fixed_swap`. |
 | `U2.S3` | Linear Systems with Constants $k$: No Solution vs. Infinite Solutions | ALG | L2–L4 (4–7) | `alg.systems.constant_sol_count` | `sat_spr` | `U2.M1`, `errDbg` | Hard Module 2 staple (*"In the given system of equations, $a$ and $b$ are constants. The system has infinitely many solutions [or no solution]..."*), including swapped $x$/$y$ term order and fractional coefficients. Hack H10 slider sweep vs. aligned ratio rule $a_1/a_2 = b_1/b_2$. Traps: `system_ratio_order_flip`, `inf_vs_no_sol_confusion`. |
 | `U2.S4` | Systems of Linear Inequalities, Feasible Regions & Quadrant Traps | ALG | L2–L3 (3–6) | `alg.systems.ineq_feasible` | `choice` | `U2.M2`, `word`, `faded` | Overlap feasibility, point membership on dashed vs. solid intersections, quadrant exclusion (*"contains no points in Quadrant IV"*), and context budget/capacity inequalities. Hack H4. Traps: `dashed_boundary_included`, `word_at_least_vs_at_most`. |
-| `U2.S5` | Systems Strategy: Elimination vs. Desmos Graph vs. Bracket Regression | ALG | L2–L4 (4–7) | `sat.strategy.systems_triage` | `strategy` | — | Fast-path selector: 3-sec elimination sum ($x+y$), aligned ratio rule for constant $k$, Desmos implicit graph (clean coordinates), or Bracket Regression `[L1, L2] ~ [R1, R2]` (ugly decimals/non-$x,y$ letters). |
+| `U2.S5` | Systems Strategy: Elimination vs. Desmos Graph vs. Bracket Regression | ALG | L2–L4 (4–7) | `sat.strategy.systems_triage` | `strategy` | — | **Hack H15 triage gate, first taught here.** Fast-path selector: 3-sec elimination sum ($x+y$), aligned ratio rule for constant $k$, Desmos implicit graph (clean coordinates), or Bracket Regression `[L1, L2] ~ [R1, R2]` (ugly decimals/non-$x,y$ letters). |
 
 ### Unit 3: Equivalent Expressions, Exponents, Radicals, Polynomials & Rationals (`prereqUnits: []` · 7 Skills · Est. 7 Days · ~12% Exam)
 
@@ -52,9 +91,9 @@
 | `U3.S2` | Equivalent Expressions: Graph Overlap & List Identity (`x1=[1...10]`) | ADV | L2–L4 (4–7) | `alg.poly.equivalent_identities` | `choice` | `U3.M1` | (a) Rational/polynomial equivalence via Hack H4 + H9 (`L=[...]`); (b) *"The equation $(ax+b)(cx+d) = ...$ is true for all values of $x$"* via **Hack H7, first taught here** (`x1=[1...10]` + zero-residual check). Trap: `desmos_regression_nonzero_residual`. |
 | `U3.S3` | Laws of Exponents, Rational Exponents & Same-Base Equations | ADV | L1–L3 (2–6) | `alg.exp.laws_rational_exp` | `sat_spr` | `errDbg` | Product/quotient/power/negative rules, $\sqrt[n]{x^m} = x^{m/n}$, same-base equations ($9^{2x} = 27^{x+4}$). Hack H6/H7. Traps: `exponent_add_vs_mult`, `neg_base_no_parens`. |
 | `U3.S4` | Radical & Rational Equations (Extraneous Solution Traps) | ADV | L2–L3 (4–6) | `alg.rad_rat.equations_extraneous` | `sat_spr` | `U3.M2`, `faded`, `errDbg` | CB stem ($\sqrt{ax+b} = x+c$, >= 45% generate 1 valid + 1 extraneous root, plus rational $1/(x-a)$). Hack H1 automatically rejects extraneous roots. Trap: `extraneous_root_unchecked`. |
-| `U3.S5` | Literal Equations ("Isolate a Variable in Terms of Others") | ADV | L1–L3 (2–6) | `alg.literal.isolate_variable` | `choice` | — | Exact CB stem (*"The given equation relates the positive numbers $a$, $b$, and $c$. Which equation correctly expresses $a$ in terms of $b$ and $c$?"*), incl. double-appearance factoring (`15p - 2m = 2mq + 300`). Hack H15 + Plug-In verify. |
-| `U3.S6` | Polynomial Factors, Zeros & Remainder Theorem ($p(c)=0$) | ADV | L2–L4 (4–7) | `alg.poly.zeros_remainder` | `sat_spr` | — | CB stems (*"For the polynomial function $p$, $p(4) = 0$. Which of the following must be a factor of $p(x)$?"* and graph-to-equation matching). **Hack H3 function define, first taught here** (`p(x) = ...`, evaluate `p(c)`; factor/remainder test `p(b/a)`). Trap: `factor_root_sign_flip`. |
-| `U3.S7` | *(NEW)* Rational Simplification, Polynomial Division, Holes & Lost Roots | ADV | L3–L4 (5–7) | `alg.rat.division_holes_structure` | `choice` | `U3.M3`, `faded`, `errDbg` | **2026 Desmos-Resistant Skill:** Removable discontinuities concealed by Desmos ($\frac{x^2+5x-14}{x-2}$), rewriting $\frac{ax^2+bx+c}{dx+e} = q(x) + \frac{r}{dx+e}$, combining rational fractions with common denominators, and avoiding dividing both sides by $(x-a)$ which drops root $x=a$. Traps: `rational_hole_hidden_desmos`, `divided_by_variable_lost_root`. |
+| `U3.S5` | Literal Equations ("Isolate a Variable in Terms of Others") | ADV | L1–L3 (2–6) | `alg.literal.isolate_variable` | `choice` | — | Exact CB stem (*"The given equation relates the positive numbers $a$, $b$, and $c$. Which equation correctly expresses $a$ in terms of $b$ and $c$?"*), incl. double-appearance factoring (`15p - 2m = 2mq + 300`). Hack H15 reinforced + Plug-In verify. |
+| `U3.S6` | Polynomial Factors, Zeros & Remainder Theorem ($p(c)=0$) | ADV | L2–L4 (4–7) | `alg.poly.zeros_remainder` | `sat_spr` | — | CB stems (*"For the polynomial function $p$, $p(4) = 0$. Which of the following must be a factor of $p(x)$?"* and graph-to-equation matching). **Hack H3b function define, first taught here** (`p(x) = ...`, evaluate `p(c)`; factor/remainder test `p(b/a)`). Trap: `factor_root_sign_flip`. |
+| `U3.S7` | *(NEW)* Rational Simplification, Polynomial Division, Holes & Lost Roots | ADV | L3–L4 (5–7) | `alg.rat.division_holes_structure` | `choice` | `U3.M3`, `faded`, `errDbg` | **Stretch tier · 2026 Desmos-Resistant Skill:** Removable discontinuities concealed by Desmos ($\frac{x^2+5x-14}{x-2}$), rewriting $\frac{ax^2+bx+c}{dx+e} = q(x) + \frac{r}{dx+e}$, combining rational fractions with common denominators, and avoiding dividing both sides by $(x-a)$ which drops root $x=a$. Traps: `rational_hole_hidden_desmos`, `divided_by_variable_lost_root`. |
 
 ### Unit 4: Quadratics, Parabolas, Discriminants, Structure & Nonlinear Systems (`prereqUnits: ["U3"]` · 8 Skills · Est. 8 Days · ~13% Exam)
 
@@ -67,18 +106,18 @@
 | `U4.S5` | Nonlinear Systems (Line–Parabola Intersections & Tangency) | ADV | L2–L4 (4–7) | `alg.systems.nonlinear_tangency` | `sat_spr` | — | CB stems (*"intersects line $p$ at $(1, a)$ and $(5, b)$"* and 1-point tangency constant $k$). Hacks H2, H8, H10. |
 | `U4.S6` | Desmos Quadratic Regression & Bracket Conditions from Tables | ADV | L2–L4 (4–7) | `sat.desmos.quad_regression` | `choice` | `U4.M2` | CB table stems (3 values of $x$ and $f(x)$, find $a+b+c$ or $f(t)$). Hacks H5 (Auto-Regression/vertex) & H8 (bracket conditions). |
 | `U4.S7` | Quadratic Strategy: Factor vs. Vieta vs. Discriminant vs. Desmos | ADV | L2–L4 (4–7) | `sat.strategy.quad_triage` | `strategy` | — | Fast-path selector: Vieta `-b/a` (3 sec), discriminant $b^2-4ac=0$, Desmos graph/vertex click, or Auto/Bracket Regression. |
-| `U4.S8` | *(NEW)* Integer-Constraint Quadratics, Factor Counting & Structure Sub | ADV | L3–L4 (6–7) | `alg.quad.integer_structure_sub` | `sat_spr` | `faded`, `errDbg` | **2026 Desmos-Resistant Skill:** Integer factor-pair counting (*"For how many integer values of $b$ can $x^2 + bx + 24$ be factored over the integers?"*), parity/divisibility constraints on $ax^2+bx+c=(px+r)(qx+s)$, and structural $u$-substitution ($(2x-5)^2 - 7(2x-5) + 12 = 0$). Trap: `structure_sub_expanded_slow`. |
+| `U4.S8` | *(NEW)* Integer-Constraint Quadratics, Factor Counting & Structure Sub | ADV | L3–L4 (6–7) | `alg.quad.integer_structure_sub` | `sat_spr` | `faded`, `errDbg` | **Stretch tier · 2026 Desmos-Resistant Skill:** Integer factor-pair counting (*"For how many integer values of $b$ can $x^2 + bx + 24$ be factored over the integers?"*), parity/divisibility constraints on $ax^2+bx+c=(px+r)(qx+s)$, and structural $u$-substitution ($(2x-5)^2 - 7(2x-5) + 12 = 0$). Trap: `structure_sub_expanded_slow`. |
 
 ### Unit 5: Functions, Transformations & Exponential Models (`prereqUnits: ["U4"]` · 6 Skills · Est. 5 Days · ~10% Exam)
 
 | Skill ID | Title | Domain | Level / Band | `conceptId` | Drill Mode | Scaffolding / Lab | Generation Constraints, CB Mirroring, Desmos Hacks & Traps |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `U5.S1` | Function Notation, Evaluation, Composition & Table Lookups | ADV | L1–L2 (1–4) | `alg.func.eval_composition` | `sat_spr` | — | CB stems (*"if $f(3x) = x - 6$ for all values of $x$, what is the value of $f(6)$?"*). Hacks H3 & H6, plus **`f(x1)` table backsolving and composition `f(g(2))`, first taught here** (Gear -> Table with an `f(x1)` column). |
+| `U5.S1` | Function Notation, Evaluation, Composition & Table Lookups | ADV | L1–L2 (1–4) | `alg.func.eval_composition` | `sat_spr` | — | CB stems (*"if $f(3x) = x - 6$ for all values of $x$, what is the value of $f(6)$?"*). Hacks H3 & H6, plus **H3c `f(x1)` table backsolving and composition `f(g(2))`, first taught here** (Gear -> Table with an `f(x1)` column). |
 | `U5.S2` | Function Translations & Reflections ($f(x-h)+k$, $-f(x)$) | ADV | L2–L3 (3–6) | `alg.func.transformations` | `choice` | `U5.M1`, `errDbg` | CB phrasing (*"translated $h$ units to the right and $k$ units down"*). Hacks H3/H4. Trap: `horiz_shift_direction_flip`. |
 | `U5.S3` | Exponential Growth/Decay ($a(1\pm r)^t$) vs. Linear Change | ADV | L1–L2 (1–4) | `alg.exp.growth_decay_linear` | `choice` | `word`, `faded` | CB verbal & interpretation stems (*"decreases by $12\%$ each year"* vs. *"decreases by $12$ each year"*), plus non-consecutive table step comparisons. Traps: `growth_factor_vs_rate`, `non_consecutive_table_step`. |
 | `U5.S4` | Rewriting Exponential Time Periods ($t/n$, $kt$) & Equivalent Rates | ADV | L3–L4 (5–7) | `alg.exp.period_rewrites` | `choice` | `U5.M2`, `faded`, `errDbg` | Hard Module 2 classic ($P(t) = a(1.21)^{t/2}$, find annual rate $r\%$). Hacks H3/H4. Trap: `exp_period_mult_vs_div`. |
 | `U5.S5` | Shifted Exponentials ($a\cdot b^x + c$), $y$-Intercepts, Asymptotes & Regression | ADV | L2–L4 (4–7) | `alg.exp.shifted_asymptote_fit` | `choice` | — | CB stems ($f(x) = a\cdot b^x + c$, where $y$-intercept is $a+c$, NOT $a$, and tables missing $x=0$). Hacks H5 & H8. Trap: `exp_shifted_yintercept_trap`. |
-| `U5.S6` | Nonlinear Word Problems & Context Domain Constraints | ADV | L2–L3 (3–6) | `alg.quad_exp.context_domain` | `choice` | `word`, `faded` | CB projectile, revenue, & area-border stories; enforce context domain ($t \ge 0$). Hack H10 + **domain braces `{0 <= x <= 20}`, first taught here**. |
+| `U5.S6` | Nonlinear Word Problems & Context Domain Constraints | ADV | L2–L3 (3–6) | `alg.quad_exp.context_domain` | `choice` | `word`, `faded` | CB projectile, revenue, & area-border stories; enforce context domain ($t \ge 0$). Hack H10a + **domain braces `{0 <= x <= 20}`** (H10b, first taught in `U1.S1`; reinforced here). |
 
 ### Unit 6: Ratios, Rates, Unit Conversions & Percentages (`prereqUnits: []` · 5 Skills · Est. 4 Days · ~7% Exam)
 
@@ -107,8 +146,8 @@
 | `U8.S1` | Intersecting Lines, Parallel Transversals & Polygon/Triangle Angles | GEO | L1–L2 (1–4) | `geo.angles.parallel_triangles` | `sat_spr` | — | `sat-angle-tri` with *"Note: Figure not drawn to scale."*, exterior angle theorem, $180(n-2)$. |
 | `U8.S2` | Congruence, Similarity, Altitude-to-Hypotenuse & Area Scale ($k^2$) | GEO | L2–L4 (3–7) | `geo.triangles.similarity_area` | `sat_spr` | `faded` | Corresponding vertices (`JKL ~ MNP`), area ratio $k^2$, congruence sufficiency, and **Band 6–7 right-triangle altitude-to-hypotenuse similarity**. Trap: `scale_area_forgot_square`. |
 | `U8.S3` | Pythagorean Triples, Special Right Triangles & Composite Figures | GEO | L1–L4 (2–7) | `geo.triangles.pythag_special` | `choice` | — | 3-4-5, 5-12-13, 8-15-17 multiples, 30-60-90 / 45-45-90, plus **Band 6–7 inscribed squares/equilateral triangles in circles & isosceles trapezoid decompositions**. |
-| `U8.S4` | Right-Triangle Trig (SOHCAHTOA), Similar-Triangle Trig & Cofunctions | GEO | L2–L4 (3–7) | `geo.trig.right_cofunction` | `sat_spr` | `U8.M1`, `errDbg` | CB stems ($\sin R = 5/13 \implies \cos S = ?$), scaled similar triangles. Hack H14 cofunction check (DEG/RAD wrench taught in `U8.S5`). Trap: `trig_opp_adj_swap`. |
-| `U8.S5` | Radians, Degree–Radian Conversion & Special-Angle Trig (DEG/RAD Trap) | GEO | L2–L3 (4–6) | `geo.trig.radians_unit_circle` | `choice` | — | Radians to degrees ($\frac{7\pi}{6}$ rad), Q1–Q4 exact trig. **Hack H14 DEG/RAD wrench check, first taught here** (Desmos Trap T1). Trap: `desmos_deg_rad_mismatch`. |
+| `U8.S4` | Right-Triangle Trig (SOHCAHTOA), Similar-Triangle Trig & Cofunctions | GEO | L2–L4 (3–7) | `geo.trig.right_cofunction` | `sat_spr` | `U8.M1`, `errDbg` | CB stems ($\sin R = 5/13 \implies \cos S = ?$), scaled similar triangles. **Hack H14a cofunction check, first taught here** (Bluebook defaults to Degrees, so degree trig is safe; the DEG/RAD wrench, H14b, follows in `U8.S5`). Trap: `trig_opp_adj_swap`. |
+| `U8.S5` | Radians, Degree–Radian Conversion & Special-Angle Trig (DEG/RAD Trap) | GEO | L2–L3 (4–6) | `geo.trig.radians_unit_circle` | `choice` | — | Radians to degrees ($\frac{7\pi}{6}$ rad), Q1–Q4 exact trig. **Hack H14b DEG/RAD wrench check, first taught here** (Desmos Trap T1). Trap: `desmos_deg_rad_mismatch`. |
 
 ### Unit 9: Circles, Area, Volume & Hard Module 2 Synthesis (`prereqUnits: ["U8"]` · 4 Skills · Est. 4 Days · ~7% Exam)
 
@@ -117,7 +156,7 @@
 | `U9.S1` | Circle Equations: Standard Form, Completing the Square & Implicit Desmos | GEO | L2–L4 (4–7) | `geo.circles.equation_general` | `sat_spr` | `U9.M1`, `faded`, `errDbg` | General form $x^2 + y^2 + Dx + Ey = F$, radius/center/translated center. **Hack H11 implicit circle, first taught here** (`midpoint`/`distance`). Traps: `circle_radius_not_squared`, `circle_center_sign_flip`. |
 | `U9.S2` | Arc Length, Sector Area, Central/Inscribed Angles & Tangents | GEO | L2–L3 (3–6) | `geo.circles.arc_sector_angles` | `choice` | — | $\theta/360 = \text{arc}/2\pi r = \text{sector}/\pi r^2$, radian arc $s=r\theta$, inscribed = half central, radius $\perp$ tangent (`sat-circle-geo`). Trap: `inscribed_vs_central_half`. |
 | `U9.S3` | 2D Area, 3D Composite Volume, Pyramid Surface Area & $k^3$ Scaling | GEO | L1–L4 (2–7) | `geo.solids.volume_sa_scaling` | `sat_spr` | `U9.M2`, `word`, `faded` | Reference solids, $k^2/k^3$ scaling, plus **Band 6–7 right square pyramid slant-height surface area and composite solids (cylinder + hemisphere, prism with cavity)** (`sat-solid-3d`). Traps: `diameter_used_as_radius`, `cone_forgot_one_third`, `scale_vol_forgot_cube`, `pyramid_height_vs_slant`. |
-| `U9.S4` | Desmos Traps, Triage & Hard Module 2 Synthesis Capstone | META | L3–L4 (6–7) | `sat.strategy.mod2_hard_synthesis` | `strategy` | `U9.M3` | Capstone strategy skill (absorbs former `U0.S8`): diagnose the 6 Desmos Traps T1–T6 and apply the 2-Second Pre-Typing Check (Hacks H14–H15), then choose the fastest guaranteed path across Band 6–7 multi-concept stems (`[L1,L2]~[R1,R2]`, `x1=[1...10]`, `LHS(x1)~RHS(x1)`, Slider Tangency, Implicit Circle, 5-Step + Plug-In-100, or By-Hand Vieta/Ratio/Structure Sub). Traps: `desmos_time_sink_m1`, `desmos_deg_rad_mismatch`. |
+| `U9.S4` | Desmos Traps, Triage & Hard Module 2 Synthesis Capstone | META | L3–L4 (6–7) | `sat.strategy.mod2_hard_synthesis` | `strategy` | `U9.M3` | **Stretch tier; skill-gated on `U2`, `U5`, `U7` (§1A); requires every Hack stage.** Capstone strategy skill (absorbs former `U0.S8`): diagnose the 6 Desmos Traps T1–T6 and apply the 2-Second Pre-Typing Check (Hacks H14–H15), then choose the fastest guaranteed path across Band 6–7 multi-concept stems (`[L1,L2]~[R1,R2]`, `x1=[1...10]`, `LHS(x1)~RHS(x1)`, Slider Tangency, Implicit Circle, 5-Step + Plug-In-100, or By-Hand Vieta/Ratio/Structure Sub). Traps: `desmos_time_sink_m1`, `desmos_deg_rad_mismatch`. |
 
 ---
 
@@ -192,7 +231,7 @@ Every `misconceptionTag` returned by `engine.ts` and every `units[u].defaultWatc
 
 ---
 
-## 3. Prerequisite Refresher Cards (`Engine.getRefresher(id)` — 7 Cards)
+## 3. Prerequisite Refresher Cards (`Engine.getRefresher(id)` — 8 Cards)
 
 1. `REF.SAT_REF_SHEET`: Official Bluebook Reference Sheet formulas vs. the 12 must-memorize formulas.
 2. `REF.DESMOS_HACKS`: 1-page 15-Hack Desmos Cheat Sheet + 2-Second Pre-Typing Check.
@@ -201,28 +240,29 @@ Every `misconceptionTag` returned by `engine.ts` and every `units[u].defaultWatc
 5. `REF.FRAC_PCT`: Fraction ops, clearing denominators, decimal multipliers ($1\pm r$), and reverse-percent division.
 6. `REF.QUAD_TOOLKIT`: Standard / Vertex / Factored forms, Vieta $-b/a$ & $c/a$, Discriminant $b^2-4ac$ sign chart, and $u$-substitution.
 7. `REF.GEO_TRIG`: Parallel-line angle pairs, 3-4-5 / 5-12-13 triples, Special Right Triangles, SOHCAHTOA, pyramid slant height, and Circle standard form.
+8. `REF.FUNC_NOTATION`: Reading $f(x)$ as an output, evaluating $f(a)$, $f(a) = b$ as the point $(a, b)$, composition $f(g(x))$, and table/graph lookups.
 
 ---
 
-## 4. Assessment Suite Weighting Matrix (18 Assessments · 47 Seeded Forms)
+## 4. Assessment Suite Weighting Matrix (18 Assessments · 45 Seeded Forms)
 
-*(Note: Under Platform Core v2, `U2`–`U9` checks automatically append +3 deterministic FSRS prior-unit spiral items via `buildUnitSpiralTail()`.)*
+*(Note: Under Platform Core v2, `U2`–`U9` checks automatically append +3 deterministic FSRS prior-unit spiral items via `buildUnitSpiralTail()`. **v2.0.5:** unit gates use the 80% of **core base items only**; spiral-tail and `stretch` items are reported separately and never fail a gate. Form count: 1 `DIAG` + 30 unit forms + 4 `CI*` + 4 `MOD*` + 6 mock/final = 45.)*
 
 | ID | Type | Title | Forms (Open) | Base Items (MCQ / SPR) | Time | Adaptive / Gating & Skill Distribution |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `DIAG` | `diagnostic` | Placement Diagnostic | A (A) | 20 (15 / 5) | 30m | 6 ALG, 6 ADV, 4 PSDA, 4 GEO (Levels 1–4); seeds FSRS & unlocks track prerequisites at >= 80%; generates the Test-Date Study Plan (`01` §8) |
+| `DIAG` | `diagnostic` | Placement Diagnostic (2-stage adaptive) | A (A) | 24 (18 / 6) | 36m | Stage 1: 12 items (4 ALG, 4 ADV, 2 PSDA, 2 GEO; Levels 1–4). Stage 2: 12 items routed by Stage 1 (>= 7/12 -> Harder, Bands 4–7; else Easier, Bands 1–4) with the same 4/4/2/2 mix. Seeds plan priority and *provisional* FSRS state; **never unlocks a unit** (suggests Test-Out for clusters with >= 3 items at >= 80%); generates the Test-Date Study Plan (`01` §8) |
 | `U0` | `unit` | Unit 0 Check: Playbook, Desmos & Word Problems | A, B, C (A) | 10 (8 / 2) | 15m | `U0.S1–S5` (2 each; `U0.S2` SPR) |
 | `U1` | `unit` | Unit 1 Check: Linear Core | A, B, C (A) | 15 (11 / 4) | 22m | `U1.S1`(3), `S2`(3), `S3`(2), `S4`(3), `S5`(2), `S6`(2) — gates `U2` |
 | `U2` | `unit` | Unit 2 Check: Systems & Constants *(+3 Spiral)* | A, B, C (A) | 15 (11 / 4) | 22m | `U2.S1`(3), `S2`(3), `S3`(4), `S4`(3), `S5`(2) |
-| `U3` | `unit` | Unit 3 Check: Expressions, Poly & Rationals *(+3 Spiral)* | A, B, C (A) | 16 (12 / 4) | 24m | `U3.S1`(2), `S2`(3), `S3`(2), `S4`(3), `S5`(2), `S6`(2), `S7`(2) — gates `U4` |
+| `U3` | `unit` | Unit 3 Check: Expressions, Poly & Rationals *(+3 Spiral)* | A, B, C (A) | 16 (12 / 4) | 24m | `U3.S1`(2), `S2`(3), `S3`(2), `S4`(3), `S5`(2), `S6`(2), `S7`(2, stretch) — gates `U4` on the 14 core items |
 | `CI1` | `checkin` | Cumulative Sprint 1 (`U0`–`U3`) | A, B (A) | 22 (16 / 6) | 35m | Full Module length: `U0`(4), `U1`(6), `U2`(6), `U3`(6) |
-| `U4` | `unit` | Unit 4 Check: Quadratics & Structure *(+3 Spiral)* | A, B, C (A) | 16 (12 / 4) | 24m | `U4.S1`(2), `S2`(2), `S3`(2), `S4`(3), `S5`(2), `S6`(2), `S7`(1), `S8`(2) — gates `U5` |
+| `U4` | `unit` | Unit 4 Check: Quadratics & Structure *(+3 Spiral)* | A, B, C (A) | 16 (12 / 4) | 24m | `U4.S1`(2), `S2`(2), `S3`(2), `S4`(3), `S5`(2), `S6`(2), `S7`(1), `S8`(2, stretch) — gates `U5` on the 14 core items |
 | `U5` | `unit` | Unit 5 Check: Functions & Exp *(+3 Spiral)* | A, B, C (A) | 15 (11 / 4) | 22m | `U5.S1`(3), `S2`(2), `S3`(2), `S4`(3), `S5`(3), `S6`(2) |
 | `U6` | `unit` | Unit 6 Check: Ratios & Percents *(+3 Spiral)* | A, B, C (A) | 15 (11 / 4) | 22m | `U6.S1`(3), `S2`(3), `S3`(3), `S4`(4), `S5`(2) — gates `U7` |
 | `CI2` | `checkin` | Cumulative Sprint 2 (`U4`–`U6`) | A, B (A) | 22 (16 / 6) | 35m | Full Module length: `U4`(8), `U5`(7), `U6`(7) |
 | `U7` | `unit` | Unit 7 Check: Data & Stats *(+3 Spiral)* | A, B, C (A) | 15 (11 / 4) | 22m | `U7.S1`(3), `S2`(3), `S3`(3), `S4`(3), `S5`(3) |
 | `U8` | `unit` | Unit 8 Check: Angles & Trig *(+3 Spiral)* | A, B, C (A) | 15 (11 / 4) | 22m | `U8.S1`(3), `S2`(3), `S3`(3), `S4`(3), `S5`(3) — gates `U9` |
-| `U9` | `unit` | Unit 9 Check: Circles, 3D & M2 *(+3 Spiral)* | A, B, C (A) | 12 (9 / 3) | 20m | `U9.S1`(3), `S2`(3), `S3`(3), `S4`(3) |
+| `U9` | `unit` | Unit 9 Check: Circles, 3D & M2 *(+3 Spiral)* | A, B, C (A) | 12 (9 / 3) | 20m | `U9.S1`(3), `S2`(3), `S3`(4), `S4`(2, stretch; skill-gated, replaced by spiral items while locked) — 10 core items |
 | `MOD1A` | `checkin` | *(NEW)* Module 1 Accuracy & Desmos-Discipline Sprint | A, B (A) | 22 (16 / 6) | 35m | L1–L3; >= 90% accuracy target; flags Band 1–3 items >75s on Pacing Radar |
 | `MOD2H` | `checkin` | Hard Module 2 Gauntlet (Band 6–7) | A, B (A) | 22 (16 / 6) | 35m | Pure Band 6–7: 7 ALG, 8 ADV (incl. `U3.S7`, `U4.S8`), 3 PSDA, 4 GEO |
 | `MOCK1` | `mock-exam` | Full Adaptive Digital SAT Math Mock 1 | A, B (A) | 44 shown (66 pool) | 70m | `M1`(22) -> EAP `510` cut -> `M2E`(22) or `M2H`(22); `lockOnAdvance: true`; 15/15/7/7 |

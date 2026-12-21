@@ -34,6 +34,15 @@ const DEV_COURSES: CourseEntry[] = import.meta.env.DEV
         status: "beta",
         devOnly: true,
         load: () => import("./mock-testprep/index.ts").then((m) => m.default)
+      },
+      {
+        id: "sat-math",
+        title: "Digital SAT Math (v2 build)",
+        category: "Development",
+        subtitle: "In-progress v2 cartridge: all 56 generators, 18 assessments, visuals and 22 Micro-Labs; 56 lessons and 20 Hack Cards.",
+        status: "beta",
+        devOnly: true,
+        load: () => import("./sat-math/index.ts").then((m) => m.default)
       }
     ]
   : [];

@@ -93,7 +93,9 @@ export const UnitAccessReasonSchema = z.enum([
   "entry-unit",
   "prereqs-passed",
   "test-out-passed",
-  "prereqs-pending"
+  "prereqs-pending",
+  /** v2.0.4 §4.J: unmet prerequisite gate, but the runway is short so the unit stays open with a warning. */
+  "advisory"
 ]);
 export type UnitAccessReason = z.infer<typeof UnitAccessReasonSchema>;
 
@@ -101,8 +103,10 @@ export const UnitAccessSchema = z.object({
   unitId: UnitIdSchema,
   unlocked: z.boolean(),
   reason: UnitAccessReasonSchema,
-  /** Prereq units that are still unsatisfied (empty when unlocked). */
+  /** Prereq units that are still unsatisfied (empty when unlocked, except in `advisory`). */
   blockedBy: z.array(UnitIdSchema),
+  /** True when the unit is open only because gates are advisory on a short runway. */
+  advisory: z.boolean().optional(),
   testOut: z.object({
     available: z.boolean(),
     used: z.boolean(),

@@ -1,0 +1,107 @@
+/** Unit 8 lessons: angles, similarity, right triangles, trigonometry and radians. */
+import type { Lesson } from "@vdm/contracts";
+import { lesson } from "./kit.ts";
+
+const r = String.raw;
+
+export const U8_LESSONS: Record<string, Lesson> = {
+  "U8.S1": lesson({
+    id: "U8.S1",
+    minutes: 12,
+    why: r`Angle questions reward a short list of facts used in the right order: angles on a line, vertical angles, parallel lines and a transversal, and the sum of the angles in a polygon. Marking each angle as you find it keeps the chain of reasoning visible and prevents arithmetic slips.`,
+    intuition: r`Angles on a straight line add to 180 degrees, and angles around a point add to 360. Where two lines cross, opposite angles are equal. When a line cuts two parallel lines, matching angles are equal and angles between the parallels on the same side add to 180. The angles inside a triangle add to 180, and inside a polygon with n sides they add to 180 times n minus 2.`,
+    rule: { label: "Angle facts", latex: r`\text{triangle}=180^\circ,\quad \text{polygon}=180(n-2)^\circ`, summary: "A line is 180, a point is 360, vertical angles are equal, co-interior angles between parallels add to 180." },
+    steps: [
+      ["Mark what you know", "Write each given angle on the figure."],
+      ["Find the next angle", "Use a line, vertical angles, or parallel lines to get one more."],
+      ["Repeat until the target", "Each new angle should come from one fact."]
+    ],
+    ex: [
+      ["Parallel lines", r`Two parallel lines are cut by a transversal. One angle is $65^\circ$. What is the angle on the same side between the parallels, adjacent to it on the line?`, [["Angles on a straight line add to $180^\\circ$."], ["$180 - 65 = 115$."], ["The angle is $115^\\circ$."]]],
+      ["Polygon", r`What is the sum of the interior angles of a hexagon?`, [["A hexagon has $n = 6$ sides."], ["$180(6 - 2) = 720$."], ["The sum is $720^\\circ$. Each angle of a regular hexagon is $720/6 = 120^\\circ$."]]]
+    ],
+    traps: [["Using 360 for a triangle", r`A triangle's angles add to 180, not 360.`, r`50+60+x=360`, r`50+60+x=180`]],
+    dbg: { prompt: "Find the first wrong line for a triangle with angles 50 and 60.", lines: [r`50+60+x=360`, r`x=250`], err: 0, reasons: ["The angles in a triangle add to 180, not 360", "The angles should be multiplied", "x should equal 50"], counter: "A triangle cannot have an angle of 250 degrees.", fixed: r`50+60+x=180\Rightarrow x=70` },
+    contrast: ["Two angle sums", "Triangle", r`180^\circ`, "Three angles on the inside.", "Polygon with n sides", r`180(n-2)^\circ`, "Split into n - 2 triangles."]
+  }),
+
+  "U8.S2": lesson({
+    id: "U8.S2",
+    minutes: 14,
+    why: r`Similar triangles turn a missing side into a proportion, and the area of similar figures changes by the square of the scale factor. The altitude drawn to the hypotenuse of a right triangle also creates similar triangles, a favorite for tricky items.`,
+    intuition: r`Similar figures have equal angles and proportional sides. The scale factor k is the ratio of matching sides, so any side in one is k times the matching side in the other. Areas scale by k squared, because both dimensions change. Match sides by position, such as shortest to shortest, so the proportion compares like with like.`,
+    rule: { label: "Scale factor", latex: r`\frac{\text{new side}}{\text{old side}}=k,\quad \frac{\text{new area}}{\text{old area}}=k^2`, summary: "Match corresponding sides. Areas scale by k squared." },
+    steps: [
+      ["Match the sides", "Pair shortest with shortest, longest with longest."],
+      ["Find k", "Divide a known new side by its old side."],
+      ["Apply k", "Multiply sides by k; multiply areas by k squared."]
+    ],
+    ex: [
+      ["A missing side", r`Triangle $ABC$ has sides 6, 8 and 10. A similar triangle has its shortest side equal to 9. What is its longest side?`, [["The scale factor is $9/6 = 1.5$."], ["The longest side is $10 \\times 1.5 = 15$."], ["The middle side is 12."]]],
+      ["Area scaling", r`A triangle has area 4. A similar triangle has sides 3 times as long. What is its area?`, [["The scale factor is $k = 3$."], ["Area scales by $k^2 = 9$."], ["The area is $4 \\times 9 = 36$."]]]
+    ],
+    traps: [["Scaling area by k", r`If lengths triple, the area is multiplied by 9, not 3.`, r`4\times3=12`, r`4\times9=36`]],
+    dbg: { prompt: "Find the first wrong line: lengths are tripled, original area 4.", lines: [r`k=3`, r`\text{new area}=4\times3`, r`=12`], err: 1, reasons: ["Area scales by k squared, so multiply by 9", "The area should be divided by 3", "k should be 4"], counter: "A triangle with tripled sides covers 9 copies of the original, which is 36.", fixed: r`4\times9=36` },
+    contrast: ["Lengths versus areas", "Lengths", r`\times k`, "Every side multiplies by k.", "Areas", r`\times k^2`, "Area multiplies by k squared."]
+  }),
+
+  "U8.S3": lesson({
+    id: "U8.S3",
+    minutes: 14,
+    why: r`Right triangles drive many geometry questions, and a handful of shapes appear repeatedly: the 3-4-5 family, 5-12-13, 8-15-17, and the two special triangles. Recognizing them is faster than the Pythagorean theorem, and composite figures reduce to rectangles and triangles.`,
+    intuition: r`The Pythagorean theorem relates the legs and the hypotenuse of a right triangle. Some whole-number triples satisfy it, and multiples of those triples do too, so 6-8-10 is just 3-4-5 doubled. The 45-45-90 triangle has two equal legs and a hypotenuse that is the leg times the square root of 2. The 30-60-90 triangle has a hypotenuse twice the short leg and a long leg that is the short leg times the square root of 3. A composite figure splits into pieces whose areas add.`,
+    rule: { label: "Pythagorean and special triangles", latex: r`a^2+b^2=c^2,\quad 45\text{-}45\text{-}90:\ 1:1:\sqrt{2},\quad 30\text{-}60\text{-}90:\ 1:\sqrt{3}:2`, summary: "Know 3-4-5, 5-12-13, 8-15-17 and their multiples. Split composite figures into simple pieces." },
+    steps: [
+      ["Spot the triple", "Do two sides match a known triple or a multiple?"],
+      ["Use the special ratios", "Equal legs: times root 2. Angles 30 and 60: 1, root 3, 2."],
+      ["Split composites", "Draw lines to make rectangles and triangles, then add or subtract areas."]
+    ],
+    ex: [
+      ["A special triangle", r`A 45-45-90 triangle has legs of length 7. What is its hypotenuse?`, [["The hypotenuse is the leg times $\\sqrt{2}$."], ["Hypotenuse $= 7\\sqrt{2} \\approx 9.9$."]]],
+      ["Composite figure", r`A figure is made of a $10 \times 6$ rectangle with a right triangle of legs 6 and 8 attached to one 6-unit side. What is the total area?`, [["Rectangle: $10 \\times 6 = 60$."], ["Triangle: $\\tfrac{1}{2}(6)(8) = 24$."], ["Total area $= 84$."]]]
+    ],
+    traps: [["Calling a leg the hypotenuse", r`In 5-12-13, the hypotenuse is the longest side, 13. Using 12 as the hypotenuse breaks the theorem.`, r`5^2+13^2=12^2`, r`5^2+12^2=13^2`]],
+    dbg: { prompt: "Find the first wrong line for a right triangle with legs 6 and 8.", lines: [r`a^2+b^2=c^2`, r`6+8=c`, r`c=14`], err: 1, reasons: ["The legs must be squared before adding", "The hypotenuse should be 6 times 8", "c should be 2"], counter: "A hypotenuse of 14 would exceed the sum of the two legs, which a triangle never allows.", fixed: r`36+64=100,\ c=10` },
+    contrast: ["Two special triangles", "45-45-90", r`1:1:\sqrt{2}`, "Two equal legs.", "30-60-90", r`1:\sqrt{3}:2`, "Hypotenuse is twice the short leg."]
+  }),
+
+  "U8.S4": lesson({
+    id: "U8.S4",
+    minutes: 16,
+    why: r`Right-triangle trigonometry questions ask for a ratio, a missing side, or an equal pair of sine and cosine. The ratios are the same in every similar triangle, so you can often skip the angle entirely. The calculator, though, must be in Degrees mode, and that is a point to check each time.`,
+    intuition: r`For an acute angle in a right triangle, sine is the opposite side over the hypotenuse, cosine is the adjacent side over the hypotenuse, and tangent is the opposite over the adjacent. The word SOHCAHTOA keeps them in order. Sine of an angle equals cosine of its complement, so sine of 37 degrees equals cosine of 53 degrees. Similar triangles share the same ratios, which means a scaled triangle gives the same sine.`,
+    rule: { label: "SOHCAHTOA and cofunctions", latex: r`\sin\theta=\tfrac{\text{opp}}{\text{hyp}},\ \cos\theta=\tfrac{\text{adj}}{\text{hyp}},\ \tan\theta=\tfrac{\text{opp}}{\text{adj}},\ \sin\theta=\cos(90^\circ-\theta)`, summary: "Label the sides from the angle's point of view. Sine of an angle equals cosine of its complement. Keep the calculator in degrees." },
+    steps: [
+      ["Label the sides", "From the given angle, name opposite, adjacent and hypotenuse."],
+      ["Pick the ratio", "SOH, CAH or TOA, based on the two sides involved."],
+      ["Use similarity or cofunctions", "A scaled triangle keeps the ratio. Sine of an angle is cosine of its complement."],
+      ["Check the mode", "Make sure the calculator is set to Degrees."]
+    ],
+    ex: [
+      ["A ratio", r`In a right triangle with legs 3 and 4 and hypotenuse 5, what is $\sin A$ if angle $A$ is opposite the side of length 3?`, [["$\\sin A = \\text{opp}/\\text{hyp} = 3/5$."], ["Also $\\cos A = 4/5$ and $\\tan A = 3/4$."]]],
+      ["Cofunction", r`If $\sin 37^\circ \approx 0.6018$, what is $\cos 53^\circ$?`, [["The angles are complements: $37 + 53 = 90$."], ["So $\\cos 53^\\circ = \\sin 37^\\circ \\approx 0.6018$."], ["Desmos path: set the calculator to Degrees first, then type both (Hack Card H14A)."]]]
+    ],
+    traps: [["Swapping opposite and adjacent", r`The opposite side depends on the angle chosen. Re-label the sides when you change angles.`, r`\sin A=\tfrac{4}{5}`, r`\sin A=\tfrac{3}{5}`]],
+    dbg: { prompt: "Find the first wrong line: angle A is opposite the side of length 3 in a 3-4-5 triangle.", lines: [r`\sin A=\tfrac{\text{adjacent}}{\text{hypotenuse}}`, r`=\tfrac{4}{5}`], err: 0, reasons: ["Sine is opposite over hypotenuse", "Sine uses the two legs", "The hypotenuse should be 3"], counter: "Opposite over hypotenuse gives 3/5, which matches cos of the other acute angle.", fixed: r`\sin A=\tfrac{3}{5}` }
+  }),
+
+  "U8.S5": lesson({
+    id: "U8.S5",
+    minutes: 14,
+    why: r`Radians show up in circle and trigonometry questions, and the most common error is a calculator left in the wrong angle mode. Knowing how to convert and the special-angle values by heart lets you check what the calculator says before you trust it.`,
+    intuition: r`A half turn is 180 degrees, which is pi radians, so a degree is pi over 180 radians. To convert degrees to radians multiply by pi over 180, and to go back multiply by 180 over pi. A few special angles have exact values worth memorizing: sine of 30 degrees is one half, and cosine of 60 degrees is one half. The calculator must match the unit of the angle you type, or the answer will look plausible and be wrong.`,
+    rule: { label: "Convert and match the mode", latex: r`180^\circ=\pi\ \text{rad},\quad \sin 30^\circ=\tfrac{1}{2}`, summary: "Multiply by pi/180 to get radians. Match the calculator's mode to the unit you type." },
+    steps: [
+      ["Convert", "Degrees to radians: times pi over 180."],
+      ["Use special values", "Recall sine and cosine of 30, 45 and 60 degrees."],
+      ["Check the mode", "Degrees for degree angles, radians for radian angles."]
+    ],
+    ex: [
+      ["Converting", r`What is $120^\circ$ in radians?`, [["Multiply by $\\pi/180$.", r`120\cdot\frac{\pi}{180}=\frac{2\pi}{3}`], ["Check: half of 180 is $\\pi/2$, and 120 is a bit more than 90, so $2\\pi/3 \\approx 2.09$ fits."]]],
+      ["The mode trap", r`What is $\sin 30$ when 30 is an angle in degrees?`, [["In Degrees mode, $\\sin 30^\\circ = 0.5$."], ["In Radians mode, the calculator reads 30 as 30 radians and shows about $-0.988$."], ["Check the mode first (this is the Desmos DEG/RAD trap)."]]]
+    ],
+    traps: [["Leaving the calculator in the wrong mode", r`$\sin 30$ is $0.5$ in degrees but about $-0.988$ in radians.`, r`\sin 30=-0.988\ (\text{radian mode})`, r`\sin 30^\circ=0.5`]],
+    dbg: { prompt: "Find the first wrong line: sin 30 degrees in a calculator.", lines: ["~Type sin(30)", "~The display shows -0.988", "~So sin 30 degrees is about -0.988"], err: 2, reasons: ["The calculator was in Radians mode, so it computed sin of 30 radians", "A sine cannot be 0.5", "30 should be typed as 0.30"], counter: "In a right triangle, a 30 degree angle opposite the short side has sine 1/2, which is positive.", fixed: r`\text{switch to Degrees: }0.5` },
+    contrast: ["Two units", "Degrees", r`30^\circ`, "Calculator in Degrees mode.", "Radians", r`\tfrac{\pi}{6}`, "Calculator in Radians mode."]
+  })
+};

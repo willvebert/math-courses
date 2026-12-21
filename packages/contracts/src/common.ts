@@ -21,9 +21,10 @@ export const EpochMsSchema = z.number().int().min(0);
 
 /**
  * v2 surfaces. Drill is strictly no-calculator on every device (mode-driven, not screen-size-driven).
+ * `sprint` (v2.0.4 §4.N) is the opt-in timed, tools-allowed complement to Drill (desktop/tablet only).
  * v1 used `desktop` (Study) and `mobile` (Drill); see `surfaceFromV1()`.
  */
-export const SurfaceSchema = z.enum(["study", "drill", "exam", "print"]);
+export const SurfaceSchema = z.enum(["study", "drill", "exam", "print", "sprint"]);
 export type Surface = z.infer<typeof SurfaceSchema>;
 
 export function surfaceFromV1(v1: string): Surface {
@@ -35,6 +36,8 @@ export function surfaceFromV1(v1: string): Surface {
       return "print";
     case "exam":
       return "exam";
+    case "sprint":
+      return "sprint";
     default:
       return "study";
   }

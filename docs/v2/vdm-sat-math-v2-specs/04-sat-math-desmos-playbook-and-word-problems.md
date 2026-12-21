@@ -1,6 +1,6 @@
 # Digital SAT Math — Desmos Playbook & Explicit 5-Step Word-Problem Deconstruction (`04-sat-math-desmos-playbook-and-word-problems.md`)
 
-**Cartridge:** `courses/sat-math/` (SAT v2.0.4 · Platform Core v2.0.3)  
+**Cartridge:** `courses/sat-math/` (SAT v2.0.5 · Platform Core v2.0.4)  
 **Purpose:** Authoritative instructional, UI, and engine specification for (1) the **Desmos Tips, Tricks & Hacks** content (core in `U0.S4`, every other hack taught at first use in Units 1–9, traps/triage in the `U9.S4` capstone, `CourseConfig.desmosGuides[]`, offline Desmos simulators) and (2) **Explicit 5-Step Word-Problem Deconstruction** (`U0.S5`, `U0.M3`, `REF.WORD_TRANSLATOR`, `wordScaffold`, and v2 `fadedSteps` across 16 modeling skills).
 
 ---
@@ -8,7 +8,7 @@
 ## PART I — DESMOS TIPS, TRICKS & HACKS PLAYBOOK
 
 ### 1. In-Drawer Quick Reference (`CourseConfig.desmosGuides[]` inside `#calc`)
-Opening the floating `#calc` Desmos drawer during **Study / Practice** displays a toggleable **Tips & Tricks** tab beside Reset Graph and Offline Calc (**strictly hidden** during Exams & Mocks so test conditions match Bluebook). `courses/sat-math/config.ts` populates `desmosGuides[]` with 5 scannable cheat-sheet panels. The drawer always shows all five panels, so students can look up any hack before its first-use lesson. The skill tags below mark where each hack is **first taught**:
+Opening the floating `#calc` Desmos drawer during **Study / Practice** displays a toggleable **Tips & Tricks** tab beside Reset Graph and Offline Calc (**strictly hidden** during Exams & Mocks so test conditions match Bluebook). `courses/sat-math/config.ts` populates `desmosGuides[]` with 5 scannable cheat-sheet panels. The drawer always shows all five panels, so students can look up any hack before its first-use lesson. **v2.0.5 ordering & context:** each panel carries `hackIds[]`; inside an item, the drawer opens on a **hack chip for the current skill** (its `teachesHacks[]`/`requiresHacks[]` stages from `03` §1A), lists stages the student has already seen first, and collapses unseen stages under "Not learned yet" with a link to their Hack Card. The skill tags below mark where each hack is **first taught**:
 
 1. **Keyboard Speed Shortcuts (Save 5–10 sec/question):**
    * `Ctrl+Alt+T` (or type `table`) -> Insert data table (`x1, y1`)
@@ -41,7 +41,7 @@ Opening the floating `#calc` Desmos drawer during **Study / Practice** displays 
        1. Type `x1 = [1...10]` (shift list to `[5...15]` if a denominator vanishes at a small integer).
        2. Type `(a*x1 + 3)(2*x1 - b) ~ 6*x1^2 + c*x1 - 15`.
        3. **Mandatory Exactness Check:** Type `LHS(x1) - RHS(x1)` (or check `e1` / $R^2 = 1$) — every entry must equal `0`.
-5. **Hack Pack 4 — Hidden Utilities: Table Backsolving, Braces, Percents, Stats & Circles (first taught: `p(c)` `U3.S6`, `f(x1)` tables & composition `U5.S1`, braces `U5.S6`, percents `U6.S3`, stats `U7.S1`, circles `U9.S1`):**
+5. **Hack Pack 4 — Hidden Utilities: Table Backsolving, Braces, Percents, Stats & Circles (first taught: `p(c)` `U3.S6`, `f(x1)` tables & composition `U5.S1`, braces `U1.S1`, percents `U6.S3`, stats `U7.S1`, circles `U9.S1`):**
    * **Instant Table Backsolving (`f(x1)`):** Define `f(x) = ...`, create a table of prompt $x$-values in `x1`, and change the second column header to `f(x1)` to auto-fill all outputs.
    * **Function Composition & Factor/Remainder Test:** Define `f(x)` and `g(x)`, type `f(g(2))`; test whether $(ax - b)$ is a factor of $p(x)$ by typing `p(b/a)` (`0` = factor; non-zero = exact remainder!).
    * **Inequality Overlap & Domain Braces `{}`:** Type both inequalities directly and plot candidate choices `(a, b)`. Restrict word-problem domains with `{0 <= x <= 20}`.
@@ -51,7 +51,7 @@ Opening the floating `#calc` Desmos drawer during **Study / Practice** displays 
 
 ### 2. The 6 Desmos Traps, 2-Second Pre-Typing Check & "When to Put Desmos Down" Matrix (Taught at First Use; Consolidated in the `U9.S4` Capstone)
 
-**The 2-Second Pre-Typing Rule (2026 Pacing Discipline):** Never open Desmos unless you can state in 2 seconds *what* you will type and *what* you will read. Paired with v2's **Pacing Bottleneck Radar** flagging correct items taking `> 135s` (or Band 1–3 Module 1 items `> 75s`). Each trap is first taught where it bites — T1 `U8.S5`, T2 `U1.S1`, T3 `U0.S4`, T4 `U3.S7`, T5 `U3.S2`, T6 `U0.S1` — and all six are reviewed together in `U9.S4`.
+**The 2-Second Pre-Typing Rule (2026 Pacing Discipline):** Never open Desmos unless you can state in 2 seconds *what* you will type and *what* you will read. Paired with v2's **Pacing Bottleneck Radar** flagging correct items taking `> 135s` (or Band 1–3 Module 1 items `> 75s`). Each trap is first taught where it bites, alongside the hack that causes it — T1 `U8.S5` (with H14b), T2 `U1.S1`, T3 `U0.S4`, T4 introduced in `U0.S4` with H4 and given full treatment in `U3.S7`, T5 `U1.S1` (with H6; repeated in `U3.S2`), T6 `U0.S1` (awareness) then `U2.S5` (with H15) — and all six are reviewed together in `U9.S4`.
 
 | # | Desmos Trap | Why Students Lose Points | Counter-Habit Taught |
 | :--- | :--- | :--- | :--- |
@@ -61,6 +61,10 @@ Opening the floating `#calc` Desmos drawer during **Study / Practice** displays 
 | **T4** | **Fake Equivalence Match & Hidden Holes** | Two expressions match at $x = 0, 1$, or Desmos draws a solid line over a removable hole in $\frac{x^2-4}{x-2}$. | Pan across multiple quadrants + factor/check excluded denominator restrictions algebraically (`U3.S7`). |
 | **T5** | **Least-Squares Fake Fit** | Running `~` on an impossible constant equation still returns approximate numbers! | Always inspect residuals (`LHS - RHS = 0` for all entries, $R^2 = 1$). |
 | **T6** | **Slow-Calculator Time Sink** | Typing a clean 3-second mental shortcut into Desmos burns 45–90 seconds on Module 1. | Put Desmos down for: Vieta `-b/a`, parallel ratio `a1/a2 = b1/b2`, cofunction `sin x = cos(90-x)`, literal *"in terms of"*, integer factor counting (`U4.S8`), and scope-of-inference stats. |
+
+### 3. Desmos & Bluebook Verification Gate (v2.0.5)
+
+Every hack depends on an interface College Board and Desmos can change. Each Hack Card in `hacks.ts` carries `verifiedOn` (ISO date) and `verifiedBuild` (what was checked against the live Bluebook testing build). A release checklist re-verifies every stage's keystrokes, the DEG default, the gray-dot/fraction-toggle behavior, and the Bluebook exam-UI contract (`01` §5.D). `sat-hacks.test.ts` fails the build if any `verifiedOn` is older than 180 days or any `requiresHacks` id is missing; a stale card shows an "unverified" banner to staff.
 
 ---
 

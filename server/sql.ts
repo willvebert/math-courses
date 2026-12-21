@@ -43,8 +43,8 @@ export const V2_SQL = {
      WHERE learning_concept_mastery.last_review_at IS NULL
         OR (excluded.last_review_at IS NOT NULL AND excluded.last_review_at >= learning_concept_mastery.last_review_at)`,
   attemptInsert: `INSERT OR IGNORE INTO learning_assessment_attempts
-       (id, user_id, course_id, assessment_id, form, mode, score, total, pct, passed_gate, elapsed_ms, items_json, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (id, user_id, course_id, assessment_id, form, mode, score, total, pct, passed_gate, elapsed_ms, time_mult, items_json, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   attemptOwner: `SELECT user_id, pct, created_at FROM learning_assessment_attempts WHERE id = ? LIMIT 1`,
   attemptForAudit: `SELECT items_json FROM learning_assessment_attempts WHERE id = ? AND user_id = ? LIMIT 1`,
   attemptAuditUpdate: `UPDATE learning_assessment_attempts SET items_json = ?, updated_at = ? WHERE id = ? AND user_id = ?`,
@@ -77,6 +77,27 @@ export const V2_SQL = {
        updated_by = excluded.updated_by,
        updated_at = excluded.updated_at`,
   overrideDelete: `DELETE FROM learning_unit_overrides WHERE user_id = ? AND course_id = ? AND unit_id = ?`,
+  /** v2.0.4: bootstrap reads (primary-key lookups). */
+  bootstrapGoals: `SELECT target_score, test_date, self_score, self_score_at, self_domain_bars_json
+     FROM learning_course_goals WHERE user_id = ? AND course_id = ? LIMIT 1`,
+  bootstrapAccommodations: `SELECT time_multiplier FROM learning_user_accommodations WHERE user_id = ? LIMIT 1`,
+  goalsUpsert: `INSERT INTO learning_course_goals
+       (user_id, course_id, target_score, test_date, self_score, self_score_at, self_domain_bars_json, updated_by, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(user_id, course_id) DO UPDATE SET
+       target_score = excluded.target_score,
+       test_date = excluded.test_date,
+       self_score = excluded.self_score,
+       self_score_at = excluded.self_score_at,
+       self_domain_bars_json = excluded.self_domain_bars_json,
+       updated_by = excluded.updated_by,
+       updated_at = excluded.updated_at`,
+  accommodationUpsert: `INSERT INTO learning_user_accommodations (user_id, time_multiplier, updated_by, updated_at)
+     VALUES (?, ?, ?, ?)
+     ON CONFLICT(user_id) DO UPDATE SET
+       time_multiplier = excluded.time_multiplier,
+       updated_by = excluded.updated_by,
+       updated_at = excluded.updated_at`,
   challengeDelete: `DELETE FROM learning_assessment_attempts
      WHERE user_id = ? AND course_id = ? AND mode = 'challenge' AND assessment_id = ?`
 } as const;

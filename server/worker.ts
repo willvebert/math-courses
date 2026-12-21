@@ -13,13 +13,15 @@ import {
   handleStaffReports,
   handleUpdateReport,
   handleSetOverride,
+  handleStaffPutGoals,
+  handleStaffSetAccommodation,
   handleStaffNotes,
   handleStaffPortfolio,
   handleStaffRoster,
   handleStaffStudentSnapshot,
   handleStaffUpdateGoal
 } from "./routes/staff.ts";
-import { handleAuditAttempt, handleBootstrap, handleCreateAttempt, handleCreateReport } from "./routes/v2.ts";
+import { handleAuditAttempt, handleBootstrap, handleCreateAttempt, handleCreateReport, handleGetGoals, handlePutGoals } from "./routes/v2.ts";
 
 function notFoundText(): Response {
   return new Response("Not Found", { status: 404, headers: { "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" } });
@@ -61,6 +63,8 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (pathname === "/api/learning/events" && method === "POST") return handlePostLearningEvents(request, env, auth);
   if (pathname === "/api/learning/attempts" && method === "POST") return handleCreateAttempt(request, env, auth);
   if (pathname === "/api/learning/reports" && method === "POST") return handleCreateReport(request, env, auth);
+  if (pathname === "/api/learning/goals" && method === "GET") return handleGetGoals(request, env, auth);
+  if (pathname === "/api/learning/goals" && method === "PUT") return handlePutGoals(request, env, auth);
   const auditMatch = pathname.match(/^\/api\/learning\/attempts\/([^/]+)\/audit$/);
   if (auditMatch && method === "PATCH") {
     const attemptId = decodePathParam(auditMatch[1]);
@@ -98,6 +102,8 @@ async function route(request: Request, env: Env): Promise<Response> {
     }
     if (pathname === "/api/staff/learning/notes" && method === "POST") return handleStaffNotes(request, env, auth);
     if (pathname === "/api/staff/learning/portfolio" && method === "POST") return handleStaffPortfolio(request, env, auth);
+    if (pathname === "/api/staff/learning/goals" && method === "PUT") return handleStaffPutGoals(request, env, auth);
+    if (pathname === "/api/staff/learning/accommodations" && method === "PUT") return handleStaffSetAccommodation(request, env, auth);
     if (pathname === "/api/staff/learning/overrides" && method === "PUT") return handleSetOverride(request, env, auth);
     if (pathname === "/api/staff/learning/overrides" && method === "DELETE") return handleClearOverride(request, env, auth);
     if (pathname === "/api/staff/learning/challenge" && method === "DELETE") return handleResetChallenge(request, env, auth);

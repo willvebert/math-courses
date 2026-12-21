@@ -23,7 +23,8 @@ const REASON_TEXT: Record<UnitAccess["reason"], string> = {
   "entry-unit": "Open",
   "prereqs-passed": "Open",
   "test-out-passed": "Opened by Test-Out",
-  "prereqs-pending": "Locked"
+  "prereqs-pending": "Locked",
+  advisory: "Open, but finish the earlier check first if you can"
 };
 
 export function examHref(courseId: string, assessmentId: string, query: Record<string, string> = {}): string {

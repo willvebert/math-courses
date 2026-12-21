@@ -56,8 +56,10 @@ CREATE TABLE IF NOT EXISTS learning_assessment_attempts (
   pct REAL NOT NULL DEFAULT 0,
   passed_gate INTEGER NOT NULL DEFAULT 0,
   elapsed_ms INTEGER NOT NULL DEFAULT 0,
+  time_mult REAL NOT NULL DEFAULT 1,
   items_json TEXT NOT NULL DEFAULT '[]',
   -- Compact JSON array of { s, sd, a, ok, tag, ms, fl, err } (err: 'c'|'a'|'r'|'t'|'')
+  -- v2.0.4 optional fields: sp (spiral-tail item), tr ('c'|'s' core/stretch tier), st (diagnostic stage 1|2), mr (marked for review)
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 );
@@ -84,3 +86,26 @@ CREATE TABLE IF NOT EXISTS learning_problem_reports (
 
 CREATE INDEX IF NOT EXISTS idx_problem_reports_status_created
   ON learning_problem_reports (status, created_at DESC);
+
+-- 5. Staff-set accommodations (platform-wide, one row per student; v2.0.4 section 4.L)
+CREATE TABLE IF NOT EXISTS learning_user_accommodations (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  time_multiplier REAL NOT NULL DEFAULT 1 CHECK (time_multiplier IN (1, 1.5, 2)),
+  updated_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+  updated_at INTEGER NOT NULL
+);
+
+-- 6. Per-course goals for test-prep courses (v2.0.4 section 4.J): target score, test date, self-reported score.
+-- Score ranges are validated per course in Zod (SAT 200-800, ACT 1-36), not in SQL.
+CREATE TABLE IF NOT EXISTS learning_course_goals (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  course_id TEXT NOT NULL,
+  target_score INTEGER,
+  test_date TEXT,
+  self_score INTEGER,
+  self_score_at INTEGER,
+  self_domain_bars_json TEXT NOT NULL DEFAULT '{}',
+  updated_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, course_id)
+);

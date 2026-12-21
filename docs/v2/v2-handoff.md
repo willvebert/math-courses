@@ -1,7 +1,8 @@
 # v2 Handoff — Decisions & Phase 1 Brief
 
-Read this first, then `docs/v2/04-platform-v2-refactor-spec-and-handoff.md` (v2.0.3) and
-`docs/v2/vdm-sat-math-v2-specs/README.md` (SAT v2.0.4 bundle).
+Read this first, then `docs/v2/04-platform-v2-refactor-spec-and-handoff.md` (v2.0.4) and
+`docs/v2/vdm-sat-math-v2-specs/README.md` (SAT v2.0.5 bundle) and
+`docs/v2/vdm-act-math-v2-specs/README.md` (ACT v2.0.0 bundle).
 Where this file and the specs disagree, this file wins.
 
 ## 1. Project context
@@ -23,7 +24,12 @@ Where this file and the specs disagree, this file wins.
    - Phase 0 gate `node core/test-core.js --all` does not exist (the script takes one course path). Run it once per course: `prealgebra`, `act-math`, `sat-math`.
    - Live SAT has **56** `WATCHOUT_LABELS` (file header says 54). Adding the spec's 8 gives **64**, not 62. None of the 8 new keys collide. (Phase 3 concern.)
    - Live `MAX_EVENTS_BATCH` is 200; v2 caps event batches at **25** (D1 free-tier queries-per-invocation limit).
-8. **SAT is a curriculum rewrite (SAT spec v2.0.4).** The SAT cartridge moves to 56 skills with a restructured Unit 0 (Desmos taught at first use). Golden-seed parity applies to kernel primitives and to SAT skills whose ID and archetypes are unchanged; renumbered, merged, and new SAT skills go in the parity allowlist as intentional. `buildTestDatePlan()` and the official-score-first readiness resolver belong in `@vdm/math-kernel` (Phase 1 if time allows, otherwise SAT Phase S1). The Practice Site's SAT score-report table name must be confirmed (read-only) before wiring readiness.
+8. **SAT is a curriculum rewrite (SAT spec v2.0.5).** The SAT cartridge moves to 56 skills with a restructured Unit 0 (Desmos taught at first use). Golden-seed parity applies to kernel primitives and to SAT skills whose ID and archetypes are unchanged; renumbered, merged, and new SAT skills go in the parity allowlist as intentional. `buildTestDatePlan()` and the official-score-first readiness resolver belong in `@vdm/math-kernel` (Phase 1 if time allows, otherwise SAT Phase S1). The Practice Site's SAT score-report table name must be confirmed (read-only) before wiring readiness.
+9. **Platform v2.0.4 extensions are accepted (spec §4.J–P).** They are additive and opt-in, requested by the SAT v2.0.5 review: test-prep skill `tier`/`earlyAccess`/`skillGate`, core-only gate math, advisory gates below `advisoryBelowWeeks`, per-student goals (`target_score`, `test_date`, self-reported score), prerequisite micro-cards (SAT "Hack Cards"), staff-set time-multiplier accommodations (all courses), exam-shell options, `surface: "sprint"`, and a two-stage adaptive diagnostic that never unlocks units. Test-prep-only fields are rejected on other subjects by `superRefine()`. A course that sets none of them behaves exactly as in v2.0.3.
+10. **`0020` is amended, not superseded.** It is still unapplied, so add `learning_user_accommodations`, `learning_course_goals` and `learning_assessment_attempts.time_mult` to it directly (6 tables total). Never run `d1 migrations apply`.
+11. **Spec correction:** the platform spec's Phase 3 row pointed at a nonexistent `04-sat-math-v2-prd-and-curriculum-upgrades.md` "60-skill" spec. The SAT target is the v2.0.5 bundle in `docs/v2/vdm-sat-math-v2-specs/` (**56 skills**).
+
+9. **ACT is a from-scratch rewrite (ACT spec v2.0.0), not a port of the v1.x ACT specs.** The v1 ACT specs in `docs/act-math-cartridge-specs/` are background only. The new bundle has 46 skills over 9 units (U0 test craft, U1–U7 content, U8 synthesis), 74 watch-outs, 21 labs, 36 assessments. Skill tiers come from observed frequency on four official Enhanced ACT forms. It adds a score-target **attempt plan**, a skill-level prerequisite graph with a "ready to learn" frontier (diagnostic works at skill level), a timing ladder with a timer-off option, and calculator moves tagged official / standard / verify. ACT `prereqUnits` in the config are **placeholders** marked `// REPLACE`; the owner's unit map replaces them. Golden-seed parity does not apply to ACT skills (all new). Open items: verify regression/tables/lists in the ACT testing Desmos; confirm the Practice Site score-report table name; reconcile new concept ID namespaces (`num.*`, `ratio.*`, `fn.*`, `trig.*`, `vec.*`, `stats.*`) with Prealgebra and Algebra 1.
 
 ## 3. Verified repo facts (as of `main` @ d3ddd71)
 
@@ -40,13 +46,14 @@ Where this file and the specs disagree, this file wins.
 Exactly the spec's Phase 1 deliverables (§6 of the platform spec), plus the golden-seed harness:
 
 1. Workspace: `package.json`, `tsconfig.json`, `vite.config.ts`, `vitest.config.ts`, committed `wrangler.toml` edits, narrowed `pages-bridge/_routes.json`, Vite copy step (bridge files + `_headers` into `dist/`), `sw.ts`.
-2. `migrations/0020_learning_v2_platform.sql` (v2.0.3 schema).
+2. `migrations/0020_learning_v2_platform.sql` (v2.0.4 schema, 6 tables).
 3. `packages/contracts/` — Zod schemas and types.
 4. `packages/math-kernel/` — PRNG, exact types, equivalence + trig traps, stats, `parseRichText`, FSRS, Two-Stage Mastery, Recovery, `resolveUnitAccess()`, Test-Out cold checks, spiral re-checks, tutor alert.
 5. `server/worker.ts` — typed port of `server/worker.js` with all v2 endpoints.
 6. Vitest suite, including Worker/D1 integration tests, `EXPLAIN QUERY PLAN`, and the golden-seed parity harness.
+7. v2.0.4 extensions (spec §4.J–P): contract fields and guards, kernel access/plan/card helpers, the two added tables plus `time_mult`, goals/accommodations endpoints and tests. **Data and logic only, no UI.**
 
-**Not in Phase 1:** Preact UI, course ports, unit maps, content changes.
+**Not in Phase 1:** Preact UI (including prerequisite cards, Sprint, exam-shell options, accommodations UI, Student Home goals), course ports, unit maps, content changes.
 
 ## 5. Phase 0 checklist (owner runs before Phase 1)
 

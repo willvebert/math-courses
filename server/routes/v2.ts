@@ -2,7 +2,7 @@
  * v2 learner endpoints. The server records; the client decides gating (`resolveUnitAccess()` in
  * `@vdm/math-kernel`). No in-progress challenge rows, expiry timers, or duplicate-attempt rejection.
  */
-import { AuditPatchRequestSchema, CreateAttemptRequestSchema, CreateReportRequestSchema, type AttemptItem } from "@vdm/contracts";
+import { AuditPatchRequestSchema, CreateAttemptRequestSchema, CreateReportRequestSchema, PutGoalsRequestSchema, type AttemptItem } from "@vdm/contracts";
 import { randomId } from "../crypto.ts";
 import type { Env, Row } from "../env.ts";
 import { VALID_COURSE_ID, invalidOrigin, jsonResponse, readJsonBody, renewHeaders, safeJsonParse, validOrigin, zodMessage } from "../http.ts";
@@ -11,19 +11,33 @@ import type { Authed } from "./learning.ts";
 
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
 
+export function goalsFromRow(r: Row) {
+  return {
+    targetScore: num(r.target_score),
+    testDate: r.test_date === null || r.test_date === undefined ? null : String(r.test_date),
+    selfScore: num(r.self_score),
+    selfScoreAt: num(r.self_score_at),
+    selfDomainBars: safeJsonParse<Record<string, number>>(r.self_domain_bars_json, {})
+  };
+}
+
 /** `GET /api/learning/bootstrap?course=<id>`: one session check + one `DB.batch()` with everything the client needs. */
 export async function handleBootstrap(request: Request, env: Env, auth: Authed): Promise<Response> {
   const courseId = String(new URL(request.url).searchParams.get("course") || "").trim();
   if (!VALID_COURSE_ID.test(courseId)) return jsonResponse({ error: "Invalid or missing course parameter." }, 400, env);
   const uid = auth.user.id;
-  const [stateRes, overridesRes, conceptsRes, usedRes, attemptsRes, noteRes] = await env.DB.batch<Row>([
+  const [stateRes, overridesRes, conceptsRes, usedRes, attemptsRes, noteRes, goalsRes, accomRes] = await env.DB.batch<Row>([
     env.DB.prepare(V1_SQL.courseState).bind(uid, courseId),
     env.DB.prepare(V2_SQL.bootstrapOverrides).bind(uid, courseId),
     env.DB.prepare(V2_SQL.bootstrapConcepts).bind(uid),
     env.DB.prepare(V2_SQL.bootstrapUsedChallenges).bind(uid, courseId),
     env.DB.prepare(V2_SQL.bootstrapAttempts).bind(uid, courseId),
-    env.DB.prepare(V1_SQL.activeMentorNote).bind(uid, courseId)
+    env.DB.prepare(V1_SQL.activeMentorNote).bind(uid, courseId),
+    env.DB.prepare(V2_SQL.bootstrapGoals).bind(uid, courseId),
+    env.DB.prepare(V2_SQL.bootstrapAccommodations).bind(uid)
   ]);
+  const goalsRow = goalsRes?.results?.[0] ?? null;
+  const accomRow = accomRes?.results?.[0] ?? null;
   const stateRow = stateRes?.results?.[0] ?? null;
   const noteRow = noteRes?.results?.[0] ?? null;
   return jsonResponse(
@@ -68,7 +82,9 @@ export async function handleBootstrap(request: Request, env: Env, auth: Authed):
       })),
       mentorNote: noteRow
         ? { id: noteRow.id, course_id: noteRow.course_id, note_text: noteRow.note_text, created_at: Number(noteRow.created_at) }
-        : null
+        : null,
+      goals: goalsRow ? goalsFromRow(goalsRow) : null,
+      accommodations: { timeMultiplier: accomRow ? Number(accomRow.time_multiplier) : 1 }
     },
     200,
     env,
@@ -87,7 +103,7 @@ export async function handleCreateAttempt(request: Request, env: Env, auth: Auth
   const pct = Math.round((a.score / a.total) * 10000) / 10000;
   const itemsJson = JSON.stringify(a.items);
   const res = await env.DB.prepare(V2_SQL.attemptInsert)
-    .bind(id, auth.user.id, a.courseId, a.assessmentId, a.form, a.mode, a.score, a.total, pct, a.passedGate ? 1 : 0, a.elapsedMs, itemsJson, now, now)
+    .bind(id, auth.user.id, a.courseId, a.assessmentId, a.form, a.mode, a.score, a.total, pct, a.passedGate ? 1 : 0, a.elapsedMs, a.timeMult, itemsJson, now, now)
     .run();
   const headers = renewHeaders(auth);
   if (Number(res.meta?.changes ?? 0) === 0) {
@@ -134,4 +150,25 @@ export async function handleCreateReport(request: Request, env: Env, auth: Authe
     .bind(id, auth.user.id, r.courseId, r.skillId, r.seed, r.surface, r.studentInput, r.expectedAnswer, r.note, r.appVersion, now, now)
     .run();
   return jsonResponse({ ok: true, id, reviewLink: `?review=${encodeURIComponent(r.skillId)}:${r.seed}` }, 200, env, renewHeaders(auth));
+}
+
+/** `GET /api/learning/goals?course=<id>`: the student's own goals row (null until set). */
+export async function handleGetGoals(request: Request, env: Env, auth: Authed): Promise<Response> {
+  const courseId = String(new URL(request.url).searchParams.get("course") || "").trim();
+  if (!VALID_COURSE_ID.test(courseId)) return jsonResponse({ error: "Invalid or missing course parameter." }, 400, env);
+  const row = await env.DB.prepare(V2_SQL.bootstrapGoals).bind(auth.user.id, courseId).first<Row>();
+  return jsonResponse({ goals: row ? goalsFromRow(row) : null }, 200, env, renewHeaders(auth));
+}
+
+/** `PUT /api/learning/goals`: replaces the student's own goals row for one course. */
+export async function handlePutGoals(request: Request, env: Env, auth: Authed): Promise<Response> {
+  if (!validOrigin(request)) return invalidOrigin(env);
+  const parsed = PutGoalsRequestSchema.safeParse(await readJsonBody(request));
+  if (!parsed.success) return jsonResponse({ error: zodMessage(parsed.error) }, 400, env);
+  const g = parsed.data;
+  const now = Date.now();
+  await env.DB.prepare(V2_SQL.goalsUpsert)
+    .bind(auth.user.id, g.courseId, g.targetScore, g.testDate, g.selfScore, g.selfScore === null ? null : (g.selfScoreAt ?? now), JSON.stringify(g.selfDomainBars), auth.user.id, now)
+    .run();
+  return jsonResponse({ ok: true, updatedAt: now }, 200, env, renewHeaders(auth));
 }

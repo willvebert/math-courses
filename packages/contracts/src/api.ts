@@ -48,6 +48,32 @@ export const ConceptMasteryRowSchema = ConceptDeltaSchema.extend({
 });
 export type ConceptMasteryRow = z.infer<typeof ConceptMasteryRowSchema>;
 
+/** Per-student time-multiplier accommodation (staff-set, platform-wide; v2.0.4 §4.L). */
+export const TIME_MULTIPLIERS = [1, 1.5, 2] as const;
+export const TimeMultiplierSchema = z.union([z.literal(1), z.literal(1.5), z.literal(2)]);
+export type TimeMultiplier = z.infer<typeof TimeMultiplierSchema>;
+export const AccommodationsSchema = z.object({ timeMultiplier: TimeMultiplierSchema });
+export type Accommodations = z.infer<typeof AccommodationsSchema>;
+
+/** Per-course goals for test-prep courses (v2.0.4 §4.J). Score ranges are validated per course on the client. */
+export const GoalsSchema = z.object({
+  targetScore: z.number().int().min(0).max(2400).nullable(),
+  /** ISO date `YYYY-MM-DD`. */
+  testDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+  selfScore: z.number().int().min(0).max(2400).nullable(),
+  selfScoreAt: EpochMsSchema.nullable(),
+  /** Optional 1–7 domain bars from an official score report, e.g. `{ ALG: 5, ADV: 4 }`. */
+  selfDomainBars: z.record(z.string().min(1).max(16), z.number().int().min(1).max(7)).default({})
+});
+export type Goals = z.infer<typeof GoalsSchema>;
+
+export const PutGoalsRequestSchema = GoalsSchema.extend({ courseId: CourseIdSchema, selfScoreAt: EpochMsSchema.nullable().default(null) });
+export type PutGoalsRequest = z.input<typeof PutGoalsRequestSchema>;
+export const StaffPutGoalsRequestSchema = PutGoalsRequestSchema.extend({ studentId: z.string().min(1).max(128) });
+export type StaffPutGoalsRequest = z.input<typeof StaffPutGoalsRequestSchema>;
+export const StaffSetAccommodationRequestSchema = z.object({ studentId: z.string().min(1).max(128), timeMultiplier: TimeMultiplierSchema });
+export type StaffSetAccommodationRequest = z.input<typeof StaffSetAccommodationRequestSchema>;
+
 export const BootstrapResponseSchema = z.object({
   user: SessionUserSchema,
   courseId: CourseIdSchema,
@@ -60,7 +86,11 @@ export const BootstrapResponseSchema = z.object({
   /** Assessment ids with a recorded Test-Out (`mode: 'challenge'`) attempt. */
   usedChallenges: z.array(z.string()),
   recentAttempts: z.array(AttemptSummarySchema),
-  mentorNote: MentorNoteSchema.nullable()
+  mentorNote: MentorNoteSchema.nullable(),
+  /** v2.0.4: the student's goals row for this course (null until set). */
+  goals: GoalsSchema.nullable().default(null),
+  /** v2.0.4: staff-set accommodations (defaults to 1×). */
+  accommodations: AccommodationsSchema.default({ timeMultiplier: 1 })
 });
 export type BootstrapResponse = z.infer<typeof BootstrapResponseSchema>;
 
@@ -104,6 +134,8 @@ export const CreateAttemptRequestSchema = z
     total: z.number().int().min(1).max(MAX_ATTEMPT_ITEMS),
     passedGate: z.boolean().default(false),
     elapsedMs: z.number().int().min(0).max(24 * 60 * 60 * 1000).default(0),
+    /** v2.0.4: accommodation multiplier in effect when the attempt was taken. */
+    timeMult: TimeMultiplierSchema.default(1),
     items: z.array(AttemptItemSchema).max(MAX_ATTEMPT_ITEMS).default([])
   })
   .refine((a) => a.score <= a.total, { message: "score cannot exceed total", path: ["score"] });
@@ -120,7 +152,7 @@ export const CreateReportRequestSchema = z.object({
   courseId: CourseIdSchema,
   skillId: SkillIdSchema,
   seed: SeedSchema,
-  surface: z.enum(["study", "drill", "exam", "print", "review"]),
+  surface: z.enum(["study", "drill", "exam", "print", "review", "sprint"]),
   studentInput: z.string().max(500).default(""),
   expectedAnswer: z.string().max(500).default(""),
   note: z.string().max(1000).default(""),

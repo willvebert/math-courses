@@ -79,7 +79,15 @@ export const AttemptItemSchema = z.object({
   tag: z.string().max(64).default(""),
   ms: z.number().int().min(0).max(24 * 60 * 60 * 1000),
   fl: z.boolean().default(false),
-  err: z.union([ErrorAuditTagSchema, z.literal("")]).default("")
+  err: z.union([ErrorAuditTagSchema, z.literal("")]).default(""),
+  /** v2.0.4: spiral-tail item (never counts toward a unit gate). */
+  sp: z.boolean().optional(),
+  /** v2.0.4: skill tier at the time of the attempt (`c` core, `s` stretch; stretch never counts toward a gate). */
+  tr: z.enum(["c", "s"]).optional(),
+  /** v2.0.4: adaptive diagnostic stage. */
+  st: z.union([z.literal(1), z.literal(2)]).optional(),
+  /** v2.0.4: marked for review in the exam shell. */
+  mr: z.boolean().optional()
 });
 export type AttemptItem = z.infer<typeof AttemptItemSchema>;
 

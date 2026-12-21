@@ -45,6 +45,16 @@ export interface ResolveUnitAccessInput {
   diagnosticUnitPct?: Readonly<Record<string, number>>;
   /** Active Recovery Checklists keyed by unit id. */
   recovery?: Readonly<Record<string, RecoveryChecklist>>;
+  /**
+   * v2.0.4 §4.O: set `false` (adaptive test-prep diagnostics) so `diagnosticUnitPct` never unlocks a unit.
+   * Defaults to `true` (v2.0.3 behavior).
+   */
+  diagnosticUnlocksUnits?: boolean;
+  /**
+   * v2.0.4 §4.J: weeks until the student's test date (`null`/omitted = no date). With
+   * `unitGating.advisoryBelowWeeks`, unmet gates become advisory on a short runway (test-prep only).
+   */
+  weeksToTest?: number | null;
 }
 
 function gateId(u: AccessUnit): string {
@@ -67,43 +77,56 @@ export function effectivePrereqs(subject: Subject, units: readonly AccessUnit[])
   return out;
 }
 
-export function resolveUnitAccess(input: ResolveUnitAccessInput): UnitAccess[] {
-  const g: UnitGating = { ...DEFAULT_UNIT_GATING, ...(input.unitGating ?? {}) };
-  const prereqs = effectivePrereqs(input.subject, input.units);
-  const overrides = new Map((input.overrides ?? []).map((o) => [o.unitId, o]));
-  const attempts = input.attempts ?? [];
-  const used = new Set(input.usedChallenges ?? []);
-  const stage3 = new Set((input.conceptMastery ?? []).filter((c) => c.masteryStage === 3).map((c) => c.conceptId));
-  const byId = new Map(input.units.map((u) => [u.id, u]));
+export interface GateEvaluator {
+  gating: UnitGating;
+  prereqs: Map<string, string[]>;
+  satisfied(u: AccessUnit): boolean;
+  gateStats(u: AccessUnit): ReturnType<typeof gateStatsFor>;
+}
 
-  const gateStats = (u: AccessUnit) => {
-    const id = gateId(u);
-    const std = attempts.filter((a) => a.assessmentId === id && a.mode === "standard").sort((a, b) => a.createdAt - b.createdAt);
-    const passedAttempt = std.some((a) => a.passedGate || a.pct >= g.defaultPassPct);
-    const failed = std.filter((a) => !(a.passedGate || a.pct >= g.defaultPassPct)).length;
-    const best = std.length ? Math.max(...std.map((a) => a.pct)) : null;
-    const challenges = attempts.filter((a) => a.assessmentId === id && a.mode === "challenge");
-    const testOutPassed = challenges.some((a) => a.pct >= g.challengePassPct);
-    const testOutUsedCount = Math.max(challenges.length, used.has(id) ? 1 : 0);
-    const recovery = input.recovery?.[u.id];
-    const recoveryRequired = !passedAttempt && failed > 0 && !isRecoveryComplete(recovery);
-    return {
-      passed: passedAttempt,
-      attempts: std.length,
-      failedRetakes: Math.max(0, failed - 1),
-      bestPct: best,
-      recoveryRequired,
-      retakeAvailable: !passedAttempt && !recoveryRequired,
-      testOutPassed,
-      testOutUsed: testOutUsedCount >= Math.max(1, g.challengeMaxAttempts)
-    };
+type GateStatsCtx = {
+  g: UnitGating;
+  attempts: readonly AttemptSummary[];
+  used: Set<string>;
+  recovery: ResolveUnitAccessInput["recovery"];
+};
+
+function gateStatsFor(c: GateStatsCtx, u: AccessUnit) {
+  const { g, attempts, used } = c;
+  const id = gateId(u);
+  const std = attempts.filter((a) => a.assessmentId === id && a.mode === "standard").sort((a, b) => a.createdAt - b.createdAt);
+  const passedAttempt = std.some((a) => a.passedGate || a.pct >= g.defaultPassPct);
+  const failed = std.filter((a) => !(a.passedGate || a.pct >= g.defaultPassPct)).length;
+  const best = std.length ? Math.max(...std.map((a) => a.pct)) : null;
+  const challenges = attempts.filter((a) => a.assessmentId === id && a.mode === "challenge");
+  const testOutPassed = challenges.some((a) => a.pct >= g.challengePassPct);
+  const testOutUsedCount = Math.max(challenges.length, used.has(id) ? 1 : 0);
+  const recovery = c.recovery?.[u.id];
+  const recoveryRequired = !passedAttempt && failed > 0 && !isRecoveryComplete(recovery);
+  return {
+    passed: passedAttempt,
+    attempts: std.length,
+    failedRetakes: Math.max(0, failed - 1),
+    bestPct: best,
+    recoveryRequired,
+    retakeAvailable: !passedAttempt && !recoveryRequired,
+    testOutPassed,
+    testOutUsed: testOutUsedCount >= Math.max(1, g.challengeMaxAttempts)
   };
+}
 
+/** Shared gate/satisfaction logic for `resolveUnitAccess()` and `resolveSkillAccess()`. */
+export function createGateEvaluator(input: ResolveUnitAccessInput): GateEvaluator {
+  const g: UnitGating = { ...DEFAULT_UNIT_GATING, ...(input.unitGating ?? {}) };
+  const ctx: GateStatsCtx = { g, attempts: input.attempts ?? [], used: new Set(input.usedChallenges ?? []), recovery: input.recovery };
+  const stage3 = new Set((input.conceptMastery ?? []).filter((c) => c.masteryStage === 3).map((c) => c.conceptId));
+  const diagUnlocks = input.diagnosticUnlocksUnits !== false;
+  const gateStats = (u: AccessUnit) => gateStatsFor(ctx, u);
   const satisfied = (u: AccessUnit): boolean => {
     const s = gateStats(u);
     if (s.passed || s.testOutPassed) return true;
     const diag = input.diagnosticUnitPct?.[u.id];
-    if (diag !== undefined && diag >= g.diagnosticUnlockPct) return true;
+    if (diagUnlocks && diag !== undefined && diag >= g.diagnosticUnlockPct) return true;
     const concepts = u.conceptIds ?? [];
     if (concepts.length > 0) {
       const verified = concepts.filter((c) => stage3.has(c)).length;
@@ -111,11 +134,27 @@ export function resolveUnitAccess(input: ResolveUnitAccessInput): UnitAccess[] {
     }
     return false;
   };
+  return { gating: g, prereqs: effectivePrereqs(input.subject, input.units), satisfied, gateStats };
+}
+
+/** True when gates are advisory: test-prep course, `advisoryBelowWeeks` set, and the test date is closer than that. */
+export function isAdvisoryRunway(input: Pick<ResolveUnitAccessInput, "subject" | "unitGating" | "weeksToTest">): boolean {
+  const n = input.unitGating?.advisoryBelowWeeks;
+  return input.subject === "test-prep" && n !== undefined && input.weeksToTest !== null && input.weeksToTest !== undefined && input.weeksToTest < n;
+}
+
+export function resolveUnitAccess(input: ResolveUnitAccessInput): UnitAccess[] {
+  const ev = createGateEvaluator(input);
+  const g = ev.gating;
+  const prereqs = ev.prereqs;
+  const overrides = new Map((input.overrides ?? []).map((o) => [o.unitId, o]));
+  const byId = new Map(input.units.map((u) => [u.id, u]));
+  const advisory = isAdvisoryRunway(input);
 
   return [...input.units]
     .sort((a, b) => a.number - b.number)
     .map((u): UnitAccess => {
-      const s = gateStats(u);
+      const s = ev.gateStats(u);
       const gate = {
         passed: s.passed,
         attempts: s.attempts,
@@ -148,13 +187,16 @@ export function resolveUnitAccess(input: ResolveUnitAccessInput): UnitAccess[] {
       }
       const blockedBy = reqs.filter((id) => {
         const pu = byId.get(id);
-        return !pu || !satisfied(pu);
+        return !pu || !ev.satisfied(pu);
       });
       if (blockedBy.length === 0) {
         return { ...base, unlocked: true, reason: "prereqs-passed", blockedBy: [], testOut: testOutFor(false, false) };
       }
       if (s.testOutPassed) {
         return { ...base, unlocked: true, reason: "test-out-passed", blockedBy: [], testOut: testOutFor(false, false) };
+      }
+      if (advisory) {
+        return { ...base, unlocked: true, reason: "advisory", advisory: true, blockedBy, testOut: testOutFor(false, false) };
       }
       return { ...base, unlocked: false, reason: "prereqs-pending", blockedBy, testOut: testOutFor(true, false) };
     });

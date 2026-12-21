@@ -1,6 +1,6 @@
 # Vebert Does Math — Platform v2 Refactor Specification & Build Handoff (`04-platform-v2-refactor-spec-and-handoff.md`)
 
-**Version:** 2.0.3 *(v2.0.3: Test-Out unlocks immediately with follow-up cold checks; post-unlock spiral re-checks never relock; stuck-student tutor alert; gating evaluated client-side with anti-cheat machinery removed. v2.0.2: hosting keeps the existing Worker + Pages bridge; bridge serves static `dist/`, proxies `/api/*` only)* *(Locked Architecture, Cloudflare Free-Tier Optimization, Unit Gating with Test-Prep-Only Parallel Domain Tracks, 1-Attempt 90% Test-Out & Cognitive-Science Pedagogy Edition)*
+**Version:** 2.0.4 *(v2.0.4: additive, opt-in extensions requested by the SAT v2.0.5 bundle: §4.J–P — test-prep skill tiers/early access/skill gates/advisory gates/target score, prerequisite micro-cards, accommodations, exam-shell options, Sprint surface, two-stage adaptive diagnostic, goals and self-reported scores, 2 new tables; nothing in v2.0.3 behavior changes for courses that do not opt in. v2.0.3: Test-Out unlocks immediately with follow-up cold checks; post-unlock spiral re-checks never relock; stuck-student tutor alert; gating evaluated client-side with anti-cheat machinery removed. v2.0.2: hosting keeps the existing Worker + Pages bridge; bridge serves static `dist/`, proxies `/api/*` only)* *(Locked Architecture, Cloudflare Free-Tier Optimization, Unit Gating with Test-Prep-Only Parallel Domain Tracks, 1-Attempt 90% Test-Out & Cognitive-Science Pedagogy Edition)*
 **Repository:** `math-courses` (developed on dedicated `v2-refactor` branch; `main` v1.3.2 stays untouched until Phase 3 cutover)
 **Hosting & Domain:** Existing two-part v1 deployment stays in place — the `math-courses` Cloudflare Worker (auth, student tracking, all `/api/*`, D1 binding) behind the existing Cloudflare Pages bridge (`vdm-learning`, mapped to the Learning custom subdomain via Squarespace CNAME). v2 changes only the bridge's routing: it serves the static `dist/` build itself and forwards `/api/*` to the Worker via the `MATH_COURSES` service binding.
 **Shared D1 Database:** `vebert-practice-auth` (shared with the Practice Site; strictly additive migration `0020_learning_v2_platform.sql`)
@@ -145,8 +145,10 @@ CREATE TABLE IF NOT EXISTS learning_assessment_attempts (
   pct REAL NOT NULL DEFAULT 0,
   passed_gate INTEGER NOT NULL DEFAULT 0,
   elapsed_ms INTEGER NOT NULL DEFAULT 0,
+  time_mult REAL NOT NULL DEFAULT 1,
   items_json TEXT NOT NULL DEFAULT '[]',
   -- Compact JSON array of { s, sd, a, ok, tag, ms, fl, err } (err: 'c'|'a'|'r'|'t'|'')
+  -- v2.0.4 optional fields: sp (true = spiral-tail item), tr ('c'|'s' core/stretch tier), st (diagnostic stage 1|2), mr (true = marked for review)
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 );
@@ -173,13 +175,36 @@ CREATE TABLE IF NOT EXISTS learning_problem_reports (
 
 CREATE INDEX IF NOT EXISTS idx_problem_reports_status_created
   ON learning_problem_reports (status, created_at DESC);
+
+-- 5. Staff-set accommodations (platform-wide, one row per student; v2.0.4 §4.L)
+CREATE TABLE IF NOT EXISTS learning_user_accommodations (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  time_multiplier REAL NOT NULL DEFAULT 1 CHECK (time_multiplier IN (1, 1.5, 2)),
+  updated_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+  updated_at INTEGER NOT NULL
+);
+
+-- 6. Per-course goals for test-prep courses (v2.0.4 §4.J): target score, test date, self-reported official score.
+-- Score ranges are validated per course in Zod (SAT 200-800, ACT 1-36), not in SQL.
+CREATE TABLE IF NOT EXISTS learning_course_goals (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  course_id TEXT NOT NULL,
+  target_score INTEGER,
+  test_date TEXT,                              -- ISO date (YYYY-MM-DD) or NULL
+  self_score INTEGER,                          -- self-reported official practice/test score
+  self_score_at INTEGER,
+  self_domain_bars_json TEXT NOT NULL DEFAULT '{}',  -- e.g. {"ALG":5,"ADV":4,"PSDA":6,"GEO":3} (1-7 bars)
+  updated_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, course_id)
+);
 ```
 
 ---
 
 ## 4. Locked Progression, Unit Gating & Cognitive-Science Pedagogy Rules
 
-All v1 pedagogical pillars remain intact: deterministic Mulberry32 + FNV-1a, misconception-first `error-debugger`, numeric counterexamples, `WATCHOUT_LABELS`, 5-step word-problem deconstruction, non-penalizing `needs_format` nudges, and blind interleaved spiraling with Fair Streak Protection (upgraded from 4-box Leitner to **FSRS**). On top of those pillars, v2 locks in **9 core learning & assessment upgrades**:
+All v1 pedagogical pillars remain intact: deterministic Mulberry32 + FNV-1a, misconception-first `error-debugger`, numeric counterexamples, `WATCHOUT_LABELS`, 5-step word-problem deconstruction, non-penalizing `needs_format` nudges, and blind interleaved spiraling with Fair Streak Protection (upgraded from 4-box Leitner to **FSRS**). On top of those pillars, v2 locks in **9 core learning & assessment upgrades (A–I)**, plus the **v2.0.4 opt-in extensions (J–P)** at the end of this section:
 
 ### A. Default Linear Unit Gating (80%) + Tutor Manual Overrides + Test-Prep-Only Parallel Domain Tracks
 The purpose of gating is mastery before moving on, not anti-cheating. `resolveUnitAccess()` in `@vdm/math-kernel` is evaluated **client-side** from the bootstrap payload (attempts, overrides, used Test-Outs, concept mastery). The server records attempts and serves overrides; it does not run in-progress locks, expiry timers, or duplicate-attempt rejection.
@@ -187,7 +212,7 @@ The purpose of gating is mastery before moving on, not anti-cheating. `resolveUn
 1. **Tutor / Admin View:** Staff (`role === 'admin' || staff_role === 'tutor'`) always see all units unlocked in their own navigation while inspecting each student's exact lock/override state in Mentor View.
 2. **Manual Tutor Override Wins First:** In `learning_unit_overrides`, `'unlocked'` opens the unit immediately; `'locked'` locks the unit and **disables Test-Out** until cleared or flipped by staff.
 3. **Default Strictly Sequential Gate (All Standard Math / AP Courses):** When `UnitConfig.prereqUnits` is omitted (required for all non-test-prep courses: Prealgebra, Algebra 1, Geometry, Algebra 2, AP Precalculus, AP Calculus AB/BC, AP Statistics), Unit 0 (when present) and Unit 1 start unlocked, and Unit $N$ unlocks automatically only when the student scores **>= 80%** on Unit $N - 1$'s Form A gate quiz (or receives credit via Unit 0 diagnostic `seedsMastery` / cross-course Stage 3 Verified Mastery when configured). Students cannot bounce around units out of sequence.
-4. **Opt-In Parallel Domain-Track DAG (`subject === "test-prep"` Only — SAT / ACT):** Cartridges with `subject: "test-prep"` may declare optional `prereqUnits?: string[]` per unit in `CourseConfig.units[]` so domain entry units can start open in parallel (`prereqUnits: []`, e.g., SAT Math `U0`, `U1`, `U3`, `U6`, `U8`) while still enforcing strict 80% sequential gating + Mandatory Recovery + 1-Attempt 90% Test-Outs *within* each domain's prerequisite chain (`U1 -> U2`, `U3 -> U4 -> U5`, `U6 -> U7`, `U8 -> U9`). A child unit unlocks when every unit in its `prereqUnits[]` is satisfied via >= 80% Form A check, >= 80% on that prerequisite's diagnostic cluster, or Stage 3 Verified Mastery on >= 80% of its shared `conceptIds`.
+4. **Opt-In Parallel Domain-Track DAG (`subject === "test-prep"` Only — SAT / ACT):** Cartridges with `subject: "test-prep"` may declare optional `prereqUnits?: string[]` per unit in `CourseConfig.units[]` so domain entry units can start open in parallel (`prereqUnits: []`, e.g., SAT Math `U0`, `U1`, `U3`, `U6`, `U8`) while still enforcing strict 80% sequential gating + Mandatory Recovery + 1-Attempt 90% Test-Outs *within* each domain's prerequisite chain (`U1 -> U2`, `U3 -> U4 -> U5`, `U6 -> U7`, `U8 -> U9`). A child unit unlocks when every unit in its `prereqUnits[]` is satisfied via >= 80% on the Form A check (computed on **core base items only**, §4.J), Stage 3 Verified Mastery on >= 80% of its shared `conceptIds`, or a passed Test-Out. *(v2.0.4: the v2.0.3 "diagnostic cluster >= 80%" path is removed for test-prep courses; see §4.O.)*
 5. **Schema-Level Guardrail (`@vdm/contracts`):** `CourseConfigSchema.superRefine()` strictly rejects multiple `prereqUnits: []` entry units (beyond `U0`/`U1`) or custom `prereqUnits` DAGs on any cartridge where `subject !== "test-prep"`, guaranteeing standard courses can never accidentally allow out-of-order unit jumping.
 
 ### B. One-Attempt 90% Test-Out (Immediate Unlock + Follow-Up Cold Checks)
@@ -224,9 +249,48 @@ The purpose of gating is mastery before moving on, not anti-cheating. `resolveUn
 ### H. Mode-Driven (Not Screen-Size-Driven) No-Calculator Rule
 * **Drill Mode** (`surface: "drill"`) is strictly no-calculator on *every* device (phone, tablet, desktop), serving fast mental/setup/concept variants.
 * **Study & Exam Modes** are fully responsive on phones and tablets, honoring `allowedTools[]` and collapsible stimulus drawers so mobile/iPad learners are never stranded.
+* **Sprint Mode** (`surface: "sprint"`, v2.0.4 §4.N) is the opt-in complement to Drill: tools allowed, timed, desktop/tablet only.
 
 ### I. Deterministic 1-Click "Report a Problem" Loop
 * Quiet **"Flag an issue with this problem"** button in Practice, Drill, and Post-Test Review writes `{ courseId, skillId, seed, surface, studentInput, expectedAnswer, note, appVersion }` to `learning_problem_reports` (`POST /api/learning/reports`). Clicking any report in Mentor View opens `?review=SKILL:SEED` immediately.
+
+### v2.0.4 Opt-In Extensions (J–P)
+
+All of §4.J–P is **additive and opt-in**. Every new field is optional in `@vdm/contracts`; a course that sets none of them behaves exactly as in v2.0.3. Test-prep-only fields are rejected by `CourseConfigSchema.superRefine()` when `subject !== "test-prep"`. First consumer: SAT Math (SAT bundle v2.0.5); ACT Math is expected to reuse them.
+
+### J. Test-Prep Skill Tiers, Early Access, Skill Gates, Advisory Gates & Goals (`subject === "test-prep"` only)
+1. **Skill fields (on `skills[id]`):** `tier?: "core" | "stretch"` (default `"core"`), `earlyAccess?: { prereqUnits: string[] }`, `skillGate?: { requiresUnits: string[] }`.
+2. **Core-only gate math:** `resolveUnitAccess()` computes the 80% gate (and Test-Out 90%) on **core base items only**. Spiral-tail items (`sp = 1`) and stretch items (`tr = 's'`) in `items_json` are stored, scored and reported but never count toward `passed_gate`. When a locked skill's items cannot appear, the assessment builder substitutes spiral items.
+3. **`resolveSkillAccess(skillId)`** (new, `@vdm/math-kernel`): a skill is open when staff, or its unit is open, or its `earlyAccess.prereqUnits` are all satisfied; and, if present, every `skillGate.requiresUnits` unit is satisfied. A staff `'locked'` unit override still wins. Early access opens lessons/practice/FSRS only; the unit check and unit unlock still follow the unit DAG.
+4. **Advisory gates:** `unitGating.advisoryBelowWeeks?: number`. When weeks to the student's `test_date` fall below it, a gate-failed child unit resolves to `"advisory"` (open, with a visible warning; Recovery is recommended, not mandatory) instead of `"locked"`. Staff `'locked'` overrides, Test-Out and the `gate_stuck` pin are unchanged.
+5. **Goals:** `CourseConfig.targetScore?: { default, min, max, step, stretchThreshold }`. Per-student `target_score`, `test_date`, `self_score`, `self_score_at` and `self_domain_bars_json` live in `learning_course_goals`. Students write their own row; staff may write any student's row.
+6. **Kernel:** `buildTestDatePlan()` (minute-based scheduling, target-score-aware stretch inclusion, early-access and skill-gate aware, card insertion per §4.K, advisory-gate handling, student-visible cut list, replan diff) and the readiness resolver with ordered sources `official-bluebook | self-reported | eap-mock` (first available wins) live in `@vdm/math-kernel`. The replan snapshot is stored in the existing course-state blob (`plan.snapshot`), not a new table. Cartridge-specific scoring (e.g., SAT 7-band EAP) stays in the kernel's `sat-scoring.ts`.
+
+### K. Prerequisite Micro-Cards (generic; any course)
+* **Config:** `CourseConfig.features.prereqCards?: { enabled, maxMinutes (<= 3), checkItems (2), seenConceptPrefix }`, per-skill `teachesCards?: string[]` and `requiresCards?: string[] | "all"`, and lazy-loaded card content chunks (`cards.ts`). `superRefine()` requires every `requiresCards` id to exist and to have exactly one `teachesCards` owner skill.
+* **Seen-state:** stored as a `learning_concept_mastery` row with `concept_id = seenConceptPrefix + cardId` (e.g., `sat.hack.h6`). A card is *seen* when it is completed, its 2 check items are passed cold, or its owner skill is completed. **Test-Out and diagnostics never mark cards seen.** No new table.
+* **Behavior:** Study Desk and the plan builder insert a card (<= 3 min) before any lesson/practice whose skill `requiresCards` includes an unseen card. Cards are not skills: no unit check, no gate effect, no Mentor skill row (Mentor shows "cards seen n / N"). The 2 check items render through the Item Renderer Registry.
+* **SAT naming:** the SAT cartridge calls cards "Hack Cards" and maps `teachesHacks[]`/`requiresHacks[]` to these fields at build time.
+
+### L. Accommodations (all courses)
+* `learning_user_accommodations.time_multiplier` ∈ {1, 1.5, 2}, written only by `tutor`/`admin` (`PUT /api/staff/learning/accommodations`, `403` for students); delivered in the bootstrap payload.
+* Applied by the Exam State Machine (module timers), every timed assessment, Pacing Radar thresholds, Drill and Sprint clocks and the stopping nudge. It never changes scoring, gates, routing or `elapsed_ms`; the multiplier used is stored per attempt in `time_mult`.
+
+### M. Exam-Shell Options (generic)
+`ExamShellOptions` on the course or assessment config, all default `false` so v2.0.3 behavior is unchanged: `questionNavigator`, `markForReview` (stored as `mr` in `items_json`), `reviewScreen`, `hideTimerToggle`, `minViewportWidthPx` (soft, dismissible warning only). Cross-module navigation stays blocked by the existing `lockOnAdvance`. Wording and look are cartridge-themed; the platform only provides the controls.
+
+### N. Sprint Surface
+`surface` values: `"drill" | "study" | "exam" | "sprint" | "print" | "mentor"`. **`"sprint"`:** viewport >= `features.desmosSprint.minViewportWidthPx` (default 768; below it the app routes to Study with a message), Study-equivalent items (`Engine.generate(skillId, seed, { surface: "sprint" })`), `allowedTools` from the course defaults, `desmosGuides[]` hidden, per-item time targets scaled by the accommodation multiplier. Results log through the existing batched events endpoint with `surface: "sprint"` in `meta_json`; no new table or endpoint.
+
+### O. Two-Stage Adaptive Diagnostic (generic)
+`Assessment.diagnostic?: { adaptive: { stages: 2, routeAfter: number, harderAtOrAbove: number } }` and `features.diagnostic: { seedsMastery: true | "provisional", unlocksUnits: boolean, adaptive?: boolean, stages?: number }`. Routing is client-side and deterministic from Stage 1 results (reusing the exam router); one `mode: 'diagnostic'` attempt row stores items with `st: 1|2`. `seedsMastery: "provisional"` writes Stage 1 with reduced stability and never Stage 2/3. `unlocksUnits: false` (required for test-prep diagnostics shorter than a unit gate) means the diagnostic only seeds the plan and suggests Test-Out for clusters with >= `unitGating.diagnosticMinClusterItems` items at >= `unitGating.diagnosticTestOutSuggestPct`. `unitGating.diagnosticUnlockPct` is superseded for test-prep courses.
+
+### P. Contracts, Storage & Endpoint Delta (summary)
+* **`@vdm/contracts`:** the optional fields in §4.J–O; `GoalsPayload`, `AccommodationPayload`, `SurfaceSchema` (adds `"sprint"`), `ItemsJsonEntry` (adds optional `sp`, `tr`, `st`, `mr`), bootstrap payload additions (`goals`, `accommodations`). `superRefine()`: tier/earlyAccess/skillGate/targetScore/advisory/testDatePlan only when `subject === "test-prep"`; referenced unit ids exist; `earlyAccess`/`skillGate` unit graph is acyclic; card ids resolve.
+* **Tables (0020 amended; it is unapplied):** `learning_user_accommodations`, `learning_course_goals`, plus `learning_assessment_attempts.time_mult`.
+* **Endpoints:** `GET/PUT /api/learning/goals?course=<id>` (student, own row), `PUT /api/staff/learning/goals` and `PUT /api/staff/learning/accommodations` (`tutor`/`admin`, `403` for students). `GET /api/learning/bootstrap` adds the student's goals row and accommodation row to the same single `env.DB.batch()` (two indexed primary-key lookups; stays far below 50 queries/invocation).
+* **Kernel:** `resolveUnitAccess()` (core-only gate, advisory state), `resolveSkillAccess()`, `buildTestDatePlan()`, readiness resolver, card-seen helpers.
+* **Tests:** schema rejects test-prep-only fields on other subjects; core-only gate math; early access / skill gate / advisory resolution; card insertion and "Test-Out never marks seen"; accommodation multiplier scaling; goals/accommodations auth (`403`); `EXPLAIN QUERY PLAN` zero `SCAN` on the two new tables.
 
 ---
 
@@ -235,9 +299,9 @@ The purpose of gating is mastery before moving on, not anti-cheating. `resolveUn
 | Phase | Scope | Exit Gate |
 | --- | --- | --- |
 | **0. Freeze & Backup** | Tag live `main` (`v1.3.2-pre-v2`), export remote D1 backup off-repo, branch `v2-refactor`. | Clean backup verified; `node core/test-core.js --all` passes. |
-| **1. Foundation** | Vite + TS + Preact + Zod + Vitest monorepo, `@vdm/contracts`, `@vdm/math-kernel`, `migrations/0020_learning_v2_platform.sql`, typed `server/worker.ts` (existing Worker), bridge `dist/` output with `/api/*`-only `_routes.json`, `sw.ts`, Worker/D1 + kernel Vitest suite. | `tsc --noEmit && vitest run` green; `EXPLAIN QUERY PLAN` zero `SCAN`s; `wrangler dev` (Worker) + `wrangler pages dev dist --service MATH_COURSES=math-courses` (bridge) serve cleanly, with static files never reaching the Worker. |
-| **2. Unified Core UI** | Responsive Preact PWA (Study / Drill / Exam / Mentor / `__workbench`), Item Renderer Registry (Interactive + Print), lazy MathLive input, declarative SVG visuals, Exam State Machine (Part A/B gating, timers, typed FRQs, adaptive M1->M2 router), Unit Gating (default linear + test-prep-only DAG, client-evaluated) + 90% Test-Out with follow-up cold checks + Recovery + stuck-student tutor alert + post-unlock spiral re-checks + Two-Stage Mastery + Faded Examples + Hint Guardrails + Blind-Reveal Post-Test Audit + Problem Reporter. | Mock cartridge passes full Vitest + fuzz + print snapshot + offline SW suite. |
-| **3. Migrate Live 3** | Port in order: **1)** `sat-math` (upgraded to `04-sat-math-v2-prd-and-curriculum-upgrades.md` 60-skill spec) -> **2)** `act-math` -> **3)** `prealgebra` (deduplicate `numberLine`/`coordGrid`, split 24 Micro-Labs into lazy chunks, shrink engine onto `@vdm/math-kernel`). | Full parity + v1 -> v2 D1 state upgrader verified on staging; apply `0020` migration; merge `v2-refactor -> main`. |
+| **1. Foundation** | Vite + TS + Preact + Zod + Vitest monorepo, `@vdm/contracts`, `@vdm/math-kernel`, `migrations/0020_learning_v2_platform.sql`, typed `server/worker.ts` (existing Worker), v2.0.4 extensions (§4.J–P contracts, kernel, 2 tables, goals/accommodations endpoints), bridge `dist/` output with `/api/*`-only `_routes.json`, `sw.ts`, Worker/D1 + kernel Vitest suite. | `tsc --noEmit && vitest run` green; `EXPLAIN QUERY PLAN` zero `SCAN`s; `wrangler dev` (Worker) + `wrangler pages dev dist --service MATH_COURSES=math-courses` (bridge) serve cleanly, with static files never reaching the Worker. |
+| **2. Unified Core UI** | Responsive Preact PWA (Study / Drill / Exam / Mentor / `__workbench`), Item Renderer Registry (Interactive + Print), lazy MathLive input, declarative SVG visuals, Exam State Machine (Part A/B gating, timers, typed FRQs, adaptive M1->M2 router), Unit Gating (default linear + test-prep-only DAG, client-evaluated) + 90% Test-Out with follow-up cold checks + Recovery + stuck-student tutor alert + post-unlock spiral re-checks + Two-Stage Mastery + Faded Examples + Hint Guardrails + Blind-Reveal Post-Test Audit + Problem Reporter + v2.0.4 UI (§4.K–O: prerequisite cards, Sprint surface, exam-shell options, two-stage diagnostic, accommodations, Student Home goals). | Mock cartridge passes full Vitest + fuzz + print snapshot + offline SW suite. |
+| **3. Migrate Live 3** | Port in order: **1)** `sat-math` (upgraded to the SAT v2.0.5 bundle in `docs/v2/vdm-sat-math-v2-specs/`, 56 skills) -> **2)** `act-math` -> **3)** `prealgebra` (deduplicate `numberLine`/`coordGrid`, split 24 Micro-Labs into lazy chunks, shrink engine onto `@vdm/math-kernel`). | Full parity + v1 -> v2 D1 state upgrader verified on staging; apply `0020` migration; merge `v2-refactor -> main`. |
 | **4. Scale to 9+ Courses** | Update `AGENTS.md` to v2 TS workflow; build Algebra 1, Geometry, Algebra 2, AP Precalc, AP Calc AB/BC (with native AB imports), and AP Stats directly in v2. | Every new cartridge ships green on first merge. |
 
 ---
@@ -260,10 +324,10 @@ NON-NEGOTIABLE CONSTRAINTS:
    - Never alter `users`, `sessions`, `login_attempts`, or `0019_learning_platform.sql` tables.
    - Preserve exact byte-for-byte Practice Site auth from current `server/worker.js` (PBKDF2-SHA256 100k iterations, URL-safe Base64, `__Host-vdm_session` HMAC-SHA256 cookie, `sessions.token_hash = sha256(sid)`, `effectiveRole(row) = row.staff_role === 'tutor' ? 'tutor' : row.role`, 90-day inactivity check, login throttling, CSRF `validOrigin`, optional Turnstile).
 3. CLOUDFLARE FREE-TIER USAGE MINIMIZATION:
-   - Implement `GET /api/learning/bootstrap?course=<id>` so client startup uses 1 Worker request and 1 `env.DB.batch()` call (auth check + course state + unit overrides + relevant concept mastery + used Test-Out list + recent gate attempts + unread Monday note), giving the client everything `resolveUnitAccess()` needs.
+   - Implement `GET /api/learning/bootstrap?course=<id>` so client startup uses 1 Worker request and 1 `env.DB.batch()` call (auth check + course state + unit overrides + relevant concept mastery + used Test-Out list + recent gate attempts + unread Monday note + course goals + accommodations), giving the client everything `resolveUnitAccess()` needs.
    - `PUT /api/learning/state` accepts optional `conceptDeltas[]` so only touched `concept_id`s are upserted (never bulk-rewriting unchanged skills) and maintains optimistic `revision` conflict handling (`409` with server state for monotonic merge).
    - `POST /api/learning/events` accepts batched arrays (up to 25 events per call) executed via `env.DB.batch()`.
-   - `POST /api/learning/attempts` stores 1 compact row per submitted standard/diagnostic/Test-Out assessment (`mode: 'standard' | 'diagnostic' | 'challenge'`; `items_json` array of `{ s, sd, a, ok, tag, ms, fl, err }`, zero stored prompt HTML). It records attempts only; unit-gating rules (80% gate, Recovery Checklist, fresh parallel retake seed, 90% Test-Out, 1-attempt limit) are evaluated client-side by `resolveUnitAccess()`. Gating exists to ensure mastery, not to stop cheating, so there are NO in-progress challenge rows, expiry timers, or duplicate-attempt 409s.
+   - `POST /api/learning/attempts` stores 1 compact row per submitted standard/diagnostic/Test-Out assessment (`mode: 'standard' | 'diagnostic' | 'challenge'`; `items_json` array of `{ s, sd, a, ok, tag, ms, fl, err }` plus optional `sp`, `tr`, `st`, `mr`, zero stored prompt HTML). It records attempts only; unit-gating rules (80% gate, Recovery Checklist, fresh parallel retake seed, 90% Test-Out, 1-attempt limit) are evaluated client-side by `resolveUnitAccess()`. Gating exists to ensure mastery, not to stop cheating, so there are NO in-progress challenge rows, expiry timers, or duplicate-attempt 409s.
    - `DELETE /api/staff/learning/challenge` (tutor/admin only, `403` for students) deletes a recorded Test-Out attempt so the student can retry after a genuine glitch.
    - `PATCH /api/learning/attempts/:id/audit` updates only the 1-char post-test error-audit tags (`c`|`a`|`r`|`t`) inside `items_json` (single-row update).
    - `POST /api/learning/reports` logs deterministic `skillId + seed` issue flags; `/api/staff/learning/overrides` lets `tutor`/`admin` set or clear `'unlocked' | 'locked'` unit overrides (`403` for students).
@@ -290,6 +354,8 @@ PHASE 1 DELIVERABLES ONLY:
 6. Vitest suite (`tests/`):
    - Unit tests for all `@vdm/contracts` Zod schemas (including `v1 -> v2` state migration and rejecting `prereqUnits` / multi-entry DAGs on non-`test-prep` courses) and `@vdm/math-kernel` (PRNG determinism, equivalence, trig traps, stats distributions, `looksLikeCurrencySpan()`, FSRS, Two-Stage Mastery 24h verification + unassisted hint rule, Recovery Checklist generation, and `resolveUnitAccess()` for both default linear courses and `test-prep` parallel domain tracks + 80%/90%/1-attempt/override rules, Test-Out skills seeded at Stage 2 with cold checks scheduled, spiral lapses never relocking a unit, and tutor alert firing exactly on the second failed retake).
    - Worker & D1 integration tests verifying auth parity, `403` student gates on `/api/staff/*`, `409` revision merge, batched events, attempt recording for all three modes, bootstrap returning attempts/overrides/used Test-Outs, staff Test-Out reset (`403` for students), post-test audit patch, and `EXPLAIN QUERY PLAN` index usage (zero `SCAN` on v2 tables).
+
+7. v2.0.4 extensions (spec §4.J–P), all optional/additive: contract fields + `superRefine()` guards; kernel `resolveUnitAccess()` core-only gate + `"advisory"` state, `resolveSkillAccess()`, card-seen helpers and (if time allows) `buildTestDatePlan()`; tables `learning_user_accommodations` and `learning_course_goals` + `time_mult`; endpoints `GET/PUT /api/learning/goals`, `PUT /api/staff/learning/goals`, `PUT /api/staff/learning/accommodations`; matching Vitest cases. No UI in Phase 1.
 
 Inspect the current repo first (`server/worker.js`, `pages-bridge/`, `wrangler.toml`, `_headers`, `migrations/0019_learning_platform.sql`, `core/`, `site-config.js`), present a concise file-by-file Phase 1 plan, and pause for my approval before writing any files.
 ```

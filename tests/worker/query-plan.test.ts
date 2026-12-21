@@ -3,7 +3,14 @@ import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { V1_SQL, V2_SQL } from "../../server/sql.ts";
 
-const V2_TABLES = ["learning_concept_mastery", "learning_unit_overrides", "learning_assessment_attempts", "learning_problem_reports"];
+const V2_TABLES = [
+  "learning_concept_mastery",
+  "learning_unit_overrides",
+  "learning_assessment_attempts",
+  "learning_problem_reports",
+  "learning_user_accommodations",
+  "learning_course_goals"
+];
 
 function placeholders(sql: string): unknown[] {
   return Array.from({ length: (sql.match(/\?/g) ?? []).length }, () => "x");

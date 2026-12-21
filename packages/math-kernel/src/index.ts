@@ -5,3 +5,5 @@ export * from "./equivalence/index.ts";
 export * from "./stats.ts";
 export * from "./rich-text.ts";
 export * from "./learning/index.ts";
+export * from "./sat-scoring.ts";
+export * from "./plan/index.ts";

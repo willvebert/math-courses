@@ -2,7 +2,16 @@
  * Staff / Tutor endpoints (`role === 'admin' || staff_role === 'tutor'`). v1 handlers are ported unchanged;
  * v2 adds unit overrides and Test-Out resets. Every target goes through `assertTargetStudent()`.
  */
-import { ClearOverrideRequestSchema, ReportStatusSchema, ResetChallengeRequestSchema, SetOverrideRequestSchema, UpdateReportRequestSchema, type StaffReport } from "@vdm/contracts";
+import {
+  ClearOverrideRequestSchema,
+  ReportStatusSchema,
+  ResetChallengeRequestSchema,
+  SetOverrideRequestSchema,
+  StaffPutGoalsRequestSchema,
+  StaffSetAccommodationRequestSchema,
+  UpdateReportRequestSchema,
+  type StaffReport
+} from "@vdm/contracts";
 import { assertTargetStudent, effectiveRole, inactiveStudent } from "../auth.ts";
 import { randomId } from "../crypto.ts";
 import type { Env, Row } from "../env.ts";
@@ -492,4 +501,36 @@ export async function handleUpdateReport(request: Request, env: Env, auth: Authe
   const res = await env.DB.prepare(V2_SQL.reportStatusUpdate).bind(parsed.data.status, now, reportId).run();
   if (Number(res.meta?.changes ?? 0) === 0) return jsonResponse({ error: "Report not found." }, 404, env);
   return jsonResponse({ ok: true, id: reportId, status: parsed.data.status, updatedAt: now }, 200, env, renewHeaders(auth));
+}
+
+// ---------------------------------------------------------------------------
+// v2.0.4: staff-set goals and accommodations
+// ---------------------------------------------------------------------------
+
+/** `PUT /api/staff/learning/goals`: staff replace any student's goals row for one course. */
+export async function handleStaffPutGoals(request: Request, env: Env, auth: Authed): Promise<Response> {
+  if (!validOrigin(request)) return invalidOrigin(env);
+  const parsed = StaffPutGoalsRequestSchema.safeParse(await readJsonBody(request));
+  if (!parsed.success) return jsonResponse({ error: zodMessage(parsed.error) }, 400, env);
+  const g = parsed.data;
+  const targetCheck = await assertTargetStudent(env, g.studentId, auth.user.role);
+  if (!targetCheck.ok) return jsonResponse({ error: targetCheck.error }, targetCheck.status, env);
+  const now = Date.now();
+  await env.DB.prepare(V2_SQL.goalsUpsert)
+    .bind(g.studentId, g.courseId, g.targetScore, g.testDate, g.selfScore, g.selfScore === null ? null : (g.selfScoreAt ?? now), JSON.stringify(g.selfDomainBars), auth.user.id, now)
+    .run();
+  return jsonResponse({ ok: true, updatedAt: now }, 200, env, renewHeaders(auth));
+}
+
+/** `PUT /api/staff/learning/accommodations`: staff set a student's time multiplier (1, 1.5 or 2). */
+export async function handleStaffSetAccommodation(request: Request, env: Env, auth: Authed): Promise<Response> {
+  if (!validOrigin(request)) return invalidOrigin(env);
+  const parsed = StaffSetAccommodationRequestSchema.safeParse(await readJsonBody(request));
+  if (!parsed.success) return jsonResponse({ error: zodMessage(parsed.error) }, 400, env);
+  const a = parsed.data;
+  const targetCheck = await assertTargetStudent(env, a.studentId, auth.user.role);
+  if (!targetCheck.ok) return jsonResponse({ error: targetCheck.error }, targetCheck.status, env);
+  const now = Date.now();
+  await env.DB.prepare(V2_SQL.accommodationUpsert).bind(a.studentId, a.timeMultiplier, auth.user.id, now).run();
+  return jsonResponse({ ok: true, timeMultiplier: a.timeMultiplier, updatedAt: now }, 200, env, renewHeaders(auth));
 }

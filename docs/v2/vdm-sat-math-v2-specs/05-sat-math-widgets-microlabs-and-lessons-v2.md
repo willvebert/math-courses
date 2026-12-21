@@ -1,7 +1,7 @@
 # Digital SAT Math v2 Visuals, 22 Guided Micro-Labs & Full/Lean Lesson Spec (`05-sat-math-widgets-microlabs-and-lessons-v2.md`)
 
 **Cartridge:** `courses/sat-math/` (`visuals.ts`, `microlabs/u0.ts..u9.ts`, `lessons/u0.ts..u9.ts`, `watchouts.ts`)  
-**Version:** SAT v2.0.4 · **Platform Core Target:** v2.0.3 (Preact + TypeScript + Declarative `VisualSpec` JSON + Per-Unit Lazy Chunks)
+**Version:** SAT v2.0.5 · **Platform Core Target:** v2.0.4 (Preact + TypeScript + Declarative `VisualSpec` JSON + Per-Unit Lazy Chunks)
 
 ---
 
@@ -84,9 +84,17 @@ Every skill in `lessons/u0.ts`..`u9.ts` (authored using `String.raw` to eliminat
 * `refresherCard` (>= 3 crisp bullets).
 
 ### C. Coverage Rules (Both Tiers)
-* **Teach at First Use:** A lesson whose skill is marked **first taught here** for a Desmos hack in `03` must include that hack's full keystroke walkthrough (in `steps` for Full, in `fastPath` for Lean); later lessons may reference it in one line.
+* **Teach at First Use (via Hack Cards):** A lesson whose skill lists a stage in `teachesHacks[]` (`03` §1A) must embed that stage's Hack Card (`hackCardRef`) at the point of use (in `steps` for Full, in `fastPath` for Lean) instead of re-authoring the keystrokes. The card is the single source of truth; later lessons reference it in one line, and the app inserts the card automatically for any skill whose `requiresHacks[]` includes an unseen stage.
+* **Guard Rails With Hacks:** The H4 lesson (`U0.S4`) includes the hole guard; the H6 lesson (`U1.S1`) includes the residual check and domain braces (H10b); the H14a lesson (`U8.S4`) notes the Degrees default.
+* **Function-Notation Primer:** The `U1.S3` lesson includes a primer (output meaning, `f(a) = b` as a point, evaluation) linked to `REF.FUNC_NOTATION`.
 * **Mandatory Visual/Interactive Anchor on 100% of Skills:** Every skill has either a registered `microLabId` (**22 skills**) OR a populated `contrastCard` (**34 skills**).
 * **Targeted `errorDebugger` (24 High-Trap Skills = Full Tier):** `U0.S2`, `U0.S5`, `U1.S1`, `U1.S2`, `U1.S4`, `U1.S6`, `U2.S1`, `U2.S3`, `U3.S1`, `U3.S3`, `U3.S4`, `U3.S7`, `U4.S2`, `U4.S3`, `U4.S4`, `U4.S8`, `U5.S2`, `U5.S4`, `U6.S2`, `U6.S3`, `U6.S4`, `U7.S4`, `U8.S4`, `U9.S1`.
 * **Targeted `hasWordScaffold: true` (16 Modeling Skills):** `U0.S5`, `U1.S1`, `U1.S3`, `U2.S2`, `U2.S4`, `U5.S3`, `U5.S6`, `U6.S1`, `U6.S2`, `U6.S3`, `U6.S4`, `U6.S5`, `U7.S1`, `U7.S3`, `U7.S4`, `U9.S3`.
 * **Targeted `fadedSteps` Worked Examples (24 Skills):** All 16 `hasWordScaffold: true` skills PLUS 8 multi-step Band 5–7 skills (`U3.S4`, `U3.S7`, `U4.S4`, `U4.S8`, `U5.S4`, `U8.S2`, `U9.S1`, `U9.S3`).
 * **Copy Hygiene:** Independent-study tone only; zero copied CB/PrepPros problems; zero banned classroom jargon (`remediation`, `teacher mode`, `class readiness`, `period 1`).
+
+### D. Hack Cards (`courses/sat-math/hacks.ts`, v2.0.5)
+* **15 hacks / 20 stages** (`H1`, `H2`, `H3a–c`, `H4`, `H5`, `H6`, `H7`, `H8`, `H9a–b`, `H10a–b`, `H11`, `H12`, `H13`, `H14a–b`, `H15`) per the map in `03` §1A.
+* Each card: title, when-to-use line, 3–5 numbered exact Bluebook keystrokes, one worked example in CB phrasing (with the by-hand path alongside), one **guard rail** (trap id), **2 check items** (cold-pass marks the stage seen), `firstSkill`, `verifiedOn`, `verifiedBuild`.
+* Time cap 3 minutes, no Micro-Lab required; Offline `sat-desmos-sim` renders the demo where applicable.
+* **Time Budget & Labs:** Micro-Labs are optional below `labsOptionalBelowWeeks: 6` (`01` §9); their mission content is unchanged.
