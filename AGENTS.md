@@ -4,6 +4,29 @@ This repository powers `https://learning.vebertdoesmath.com`, a zero-dependency,
 
 ---
 
+## 0. Current platform (v2): read this first
+
+The live platform is **v2**: Vite + TypeScript + Preact, Zod contracts and a pure math kernel. Sections 1–5 below describe the **v1** static platform (`core/`, `courses/<slug>/*.js`, `server/worker.js`), which stays in the repo only until the v1 files are removed after cutover; do not extend it.
+
+- `app/`: the Preact app shell (Study Desk, Drill, Exam, Mentor, Admin, Print). `sw.ts`: service worker (core precache, per-course cache on first open).
+- `packages/contracts/` (`@vdm/contracts`): every schema and type (`CourseConfig`, `ProblemObject`, `Lesson`, `MicroLab`, `CourseModule`). `packages/math-kernel/`: deterministic PRNG, exact math, answer grading, FSRS, mastery, unit access. `packages/core/`: UI, exam machine, lessons, learn flow.
+- `courses/<slug>/`: TypeScript cartridges (`config.ts`, `engine.ts`, `curriculum.ts`, `lessons/`, `microlabs/`, `index.ts`). `courses/registry.ts` is the only place courses are listed; production lists Prealgebra only, SAT and ACT are `devOnly` until released.
+- `server/worker.ts` (+ `routes/`, `sql.ts`): the Worker. `pages-bridge/`: the Pages service-binding proxy. `migrations/0020_learning_v2_platform.sql`: additive v2 tables.
+- Specs: `docs/v2/v2-handoff.md` wins, then `docs/v2/04-…`, then the cartridge specs under `docs/v2/`. Cutover steps: `docs/v2/cutover-runbook.md`.
+
+**v2 guardrails**
+- Verify with `npm run typecheck`, `npx vitest run` and `npm run build`. Run `node core/test-core.js --all` while the v1 files remain.
+- Cartridge engines never call `Math.random()`; use the kernel's `createRng` / `deriveSeed`, with bounded loops and deterministic fallbacks. No `eval` or `new Function`.
+- Render prose and math through the shared rich-text path; render user-authored strings (notes, pins) as text only.
+- Drill (phone) items need no calculator: engines return `allowedTools: []` when `surface === "drill"`.
+- Never alter `users`, `sessions`, `login_attempts` or the `0019` tables. Never run `wrangler d1 migrations apply`; apply additive SQL with `wrangler d1 execute --file` as in the runbook, and only the owner does that.
+- Keep state account-scoped. Staff routes require `tutor` or `admin`; admin routes require `admin`.
+- Test-prep content (SAT, ACT) must be original: no official or commercial question text in the repo.
+- Tests that import a cartridge `index.ts` (it lazy-loads `.tsx`) live under `tests/ui/`; other tests build the module from `config`, `engine` and `scorer`.
+- Colors in figures come from CSS tokens, never hex. Lab SVG text must stay readable on a 390 px phone.
+
+---
+
 ## 1. Repository Layout
 
 - `index.html`, `site-config.js`: Course Hub, shared `SiteConfig.coreAssetVersion`, and canonical course catalog (`courses/prealgebra/`, `courses/act-math/`, `courses/sat-math/`, etc.).
