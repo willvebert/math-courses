@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { emptySyncStateV2, type AttemptSummary, type SyncStateV2 } from "@vdm/contracts";
 import { buildRecoveryChecklist, newSkillProgress } from "@vdm/math-kernel";
-import mock from "../../courses/mock-algebra/index.ts";
+import mock from "../fixtures/fixture-algebra/index.ts";
 import { App } from "../../packages/core/app/App.tsx";
 import { DrillApp } from "../../packages/core/app/drill/DrillApp.tsx";
 import { DEFAULT_SITE, ServicesProvider } from "../../packages/core/app/services.tsx";
@@ -90,7 +90,7 @@ const passedU1: AttemptSummary = { id: "att_U1", assessmentId: "U1", form: "A", 
 
 beforeEach(() => {
   clock = Date.UTC(2026, 11, 1, 15);
-  history.replaceState(null, "", "/c/mock-algebra/study");
+  history.replaceState(null, "", "/c/fixture-algebra/study");
 });
 afterEach(() => cleanup());
 
@@ -102,8 +102,8 @@ describe("Study Desk", () => {
     const units = [...map.querySelectorAll<HTMLElement>("details[data-unit]")];
     expect(units.map((u) => u.dataset.locked)).toEqual(["false", "true", "true"]);
     expect((map.querySelector('button[data-skill="M2.S1"]') as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByTestId("test-out-U2").getAttribute("href")).toBe("/c/mock-algebra/exam/U2?mode=challenge");
-    expect(screen.getByTestId("gate-U1").getAttribute("href")).toContain("/c/mock-algebra/exam/U1?form=");
+    expect(screen.getByTestId("test-out-U2").getAttribute("href")).toBe("/c/fixture-algebra/exam/U2?mode=challenge");
+    expect(screen.getByTestId("gate-U1").getAttribute("href")).toContain("/c/fixture-algebra/exam/U1?form=");
     expect((screen.getByRole("button", { name: "Start Warm-Up" }) as HTMLButtonElement).disabled).toBe(true);
     const qr = screen.getByTestId("phone-qr");
     expect(qr.querySelector("path")?.getAttribute("fill")).toBe("var(--qr-fg)");
@@ -111,7 +111,7 @@ describe("Study Desk", () => {
   });
 
   it("renders the tutor note as text and dismisses it through the outbox", async () => {
-    const { study } = await setup({ mentorNote: { id: "n1", course_id: "mock-algebra", note_text: "<b>Keep going</b>", created_at: 1 } });
+    const { study } = await setup({ mentorNote: { id: "n1", course_id: "fixture-algebra", note_text: "<b>Keep going</b>", created_at: 1 } });
     study();
     const note = await screen.findByTestId("mentor-note");
     expect(note.textContent).toContain("<b>Keep going</b>");
@@ -208,7 +208,7 @@ describe("Mobile Drill", () => {
     server = new FakeServer();
     const store = createMemoryStorage();
     const api = createApi(server.fetch);
-    const courses = [{ id: "mock-algebra", title: "Mock Algebra", category: "Dev", subtitle: "", status: "live" as const, load: async () => mock }];
+    const courses = [{ id: "fixture-algebra", title: "Mock Algebra", category: "Dev", subtitle: "", status: "live" as const, load: async () => mock }];
     const mountAt = (path: string) => {
       history.replaceState(null, "", path);
       return render(
@@ -217,17 +217,17 @@ describe("Mobile Drill", () => {
         </ServicesProvider>
       );
     };
-    const drillView = mountAt("/c/mock-algebra/drill");
+    const drillView = mountAt("/c/fixture-algebra/drill");
     await screen.findByTestId("drill-item");
     expect(drillView.container.querySelector("#calc, #desmos-frame, [data-testid=tool-bar]")).toBeNull();
     cleanup();
-    const studyView = mountAt("/c/mock-algebra/study");
+    const studyView = mountAt("/c/fixture-algebra/study");
     await screen.findByTestId("study-desk");
     expect(studyView.container.querySelector("#calc")).not.toBeNull();
   });
 
   it("mounts no calculator, auto-advances on a correct answer and keeps a miss on screen", async () => {
-    history.replaceState(null, "", "/c/mock-algebra/drill");
+    history.replaceState(null, "", "/c/fixture-algebra/drill");
     const { drill } = await setup();
     const { container } = drill();
     const app = await screen.findByTestId("drill-app");
@@ -246,7 +246,7 @@ describe("Mobile Drill", () => {
   });
 
   it("runs a 60s sprint to a summary, logs the sprint and queues a Drill event", async () => {
-    history.replaceState(null, "", "/c/mock-algebra/drill");
+    history.replaceState(null, "", "/c/fixture-algebra/drill");
     const { drill } = await setup({ attempts: [passedU1] });
     drill();
     fireEvent.click(await screen.findByRole("button", { name: "60s Sprint" }));

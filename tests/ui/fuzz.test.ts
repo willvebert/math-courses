@@ -6,8 +6,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { CourseConfigSchema, ProblemObjectSchema, type CourseModule, type Surface } from "@vdm/contracts";
-import mockAlgebra from "@vdm/courses/mock-algebra/index.ts";
-import mockTestPrep from "@vdm/courses/mock-testprep/index.ts";
+import mockAlgebra from "../fixtures/fixture-algebra/index.ts";
+import mockTestPrep from "../fixtures/fixture-testprep/index.ts";
 import { gradeItem } from "../../packages/core/items/grade.ts";
 import { ITEM_RENDERERS } from "../../packages/core/items/renderers.tsx";
 import { misconceptionTriggers } from "../../packages/core/dev/SkillBench.tsx";
@@ -15,8 +15,8 @@ import { misconceptionTriggers } from "../../packages/core/dev/SkillBench.tsx";
 const SEEDS = Array.from({ length: 100 }, (_, i) => i * 7919 + 1);
 const SURFACES: Surface[] = ["study", "drill", "exam", "print"];
 const COURSES: Array<[string, CourseModule]> = [
-  ["mock-algebra", mockAlgebra],
-  ["mock-testprep", mockTestPrep]
+  ["fixture-algebra", mockAlgebra],
+  ["fixture-testprep", mockTestPrep]
 ];
 
 describe.each(COURSES)("%s fuzz", (_id, mod) => {

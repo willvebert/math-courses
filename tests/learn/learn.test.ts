@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ProblemObjectSchema, emptySyncStateV2, type AttemptSummary, type SkillProgress, type SyncStateV2 } from "@vdm/contracts";
 import { buildRecoveryChecklist, newSkillProgress } from "@vdm/math-kernel";
-import mock from "../../courses/mock-algebra/index.ts";
+import mock from "../fixtures/fixture-algebra/index.ts";
 import { gradeItem } from "../../packages/core/items/grade.ts";
 import {
   applyRep,

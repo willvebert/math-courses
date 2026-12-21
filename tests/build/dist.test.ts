@@ -48,7 +48,7 @@ describe.skipIf(!built)("dist/ contents", () => {
     expect(files.filter((f) => /mock|workbench|fixtures|SkillBench/i.test(f))).toEqual([]);
     for (const f of files.filter((x) => x.startsWith("assets/") && x.endsWith(".js"))) {
       const src = fs.readFileSync(path.join(DIST, f), "utf8");
-      expect(src, f).not.toMatch(/mock-algebra|mock-testprep|Skill Bench/);
+      expect(src, f).not.toMatch(/fixture-algebra|fixture-testprep|Skill Bench/);
     }
   });
 

@@ -20,6 +20,7 @@
     "dist",
     "tests/worker/**",
     "tests/ui/**",
+    "tests/fixtures/fixture-testprep/**",
     "packages/core/app/**",
     "packages/core/input/**",
     "packages/core/render/**",

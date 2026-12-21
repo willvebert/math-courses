@@ -16,9 +16,9 @@ import {
   type Surface
 } from "@vdm/contracts";
 import { createRng, hashSeed, type Rng } from "@vdm/math-kernel";
-import { LESSON } from "../../packages/core/dev/fixtures.ts";
+import { LESSON } from "../../../packages/core/dev/fixtures.ts";
 
-const COURSE_ID = "mock-algebra";
+const COURSE_ID = "fixture-algebra";
 
 const SKILLS = {
   "M1.S1": { unit: "U1", concept: "alg.linear.one_step", title: "One-Step Equations" },

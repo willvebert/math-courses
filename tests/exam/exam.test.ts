@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptySyncStateV2, type AttemptSummary, type SyncStateV2 } from "@vdm/contracts";
 import { formSeed } from "@vdm/math-kernel";
-import mock from "../../courses/mock-algebra/index.ts";
+import mock from "../fixtures/fixture-algebra/index.ts";
 import { buildExam, examAccess, resolveForm, TEST_OUT_FORM } from "../../packages/core/exam/build.ts";
 import {
   advanceSection,

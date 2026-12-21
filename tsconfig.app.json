@@ -20,7 +20,9 @@
     "courses/**/*.ts",
     "courses/**/*.tsx",
     "tests/ui/**/*.ts",
-    "tests/ui/**/*.tsx"
+    "tests/ui/**/*.tsx",
+    "tests/fixtures/fixture-testprep/**/*.ts",
+    "tests/fixtures/fixture-testprep/**/*.tsx"
   ],
   "exclude": [
     "node_modules",

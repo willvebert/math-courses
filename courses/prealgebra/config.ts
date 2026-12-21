@@ -117,7 +117,9 @@ export const config: CourseConfig = CourseConfigSchema.parse({
     unitTestSpiralCount: 3,
     printSheetSpiralRatio: 0.25,
     drillSpiralRatio: 0.7,
-    includeUnit0InSpiral: true
+    includeUnit0InSpiral: true,
+    // v1 Prealgebra Leitner boxes (v1 course-config.js spiral.intervalsDays); only used by the v1 progress import.
+    v1ImportIntervalsDays: [1, 2, 5, 7]
   },
   diagnostic: {
     enabled: false,

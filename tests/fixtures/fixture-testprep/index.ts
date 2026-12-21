@@ -20,9 +20,9 @@ import {
   type Surface
 } from "@vdm/contracts";
 import { createRng, hashSeed, type Rng } from "@vdm/math-kernel";
-import { LESSON } from "../../packages/core/dev/fixtures.ts";
+import { LESSON } from "../../../packages/core/dev/fixtures.ts";
 
-const COURSE_ID = "mock-testprep";
+const COURSE_ID = "fixture-testprep";
 
 const SKILLS = {
   "T0.S1": { unit: "U0", concept: "num.order_of_operations", title: "Order of Operations" },

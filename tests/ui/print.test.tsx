@@ -2,12 +2,12 @@
  * Print snapshots (preact-render-to-string) for every packet type, plus role gating: answer keys and rubrics
  * render only for staff, and the Study Desk Print menu never offers students a unit-check form.
  */
-import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { renderToString } from "preact-render-to-string";
 import { afterEach, describe, expect, it } from "vitest";
 import { emptySyncStateV2, type CourseModule } from "@vdm/contracts";
-import mockAlgebra from "@vdm/courses/mock-algebra/index.ts";
-import mockTestPrep from "@vdm/courses/mock-testprep/index.ts";
+import mockAlgebra from "../fixtures/fixture-algebra/index.ts";
+import mockTestPrep from "../fixtures/fixture-testprep/index.ts";
 import { computeAccess, skillIndex } from "../../packages/core/learn/progress.ts";
 import { emptyBootstrapCache } from "../../packages/core/sync/client.ts";
 import { buildFormPacket, buildGuidedNotes, buildPracticeSheet } from "../../packages/core/print/packets.ts";
@@ -132,7 +132,7 @@ describe("Study Desk Print menu", () => {
     const preview = await screen.findByTestId("print-preview");
     expect(preview.querySelector("[data-testid=print-practice]")).toBeTruthy();
     expect(preview.textContent).not.toContain("Answer Key");
-    expect(document.body.classList.contains("is-printing-sheet")).toBe(true);
+    await waitFor(() => expect(document.body.classList.contains("is-printing-sheet")).toBe(true));
     fireEvent.click(screen.getByText("Close"));
     expect(document.body.classList.contains("is-printing-sheet")).toBe(false);
   });

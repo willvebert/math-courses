@@ -5,7 +5,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { emptySyncStateV2, type AttemptSummary, type SyncStateV2 } from "@vdm/contracts";
-import mock from "../../courses/mock-algebra/index.ts";
+import mock from "../fixtures/fixture-algebra/index.ts";
 import { ExamApp } from "../../packages/core/app/exam/ExamApp.tsx";
 import { ReviewApp } from "../../packages/core/app/review/ReviewApp.tsx";
 import { DEFAULT_SITE, ServicesProvider } from "../../packages/core/app/services.tsx";
@@ -102,7 +102,7 @@ function finishSection() {
 
 beforeEach(() => {
   clock = Date.UTC(2026, 11, 1, 15);
-  history.replaceState(null, "", "/c/mock-algebra/exam/U2");
+  history.replaceState(null, "", "/c/fixture-algebra/exam/U2");
 });
 afterEach(() => cleanup());
 
@@ -156,7 +156,7 @@ describe("Exam", () => {
     expect(posted).toMatchObject({ assessmentId: "U2", form: "A", mode: "standard", score: 7, total: 8, passedGate: true });
     expect((posted.items as unknown[]).length).toBe(8);
     expect(server.events.some((e) => (e as { eventType: string }).eventType === "Test")).toBe(true);
-    expect(screen.getByTestId("exam-review-link").getAttribute("href")).toBe(`/c/mock-algebra/review/${rec.id}`);
+    expect(screen.getByTestId("exam-review-link").getAttribute("href")).toBe(`/c/fixture-algebra/review/${rec.id}`);
   });
 
   it("autosaves and resumes the same form after a reload", async () => {
@@ -243,7 +243,7 @@ describe("Post-Test Review", () => {
     const { rec, review, study } = await takeU1(4);
     review(rec.id);
     fireEvent.click(await screen.findByTestId("drill-missed"));
-    expect(location.pathname + location.search).toBe(`/c/mock-algebra/study?missed=${rec.id}`);
+    expect(location.pathname + location.search).toBe(`/c/fixture-algebra/study?missed=${rec.id}`);
     cleanup();
     study();
     const r = await screen.findByTestId("practice-runner");
@@ -254,7 +254,7 @@ describe("Post-Test Review", () => {
     expect(screen.getByTestId("practice-runner").dataset.mode).toBe("review");
     // Today's Session lists the attempt with a Review link.
     fireEvent.click(screen.getByRole("tab", { name: "Today's Session" }));
-    expect(within(screen.getByTestId("recent-checks")).getByRole("link", { name: "Review" }).getAttribute("href")).toBe(`/c/mock-algebra/review/${rec.id}`);
+    expect(within(screen.getByTestId("recent-checks")).getByRole("link", { name: "Review" }).getAttribute("href")).toBe(`/c/fixture-algebra/review/${rec.id}`);
   });
 
   it("explains when a review is not on this device", async () => {
@@ -266,7 +266,7 @@ describe("Post-Test Review", () => {
 
 describe("Call Pen", () => {
   it("opens ?review=SKILL:SEED with the answer hidden until revealed, and ignores bad links", async () => {
-    history.replaceState(null, "", "/c/mock-algebra/study?review=M1.S1:4242");
+    history.replaceState(null, "", "/c/fixture-algebra/study?review=M1.S1:4242");
     const { study } = await setup();
     study();
     const pen = await screen.findByTestId("call-pen");
@@ -278,7 +278,7 @@ describe("Call Pen", () => {
     fireEvent.click(within(pen).getByRole("button", { name: "Close" }));
     expect(screen.queryByTestId("call-pen")).toBeNull();
     cleanup();
-    history.replaceState(null, "", "/c/mock-algebra/study?review=NOPE:1");
+    history.replaceState(null, "", "/c/fixture-algebra/study?review=NOPE:1");
     study();
     await screen.findByTestId("study-desk");
     expect(screen.queryByTestId("call-pen")).toBeNull();

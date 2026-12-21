@@ -1,7 +1,7 @@
 /** Mentor View and the admin usage page, driven through the real App against a fake staff API. */
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import mockAlgebra from "@vdm/courses/mock-algebra/index.ts";
+import mockAlgebra from "../fixtures/fixture-algebra/index.ts";
 import type { CourseEntry } from "@vdm/courses/registry.ts";
 import { App } from "../../packages/core/app/App.tsx";
 import { DEFAULT_SITE, ServicesProvider } from "../../packages/core/app/services.tsx";
@@ -15,7 +15,7 @@ import { FakeServer, json } from "../sync/fake-server.ts";
 
 const DAY = 86_400_000;
 const NOW = Date.now();
-const entry: CourseEntry = { id: "mock-algebra", title: "Mock Algebra", category: "Dev", subtitle: "", status: "beta", load: async () => mockAlgebra };
+const entry: CourseEntry = { id: "fixture-algebra", title: "Mock Algebra", category: "Dev", subtitle: "", status: "beta", load: async () => mockAlgebra };
 
 const fsrs = (dueAt: number | null) => ({ stability: 5, difficulty: 5, reps: 4, lapses: 0, lastReviewAt: NOW - 6 * DAY, dueAt });
 const skill = (stage: 0 | 1 | 2 | 3, dueAt: number | null, extra: Record<string, unknown> = {}) => ({
@@ -38,8 +38,8 @@ const skill = (stage: 0 | 1 | 2 | 3, dueAt: number | null, extra: Record<string,
 
 function snapshot(): StudentSnapshot {
   return {
-    courseId: "mock-algebra",
-    syncedCourses: [{ courseId: "mock-algebra", revision: 4, updatedAt: NOW - DAY }],
+    courseId: "fixture-algebra",
+    syncedCourses: [{ courseId: "fixture-algebra", revision: 4, updatedAt: NOW - DAY }],
     student: { userId: "s1", username: "ava", displayName: "Ava <b>Bold</b>", loginEmail: "", disabled: false, pendingActivation: false, expired: false, lastLoginAt: NOW - DAY },
     state: {
       schemaVersion: 2,
@@ -52,7 +52,7 @@ function snapshot(): StudentSnapshot {
     updatedAt: NOW - DAY,
     events: [
       {
-        id: "gate_stuck:s1:mock-algebra:U2:2",
+        id: "gate_stuck:s1:fixture-algebra:U2:2",
         device: "Desktop",
         event_type: "Pin",
         sub_skill: "U2",
@@ -65,7 +65,7 @@ function snapshot(): StudentSnapshot {
         created_at: NOW - 3600_000
       }
     ],
-    notes: [{ id: "n1", course_id: "mock-algebra", note_text: "Great week!", active: 1, dismissed_at: null, created_at: NOW - DAY }],
+    notes: [{ id: "n1", course_id: "fixture-algebra", note_text: "Great week!", active: 1, dismissed_at: null, created_at: NOW - DAY }],
     unitOverrides: [],
     attempts: [
       {
@@ -111,7 +111,7 @@ beforeEach(() => {
   server = new FakeServer();
   server.user = { id: "t1", username: "tess", displayName: "Tess Tutor", role: "tutor", mustChangePassword: false };
   reports = [
-    { id: "r1", userId: "s1", studentName: "Ava", courseId: "mock-algebra", skillId: "M2.S1", seed: 99, surface: "study", studentInput: "-2", expectedAnswer: "2", note: "Key wrong?", appVersion: "", status: "open", createdAt: NOW, updatedAt: NOW }
+    { id: "r1", userId: "s1", studentName: "Ava", courseId: "fixture-algebra", skillId: "M2.S1", seed: 99, surface: "study", studentInput: "-2", expectedAnswer: "2", note: "Key wrong?", appVersion: "", status: "open", createdAt: NOW, updatedAt: NOW }
   ];
   usage = { totalStudents: 12, activeStudents: 9, syncedSnapshots: 20, syncedLearners: 8, configured: false, available: false, limits: { workerRequests: 100000, d1RowsRead: 5000000, d1RowsWritten: 100000 } };
   server.custom = (method, url, body) => {
@@ -119,7 +119,7 @@ beforeEach(() => {
     if (p === "/api/staff/learning/roster")
       return json(200, {
         students: [
-          { userId: "s1", username: "ava", displayName: "Ava <b>Bold</b>", loginEmail: "", disabled: false, pendingActivation: false, expired: false, lastLoginAt: NOW, lastSyncAt: NOW, lastActivityAt: NOW, activeCourseId: "mock-algebra", currentUnit: "U2", weeklyGoal: "", currentSkill: "M2.S1", activeDays7: 3, unresolvedPins: 1, masteredCount: 1, tuneUpCount: 0 },
+          { userId: "s1", username: "ava", displayName: "Ava <b>Bold</b>", loginEmail: "", disabled: false, pendingActivation: false, expired: false, lastLoginAt: NOW, lastSyncAt: NOW, lastActivityAt: NOW, activeCourseId: "fixture-algebra", currentUnit: "U2", weeklyGoal: "", currentSkill: "M2.S1", activeDays7: 3, unresolvedPins: 1, masteredCount: 1, tuneUpCount: 0 },
           { userId: "s2", username: "ben", displayName: "Ben", loginEmail: "", disabled: true, pendingActivation: false, expired: false, lastLoginAt: null, lastSyncAt: null, lastActivityAt: null, activeCourseId: "", currentUnit: "", weeklyGoal: "", currentSkill: "", activeDays7: 0, unresolvedPins: 0, masteredCount: 0, tuneUpCount: 0 }
         ]
       });
@@ -171,11 +171,11 @@ describe("Mentor View", () => {
 
     fireEvent.click(within(row("U3")).getByText("Unlock"));
     await waitFor(() => expect(server.calls.some((c) => c.path === "/api/staff/learning/overrides" && c.method === "PUT")).toBe(true));
-    expect(server.calls.find((c) => c.method === "PUT" && c.path === "/api/staff/learning/overrides")!.body).toMatchObject({ studentId: "s1", courseId: "mock-algebra", unitId: "U3", state: "unlocked" });
+    expect(server.calls.find((c) => c.method === "PUT" && c.path === "/api/staff/learning/overrides")!.body).toMatchObject({ studentId: "s1", courseId: "fixture-algebra", unitId: "U3", state: "unlocked" });
 
     fireEvent.click(within(row("U2")).getByText("Reset Test-Out"));
     await waitFor(() => expect(server.calls.some((c) => c.path === "/api/staff/learning/challenge")).toBe(true));
-    expect(server.calls.find((c) => c.path === "/api/staff/learning/challenge")!.body).toEqual({ studentId: "s1", courseId: "mock-algebra", assessmentId: "U2" });
+    expect(server.calls.find((c) => c.path === "/api/staff/learning/challenge")!.body).toEqual({ studentId: "s1", courseId: "fixture-algebra", assessmentId: "U2" });
 
     const table = within(detail).getByTestId("skill-table");
     expect(table.querySelector("[data-skill='M1.S1']")!.textContent).toContain("Verified");
@@ -189,7 +189,7 @@ describe("Mentor View", () => {
     const queue = await within(detail).findByTestId("pin-queue");
     expect(queue.querySelector("[data-pin=gate_stuck]")!.textContent).toContain("Missed: M2.S1, M2.S2");
     const link = within(queue).getByText("Open Call Pen ↗") as HTMLAnchorElement;
-    expect(link.getAttribute("href")).toBe("/c/mock-algebra/study?review=M2.S1:77");
+    expect(link.getAttribute("href")).toBe("/c/fixture-algebra/study?review=M2.S1:77");
     fireEvent.click(within(queue).getByText("Resolve"));
     await waitFor(() => expect(server.calls.some((c) => c.path === "/api/staff/learning/student/s1/goal")).toBe(true));
     expect(server.calls.find((c) => c.path === "/api/staff/learning/student/s1/goal")!.body).toMatchObject({ resolvePinId: "pin1", baseRevision: 4 });
@@ -202,7 +202,7 @@ describe("Mentor View", () => {
     expect(within(attempt).getByTestId("slow-correct").textContent).toContain("Q2 (M2.S2)");
     expect(attempt.querySelectorAll(".pacing-bar").length).toBe(4);
     const items = attempt.querySelectorAll("a.attempt-item");
-    expect(items[0]!.getAttribute("href")).toBe("/c/mock-algebra/study?review=M2.S1:11");
+    expect(items[0]!.getAttribute("href")).toBe("/c/fixture-algebra/study?review=M2.S1:11");
     expect(items[3]!.textContent).toContain("time");
   });
 
@@ -220,7 +220,7 @@ describe("Mentor View", () => {
     const list = await screen.findByTestId("reports");
     const row = await within(list).findByText(/seed 99/);
     expect(row).toBeTruthy();
-    expect((within(list).getByText("Open in Call Pen") as HTMLAnchorElement).getAttribute("href")).toBe("/c/mock-algebra/study?review=M2.S1:99");
+    expect((within(list).getByText("Open in Call Pen") as HTMLAnchorElement).getAttribute("href")).toBe("/c/fixture-algebra/study?review=M2.S1:99");
     fireEvent.click(within(list).getByText("Resolve"));
     await waitFor(() => expect(list.querySelector("[data-report=r1]")).toBeNull());
     expect(server.calls.find((c) => c.method === "PATCH")).toMatchObject({ path: "/api/staff/learning/reports/r1", body: { status: "resolved" } });

@@ -7,7 +7,7 @@ import { render } from "preact";
 import { useState } from "preact/hooks";
 import type { MicroLab } from "@vdm/contracts";
 import { createRng } from "@vdm/math-kernel";
-import { MicroLabShell } from "../../packages/core/lessons/MicroLab.tsx";
+import { MicroLabShell } from "../../../packages/core/lessons/MicroLab.tsx";
 
 const W = 680;
 const H = 320;

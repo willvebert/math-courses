@@ -111,7 +111,7 @@ describe("Service Worker runtime (fake SW environment)", () => {
     const sw = env();
     await sw.lifecycleEvent("install");
     sw.setOnline(false);
-    const res = await sw.request("/c/mock-algebra/study", { mode: "navigate" });
+    const res = await sw.request("/c/fixture-algebra/study", { mode: "navigate" });
     expect(res?.status).toBe(200);
     expect(await res!.text()).toBe("body:/");
   });
@@ -142,11 +142,11 @@ describe("Service Worker runtime (fake SW environment)", () => {
     expect(await hit!.text()).toBe("body:/assets/CourseShell-def.js");
     expect(sw.calls.length).toBe(before);
     // A course chunk that is not in the precache list is fetched once, then served offline from the runtime cache.
-    await sw.request("/assets/mock-testprep-999.js");
+    await sw.request("/assets/fixture-testprep-999.js");
     sw.setOnline(false);
-    const offline = await sw.request("/assets/mock-testprep-999.js");
-    expect(await offline!.text()).toBe("body:/assets/mock-testprep-999.js");
-    expect(sw.caches.map.get(RUNTIME_CACHE)!.store.has(keyOf("/assets/mock-testprep-999.js"))).toBe(true);
+    const offline = await sw.request("/assets/fixture-testprep-999.js");
+    expect(await offline!.text()).toBe("body:/assets/fixture-testprep-999.js");
+    expect(sw.caches.map.get(RUNTIME_CACHE)!.store.has(keyOf("/assets/fixture-testprep-999.js"))).toBe(true);
   });
 
   it("deletes only this app's stale caches on activate", async () => {

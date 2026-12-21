@@ -1,7 +1,6 @@
 /**
  * v2 course registry: every entry lazy-imports its cartridge so each course is its own chunk.
  * Production lists the live courses (Prealgebra); SAT and ACT stay dev-only until their release gates clear.
- * Mock cartridges are dev / test only.
  */
 import type { CourseModule } from "@vdm/contracts";
 
@@ -18,24 +17,6 @@ export interface CourseEntry {
 
 const DEV_COURSES: CourseEntry[] = import.meta.env.DEV
   ? [
-      {
-        id: "mock-algebra",
-        title: "Mock Algebra",
-        category: "Development",
-        subtitle: "Dev-only cartridge for Study, Drill and Exam checks.",
-        status: "beta",
-        devOnly: true,
-        load: () => import("./mock-algebra/index.ts").then((m) => m.default)
-      },
-      {
-        id: "mock-testprep",
-        title: "Mock Test Prep",
-        category: "Development",
-        subtitle: "Dev-only test-prep cartridge: unit DAG, every item type, FRQ booklet and a Micro-Lab.",
-        status: "beta",
-        devOnly: true,
-        load: () => import("./mock-testprep/index.ts").then((m) => m.default)
-      },
       {
         id: "sat-math",
         title: "Digital SAT Math",
