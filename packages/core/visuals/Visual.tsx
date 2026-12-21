@@ -7,6 +7,7 @@ import { createContext, h } from "preact";
 import { useContext, useId } from "preact/hooks";
 import type { CustomVisualRenderer, SvgNode, VisualSpec } from "@vdm/contracts";
 import { RichText } from "../render/RichMath.tsx";
+import { CourseAssetContext, courseAssetUrl } from "./image-path.ts";
 
 type Tone = "axis" | "grid" | "primary" | "secondary" | "error";
 export const TONE_VAR: Record<Tone, string> = {
@@ -206,11 +207,12 @@ export function TableVisual(props: { spec: TableSpec }) {
   );
 }
 
-export function ImageVisual(props: { spec: ImageSpec; base?: string }) {
+export function ImageVisual(props: { spec: ImageSpec }) {
   const s = props.spec;
+  const courseId = useContext(CourseAssetContext);
   return (
     <figure class="visual-figure">
-      <img class="static-diagram" src={s.src} alt={s.alt} loading="lazy" width={s.width} height={s.height} style={{ maxWidth: "100%", height: "auto" }} />
+      <img class="static-diagram" src={courseAssetUrl(s.src, courseId)} alt={s.alt} loading="lazy" width={s.width} height={s.height} style={{ maxWidth: "100%", height: "auto" }} />
     </figure>
   );
 }

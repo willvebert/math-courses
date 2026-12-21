@@ -3,16 +3,18 @@
  * One roster request on open, snapshots on demand (cached per student + course for the session), zero polling.
  * Every student- or tutor-written string renders as text (Preact escapes it); math goes through RichText/TeX.
  */
+import { Suspense, lazy } from "preact/compat";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import type { CourseModule, ReportStatus, StaffReport, UnitAccess } from "@vdm/contracts";
 import { reviewLink, humanizeTag } from "../../learn/progress.ts";
 import { pacingSummary } from "../../exam/records.ts";
-import { CallSheetView, PortfolioView, type CallSheetData, type PortfolioData } from "../../print/PrintSheets.tsx";
-import { PrintPreview } from "../../print/PrintPreview.tsx";
+import type { CallSheetData, PortfolioData } from "../../print/PrintSheets.tsx";
 import { onLinkClick } from "../router.ts";
 import { useServices } from "../services.tsx";
 import { createStaffApi, errorText, safeCall, type RosterStudent, type SnapshotAttempt, type StaffApi, type StudentSnapshot } from "./staff-api.ts";
 import { STAGE_LABEL, STAGE_PILL, studentAccess, summarize, type MentorSummary } from "./summary.ts";
+
+const MentorPrintDoc = lazy(() => import("../../print/MentorPrintDoc.tsx").then((m) => ({ default: m.MentorPrintDoc })));
 
 type Tab = "overview" | "units" | "checks" | "pins" | "activity" | "notes";
 const TABS: Array<[Tab, string]> = [
@@ -391,9 +393,9 @@ function Overview(props: { api: StaffApi; snap: StudentSnapshot; module: CourseM
         </button>
       </section>
       {printDoc ? (
-        <PrintPreview title={printDoc === "call" ? "Call Sheet" : "Portfolio"} onClose={() => setPrintDoc(null)}>
-          {printDoc === "call" ? <CallSheetView data={callData} /> : <PortfolioView data={portfolio} />}
-        </PrintPreview>
+        <Suspense fallback={null}>
+          <MentorPrintDoc kind={printDoc} callData={callData} portfolio={portfolio} onClose={() => setPrintDoc(null)} />
+        </Suspense>
       ) : null}
     </div>
   );

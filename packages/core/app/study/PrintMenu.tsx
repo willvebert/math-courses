@@ -3,20 +3,15 @@
  * (Form A, no rubric). Unit-check forms and every answer key or rubric are tutor/admin only: a printed Form A
  * would otherwise show a student the exact questions of their online check.
  */
+import { Suspense, lazy } from "preact/compat";
 import { useEffect, useState } from "preact/hooks";
-import type { CourseModule, FRQPacket, Lesson } from "@vdm/contracts";
-import { localDayKey } from "../../learn/progress.ts";
-import { buildFormPacket, buildGuidedNotes, buildPracticeSheet, sheetSeed } from "../../print/packets.ts";
-import { FormPacketView, FRQBookletView, GuidedNotesView, PracticeSheetView, WallRoadmapView } from "../../print/PrintSheets.tsx";
-import { PrintPreview } from "../../print/PrintPreview.tsx";
+import type { CourseModule, FRQPacket } from "@vdm/contracts";
 import type { CourseData } from "../course-data.ts";
 
-type Doc =
-  | { kind: "practice"; unitId: string }
-  | { kind: "notes"; unitId: string; lessons: Record<string, Lesson> }
-  | { kind: "form"; assessmentId: string; form: string }
-  | { kind: "frq"; packet: FRQPacket }
-  | { kind: "roadmap" };
+import type { PrintDoc as Doc } from "../../print/StudyPrintDoc.tsx";
+
+/** The print views, packet builders and preview shell load only when a document is opened. */
+const StudyPrintDoc = lazy(() => import("../../print/StudyPrintDoc.tsx").then((m) => ({ default: m.StudyPrintDoc })));
 
 const STAFF_FORMS = ["A", "B", "C"];
 
@@ -43,30 +38,6 @@ export function PrintMenu(props: { module: CourseModule; data: CourseData; unitI
   const gate = config.assessments.find((a) => a.id === (unit.gateAssessmentId ?? unit.id));
 
   const openNotes = async () => setDoc({ kind: "notes", unitId, lessons: await module.lessons(unitId) });
-
-  const render = (d: Doc) => {
-    const t = now();
-    switch (d.kind) {
-      case "practice":
-        return (
-          <PracticeSheetView
-            sheet={buildPracticeSheet({ module, unitId: d.unitId, state: data.state, access: data.access, seed: sheetSeed(config.id, d.unitId, localDayKey(t)), now: t })}
-            staff={staff}
-            showKey={withKey}
-          />
-        );
-      case "notes":
-        return <GuidedNotesView notes={buildGuidedNotes({ module, unitId: d.unitId, lessons: d.lessons, state: data.state, access: data.access, now: t })} />;
-      case "form": {
-        const a = config.assessments.find((x) => x.id === d.assessmentId)!;
-        return <FormPacketView packet={buildFormPacket({ module, assessment: a, form: d.form, state: data.state, access: data.access, now: t })} staff={staff} showKey={withKey} />;
-      }
-      case "frq":
-        return <FRQBookletView packet={d.packet} staff={staff} showRubric={withKey} />;
-      case "roadmap":
-        return <WallRoadmapView config={config} state={data.state} />;
-    }
-  };
 
   return (
     <div class="card stack-sm no-print print-menu" data-testid="print-menu">
@@ -122,9 +93,9 @@ export function PrintMenu(props: { module: CourseModule; data: CourseData; unitI
         </div>
       ) : null}
       {doc ? (
-        <PrintPreview title="Print preview" onClose={() => setDoc(null)}>
-          {render(doc)}
-        </PrintPreview>
+        <Suspense fallback={null}>
+          <StudyPrintDoc doc={doc} module={module} data={data} staff={staff} withKey={withKey} now={now} onClose={() => setDoc(null)} />
+        </Suspense>
       ) : null}
     </div>
   );

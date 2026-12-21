@@ -50,7 +50,10 @@ export const TableSpecSchema = z.object({
 
 export const ImageSpecSchema = z.object({
   type: z.literal("image"),
-  src: z.string().regex(/^(\.\/|\/)[^:]*\.(webp|svg|png)$/, "Images must be local .webp/.svg/.png paths"),
+  src: z
+    .string()
+    .regex(/^(\.\/|\/)[^:]*\.(webp|svg|png)$/, "Images must be local .webp/.svg/.png paths")
+    .refine((v) => !v.split("/").includes(".."), "Image paths must not contain .."),
   alt: z.string().min(1),
   width: z.number().positive().optional(),
   height: z.number().positive().optional()

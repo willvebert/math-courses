@@ -8,17 +8,19 @@
  *   from the same paths by the dev server). Nothing else from the repo enters `dist/`
  *   (enforced by `tests/dist.test.ts`).
  */
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import preact from "@preact/preset-vite";
+import { precacheVersion } from "./packages/core/sw/policy.ts";
 
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
 export const KATEX_VERSION = "0.16.27";
 export const KATEX_PUBLIC_DIR = `vendor/katex-${KATEX_VERSION}`;
 export const MATHLIVE_FONTS_PUBLIC_DIR = "vendor/mathlive/fonts";
 export const SW_PLACEHOLDER = "__VDM_PRECACHE_MANIFEST__";
+export const COURSE_MANIFEST_FILE = "precache-manifest.json";
 
 /** Public vendor directories → source directories (shared by the dev middleware and the build copy). */
 const VENDOR_DIRS: Array<[string, string]> = [
@@ -26,7 +28,15 @@ const VENDOR_DIRS: Array<[string, string]> = [
   [MATHLIVE_FONTS_PUBLIC_DIR, "node_modules/mathlive/fonts"]
 ];
 
-const MIME: Record<string, string> = { ".css": "text/css", ".js": "text/javascript", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf" };
+/** Courses in the production build. Keep in step with `courses/registry.ts` (enforced by `tests/build/course-images.test.ts`). */
+export const PRODUCTION_COURSES = ["prealgebra"];
+
+/** Each production course's `images/` folder is served at `/courses/<id>/images/` (cartridges write `./images/x.webp`). */
+for (const id of PRODUCTION_COURSES) {
+  if (existsSync(resolve(ROOT, `courses/${id}/images`))) VENDOR_DIRS.push([`courses/${id}/images`, `courses/${id}/images`]);
+}
+
+const MIME: Record<string, string> = { ".webp": "image/webp", ".svg": "image/svg+xml", ".png": "image/png", ".css": "text/css", ".js": "text/javascript", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf" };
 
 /** Files that ship in dist/ but must never be precached by the Service Worker. */
 const LEGACY_SW_PATHS = ["prealgebra", "act-math", "sat-math"].map((slug) => `courses/${slug}/service-worker.js`);
@@ -44,6 +54,61 @@ function walk(dir: string): string[] {
 
 function toPosix(p: string): string {
   return p.split(sep).join("/");
+}
+
+type BundleChunk = { type: string; fileName: string; imports?: string[]; dynamicImports?: string[]; facadeModuleId?: string | null; isEntry?: boolean; viteMetadata?: { importedCss?: Set<string> } };
+
+/**
+ * Splits shipped files into three cache groups (spec: core up front, each course on first open):
+ * - `core`: app shell, entry + CourseShell chunks (static closure), their CSS, KaTeX. Precached on install.
+ * - `shared`: lazy chunks the course shell loads on demand (print, MathLive + fonts, Micro-Labs). Cached on first course open.
+ * - `courses[id]`: that cartridge's chunk and everything it loads. Cached on first open of that course.
+ * Anything else (StaffShell, dev tools) is cached by the runtime cache-first rule when actually used.
+ */
+export function planCaches(bundle: Record<string, unknown>, vendorFiles: string[]): { core: string[]; shared: string[]; courses: Record<string, string[]> } {
+  const chunks = new Map<string, BundleChunk>();
+  for (const [name, item] of Object.entries(bundle)) if ((item as BundleChunk).type === "chunk") chunks.set(name, item as BundleChunk);
+  const closure = (roots: string[], dynamic: boolean, seen = new Set<string>()): Set<string> => {
+    const stack = [...roots];
+    while (stack.length) {
+      const name = stack.pop()!;
+      if (seen.has(name) || !chunks.has(name)) continue;
+      seen.add(name);
+      const c = chunks.get(name)!;
+      stack.push(...(c.imports ?? []), ...(dynamic ? (c.dynamicImports ?? []) : []));
+    }
+    return seen;
+  };
+  const cssOf = (names: Iterable<string>) => [...names].flatMap((n) => [...(chunks.get(n)?.viteMetadata?.importedCss ?? [])]);
+  const htmlSource = (bundle["index.html"] as { source?: string | Uint8Array } | undefined)?.source;
+  const htmlRefs = [...String(htmlSource ?? "").matchAll(/(?:src|href)="\/(assets\/[^"]+\.js)"/g)].map((m) => m[1]!);
+  const entry = [...new Set([...[...chunks.values()].filter((c) => c.isEntry && c.fileName !== "sw.js").map((c) => c.fileName), ...htmlRefs])];
+  const shell = [...chunks.values()].filter((c) => /\/CourseShell\.tsx$/.test(c.facadeModuleId ?? "")).map((c) => c.fileName);
+  const coreChunks = closure([...entry, ...shell], false);
+  const katex = vendorFiles.filter((f) => f.startsWith(KATEX_PUBLIC_DIR + "/"));
+  const core = new Set<string>(["/", ...[...coreChunks, ...cssOf(coreChunks), ...katex].map((n) => `/${n}`)]);
+
+  const courseRoots = new Map<string, string>();
+  for (const c of chunks.values()) {
+    const m = /\/courses\/([^/]+)\/index\.ts$/.exec(c.facadeModuleId ?? "");
+    if (m) courseRoots.set(m[1]!, c.fileName);
+  }
+  const courseChunks = new Set([...courseRoots.values()]);
+  const sharedChunks = new Set<string>();
+  const courseClosure = closure([...courseChunks], true, new Set(coreChunks));
+  const shellClosure = closure(shell, false);
+  for (const root of shellClosure) for (const d of chunks.get(root)?.dynamicImports ?? []) {
+    if (coreChunks.has(d) || courseClosure.has(d) || /\/StaffShell\.tsx$/.test(chunks.get(d)?.facadeModuleId ?? "") || /\/CourseShell\.tsx$/.test(chunks.get(d)?.facadeModuleId ?? "")) continue;
+    for (const n of closure([d], true, new Set(coreChunks))) if (!courseClosure.has(n) && !coreChunks.has(n)) sharedChunks.add(n);
+  }
+  const shared = [...sharedChunks, ...cssOf(sharedChunks), ...vendorFiles.filter((f) => f.startsWith(MATHLIVE_FONTS_PUBLIC_DIR + "/"))].map((n) => `/${n}`);
+  const courses: Record<string, string[]> = {};
+  for (const [id, root] of courseRoots) {
+    const names = [...closure([root], true, new Set(coreChunks))].filter((n) => !sharedChunks.has(n) && !coreChunks.has(n));
+    const images = vendorFiles.filter((f) => f.startsWith(`courses/${id}/images/`));
+    courses[id] = [...names, ...cssOf(names), ...images].map((n) => `/${n}`).sort();
+  }
+  return { core: [...core].filter((n) => !NEVER_PRECACHE.has(n.slice(1))).sort(), shared: [...new Set(shared)].sort(), courses };
 }
 
 /** Copies bridge files, `_headers` and KaTeX, then injects the precache list into `sw.js`. */
@@ -69,12 +134,13 @@ function vdmStaticPlugin(): Plugin {
         this.emitFile({ type: "asset", fileName: to, source: readFileSync(resolve(ROOT, from)) });
       }
 
-      const names = new Set([...Object.keys(bundle), ...copies.map(([, to]) => to), "index.html"]);
-      const precache = [...names]
-        .filter((name) => !NEVER_PRECACHE.has(name))
-        .filter((name) => !name.endsWith(".map"))
-        .map((name) => (name === "index.html" ? "/" : `/${name}`))
-        .sort();
+      const { core, shared, courses } = planCaches(bundle, copies.map(([, to]) => to));
+      const precache = core;
+      this.emitFile({
+        type: "asset",
+        fileName: COURSE_MANIFEST_FILE,
+        source: JSON.stringify({ version: precacheVersion(precache), shared, courses }, null, 2)
+      });
 
       const sw = bundle["sw.js"];
       if (!sw || sw.type !== "chunk") {

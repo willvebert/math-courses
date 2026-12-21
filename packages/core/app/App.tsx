@@ -9,7 +9,8 @@ import { NotFound } from "./NotFound.tsx";
 import { Hub } from "./Hub.tsx";
 import { useRoute, type Route } from "./router.ts";
 import { useServices, useSessionUser } from "./services.tsx";
-
+import { warmCourseCache } from "../sw/warm.ts";
+import { CourseAssetContext } from "../visuals/image-path.ts";
 export function App() {
   const { session, site, dev } = useServices();
   const route = useRoute(dev);
@@ -129,8 +130,14 @@ function LazyCourseShell(props: Parameters<typeof CourseShellType>[0]) {
     courseShellPromise ??= import("./CourseShell.tsx").then((m) => m.CourseShell);
     void courseShellPromise.then((c) => setC(() => c));
   }, []);
+  const courseId = "courseId" in props.route ? props.route.courseId : null;
+  useEffect(() => {
+    if (courseId && import.meta.env.PROD) warmCourseCache(courseId);
+  }, [courseId]);
   return C ? (
-    <C {...props} />
+    <CourseAssetContext.Provider value={courseId}>
+      <C {...props} />
+    </CourseAssetContext.Provider>
   ) : (
     <main class="hub-main">
       <div class="card auth-card muted">Loading…</div>

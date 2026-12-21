@@ -47,8 +47,13 @@ export function precacheCacheName(manifest: readonly string[]): string {
   return `${CACHE_PREFIX}precache-${precacheVersion(manifest)}`;
 }
 
+/** Holds the course chunks cached on first open; versioned with the precache list so a new build drops it. */
+export function coursesCacheName(manifest: readonly string[]): string {
+  return `${CACHE_PREFIX}courses-${precacheVersion(manifest)}`;
+}
+
 /** Caches owned by this app that are stale for the current precache list. */
 export function staleCaches(existing: readonly string[], manifest: readonly string[]): string[] {
-  const keep = new Set([precacheCacheName(manifest), RUNTIME_CACHE]);
+  const keep = new Set([precacheCacheName(manifest), coursesCacheName(manifest), RUNTIME_CACHE]);
   return existing.filter((name) => name.startsWith(CACHE_PREFIX) && !keep.has(name));
 }

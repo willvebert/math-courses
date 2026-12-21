@@ -34,14 +34,19 @@ describe.skipIf(!built)("dist/ contents", () => {
     expect(sw).toContain('"/"');
   });
 
-  it("precaches every shipped chunk and stylesheet, including lazily loaded course and staff chunks", () => {
+  it("precaches the core shell only; every other chunk is listed for first-open caching or runtime caching", () => {
     const sw = fs.readFileSync(path.join(DIST, "sw.js"), "utf8");
     const listed = new Set<string>(JSON.parse(/(\[\s*"\/"[^\]]*\])/.exec(sw)![1]!) as string[]);
+    const plan = JSON.parse(fs.readFileSync(path.join(DIST, "precache-manifest.json"), "utf8")) as { shared: string[]; courses: Record<string, string[]> };
     const assets = files.filter((f) => f.startsWith("assets/") && /\.(js|css)$/.test(f));
     expect(assets.length).toBeGreaterThan(2);
-    expect(assets.filter((f) => !listed.has(`/${f}`))).toEqual([]);
-    expect(assets.some((f) => /^assets\/StaffShell-/.test(f))).toBe(true);
     expect(listed.has("/sw.js")).toBe(false);
+    expect([...listed].some((p) => /\/(StaffShell|prealgebra|mathlive)/.test(p))).toBe(false);
+    expect(Object.keys(plan.courses)).toEqual(["prealgebra"]);
+    const covered = new Set([...listed, ...plan.shared, ...Object.values(plan.courses).flat()]);
+    // Only the staff area (and its print preview) is outside every list (staff are online; it is cached at runtime on first use).
+    expect(assets.filter((f) => !covered.has(`/${f}`)).every((f) => /^assets\/(StaffShell|MentorPrintDoc)-/.test(f))).toBe(true);
+    for (const p of covered) expect(files.includes(p.replace(/^\//, "")) || p === "/", p).toBe(true);
   });
 
   it("ships no dev-only mock cartridges, fixtures or workbench code", () => {
