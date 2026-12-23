@@ -226,3 +226,21 @@ The answer is in bold. Numbers changed only where the old question showed "+ 0" 
 | 4.5 | x² + 6x + 0 = 0 | x² + 6x = 0 |
 | 4.5 | x² + -6x + -3 - n = 0 | x² - 6x - 3 - n = 0 |
 | 4.5 | x² + -8x + -3 - n = 0 | x² - 8x - 3 - n = 0 |
+
+## Step 2: SAT spec gaps (plan, not built)
+
+**Status:** waiting for the owner's approval. Nothing below has changed yet.
+
+Measured on 2026-12-23: 80 versions of each test, and 600 hard modules for the calculator-resistant count.
+
+| Gap | Spec | Today | Plan |
+| --- | --- | --- | --- |
+| Module 1 levels (mocks and final) | `01` §5A: "Bands 1–3 (`10`), Bands 4–5 (`8`), Bands 6–7 (`4`)" | About 11 / 11 / 0 | 10 / 8 / 4, with one level 6 question per area |
+| Typed answers (mocks and final) | `01` §5A: Module 1 "`16 MCQ / 6 SPR`"; both Module 2s "`17 MCQ / 5 SPR`" | 5, then 6 | 6, then 5 |
+| Calculator-resistant questions in the hard module | `01` §5A: "Bands 6–7 (`12`, including >= 4 Desmos-resistant structural items from `U3.S7`, `U4.S3`, `U4.S8`, `U7.S2`, `U9.S3`)" | At levels 6–7: fewer than 4 in 479 of 600. At any level: fewer than 4 in 39 of 600. | At least 4 of the 12 at levels 6–7, every time |
+| Placement areas, per 12-question stage | `03` §4: "4 ALG, 4 ADV, 2 PSDA, 2 GEO" | 3 / 4 / 3 / 2 | 4 / 4 / 2 / 2 |
+| Placement typed answers | `03` §4: "24 (18 / 6)" | 8 of 24 | 6 of 24 |
+| Hard Module 2 Gauntlet areas | `03` §4: "Pure Band 6–7: 7 ALG, 8 ADV (incl. `U3.S7`, `U4.S8`), 3 PSDA, 4 GEO" | About 2 / 12 / 2 / 6, counting U9.S4 as geometry | 7 / 8 / 3 / 4 |
+| Gauntlet typed answers | `03` §4: "22 (16 / 6)" | About 15 of 22 | 6 of 22 |
+
+**What stays:** 12 of 22 hard-module questions at level 6 or 7, the other 10 at level 5, no repeats in a test, and no strategy questions.
