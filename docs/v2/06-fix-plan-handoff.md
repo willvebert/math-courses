@@ -19,15 +19,15 @@
 | Track | Items, in order | Files it may change |
 | --- | --- | --- |
 | Core course fixes | 15, 16, 12, then 13 (Prealgebra and Algebra 1 parts), the lab repairs in 24 | `courses/prealgebra/`, `courses/algebra1/` except `config.ts`, their tests |
-| Test access and tools | 8, 14, then mock scoring by question level | `packages/`, `server/`, assessment settings in `courses/*/config.ts`, their tests |
-| SAT | 15 and 24 (SAT parts), 5 (SAT 9.4), then 3 (SAT figures) | `courses/sat-math/` except `config.ts`, their tests |
+| Test access and tools | 8, 14, then mock scoring by question level | `packages/`, `server/`, calculator and access settings in `courses/*/config.ts`, their tests |
+| SAT | 15 and 24 (SAT parts), the SAT spec gaps below, 5 (SAT 9.4), then 3 (SAT figures) | `courses/sat-math/` (in `config.ts`, only question counts and area mixes, not calculator settings), their tests |
 | ACT | 2 part 5, 1 (ACT part), 6, 15 (ACT parts), then 5, 7 and 3 | `courses/act-math/` except `config.ts`, their tests, this file |
 
 Each track works on its own branch cut from `fix-plan`, and the branches are merged back only when the owner says so. Only the ACT track edits this file.
 
 **Passed on from round 1:**
-- Mock scoring uses each skill's middle level, not the question's own level, so level 6 and 7 questions do not get full weight.
-- SAT Module 1 has no level 6 or 7 questions (spec: 4), the typed-answer split between modules is reversed, some hard modules have 3 calculator-resistant questions (spec: at least 4), and the placement and Hard Module 2 Gauntlet area mixes differ from the spec.
+- Test access track: mock scoring uses each skill's middle level, not the question's own level, so level 6 and 7 questions do not get full weight.
+- SAT track, the SAT spec gaps: Module 1 has no level 6 or 7 questions (spec: 4), the typed-answer split between modules is reversed, some hard modules have 3 calculator-resistant questions (spec: at least 4), and the placement and Hard Module 2 Gauntlet area mixes differ from the spec.
 - Prealgebra `U5.S1` prints its answer; the example in `U7.S3` is sometimes the answer, and it never says to enter two numbers; `U4.S4` and `U6.S2` never ask for lowest terms.
 - Algebra 1 `U9.S1`: the "Spot the Unsorted Quartile Error" title does not match its mistake.
 
