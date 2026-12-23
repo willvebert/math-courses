@@ -37,7 +37,7 @@ After a test, the review page will still show the exact question the student saw
 
 Approved on 2026-12-23: remove these questions from tests only, including the calculator-mode question.
 
-**One limit for now:** the hard module sometimes needs 7 Algebra multiple-choice questions, and U2.S5 has 6 types, so a type can appear twice there with different numbers. The new Algebra questions in item 4 will fix that.
+**Repeated types:** the hard module could at first use the same type of Algebra question twice. Item 4 fixed that.
 
 ## U2.S5 · Systems strategy
 
@@ -458,35 +458,40 @@ These belong with item 4, and I will bring them back in that plan:
 
 # Item 4: the hard module
 
-**Status:** waiting for the owner's approval. No level 6 or 7 question below has been added, and the test builder has not changed.
+**Status:** approved by the owner and built on 2026-12-23.
 
-## What is wrong now
+## Before and after
 
-I measured 60 versions each of Mock 1, Mock 2 and the final, after item 1.
+I measured 60 versions each of Mock 1, Mock 2 and the final, before and after item 4.
 
-| Hard module (22 questions) | Now | The spec asks for |
-|---|---|---|
-| Levels 3 and 4 | None | 4 |
-| Level 5 | About 18 | 6 |
-| Levels 6 and 7 | About 4 | 12 |
+| Hard module (22 questions) | Before | After | The spec asks for |
+|---|---|---|---|
+| Levels 3 and 4 | None | None | 4 |
+| Level 5 | About 18 | 10, every time | 6 |
+| Levels 6 and 7 | About 4 | 12, every time | 12 |
+| Level 7 alone | Fewer than 1 | 3 or more, usually 4 or 5 | Not set |
 
-The course does not have enough good questions to fix this by reserving places alone. Algebra has one type at level 6 or 7. Data has two, both typed, and one of them has only 3 different versions. Geometry has two typed types besides the U9.S4 questions added in item 1.
+Questions per area and typed-answer counts did not change. The levels of Module 1 and the easier Module 2 stayed within about 2 points. No test in the course repeated a question in 60 versions of each; before, the mocks and the final had about 100 repeats between them.
 
-## The plan
+**Why new questions were needed:** the course did not have enough good questions to fix this by reserving places alone. Algebra had one type at level 6 or 7. Data had two, both typed, and one of them had only 3 different versions. Geometry had two typed types besides the U9.S4 questions added in item 1.
+
+## The approved plan
 
 1. **Add 21 new types of question:** 15 at level 6 and 6 at level 7, across all four areas.
 2. **Reserve 12 of the 22 places for levels 6 and 7** in the hard module of both mocks and the final: 4 Algebra, 4 Advanced Math, 2 Data and 2 Geometry. At least 3 of the 12 will be level 7.
-3. **Keep the other 10 places at level 5.** The spec allows four of them to drop to levels 3 and 4. I recommend not doing that, because it would make part of the module easier than it is today.
+3. **Keep the other 10 places at level 5.** The spec allows four of them to drop to levels 3 and 4. We did not do that, because it would make part of the module easier than it was.
 4. **Stop repeats across the whole test,** not only between neighboring questions.
 5. **Keep everything else the same:** questions per area, multiple choice and typed counts, and the easier modules.
 
-**How I checked the drafts:** I generated 1,500 of each type and worked out each answer again by a second method. None disagreed. Each type has at least 75 different versions. All are original, and the levels are my judgment. I have not yet built a hard module with them.
+**How I checked the drafts:** I worked out the answer to at least 1,900 of each type again by a second method. None disagreed. Each type has at least 75 different versions. All are original, and the levels are my judgment. I also read two complete hard modules. Some wrong choices below changed slightly after approval, so that the right answer moves around more.
+
+**Two small choices made while building:** each hard module now has exactly 2 typed Geometry questions, because the course has only one multiple-choice Geometry type at level 5 and it would otherwise appear twice. A retry after a test keeps the same type of question with new numbers. The new questions appear only in the hard module, not in practice.
 
 **Left out unless you ask:** Module 1 has no level 6 or 7 questions, though the spec asks for 4. The typed-answer split, the placement mix and the Gauntlet mix also differ from the spec, as listed above.
 
 ## Current and new, by area
 
-| Area | A level 6 or 7 place is usually filled now by | New types |
+| Area | Most of these places used to hold | New types |
 |---|---|---|
 | Algebra | A level 5 question | 6: two candidates for k, two price changes, greatest possible number, triangle between two lines, where perpendicular lines meet, absolute value with a false solution |
 | Advanced Math | A level 5 question | 5: two unknown numerators, rate over a different period, two conditions on a polynomial, solutions related to each other, midpoint between two intersections |

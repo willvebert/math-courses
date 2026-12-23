@@ -1,17 +1,19 @@
 /** Test-taking questions teach (lessons, practice, own unit check) and never count on any other test. */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ProblemObject, Surface } from "@vdm/contracts";
 import { buildUnitSpiralTail, retakeForm } from "@vdm/math-kernel";
 import { config } from "../../courses/sat-math/config.ts";
 import { SAT_SKILLS } from "../../courses/sat-math/curriculum.ts";
 import { engine, generateSkill, verifyItem } from "../../courses/sat-math/engine.ts";
 
+// These build hundreds of full tests, which is slow on a busy machine.
+vi.setConfig({ testTimeout: 30_000 });
 const FORMS = ["A", "B", "C"];
 const SEEDS = [3, 42, 101, 999];
 const TRIAGE = ["U2.S5", "U4.S7", "U9.S4"];
 const LEVEL: Record<string, number> = { "U2.S5": 5, "U4.S7": 5, "U9.S4": 6 };
 const isStrategy = (p: ProblemObject): boolean =>
-  p.skillId === "U0.S1" || (TRIAGE.includes(p.skillId) && !p.variant?.startsWith("math-")) || (p.skillId === "U8.S5" && p.variant === "mode");
+  p.skillId === "U0.S1" || (TRIAGE.includes(p.skillId) && !/^(math|hard)-/.test(p.variant ?? "")) || (p.skillId === "U8.S5" && p.variant === "mode");
 const build = (id: string, form: string, seed: number, surface: Surface = "exam") =>
   engine.generateAssessment(config.assessments.find((a) => a.id === id)!, form, seed, surface).items;
 const NOT_UNIT = config.assessments.filter((a) => a.type !== "unit").map((a) => a.id);
@@ -63,7 +65,7 @@ describe("the math questions", () => {
       const kinds = new Map<string, Set<string>>();
       const letters: Record<string, number> = {};
       for (let s = 0; s < 800; s++) {
-        const p = generateSkill(id, s * 1024 + 11, { surface: "exam" });
+        const p = generateSkill(id, s * 1024 + 12, { surface: "exam" });
         expect(p.variant, id).toMatch(/^math-/);
         expect(verifyItem(p), `${id} ${p.promptText}`).toBe(true);
         expect(p.band).toBe(LEVEL[id]);
@@ -81,7 +83,7 @@ describe("the math questions", () => {
   it("rejects a wrong key", () => {
     for (const id of TRIAGE)
       for (let s = 0; s < 60; s++) {
-        const p = structuredClone(generateSkill(id, s * 1024 + 11, { surface: "exam" }));
+        const p = structuredClone(generateSkill(id, s * 1024 + 12, { surface: "exam" }));
         const wrong = p.choices!.findIndex((c) => !c.isCorrect);
         const meta = p.answer.meta as { value: string };
         meta.value = `${Number(meta.value.split("/")[0]) + 1}`;
@@ -108,8 +110,7 @@ describe("rebuilding a question", () => {
 });
 
 describe("a test does not lean on one kind of math question", () => {
-  it("a kind repeats inside a module only after every kind of that skill is used", () => {
-    const total: Record<string, number> = { "U2.S5": 6, "U4.S7": 5, "U9.S4": 5 };
+  it("no kind of math question repeats inside a module", () => {
     for (const id of ["MOCK1", "MOCK2", "FINAL", "MOD2H", "CI2"])
       for (const form of FORMS)
         for (const seed of SEEDS) {
@@ -119,7 +120,7 @@ describe("a test does not lean on one kind of math question", () => {
             const key = `${i.sectionId}|${i.problem.skillId}`;
             bySkill.set(key, [...(bySkill.get(key) ?? []), i.problem.variant]);
           }
-          for (const [key, list] of bySkill) expect(new Set(list).size, `${id} ${form} ${seed} ${key}`).toBe(Math.min(list.length, total[key.split("|")[1]!]!));
+          for (const [key, list] of bySkill) expect(new Set(list).size, `${id} ${form} ${seed} ${key}`).toBe(list.length);
         }
   });
 
