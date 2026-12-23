@@ -2,7 +2,8 @@
  * XSS-safe prose + math rendering. Prose is parsed by `parseRichText()` into an AST and rendered as text nodes;
  * the only HTML injected is KaTeX's escaped output (see `katex.ts`). Same components serve interactive and print.
  */
-import { looksLikePlainProse, parseRichText } from "@vdm/math-kernel";
+import { Fragment } from "preact";
+import { looksLikePlainProse, parseRichText, type RichNode } from "@vdm/math-kernel";
 import { renderLatex } from "./katex.ts";
 
 export function TeX(props: { latex: string; display?: boolean; class?: string }) {
@@ -10,6 +11,27 @@ export function TeX(props: { latex: string; display?: boolean; class?: string })
   if (!html) return <code class={props.class}>{props.latex}</code>;
   const Tag = props.display ? "div" : "span";
   return <Tag class={props.class} data-latex={props.latex} dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+/** True where a paragraph gap would be doubled: the ends of the text, and beside display math (already a block). */
+function blockEdge(n: RichNode | undefined): boolean {
+  return !n || (n.type === "math" && n.display);
+}
+
+/** A blank line in authored text (`\n\n`) starts a new paragraph. `<br>` works in every container, print included. */
+function withParagraphs(text: string, trimStart: boolean, trimEnd: boolean) {
+  const parts = text.split(/[ \t]*\n[ \t]*\n\s*/);
+  if (parts.length === 1) return text;
+  return parts.map((part, i) => {
+    const gap = i > 0 && !(i === 1 && trimStart && !parts[0]) && !(i === parts.length - 1 && trimEnd && !part);
+    return (
+      <Fragment key={i}>
+        {gap ? <br /> : null}
+        {gap ? <br /> : null}
+        {part}
+      </Fragment>
+    );
+  });
 }
 
 export function RichText(props: { text: string | null | undefined; as?: "span" | "div" | "p"; class?: string }) {
@@ -20,7 +42,7 @@ export function RichText(props: { text: string | null | undefined; as?: "span" |
       {nodes.map((n, i) => {
         switch (n.type) {
           case "text":
-            return n.text;
+            return withParagraphs(n.text, blockEdge(nodes[i - 1]), blockEdge(nodes[i + 1]));
           case "strong":
             return <strong key={i}>{n.text}</strong>;
           case "em":

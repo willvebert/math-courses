@@ -21,6 +21,7 @@ import { resolveTools } from "../../tools/resolve.ts";
 import { ToolBar } from "../../tools/Tools.tsx";
 import type { CourseData } from "../course-data.ts";
 import { ItemActions } from "./ItemActions.tsx";
+import { RichText } from "../../render/RichMath.tsx";
 
 export type PracticeMode =
   | { kind: "skill"; skillId: string }
@@ -296,7 +297,7 @@ export function PracticeRunner(props: PracticeRunnerProps) {
             </span>
           ) : (
             <span class="pill pill-teal" data-testid="skill-badge">
-              {p.skillId} · {info?.title ?? ""}
+              {p.skillId} · <RichText text={info?.title} />
             </span>
           )}
           {slot.isSpiral && !blind && slot.context === "spiral" ? <span class="pill pill-indigo">Spiral Review</span> : null}
@@ -366,7 +367,7 @@ export function PracticeRunner(props: PracticeRunnerProps) {
       ) : null}
       {counted && slot.isSpiral ? (
         <p class="muted" style={{ margin: 0 }} data-testid="spiral-source">
-          Source skill: {p.skillId} · {info?.title ?? ""}
+          Source skill: {p.skillId} · <RichText text={info?.title} />
         </p>
       ) : null}
 

@@ -13,6 +13,7 @@ import { useCourseData } from "../course-data.ts";
 import { navigate, onLinkClick, routePath } from "../router.ts";
 import { useSessionUser } from "../services.tsx";
 import { ReviewItem } from "./ReviewItem.tsx";
+import { RichText } from "../../render/RichMath.tsx";
 
 type Filter = "all" | "missed" | "marked";
 
@@ -156,7 +157,7 @@ function ReviewBody(props: { module: CourseModule; sync: CourseSync; record: Tes
             <div class="row-wrap">
               <strong>Question {record.indices[cur.k]! + 1}</strong>
               <span class="pill pill-slate">
-                {cur.it.s} · {skillTitle(cur.it.s)}
+                {cur.it.s} · <RichText text={skillTitle(cur.it.s)} />
               </span>
               {cur.it.fl ? <span class="pill pill-amber">Marked</span> : null}
             </div>

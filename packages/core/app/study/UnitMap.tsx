@@ -5,6 +5,7 @@
 import type { CourseConfig, MasteryStage, SyncStateV2, UnitAccess } from "@vdm/contracts";
 import { retakeForm, stageLabel } from "@vdm/math-kernel";
 import { onLinkClick, routePath } from "../router.ts";
+import { RichText } from "../../render/RichMath.tsx";
 
 export interface UnitMapProps {
   config: CourseConfig;
@@ -101,7 +102,7 @@ export function UnitMap(props: UnitMapProps) {
                   data-skill={s.id}
                 >
                   <span>
-                    {s.id} {s.title}
+                    {s.id} <RichText text={s.title} />
                   </span>
                   <span class={`status-dot s${stage}`} title={stageLabel(stage)} aria-label={stageLabel(stage)} />
                 </button>

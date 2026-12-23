@@ -15,6 +15,7 @@ import { onLinkClick } from "../router.ts";
 import { useServices } from "../services.tsx";
 import { createStaffApi, errorText, safeCall, type RosterStudent, type SnapshotAttempt, type StaffApi, type StudentSnapshot } from "./staff-api.ts";
 import { STAGE_LABEL, STAGE_PILL, studentAccess, summarize, type MentorSummary } from "./summary.ts";
+import { RichText } from "../../render/RichMath.tsx";
 
 const MentorPrintDoc = lazy(() => import("../../print/MentorPrintDoc.tsx").then((m) => ({ default: m.MentorPrintDoc })));
 
@@ -571,7 +572,7 @@ function UnitsTab(props: { api: StaffApi; snap: StudentSnapshot; module: CourseM
                 {summary.skills.map((r) => (
                   <tr key={r.skillId} data-skill={r.skillId}>
                     <td class="mono-cell">
-                      {r.skillId} <span class="muted">{r.title}</span>
+                      {r.skillId} <span class="muted"><RichText text={r.title} /></span>
                     </td>
                     <td>
                       <span class={`pill ${STAGE_PILL[r.stage]}`}>{STAGE_LABEL[r.stage]}</span>

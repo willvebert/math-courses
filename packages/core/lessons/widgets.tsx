@@ -10,7 +10,7 @@ export function WorkedExample(props: { widget: WorkedExampleW; predict?: boolean
   const [revealed, setRevealed] = useState(props.predict ? 0 : w.steps.length);
   return (
     <div class="card-subtle stack-sm" data-widget="worked-example">
-      <strong>{w.title}</strong>
+      <strong><RichText text={w.title} /></strong>
       <RichText as="div" class="problem-prompt" text={w.prompt} />
       {w.promptLatex ? <TeX class="problem-latex" latex={w.promptLatex} display /> : null}
       <div class="stack-xs">
@@ -42,7 +42,7 @@ export function ErrorDebugger(props: { widget: ErrorDebuggerW }) {
   return (
     <div class="card-subtle stack-sm" data-widget="error-debugger">
       <div class="eyebrow">Error Debugger — Spot the Mistake</div>
-      {w.title ? <strong>{w.title}</strong> : null}
+      {w.title ? <strong><RichText text={w.title} /></strong> : null}
       <RichText as="div" text={w.prompt} />
       {w.promptLatex ? <TeX class="problem-latex" latex={w.promptLatex} display /> : null}
       <div class="stack-xs">
@@ -100,11 +100,11 @@ export function ContrastCard(props: { widget: ContrastCardW }) {
   const w = props.widget;
   return (
     <div class="card-subtle stack-sm" data-widget="contrast-card">
-      {w.title ? <strong>{w.title}</strong> : null}
+      {w.title ? <strong><RichText text={w.title} /></strong> : null}
       <div class="contrast-grid">
         {[w.left, w.right].map((side, idx) => (
           <div key={idx} class="card stack-xs">
-            <span class={`pill ${idx === 0 ? "pill-teal" : "pill-indigo"}`}>{side.title}</span>
+            <span class={`pill ${idx === 0 ? "pill-teal" : "pill-indigo"}`}><RichText text={side.title} /></span>
             {side.latex ? <TeX class="problem-latex" latex={side.latex} display /> : null}
             <RichText as="div" text={side.summary} />
             {(w.steps ?? []).map((st, i) => {

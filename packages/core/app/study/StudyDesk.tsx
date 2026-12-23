@@ -19,6 +19,7 @@ import { FormulaDeckView, formulaDeckStats } from "./FormulaDeck.tsx";
 import { PhoneQr } from "./PhoneQr.tsx";
 import { PracticeRunner, type PracticeMode } from "./PracticeRunner.tsx";
 import { examHref, UnitMap } from "./UnitMap.tsx";
+import { RichText } from "../../render/RichMath.tsx";
 
 export type StudyTab = "today" | "lesson" | "practice" | "formulas";
 
@@ -116,7 +117,7 @@ export function StudyDesk(props: StudyDeskProps) {
   return (
     <div class="desk-shell" data-testid="study-desk">
       <button type="button" class="mobile-curriculum-toggle no-print" aria-expanded={mobileOpen} onClick={() => setMobileOpen(!mobileOpen)}>
-        Units & Skills · {activeSkill ? `${activeSkill}: ${activeTitle}` : "Browse"} <span>{mobileOpen ? "▴" : "▾"}</span>
+        <RichText text={`Units & Skills · ${activeSkill ? `${activeSkill}: ${activeTitle}` : "Browse"}`} /> <span>{mobileOpen ? "▴" : "▾"}</span>
       </button>
       <aside class={`card desk-sidebar no-print${mobileOpen ? "" : " mobile-collapsed"}`}>
         <UnitMap
@@ -134,7 +135,7 @@ export function StudyDesk(props: StudyDeskProps) {
           <div class="card stack-sm call-pen" data-testid="call-pen">
             <div class="row-between">
               <strong>
-                Review · {callPen.skillId} {data.skills.get(callPen.skillId)?.title ?? ""}
+                Review · {callPen.skillId} <RichText text={data.skills.get(callPen.skillId)?.title} />
               </strong>
               <button
                 type="button"
@@ -291,7 +292,7 @@ function TodayTab(
           <ul class="stack-xs" style={{ margin: 0 }}>
             {cl.items.map((it) => (
               <li key={it.skillId}>
-                {it.skillId} {data.skills.get(it.skillId)?.title ?? ""}: {it.completedReps} / {it.requiredReps}
+                {it.skillId} <RichText text={data.skills.get(it.skillId)?.title} />: {it.completedReps} / {it.requiredReps}
               </li>
             ))}
           </ul>
@@ -332,7 +333,7 @@ function TodayTab(
           <div class="card-subtle session-step-card">
             <span class="pill pill-teal">Step 2</span>
             <strong>Lesson: {props.activeSkill}</strong>
-            <p class="muted">{data.skills.get(props.activeSkill)?.title ?? "Pick a skill from the unit map."}</p>
+            <p class="muted"><RichText text={data.skills.get(props.activeSkill)?.title ?? "Pick a skill from the unit map."} /></p>
             <button type="button" class="btn btn-secondary btn-sm" onClick={() => props.onTab("lesson")}>
               Open Lesson
             </button>
@@ -633,7 +634,7 @@ function LessonTab(props: StudyDeskProps & { data: CourseData; skillId: string; 
     return (
       <div class="card stack-sm">
         <h2 style={{ margin: 0 }}>
-          {info.s.id}: {info.s.title}
+          {info.s.id}: <RichText text={info.s.title} />
         </h2>
         <p class="muted">There is no written lesson for this skill yet. Practice builds it step by step.</p>
         <div>

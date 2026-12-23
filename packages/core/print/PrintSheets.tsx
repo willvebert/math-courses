@@ -130,7 +130,7 @@ export function GuidedNotesView(props: { notes: GuidedNotes }) {
       {n.skills.map((s, i) => (
         <section key={s.id} class={i < n.skills.length - 1 ? "print-page-break" : ""} data-skill={s.id}>
           <h2>
-            {s.id}: {s.title}
+            {s.id}: <RichText text={s.title} />
           </h2>
           {s.lesson ? (
             <>
@@ -270,7 +270,7 @@ export function WallRoadmapView(props: { config: CourseConfig; state: SyncStateV
           <ul class="print-roadmap-list">
             {u.skills.map((s) => (
               <li key={s.id}>
-                {STAGE_MARK[props.state.skills[s.id]?.stage ?? 0]} {s.id} {s.title}
+                {STAGE_MARK[props.state.skills[s.id]?.stage ?? 0]} {s.id} <RichText text={s.title} />
               </li>
             ))}
           </ul>
@@ -309,7 +309,7 @@ export function CallSheetView(props: { data: CallSheetData }) {
       <ul>
         {d.tuneUps.map((t) => (
           <li key={t.skillId}>
-            {t.skillId} {t.title}
+            {t.skillId} <RichText text={t.title} />
           </li>
         ))}
       </ul>

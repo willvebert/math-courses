@@ -109,7 +109,7 @@ export function LessonView(props: LessonViewProps) {
           {l.unit} · ~{l.estimatedMinutes} min
         </div>
         <h2>
-          {l.id}: {l.title}
+          {l.id}: <RichText text={l.title} />
         </h2>
       </header>
 

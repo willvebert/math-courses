@@ -6,24 +6,34 @@
 
 ## 0. Progress and current order (updated 2026-12-23)
 
-**Done, on branch `fix-plan` (local, not pushed):**
+**Done and combined on branch `fix-plan` (local, not pushed):**
 - The clean-start checks, and removal of the `longDrill` check.
+- Item 1, SAT part: strategy questions are off every SAT test except the skill's own unit check.
 - Item 2, parts 1 to 4: ACT ratings approved and applied; 11 level 6 and 7 question types added (`courses/act-math/generators/hard.ts`); five ACT question types that were too close to official questions replaced. Records: `audit/act-rerating-table.md`, `audit/act-hard-question-samples.md`, `audit/act-replacement-samples.md`.
+- Item 4: 12 of 22 SAT hard-module questions are level 6 or 7, with 21 new types (`courses/sat-math/generators/hard.ts`). Record: `audit/sat-test-samples.md`.
+- Items 9, 10 and 11: unfinished answers, answer formats, and exact questions saved for review. Checked in a browser.
+- Item 20, part: the 16 Prealgebra and Algebra 1 rewrites. Record: `audit/lesson-rewrite-samples.md`. Blank lines now show as paragraph breaks, and math in skill titles displays instead of raw code.
 
-**Order now.** The owner asked for the work to run in parallel where reasonable. This replaces "one item at a time" across tracks; each track still does one item at a time and stops at every approval point.
+**Round 2.** Each track does one item at a time and stops at every approval point.
 
-| Track | Items | Files it may change |
+| Track | Items, in order | Files it may change |
 | --- | --- | --- |
-| Scoring | 9, 10, 11 | `packages/`, `server/`, their tests |
-| Lesson rewrites | 20: the 16 Prealgebra and Algebra 1 rewrites first | `courses/prealgebra/lessons/`, `courses/algebra1/lessons/`, their tests |
-| SAT tests | 1 (SAT part), then 4 | `courses/sat-math/` except lessons and labs, their tests |
-| ACT | 2 part 5, then 1 (ACT part) and 6 | `courses/act-math/`, their tests |
+| Core course fixes | 15, 16, 12, then 13 (Prealgebra and Algebra 1 parts), the lab repairs in 24 | `courses/prealgebra/`, `courses/algebra1/` except `config.ts`, their tests |
+| Test access and tools | 8, 14, then mock scoring by question level | `packages/`, `server/`, assessment settings in `courses/*/config.ts`, their tests |
+| SAT | 15 and 24 (SAT parts), 5 (SAT 9.4), then 3 (SAT figures) | `courses/sat-math/` except `config.ts`, their tests |
+| ACT | 2 part 5, 1 (ACT part), 6, 15 (ACT parts), then 5, 7 and 3 | `courses/act-math/` except `config.ts`, their tests, this file |
 
 Each track works on its own branch cut from `fix-plan`, and the branches are merged back only when the owner says so. Only the ACT track edits this file.
 
-**Next, after these:** items 17 to 19 and 22 (hints, worked solutions, links to earlier skills), the 7 SAT and ACT lesson rewrites, the 72 trims, labs and pictures, then the rest of the plan.
+**Passed on from round 1:**
+- Mock scoring uses each skill's middle level, not the question's own level, so level 6 and 7 questions do not get full weight.
+- SAT Module 1 has no level 6 or 7 questions (spec: 4), the typed-answer split between modules is reversed, some hard modules have 3 calculator-resistant questions (spec: at least 4), and the placement and Hard Module 2 Gauntlet area mixes differ from the spec.
+- Prealgebra `U5.S1` prints its answer; the example in `U7.S3` is sometimes the answer, and it never says to enter two numbers; `U4.S4` and `U6.S2` never ask for lowest terms.
+- Algebra 1 `U9.S1`: the "Spot the Unsorted Quartile Error" title does not match its mistake.
 
-**Known test quirk:** the Algebra 1 "strict KaTeX" test can pass its 5-second limit in a full run on a busy computer. Run `npx vitest run tests/algebra1` alone to confirm, and do not raise the limit.
+**After round 2:** items 17 to 19 and 22 (hints, worked solutions, links to earlier skills), the 7 SAT and ACT lesson rewrites, the 72 trims, labs and pictures, then the app items in Step 4.
+
+**Known test quirk:** slow tests can go past their 5-second limit in a full run on a busy computer, most often the Algebra 1 "strict KaTeX" test. Use `npx vitest run --maxWorkers=3`, rerun any timeout alone, and do not raise the limit.
 
 ## 1. The goal
 
