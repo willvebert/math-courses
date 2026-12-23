@@ -1,7 +1,7 @@
 # SAT test fixes: plan and sample questions
 
 **Status:** item 1 was approved by the owner and built on 2026-12-23. Strategy, pacing and calculator-mode questions are off tests only; they stay in lessons, practice, drills and their own unit checks.
-**Date:** 2026-12-23. **Covers:** item 1 (SAT part) of the fix plan. Item 4 gets its own section here after item 1 is done.
+**Date:** 2026-12-23. **Covers:** item 1 (SAT part) of the fix plan. Item 4 has its own section at the end.
 
 ## Before and after
 
@@ -453,3 +453,260 @@ These belong with item 4, and I will bring them back in that plan:
 - **Placement:** the spec asks for 4 Algebra, 4 Advanced Math, 2 Data and 2 Geometry questions per stage, with 3 typed. The builder uses 3, 4, 3 and 2, with 4 typed.
 - **Hard Module 2 Gauntlet:** the spec sets a mix of areas (7, 8, 3 and 4). The builder doesn't follow it.
 - **Repeats:** 180 mock and final tests had 138 repeated questions, because the builder compares only neighboring questions.
+
+---
+
+# Item 4: the hard module
+
+**Status:** waiting for the owner's approval. No level 6 or 7 question below has been added, and the test builder has not changed.
+
+## What is wrong now
+
+I measured 60 versions each of Mock 1, Mock 2 and the final, after item 1.
+
+| Hard module (22 questions) | Now | The spec asks for |
+|---|---|---|
+| Levels 3 and 4 | None | 4 |
+| Level 5 | About 18 | 6 |
+| Levels 6 and 7 | About 4 | 12 |
+
+The course does not have enough good questions to fix this by reserving places alone. Algebra has one type at level 6 or 7. Data has two, both typed, and one of them has only 3 different versions. Geometry has two typed types besides the U9.S4 questions added in item 1.
+
+## The plan
+
+1. **Add 21 new types of question:** 15 at level 6 and 6 at level 7, across all four areas.
+2. **Reserve 12 of the 22 places for levels 6 and 7** in the hard module of both mocks and the final: 4 Algebra, 4 Advanced Math, 2 Data and 2 Geometry. At least 3 of the 12 will be level 7.
+3. **Keep the other 10 places at level 5.** The spec allows four of them to drop to levels 3 and 4. I recommend not doing that, because it would make part of the module easier than it is today.
+4. **Stop repeats across the whole test,** not only between neighboring questions.
+5. **Keep everything else the same:** questions per area, multiple choice and typed counts, and the easier modules.
+
+**How I checked the drafts:** I generated 1,500 of each type and worked out each answer again by a second method. None disagreed. Each type has at least 75 different versions. All are original, and the levels are my judgment. I have not yet built a hard module with them.
+
+**Left out unless you ask:** Module 1 has no level 6 or 7 questions, though the spec asks for 4. The typed-answer split, the placement mix and the Gauntlet mix also differ from the spec, as listed above.
+
+## Current and new, by area
+
+| Area | A level 6 or 7 place is usually filled now by | New types |
+|---|---|---|
+| Algebra | A level 5 question | 6: two candidates for k, two price changes, greatest possible number, triangle between two lines, where perpendicular lines meet, absolute value with a false solution |
+| Advanced Math | A level 5 question | 5: two unknown numerators, rate over a different period, two conditions on a polynomial, solutions related to each other, midpoint between two intersections |
+| Data | A level 5 question | 5: greatest possible mean from intervals, largest possible value, missing group size from two means, missing percent in a chain, probability in the other direction |
+| Geometry | A level 5 question | 5: equilateral triangle in a circle, trapezoid from its perimeter, arc between two tangents, surface area from volume, part of the hypotenuse |
+
+## New Algebra questions
+
+### Two candidates for k (U2.S5, level 7)
+
+**Why it is hard:** The coefficients allow two values of k. The student must test both against the constants and reject the one that gives infinitely many solutions.
+
+1. kx + 20y = 50<br>5x + ky = 25<br>In the given system of equations, k is a constant. For which value of k does the system have no solution?<br>**A) −10** · B) 0 · C) 10 · D) 100
+2. kx + 3y = −27<br>27x + ky = 81<br>In the given system of equations, k is a constant. For which value of k does the system have no solution?<br>A) −81 · B) −9 · **C) 9** · D) 81
+3. kx + 4y = −36<br>9x + ky = 54<br>In the given system of equations, k is a constant. For which value of k does the system have no solution?<br>A) −6 · B) 0 · **C) 6** · D) 36
+4. kx + 3y = −6<br>12x + ky = 12<br>In the given system of equations, k is a constant. For which value of k does the system have no solution?<br>A) −36 · B) −6 · C) 0 · **D) 6**
+5. kx + 2y = −18<br>18x + ky = 54<br>In the given system of equations, k is a constant. For which value of k does the system have no solution?<br>A) −36 · B) −6 · **C) 6** · D) 36
+
+### Two price changes (U2.S5, level 6)
+
+**Why it is hard:** The second equation has to be built from two different percent changes before the system can be solved.
+
+1. Last month, 4 desk lamps and 6 wall clocks cost a total of $260. This month, the price of each desk lamp is 20% greater and the price of each wall clock is 10% less than last month, and the same order costs $276. What was the price, in dollars, of one desk lamp last month?<br>A) 20 · B) 26 · **C) 35** · D) 140
+2. Last month, 5 desk lamps and 4 wall clocks cost a total of $295. This month, the price of each desk lamp is 20% greater and the price of each wall clock is 20% less than last month, and the same order costs $306. What was the price, in dollars, of one desk lamp last month?<br>A) 30 · **B) 35** · C) 42 · D) 65
+3. Last month, 3 bags of soil and 2 bags of gravel cost a total of $45. This month, the price of each bag of soil is 40% greater and the price of each bag of gravel is 40% less than last month, and the same order costs $39. What was the price, in dollars, of one bag of soil last month?<br>**A) 5** · B) 7 · C) 15 · D) 20
+4. Last month, 5 desk lamps and 4 wall clocks cost a total of $265. This month, the price of each desk lamp is 20% greater and the price of each wall clock is 40% less than last month, and the same order costs $234. What was the price, in dollars, of one desk lamp last month?<br>**A) 25** · B) 30 · C) 35 · D) 60
+5. Last month, 4 rolls of tape and 3 cans of paint cost a total of $140. This month, the price of each roll of tape is 20% greater and the price of each can of paint is 20% less than last month, and the same order costs $120. What was the price, in dollars, of one roll of tape last month?<br>**A) 5** · B) 6 · C) 20 · D) 40
+
+### Greatest possible number (U2.S4, level 6)
+
+**Why it is hard:** Two conditions pull in opposite directions, and the exact boundary is not a whole number, so the student must decide which way to round.
+
+1. A theater will buy wooden chairs for $23 each and folding chairs for $10 each. It needs at least 33 items in all and can spend no more than $670. What is the greatest number of wooden chairs it can buy?<br>A) 7 · B) 20 · **C) 26** · D) 27
+2. A library will buy hardcover books for $19 each and paperback books for $10 each. It needs at least 40 items in all and can spend no more than $710. What is the greatest number of hardcover books it can buy?<br>A) 6 · **B) 34** · C) 35 · D) 37
+3. A library will buy hardcover books for $23 each and paperback books for $15 each. It needs at least 35 items in all and can spend no more than $700. What is the greatest number of hardcover books it can buy?<br>A) 14 · B) 18 · **C) 21** · D) 22
+4. A library will buy hardcover books for $24 each and paperback books for $15 each. It needs at least 28 items in all and can spend no more than $630. What is the greatest number of hardcover books it can buy?<br>A) 5 · B) 16 · **C) 23** · D) 24
+5. A library will buy hardcover books for $14 each and paperback books for $6 each. It needs at least 39 items in all and can spend no more than $350. What is the greatest number of hardcover books it can buy?<br>**A) 14** · B) 15 · C) 17 · D) 25
+
+### Triangle between two lines (U2.S5, level 6)
+
+**Why it is hard:** The student has to find three corners from two equations, then see which side and which distance make the area.
+
+1. In the xy-plane, the lines y = 2x + 15 and y = 3x + 23 and the y-axis form a triangle. What is the area, in square units, of the triangle?<br>A) 4 · B) 8 · **C) 32** · D) 152
+2. In the xy-plane, the lines y = −3x − 10 and y = x − 2 and the y-axis form a triangle. What is the area, in square units, of the triangle?<br>**A) 8** · B) 10 · C) 12 · D) 16
+3. In the xy-plane, the lines y = −4x − 21 and y = 3x + 14 and the y-axis form a triangle. What is the area, in square units, of the triangle?<br>A) 35/2 · B) 35 · **C) 175/2** · D) 185/2
+4. In the xy-plane, the lines y = x + 4 and y = −4x − 16 and the y-axis form a triangle. What is the area, in square units, of the triangle?<br>A) 20 · **B) 40** · C) 44 · D) 80
+5. In the xy-plane, the lines y = 4x − 33 and y = −x + 2 and the y-axis form a triangle. What is the area, in square units, of the triangle?<br>A) 35 · B) 175/2 · **C) 245/2** · D) 245
+
+### Where perpendicular lines meet (U2.S5, level 6)
+
+**Why it is hard:** The second equation is not given. It has to be written from a slope relationship and a point before the system exists.
+
+1. In the xy-plane, line p is defined by y = (−3/2)x − 21. Line q is perpendicular to line p and passes through the point (−11, −11). Lines p and q intersect at the point (a, b). What is the value of a?<br>A) −17 · B) −11 · C) −9 · **D) −8**
+2. In the xy-plane, line p is defined by y = 3x + 18. Line q is perpendicular to line p and passes through the point (−9, 11). Lines p and q intersect at the point (a, b). What is the value of a?<br>A) −9 · **B) −3** · C) 6 · D) 9
+3. In the xy-plane, line p is defined by y = (−1/2)x − 5. Line q is perpendicular to line p and passes through the point (4, −2). Lines p and q intersect at the point (a, b). What is the value of a?<br>A) −6 · B) −2 · **C) 2** · D) 4
+4. In the xy-plane, line p is defined by y = (−1/2)x + 2. Line q is perpendicular to line p and passes through the point (−7, 8). Lines p and q intersect at the point (a, b). What is the value of a?<br>A) −12 · **B) −8** · C) 6 · D) 8
+5. In the xy-plane, line p is defined by y = 1/3x − 8. Line q is perpendicular to line p and passes through the point (7, 1). Lines p and q intersect at the point (a, b). What is the value of a?<br>A) 4 · B) 7 · **C) 9** · D) 27
+
+### Absolute value with a false solution (U1.S6, level 6)
+
+**Why it is hard:** Both cases give a number, but one fails in the original equation, so solving is not enough.
+
+1. What is the solution to the equation |4x − 6| = 6x − 14?<br>**Typed answer: 4**
+2. What is the solution to the equation |6x − 20| = 8x − 8?<br>**Typed answer: 2**
+3. What is the solution to the equation |4x − 30| = 5x − 15?<br>**Typed answer: 5**
+4. What is the solution to the equation |3x − 4| = 4x − 24?<br>**Typed answer: 20**
+5. What is the solution to the equation |5x − 13| = 7x − 23?<br>**Typed answer: 5**
+
+## New Advanced Math questions
+
+### Two unknown numerators (U3.S2, level 7)
+
+**Why it is hard:** An identity must be turned into a system by matching coefficients, or solved by choosing x-values that the original expression does not allow.
+
+1. (10x + 46)/[(x + 7)(x + 1)] = A/(x + 7) + B/(x + 1)<br>The given equation is true for all x > 7, where A and B are constants. What is the value of AB?<br>A) −24 · B) 6 · **C) 24** · D) 46
+2. (15x − 17)/(x + 1)(x − 3) = A/(x + 1) + B/(x − 3)<br>The given equation is true for all x > 3, where A and B are constants. What is the value of AB?<br>A) −56 · B) 8 · C) 15 · **D) 56**
+3. (−8x + 8)/(x + 1)(x − 7) = A/(x + 1) + B/(x − 7)<br>The given equation is true for all x > 7, where A and B are constants. What is the value of AB?<br>A) −12 · B) −8 · C) −2 · **D) 12**
+4. (3x + 31)/(x + 5)(x − 3) = A/(x + 5) + B/(x − 3)<br>The given equation is true for all x > 5, where A and B are constants. What is the value of AB?<br>**A) −10** · B) 3 · C) 10 · D) 31
+5. (9x − 39)/(x − 1)(x − 6) = A/(x − 1) + B/(x − 6)<br>The given equation is true for all x > 6, where A and B are constants. What is the value of AB?<br>A) −18 · B) 6 · C) 9 · **D) 18**
+
+### Rate over a different period (U5.S4, level 6)
+
+**Why it is hard:** The rate must be compounded into a new period. Multiplying the percent, the natural shortcut, gives a wrong choice.
+
+1. The number of cells in a sample is modeled by a function that increases by 30% every 12 hours. The initial value is 550 cells. By what percent does the value increase each day?<br>A) 60 · **B) 69** · C) 99 · D) 169
+2. The number of cells in a sample is modeled by a function that increases by 20% every 12 hours. The initial value is 550 cells. By what percent does the value increase each day?<br>A) 20 · B) 40 · **C) 44** · D) 144
+3. The mass of a substance is modeled by a function that increases by 30% every 6 months. The initial value is 900 grams. By what percent does the value increase each year?<br>A) 30 · **B) 69** · C) 99 · D) 169
+4. The number of cells in a sample is modeled by a function that increases by 10% every 12 hours. The initial value is 500 cells. By what percent does the value increase each day?<br>A) 10 · **B) 21** · C) 31 · D) 121
+5. The mass of a substance is modeled by a function that increases by 40% every 30 minutes. The initial value is 150 grams. By what percent does the value increase each hour?<br>A) 80 · **B) 96** · C) 136 · D) 196
+
+### Two conditions on a polynomial (U3.S6, level 6)
+
+**Why it is hard:** Each fact about division becomes an equation, and the two equations form a system the question never mentions.
+
+1. The polynomial x³ + ax² + bx + 6, where a and b are constants, has x + 1 as a factor. When the polynomial is divided by x − 2, the remainder is 6. What is the value of a + b?<br>**Typed answer: −1**
+2. The polynomial x³ + ax² + bx + 6, where a and b are constants, has x + 2 as a factor. When the polynomial is divided by x + 1, the remainder is 10. What is the value of a + b?<br>**Typed answer: −13**
+3. The polynomial x³ + ax² + bx + 9, where a and b are constants, has x + 1 as a factor. When the polynomial is divided by x − 3, the remainder is 72. What is the value of a + b?<br>**Typed answer: 10**
+4. The polynomial x³ + ax² + bx − 2, where a and b are constants, has x + 1 as a factor. When the polynomial is divided by x − 2, the remainder is 30. What is the value of a + b?<br>**Typed answer: 7**
+5. The polynomial x³ + ax² + bx − 1, where a and b are constants, has x + 1 as a factor. When the polynomial is divided by x − 2, the remainder is −21. What is the value of a + b?<br>**Typed answer: −10**
+
+### Solutions related to each other (U4.S3, level 6)
+
+**Why it is hard:** Neither solution is given. The student combines the relationship with the sum of the solutions, then uses the product.
+
+1. In the equation 6x² + 120x + c = 0, c is a constant. One solution to the equation is 4 times the other solution. What is the value of c?<br>**Typed answer: 384**
+2. In the equation 5x² − 80x + c = 0, c is a constant. One solution to the equation is 3 times the other solution. What is the value of c?<br>**Typed answer: 240**
+3. In the equation 6x² − 30x + c = 0, c is a constant. One solution to the equation is 4 times the other solution. What is the value of c?<br>**Typed answer: 24**
+4. In the equation 3x² + 90x + c = 0, c is a constant. One solution to the equation is 4 times the other solution. What is the value of c?<br>**Typed answer: 432**
+5. In the equation 4x² + 60x + c = 0, c is a constant. One solution to the equation is 2 times the other solution. What is the value of c?<br>**Typed answer: 200**
+
+### Midpoint between two intersections (U4.S7, level 7)
+
+**Why it is hard:** The intersection points are messy. The question can be answered without finding them, by using the sum of the solutions.
+
+1. y = x² + 2x + 2<br>y = −4x + 6<br>In the xy-plane, the graphs of the given equations intersect at points P and Q. What is the y-coordinate of the midpoint of segment PQ?<br>A) −3 · B) 5 · C) 6 · **D) 18**
+2. y = 2x² − 6x − 8<br>y = −4x + 2<br>In the xy-plane, the graphs of the given equations intersect at points P and Q. What is the y-coordinate of the midpoint of segment PQ?<br>A) −2 · **B) 0** · C) 2 · D) 4
+3. y = x² − 9x + 7<br>y = −x − 2<br>In the xy-plane, the graphs of the given equations intersect at points P and Q. What is the y-coordinate of the midpoint of segment PQ?<br>A) −13 · B) −10 · **C) −6** · D) 4
+4. y = x² + 9x + 2<br>y = −x + 11<br>In the xy-plane, the graphs of the given equations intersect at points P and Q. What is the y-coordinate of the midpoint of segment PQ?<br>A) −18 · B) −5 · C) 6 · **D) 16**
+5. y = x² − x + 1<br>y = −2x + 12<br>In the xy-plane, the graphs of the given equations intersect at points P and Q. What is the y-coordinate of the midpoint of segment PQ?<br>A) 11 · B) 12 · **C) 13** · D) 14
+
+## New Data questions
+
+### Greatest possible mean from intervals (U7.S2, level 6)
+
+**Why it is hard:** The exact values are hidden. The student must place every value at the top of its interval and notice that the endpoint itself is not included.
+
+1. The table summarizes a data set that gives the number of orders a bakery filled on each of several days. All values in the data set are integers. What is the greatest possible mean of the data set?<br>Table: At least 0 but less than 10 → 5; At least 10 but less than 20 → 2; At least 20 but less than 30 → 9; At least 30 but less than 40 → 4<br>A) 16 · B) 21 · **C) 25** · D) 39
+2. The table summarizes a data set that gives the number of visitors to a museum on each of several days. All values in the data set are integers. What is the greatest possible mean of the data set?<br>Table: At least 20 but less than 25 → 3; At least 25 but less than 30 → 6; At least 30 but less than 35 → 1; At least 35 but less than 40 → 1<br>A) 25 · **B) 29** · C) 30 · D) 39
+3. The table summarizes a data set that gives the number of visitors to a museum on each of several days. All values in the data set are integers. What is the greatest possible mean of the data set?<br>Table: At least 60 but less than 70 → 4; At least 70 but less than 80 → 2; At least 80 but less than 90 → 3; At least 90 but less than 100 → 1<br>A) 71 · B) 76 · **C) 80** · D) 81
+4. The table summarizes a data set that gives the number of visitors to a museum on each of several days. All values in the data set are integers. What is the greatest possible mean of the data set?<br>Table: At least 20 but less than 40 → 1; At least 40 but less than 60 → 1; At least 60 but less than 80 → 2; At least 80 but less than 100 → 6<br>A) 66 · B) 76 · **C) 85** · D) 86
+5. The table summarizes a data set that gives the number of visitors to a museum on each of several days. All values in the data set are integers. What is the greatest possible mean of the data set?<br>Table: At least 50 but less than 60 → 8; At least 60 but less than 70 → 1; At least 70 but less than 80 → 4; At least 80 but less than 90 → 7<br>A) 65 · **B) 74** · C) 75 · D) 89
+
+### Largest possible value (U7.S2, level 7)
+
+**Why it is hard:** To make one value as large as possible, every other value must be as small as the median and the word "different" allow.
+
+1. Seven runners finished different numbers of races last year. The least number was 1, the median was 11, and the mean was 13. What is the greatest possible number of races for one of them?<br>A) 25 · B) 47 · **C) 49** · D) 52
+2. Five volunteers packed different numbers of boxes last year. The least number was 1, the median was 20, and the mean was 25. What is the greatest possible number of boxes for one of them?<br>A) 49 · B) 80 · **C) 81** · D) 83
+3. Five students read different numbers of books last year. The least number was 2, the median was 15, and the mean was 24. What is the greatest possible number of books for one of them?<br>A) 46 · **B) 84** · C) 85 · D) 86
+4. Five employees completed different numbers of projects last year. The least number was 2, the median was 14, and the mean was 16. What is the greatest possible number of projects for one of them?<br>A) 30 · B) 45 · **C) 46** · D) 47
+5. Seven students read different numbers of books last year. The least number was 1, the median was 20, and the mean was 25. What is the greatest possible number of books for one of them?<br>A) 104 · **B) 106** · C) 109 · D) 112
+
+### Missing group size from two means (U7.S1, level 6)
+
+**Why it is hard:** The unknown is a number of people, not a value, and it appears on both sides of the equation.
+
+1. The mean test score of 20 students in group A is 94. The mean test score of the students in group B is 52. The mean test score of all the students in the two groups is 87. How many students are in group B?<br>**Typed answer: 4**
+2. The mean heart rate, in beats per minute, of 14 patients in group A is 70. The mean heart rate, in beats per minute, of the patients in group B is 51. The mean heart rate, in beats per minute, of all the patients in the two groups is 65. How many patients are in group B?<br>**Typed answer: 5**
+3. The mean test score of 10 students in group A is 75. The mean test score of the students in group B is 56. The mean test score of all the students in the two groups is 66. How many students are in group B?<br>**Typed answer: 9**
+4. The mean heart rate, in beats per minute, of 14 patients in group A is 72. The mean heart rate, in beats per minute, of the patients in group B is 81. The mean heart rate, in beats per minute, of all the patients in the two groups is 74. How many patients are in group B?<br>**Typed answer: 4**
+5. The mean test score of 7 students in group A is 84. The mean test score of the students in group B is 60. The mean test score of all the students in the two groups is 74. How many students are in group B?<br>**Typed answer: 5**
+
+### Missing percent in a chain (U6.S4, level 6)
+
+**Why it is hard:** The second percent applies to a changed amount, so adding or subtracting the percents gives a wrong answer.
+
+1. A museum increased the price of a yearly pass by 75% and later decreased the new price by p%. The final price was 68% greater than the original price. What is the value of p?<br>**Typed answer: 4**
+2. A store increased the price of a jacket by 150% and later decreased the new price by p%. The final price was 90% greater than the original price. What is the value of p?<br>**Typed answer: 24**
+3. A museum increased the price of a yearly pass by 75% and later decreased the new price by p%. The final price was 40% greater than the original price. What is the value of p?<br>**Typed answer: 20**
+4. A company increased the price of a printer by 25% and later decreased the new price by p%. The final price was 20% less than the original price. What is the value of p?<br>**Typed answer: 36**
+5. A farm increased the price of a crate of apples by 75% and later decreased the new price by p%. The final price was 9% less than the original price. What is the value of p?<br>**Typed answer: 48**
+
+### Probability in the other direction (U7.S4, level 6)
+
+**Why it is hard:** The percents are given by group, but the question starts from the outcome, so the student must rebuild the counts.
+
+1. A gym has 60 morning members and 220 evening members. Of the morning members, 25% take a yoga class. Of the evening members, 45% take a yoga class. If one of the people who take a yoga class is selected at random, what is the probability that this person is one of the morning members? (Express your answer as a decimal or fraction, not as a percent.)<br>**Typed answer: 5/38**
+2. A school has 200 juniors and 220 seniors. Of the juniors, 90% play a sport. Of the seniors, 75% play a sport. If one of the people who play a sport is selected at random, what is the probability that this person is one of the juniors? (Express your answer as a decimal or fraction, not as a percent.)<br>**Typed answer: 12/23**
+3. A gym has 80 morning members and 60 evening members. Of the morning members, 45% take a yoga class. Of the evening members, 80% take a yoga class. If one of the people who take a yoga class is selected at random, what is the probability that this person is one of the morning members? (Express your answer as a decimal or fraction, not as a percent.)<br>**Typed answer: 3/7**
+4. A company has 60 remote employees and 240 office employees. Of the remote employees, 40% speak a second language. Of the office employees, 10% speak a second language. If one of the people who speak a second language is selected at random, what is the probability that this person is one of the remote employees? (Express your answer as a decimal or fraction, not as a percent.)<br>**Typed answer: 1/2**
+5. A gym has 300 morning members and 180 evening members. Of the morning members, 50% take a yoga class. Of the evening members, 40% take a yoga class. If one of the people who take a yoga class is selected at random, what is the probability that this person is one of the morning members? (Express your answer as a decimal or fraction, not as a percent.)<br>**Typed answer: 25/37**
+
+## New Geometry questions
+
+### Equilateral triangle in a circle (U8.S3, level 6)
+
+**Why it is hard:** No side is given. The student must draw a radius, find a 30-60-90 triangle, and build the side from it.
+
+1. An equilateral triangle is inscribed in a circle with an area of 144π square units. What is the perimeter, in units, of the triangle?<br>A) 12√3 · B) 18√3 · **C) 36√3** · D) 108√3
+2. An equilateral triangle is inscribed in a circle with a radius of 16 units. What is the area, in square units, of the triangle?<br>A) 48√3 · **B) 192√3** · C) 256√3 · D) 384√3
+3. An equilateral triangle is inscribed in a circle with an area of 576π square units. What is the perimeter, in units, of the triangle?<br>A) 36√3 · B) 48√3 · **C) 72√3** · D) 432√3
+4. An equilateral triangle is inscribed in a circle with an area of 324π square units. What is the perimeter, in units, of the triangle?<br>A) 36√3 · **B) 54√3** · C) 108√3 · D) 243√3
+5. An equilateral triangle is inscribed in a circle with a radius of 12 units. What is the area, in square units, of the triangle?<br>A) 36√3 · **B) 108√3** · C) 144√3 · D) 216√3
+
+### Trapezoid from its perimeter (U8.S3, level 7)
+
+**Why it is hard:** The height and the slanted sides are both missing. The student must split the figure, use the perimeter, then use the Pythagorean theorem.
+
+1. In trapezoid ABCD, sides AD and BC are parallel and sides AB and CD have equal length. The length of BC is 15 units, the length of AD is 29 units, and the perimeter of the trapezoid is 94 units. What is the area, in square units, of trapezoid ABCD?<br>A) 360 · **B) 528** · C) 550 · D) 696
+2. In trapezoid ABCD, sides AD and BC are parallel and sides AB and CD have equal length. The length of BC is 5 units, the length of AD is 77 units, and the perimeter of the trapezoid is 160 units. What is the area, in square units, of trapezoid ABCD?<br>A) 75 · B) 345 · **C) 615** · D) 1599
+3. In trapezoid ABCD, sides AD and BC are parallel and sides AB and CD have equal length. The length of BC is 4 units, the length of AD is 16 units, and the perimeter of the trapezoid is 40 units. What is the area, in square units, of trapezoid ABCD?<br>A) 32 · **B) 80** · C) 100 · D) 128
+4. In trapezoid ABCD, sides AD and BC are parallel and sides AB and CD have equal length. The length of BC is 24 units, the length of AD is 34 units, and the perimeter of the trapezoid is 84 units. What is the area, in square units, of trapezoid ABCD?<br>A) 288 · **B) 348** · C) 377 · D) 696
+5. In trapezoid ABCD, sides AD and BC are parallel and sides AB and CD have equal length. The length of BC is 6 units, the length of AD is 22 units, and the perimeter of the trapezoid is 62 units. What is the area, in square units, of trapezoid ABCD?<br>**A) 210** · B) 238 · C) 330 · D) 420
+
+### Arc between two tangents (U9.S2, level 6)
+
+**Why it is hard:** The central angle is not given. It has to come from the four-sided figure made by two radii and two tangent lines.
+
+1. Lines PA and PB are tangent to a circle at points A and B. The radius of the circle is 18 units, and the measure of angle APB is 70°. What is the length, in units, of minor arc AB?<br>A) 7π · **B) 11π** · C) 25π · D) 99π
+2. Lines PA and PB are tangent to a circle at points A and B. The radius of the circle is 15 units, and the measure of angle APB is 108°. What is the length, in units, of minor arc AB?<br>A) 3π · **B) 6π** · C) 9π · D) 45π
+3. Lines PA and PB are tangent to a circle at points A and B. The radius of the circle is 18 units, and the measure of angle APB is 100°. What is the length, in units, of minor arc AB?<br>**A) 8π** · B) 10π · C) 28π · D) 72π
+4. Lines PA and PB are tangent to a circle at points A and B. The radius of the circle is 22 units, and the measure of angle APB is 108°. What is the length, in units, of minor arc AB?<br>**A) 44/5π** · B) 66/5π · C) 176/5π · D) 484/5π
+5. Lines PA and PB are tangent to a circle at points A and B. The radius of the circle is 15 units, and the measure of angle APB is 150°. What is the length, in units, of minor arc AB?<br>A) 5/4π · **B) 5/2π** · C) 25/2π · D) 55/2π
+
+### Surface area from volume (U9.S3, level 6)
+
+**Why it is hard:** The volume gives the height, but surface area needs the slant height, so there is a hidden right triangle in between.
+
+1. A right square pyramid has a volume of 512 cubic feet. Each side of its base is 16 feet long. What is the total surface area, in square feet, of the pyramid?<br>**Typed answer: 576**
+2. A right square pyramid has a volume of 7680 cubic feet. Each side of its base is 48 feet long. What is the total surface area, in square feet, of the pyramid?<br>**Typed answer: 4800**
+3. A right square pyramid has a volume of 4096 cubic inches. Each side of its base is 32 inches long. What is the total surface area, in square inches, of the pyramid?<br>**Typed answer: 2304**
+4. A right square pyramid has a volume of 384 cubic centimeters. Each side of its base is 12 centimeters long. What is the total surface area, in square centimeters, of the pyramid?<br>**Typed answer: 384**
+5. A right square pyramid has a volume of 2400 cubic feet. Each side of its base is 30 feet long. What is the total surface area, in square feet, of the pyramid?<br>**Typed answer: 1920**
+
+### Part of the hypotenuse (U8.S4, level 7)
+
+**Why it is hard:** Three similar triangles share the same angle. The student must use one ratio in the large triangle and again in a smaller one.
+
+1. In triangle ABC, angle C is a right angle and sin A = 7/25. The length of side BC is 35 units. Point D lies on side AB, and segment CD is perpendicular to side AB. What is the length, in units, of segment CD?<br>**Typed answer: 168/5**
+2. In triangle ABC, angle C is a right angle and sin A = 5/13. The length of side BC is 195 units. Point D lies on side AB, and segment CD is perpendicular to side AB. What is the length, in units, of segment AD?<br>**Typed answer: 432**
+3. In triangle ABC, angle C is a right angle and sin A = 5/13. The length of side BC is 325 units. Point D lies on side AB, and segment CD is perpendicular to side AB. What is the length, in units, of segment CD?<br>**Typed answer: 300**
+4. In triangle ABC, angle C is a right angle and sin A = 24/25. The length of side BC is 2400 units. Point D lies on side AB, and segment CD is perpendicular to side AB. What is the length, in units, of segment CD?<br>**Typed answer: 672**
+5. In triangle ABC, angle C is a right angle and sin A = 24/25. The length of side BC is 1200 units. Point D lies on side AB, and segment CD is perpendicular to side AB. What is the length, in units, of segment CD?<br>**Typed answer: 336**
