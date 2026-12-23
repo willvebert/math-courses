@@ -4,6 +4,27 @@
 **Owner:** Will, who runs a tutoring company
 **Read next:** `AGENTS.md`, then `docs/v2/v2-handoff.md` (decisions 12 to 19). Evidence is in `docs/v2/audit/student-audit.md`.
 
+## 0. Progress and current order (updated 2026-12-23)
+
+**Done, on branch `fix-plan` (local, not pushed):**
+- The clean-start checks, and removal of the `longDrill` check.
+- Item 2, parts 1 to 4: ACT ratings approved and applied; 11 level 6 and 7 question types added (`courses/act-math/generators/hard.ts`); five ACT question types that were too close to official questions replaced. Records: `audit/act-rerating-table.md`, `audit/act-hard-question-samples.md`, `audit/act-replacement-samples.md`.
+
+**Order now.** The owner asked for the work to run in parallel where reasonable. This replaces "one item at a time" across tracks; each track still does one item at a time and stops at every approval point.
+
+| Track | Items | Files it may change |
+| --- | --- | --- |
+| Scoring | 9, 10, 11 | `packages/`, `server/`, their tests |
+| Lesson rewrites | 20: the 16 Prealgebra and Algebra 1 rewrites first | `courses/prealgebra/lessons/`, `courses/algebra1/lessons/`, their tests |
+| SAT tests | 1 (SAT part), then 4 | `courses/sat-math/` except lessons and labs, their tests |
+| ACT | 2 part 5, then 1 (ACT part) and 6 | `courses/act-math/`, their tests |
+
+Each track works on its own branch cut from `fix-plan`, and the branches are merged back only when the owner says so. Only the ACT track edits this file.
+
+**Next, after these:** items 17 to 19 and 22 (hints, worked solutions, links to earlier skills), the 7 SAT and ACT lesson rewrites, the 72 trims, labs and pictures, then the rest of the plan.
+
+**Known test quirk:** the Algebra 1 "strict KaTeX" test can pass its 5-second limit in a full run on a busy computer. Run `npx vitest run tests/algebra1` alone to confirm, and do not raise the limit.
+
 ## 1. The goal
 
 A student can learn this math independently, usually with a tutor guiding and monitoring, and finish ready for the next course or the test. Fix the four live courses first. The finished work then becomes the model for new course cartridges.

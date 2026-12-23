@@ -91,7 +91,7 @@ export const u4s1: SkillGen = {
         if (q.r === q.a) return null;
         const num = polyTex([q.p, -q.p * q.r]);
         return numDraft({
-          variant: "domain", level: 4, steps: 2, closer: "what", key: q.a, params: q, errs: s1Dom,
+          variant: "domain", level: 2, steps: 2, closer: "what", key: q.a, params: q, errs: s1Dom,
           specs: [
             { why: "neg", tag: "domain_exclusion_forgotten", trace: "Used the opposite of the value that makes the denominator zero.", recipe: "sign-slip" },
             { why: "zero", tag: "domain_exclusion_forgotten", trace: "Assumed zero is the only excluded value.", recipe: "overgeneralize" },
@@ -110,7 +110,7 @@ export const u4s1: SkillGen = {
     return attempt(() => ({ a: rng.int(1, 4), b: nonzero(-6, 6, rng), c: nonzero(-9, 9, rng), k: rng.int(1, 4) }), (q) => {
       const key = q.a * q.k * q.k - q.b * q.k + q.c;
       return numDraft({
-        variant: "negInput", level: 3, steps: 2, closer: "value", key, params: q, errs: s1Neg,
+        variant: "negInput", level: 2, steps: 2, closer: "value", key, params: q, errs: s1Neg,
         specs: [
           { why: "pos", tag: "answered_intermediate_value", trace: "Evaluated $f$ at the positive input.", recipe: "read-input" },
           { why: "negSq", tag: "answered_intermediate_value", trace: "Read $(-k)^2$ as $-k^2$.", recipe: "sign-slip" },
@@ -206,7 +206,7 @@ export const u4s2: SkillGen = {
     return attempt(() => ({ a: rng.int(2, 5), b: nonzero(-9, 9, rng) }), (q) => {
     const key = invText(q.b, q.a);
     return textDraft({
-      variant: "form", level: 4, steps: 2, closer: "which", kind: "latex", keyText: key, params: q, errs: s2Form,
+      variant: "form", level: 3, steps: 2, closer: "which", kind: "latex", keyText: key, params: q, errs: s2Form,
       specs: [
         { why: "signB", tag: "inverse_swap_missed", trace: "Used the wrong sign on the constant when undoing it.", recipe: "sign-slip" },
         { why: "recip", tag: "inverse_swap_missed", trace: "Took the reciprocal of $f(x)$.", recipe: "inverted" },
@@ -327,7 +327,7 @@ export const u4s3: SkillGen = {
     return attempt(() => ({ p: nonzero(-6, 6, rng), q: nonzero(-6, 6, rng), h: nonzero(-5, 5, rng), k: nonzero(-5, 5, rng) }), (q) => {
       const key = q.p + q.h + q.q + q.k;
       return numDraft({
-        variant: "shift", level: 3, steps: 2, closer: "what", key, params: q, errs: s3Shift,
+        variant: "shift", level: 4, steps: 2, closer: "what", key, params: q, errs: s3Shift,
         specs: [
           { why: "xFlip", tag: "transformation_direction_flip", trace: "Moved the point the wrong way horizontally.", recipe: "sign-slip" },
           { why: "yFlip", tag: "transformation_direction_flip", trace: "Moved the point the wrong way vertically.", recipe: "wrong-side" },
@@ -431,7 +431,7 @@ export const u4s4: SkillGen = {
         const key = q0.m * fac.p ** q0.t;
         const what = q.up ? "increases" : "decreases";
         return numDraft({
-          variant: "rate", level: 5, steps: 3, closer: "value", modeling: true, key, params: q, errs: s4Rate, fade: true,
+          variant: "rate", level: 4, steps: 3, closer: "value", modeling: true, key, params: q, errs: s4Rate, fade: true,
           specs: [
             { why: "oneYear", tag: "growth_factor_vs_rate", trace: "Applied the yearly change only once.", recipe: "stop-early" },
             { why: "linear", tag: "growth_factor_vs_rate", trace: `Took ${r}% of the starting value for each year instead of compounding.`, recipe: "wrong-operation" },
@@ -551,7 +551,7 @@ export const u4s5: SkillGen = {
       return attempt(() => ({ r: rng.int(2, 4), m: nonzero(-5, 5, rng), q: nonzero(-9, 9, rng), t: nonzero(-5, 5, rng), s: 0 }), (z0) => {
         const z = { ...z0, s: z0.r * z0.t };
         return numDraft({
-          variant: "horizontal", level: 4, steps: 2, closer: "value", key: z.m, params: z, errs: s5H,
+          variant: "horizontal", level: 2, steps: 2, closer: "value", key: z.m, params: z, errs: s5H,
           specs: [
             { why: "lead", tag: "answered_intermediate_value", trace: "Reported the numerator's coefficient without dividing.", recipe: "stop-early" },
             { why: "vert", tag: "asymptote_vs_hole", trace: "Gave the vertical asymptote's $x$-value.", recipe: "wrong-side" },
@@ -656,7 +656,7 @@ export const u4s6: SkillGen = {
         const key = q.b ** q.y;
         if (key > 700) return null;
         return numDraft({
-          variant: "convert", level: 3, steps: 1, closer: "value", key, params: q, errs: s6Conv,
+          variant: "convert", level: 2, steps: 1, closer: "value", key, params: q, errs: s6Conv,
           specs: [
             { why: "prod", tag: "log_rule_misapplied", trace: "Multiplied the base and the logarithm.", recipe: "wrong-operation" },
             { why: "flip", tag: "log_rule_misapplied", trace: "Swapped the base and the exponent.", recipe: "wrong-side" },
@@ -675,7 +675,7 @@ export const u4s6: SkillGen = {
         if (q.i === q.j) return null;
         const key = q.i + q.j;
         return numDraft({
-          variant: "laws", level: 4, steps: 2, closer: "value", key, params: q, errs: s6Law,
+          variant: "laws", level: 3, steps: 2, closer: "value", key, params: q, errs: s6Law,
           specs: [
             { why: "prod", tag: "log_rule_misapplied", trace: "Multiplied the two logarithms instead of adding them." },
             { why: "argProd", tag: "log_rule_misapplied", trace: "Reported the product of the two numbers rather than its logarithm.", recipe: "stop-early" },
@@ -697,7 +697,7 @@ export const u4s6: SkillGen = {
       const key = q.b ** q.d - q.c;
       if (key <= 0 || key > 200) return null;
       return numDraft({
-        variant: "solve", level: 4, steps: 2, closer: "value", key, params: q, errs: s6Solve,
+        variant: "solve", level: 3, steps: 2, closer: "value", key, params: q, errs: s6Solve,
         specs: [
           { why: "prod", tag: "log_rule_misapplied", trace: "Multiplied the base and the right side to undo the logarithm." },
           { why: "plusC", tag: "log_rule_misapplied", trace: "Added the constant instead of subtracting it.", recipe: "sign-slip" },

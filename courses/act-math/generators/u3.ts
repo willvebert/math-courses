@@ -61,7 +61,7 @@ export const u3s1: SkillGen = {
     const which = rng.int(0, 3);
     if (which === 0) {
       return attempt(() => ({ a: rng.int(1, 4), b: nonzero(-6, 6, rng) }), (q) => textDraft({
-        variant: "square", level: 3, steps: 2, closer: "which", kind: "latex", keyText: polyTex(sqArr.key!(q)), params: q, errs: textsOf(sqArr),
+        variant: "square", level: 2, steps: 2, closer: "which", kind: "latex", keyText: polyTex(sqArr.key!(q)), params: q, errs: textsOf(sqArr),
         specs: [
           { why: "noCross", tag: "freshman_square", trace: "Squared each term and left out the middle term." },
           { why: "noSqA", tag: "freshman_square", trace: "Did not square the coefficient of $x$.", recipe: "not-powered" },
@@ -76,7 +76,7 @@ export const u3s1: SkillGen = {
     }
     if (which === 1) {
       return attempt(() => ({ a: rng.int(1, 5), b: rng.int(1, 8) }), (q) => textDraft({
-        variant: "diffsq", level: 3, steps: 2, closer: "which", kind: "latex", keyText: polyTex(dsArr.key!(q)), params: q, errs: textsOf(dsArr),
+        variant: "diffsq", level: 2, steps: 2, closer: "which", kind: "latex", keyText: polyTex(dsArr.key!(q)), params: q, errs: textsOf(dsArr),
         specs: [
           { why: "sumSq", tag: "freshman_square", trace: "Added the squares instead of subtracting." },
           { why: "squareOf", tag: "freshman_square", trace: "Treated the product as the square of a difference.", recipe: "rule-almost-right" },
@@ -94,7 +94,7 @@ export const u3s1: SkillGen = {
         if (gcd(q.a, q.b) !== 1) return null;
         const keyT = factText(factChoices.key!(q));
         return textDraft({
-          variant: "factor", level: 3, steps: 2, closer: "which", kind: "latex", keyText: keyT, params: q, errs: factErrs,
+          variant: "factor", level: 2, steps: 2, closer: "which", kind: "latex", keyText: keyT, params: q, errs: factErrs,
           specs: [
             { why: "sign", tag: "distribute_negative_dropped", trace: "Gave the second term the wrong sign inside the parentheses." },
             { why: "noX", tag: "factor_missed_gcf", trace: "Factored out the number but not the variable.", recipe: "missing-term" },
@@ -205,7 +205,7 @@ export const u3s2: SkillGen = {
       return attempt(() => ({ r: nonzero(-8, 8, rng), s: nonzero(-8, 8, rng) }), (q) => {
         if (q.r === q.s || q.r + q.s === 0 || Math.abs(q.r) === Math.abs(q.s)) return null;
         return textDraft({
-          variant: "build", level: 4, steps: 2, closer: "which", fade: true, kind: "latex", keyText: `${polyTex(s2Build.key!(q))} = 0`, params: q, errs: buildTexts(s2Build),
+          variant: "build", level: 3, steps: 2, closer: "which", fade: true, kind: "latex", keyText: `${polyTex(s2Build.key!(q))} = 0`, params: q, errs: buildTexts(s2Build),
           specs: [
             { why: "signB", tag: "vieta_sign_error", trace: "Used the sum of the solutions as the middle coefficient without changing its sign." },
             { why: "signC", tag: "vieta_sign_error", trace: "Gave the constant term the sign of the wrong product.", recipe: "wrong-operation" },
@@ -224,7 +224,7 @@ export const u3s2: SkillGen = {
         if (q.a * q.m * q.m > 300) return null;
         const k = q.a * q.m * q.m;
         return numDraft({
-          variant: "disc", level: 5, steps: 3, closer: "value", fade: true, key: k, params: q, errs: s2Disc,
+          variant: "disc", level: 4, steps: 3, closer: "value", fade: true, key: k, params: q, errs: s2Disc,
           specs: [
             { why: "drop4", tag: "discriminant_sign_or_4a_drop", trace: "Set the discriminant equal to zero but left the 4 out." },
             { why: "half", tag: "discriminant_sign_or_4a_drop", trace: "Used $2a$ where the discriminant has $4a$.", recipe: "rule-almost-right" },
@@ -345,7 +345,7 @@ export const u3s3: SkillGen = {
           { why: "negK", tag: "vertex_form_sign_flip", trace: "Took the opposite of the constant.", recipe: "rule-almost-right" as const }
         ];
         return numDraft({
-          variant: askX ? "vertexX" : "vertexY", level: 3, steps: 2, closer: "what", key: askX ? q.h : q.k, params: q, errs: askX ? s3VertX : s3VertY,
+          variant: askX ? "vertexX" : "vertexY", level: 2, steps: 2, closer: "what", key: askX ? q.h : q.k, params: q, errs: askX ? s3VertX : s3VertY,
           specs: askX ? specsX : specsY,
           stem: `In the standard $(x, y)$ coordinate plane, the graph of $${form}$ is a parabola. What is the ${askX ? "$x$" : "$y$"}-coordinate of the vertex of the parabola?`,
           solution: [{ annotation: `In vertex form $y = a(x - h)^2 + k$ the vertex is $(h, k)$. Here $h = ${q.h}$ and $k = ${q.k}$.` }, { annotation: `The ${askX ? "$x$" : "$y$"}-coordinate is ${askX ? q.h : q.k}.` }],
@@ -354,7 +354,7 @@ export const u3s3: SkillGen = {
       }, { a: 2, h: -3, k: 5 });
     }
     return attempt(() => ({ a: rng.pick([2, 3, 4, 5, 6, 8, 10, 16]), T: rng.int(1, 8), obj: rng.pick(["ball", "rocket", "stone", "arrow"]), verb: rng.pick(["thrown", "launched", "fired"]) }), (q) => q.a * q.T * q.T > 700 ? null : numDraft({
-      variant: "model", level: 5, steps: 3, closer: "what", modeling: true, key: q.a * q.T * q.T, params: q, errs: s3Model,
+      variant: "model", level: 4, steps: 3, closer: "what", modeling: true, key: q.a * q.T * q.T, params: q, errs: s3Model,
       specs: [
         { why: "T", tag: "wrong_target_quantity", trace: "Reported the time of the maximum instead of the height." },
         { why: "b", tag: "answered_intermediate_value", trace: "Reported the coefficient of $t$.", recipe: "read-input" },
@@ -459,7 +459,7 @@ export const u3s4: SkillGen = {
       if (new Set(q.z.map(Math.abs)).size < 3) return null;
       const keyText = factorsText(q.z, [1, 1, 1]);
       return textDraft({
-        variant: "zeros", level: 4, steps: 2, closer: "which", fade: true, kind: "latex", keyText, params: q, errs: zerosErr,
+        variant: "zeros", level: 3, steps: 2, closer: "which", fade: true, kind: "latex", keyText, params: q, errs: zerosErr,
         specs: [
           { why: "flipAll", tag: "factor_theorem_sign", trace: "Used each zero as the constant in its factor, with the same sign." },
           { why: "flipOne", tag: "factor_theorem_sign", trace: "Got the sign of one factor backward.", recipe: "rule-almost-right" },
@@ -585,7 +585,7 @@ export const u3s6: SkillGen = {
         const key = choose(q.n, q.j) * q.b ** (q.n - q.j);
         if (Math.abs(key) > 700 || q.n - q.j < 2) return null;
         return numDraft({
-          variant: "term", level: 4, steps: 2, closer: "what", key, params: q, errs: s6Term,
+          variant: "term", level: 5, steps: 2, closer: "what", key, params: q, errs: s6Term,
           specs: [
             { why: "noCoef", tag: "binomial_coefficient_slip", trace: "Left out the binomial coefficient." },
             { why: "powerBug", tag: "binomial_coefficient_slip", trace: "Put the power on the wrong part of the term.", recipe: "wrong-base" },
@@ -603,7 +603,7 @@ export const u3s6: SkillGen = {
       return attempt(() => ({ a: rng.int(1, 5), b: nonzero(-5, 5, rng) }), (q) => {
         const key = q.a + q.b;
         return numDraft({
-          variant: "match", level: 4, steps: 3, closer: "value", key, params: q, errs: s6Match,
+          variant: "match", level: 5, steps: 3, closer: "value", key, params: q, errs: s6Match,
           specs: [
             { why: "sumGiven", tag: "binomial_coefficient_slip", trace: "Added the first and last coefficients of the expanded form." },
             { why: "a", tag: "answered_intermediate_value", trace: "Found $a$ and stopped.", recipe: "stop-early" },
@@ -716,7 +716,7 @@ export const u3s7: SkillGen = {
         const [ra, rb] = sumPowers(q.e, CYCLES.true, 4);
         const key = cx(ra, rb);
         return textDraft({
-          variant: "powers", level: 5, steps: 3, closer: "value", kind: "latex", keyText: key, params: q, errs: s7Pow,
+          variant: "powers", level: 4, steps: 3, closer: "value", kind: "latex", keyText: key, params: q, errs: s7Pow,
           specs: [
             { why: "iSqPlus", tag: "complex_i_slip", trace: "Used $i^2 = 1$.", recipe: "sign-slip" },
             { why: "shifted", tag: "complex_i_slip", trace: "Matched the remainder to the cycle starting at $i^1$ instead of $i^0$.", recipe: "off-by-one" },

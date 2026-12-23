@@ -40,7 +40,7 @@ export const u5s1: SkillGen = {
         if (!q.equal && q.a + q.c === 0) return null;
         const key = A;
         return numDraft({
-          variant: "transversal", level: 4, steps: 3, closer: "what", key, params: q, errs: s1T,
+          variant: "transversal", level: 5, steps: 3, closer: "what", key, params: q, errs: s1T,
           specs: [
             { why: "xVal", tag: "answered_intermediate_value", trace: "Found $x$ and stopped before finding the angle.", recipe: "stop-early" },
             { why: "wrongRel", tag: "figure_assumed_to_scale", trace: `Treated the angles as ${q.equal ? "supplementary" : "equal"} instead.`, recipe: "rule-almost-right" },
@@ -83,7 +83,7 @@ export const u5s1: SkillGen = {
         if (q.p + q.q >= 160 || q.p === q.q) return null;
         const key = q.p + q.q;
         return numDraft({
-          variant: "exterior", level: 3, steps: 2, closer: "what", key, params: q, errs: s1Ext,
+          variant: "exterior", level: 2, steps: 2, closer: "what", key, params: q, errs: s1Ext,
           specs: [
             { why: "interior", tag: "polygon_angle_formula_slip", trace: "Found the third interior angle instead of the exterior angle.", recipe: "stop-early" },
             { why: "full", tag: "polygon_angle_formula_slip", trace: "Subtracted the two angles from 360° instead of using the exterior-angle rule.", recipe: "wrong-base" },
@@ -122,7 +122,7 @@ export const u5s1: SkillGen = {
       const th = ((q0.n - 2) * 180) / q0.n;
       const q = { n: q0.n, th };
       return numDraft({
-        variant: "sides", level: 5, steps: 3, closer: "howmany", key: q.n, params: q, errs: s1Sides,
+        variant: "sides", level: 4, steps: 3, closer: "howmany", key: q.n, params: q, errs: s1Sides,
         specs: [
           { why: "ext", tag: "polygon_angle_formula_slip", trace: "Reported the exterior angle.", recipe: "stop-early" },
           { why: "nm2", tag: "polygon_angle_formula_slip", trace: "Reported the number of triangles, $n - 2$.", recipe: "off-by-one" },
@@ -277,7 +277,7 @@ export const u5s2: SkillGen = {
         const q = { p, q: qq, m: z.m };
         const key = q.m * q.q ** 3;
         return numDraft({
-          variant: "volume", level: 5, steps: 2, closer: "what", key, params: q, errs: s2Vol,
+          variant: "volume", level: 4, steps: 2, closer: "what", key, params: q, errs: s2Vol,
           specs: [
             { why: "linear", tag: "scale_factor_not_powered", trace: "Multiplied the volume by the ratio of the edges without cubing it." },
             { why: "squared", tag: "scale_factor_not_powered", trace: "Squared the ratio of the edges, the rule for area.", recipe: "rule-almost-right" },
@@ -424,7 +424,7 @@ export const u5s3: SkillGen = {
         const key = q.kind === 0 ? sp.r3!(q) : sp.r2!(q);
         const errs: Record<string, (z: any) => string> = q.kind === 0 ? { two: sp.two!, r2: sp.r2!, half: sp.half!, three: sp.three! } : { two: sp.two!, r3: sp.r3!, halfR2: sp.halfR2!, sq: sp.sq! };
         return textDraft({
-          variant: "special", level: 3, steps: 1, fade: true, closer: "which", kind: "latex", keyText: key, params: q, errs,
+          variant: "special", level: 2, steps: 1, fade: true, closer: "which", kind: "latex", keyText: key, params: q, errs,
           specs: q.kind === 0 ? [
             { why: "two", tag: "special_triangle_ratio_swap", trace: "Gave the hypotenuse instead of the longer leg.", recipe: "wrong-side" },
             { why: "r2", tag: "special_triangle_ratio_swap", trace: "Used the 45°-45°-90° ratio.", recipe: "rule-almost-right" },
@@ -449,7 +449,7 @@ export const u5s3: SkillGen = {
         const key = rKey(q);
         const errs = s3Ratio2(q);
         return numDraft({
-          variant: "ratio", level: 4, steps: 2, fade: true, closer: "value", key, params: q, errs,
+          variant: "ratio", level: 3, steps: 2, fade: true, closer: "value", key, params: q, errs,
           specs: [
             { why: "sameFnOtherSide", tag: "sohcahtoa_wrong_side", trace: "Mixed up which leg is opposite and which is adjacent.", recipe: "wrong-side" },
             { why: "tanFn", tag: "sohcahtoa_wrong_side", trace: "Used the wrong trigonometric ratio for the sides.", recipe: "rule-almost-right" },
@@ -478,7 +478,7 @@ export const u5s3: SkillGen = {
       const given = q.kind === "tan" ? "the horizontal distance from the base" : "the length of the ladder (the hypotenuse)";
       const ask = q.kind === "cos" ? "the horizontal distance from the base of the wall" : "the height of the top of the ladder above the ground";
       return textDraft({
-        variant: "setup", level: 4, steps: 1, fade: true, closer: "which", kind: "latex", keyText: key, params: q, errs, specs,
+        variant: "setup", level: 3, steps: 1, fade: true, closer: "which", kind: "latex", keyText: key, params: q, errs, specs,
         stem: q.kind === "tan"
           ? `From a point on level ground ${q.n} feet from the base of a building, the angle of elevation to the top of the building is $${q.ang}^\\circ$. Which of the following expressions gives the height, in feet, of the building?`
           : q.kind === "sin"
@@ -607,7 +607,7 @@ export const u5s4: SkillGen = {
         const q = { kind: z.kind, g };
         const key = inscKey(q);
         return numDraft({
-          variant: "angle", level: 4, steps: 2, closer: "what", key, params: q, errs: s4Ang,
+          variant: "angle", level: 2, steps: 2, closer: "what", key, params: q, errs: s4Ang,
           specs: [
             { why: "same", tag: "inscribed_vs_central_angle", trace: "Treated the inscribed angle and its arc as having the same measure.", recipe: "rule-almost-right" },
             { why: "opposite", tag: "inscribed_vs_central_angle", trace: "Doubled when the angle should be halved, or halved when it should be doubled.", recipe: "inverted" },
@@ -710,7 +710,7 @@ export const u5s5: SkillGen = {
       return attempt(() => ({ a: rng.int(6, 16), b: rng.int(4, 12), w: rng.int(1, 4) }), (q) => {
         const key = (q.a + 2 * q.w) * (q.b + 2 * q.w) - q.a * q.b;
         return numDraft({
-          variant: "path", level: 4, steps: 3, closer: "what", modeling: true, key, params: q, errs: s5Path, fade: true,
+          variant: "path", level: 5, steps: 3, closer: "what", modeling: true, key, params: q, errs: s5Path, fade: true,
           specs: [
             { why: "noCorners", tag: "composite_area_double_count", trace: "Added four strips and left out the four corner squares.", recipe: "missing-term" },
             { why: "oneSide", tag: "composite_area_double_count", trace: "Added the width of the path to only one side of each dimension.", recipe: "wrong-side" },
@@ -740,7 +740,7 @@ export const u5s5: SkillGen = {
         const key = (q.L * q.W * q.c) / 9;
         if (key > 2000 || q.L === q.W) return null;
         return numDraft({
-          variant: "cost", level: 4, steps: 3, closer: "howmany", modeling: true, key, params: q, errs: s5Cost, fade: true,
+          variant: "cost", level: 5, steps: 3, closer: "howmany", modeling: true, key, params: q, errs: s5Cost, fade: true,
           specs: [
             { why: "noConv", tag: "unit_mismatch_in_setup", trace: "Priced the area in square feet as though it were square yards.", recipe: "scale-unit" },
             { why: "linConv", tag: "unit_mismatch_in_setup", trace: "Divided by 3 instead of 9 when converting square feet to square yards.", recipe: "not-powered" },

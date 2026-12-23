@@ -83,13 +83,13 @@ export const u0s1: SkillGen = {
       if (!enoughRecipes(choices)) return null;
       return {
         stem: `The pace plan for the 50-minute ACT Math test says to reach question ${c} by minute ${t}. Jon reaches question ${c} at minute ${X}. By how many minutes is Jon behind the pace plan?`,
-        variant: "pace", level: 2, steps: 1, closer: "howmany", mode: "numeric", answer: String(X - t), choices,
+        variant: "pace", level: 1, steps: 1, closer: "howmany", mode: "numeric", answer: String(X - t), choices,
         solution: [{ latex: `${X} - ${t} = ${X - t}`, annotation: "Subtract the planned time from the actual time." }],
         hints: ["Behind pace means the clock reads more than the plan."], params: { variant: "pace", ...q }
       };
     }, () => {
       const q = { c: 15, t: 12, X: 15};
-      return { stem: "The pace plan for the 50-minute ACT Math test says to reach question 15 by minute 12. Jon reaches question 15 at minute 15. By how many minutes is Jon behind the pace plan?", variant: "pace", level: 2, steps: 1, closer: "howmany", mode: "numeric", answer: "3",
+      return { stem: "The pace plan for the 50-minute ACT Math test says to reach question 15 by minute 12. Jon reaches question 15 at minute 15. By how many minutes is Jon behind the pace plan?", variant: "pace", level: 1, steps: 1, closer: "howmany", mode: "numeric", answer: "3",
         choices: { key: numKey(3), wrong: wrongsOf(q, s1Pace, [{ why: "raw", tag: "answered_intermediate_value", trace: "raw" }, { why: "reversed", tag: "less_than_order_reversed", trace: "reversed" }, { why: "added", tag: "time_sink_early_question", trace: "added", recipe: "wrong-operation" }]) },
         solution: [{ annotation: "15 - 12 = 3." }], hints: [], params: { variant: "pace", ...q } };
     });
@@ -405,14 +405,14 @@ export const u0s4: SkillGen = {
         if (!enoughRecipes(choices)) return null;
         return {
           stem: `A student's calculator was left in radian mode. The student types $\\${f}(${t})$, meaning ${t} degrees. What value, rounded to three decimal places, does the calculator display?`,
-          variant: "mode-rad", level: 3, steps: 2, closer: "what", mode: "numeric", answer: key.latex, choices,
+          variant: "mode-rad", level: 2, steps: 2, closer: "what", mode: "numeric", answer: key.latex, choices,
           solution: [{ annotation: `In radian mode the input ${t} means ${t} radians, not ${t} degrees.` }, { annotation: `So the display is ${key.latex}. Check the mode before every trig problem.` }],
           hints: ["Look at the mode setting before you type an angle."], params: { variant: "mode-rad", ...q }
         };
       }, () => {
         const q = { f: "sin", t: 30 };
         const key = dec3(Math.sin(30));
-        return { stem: "A student's calculator was left in radian mode. The student types $\\sin(30)$, meaning 30 degrees. What value, rounded to three decimal places, does the calculator display?", variant: "mode-rad", level: 3, steps: 2, closer: "what", mode: "numeric", answer: key.latex,
+        return { stem: "A student's calculator was left in radian mode. The student types $\\sin(30)$, meaning 30 degrees. What value, rounded to three decimal places, does the calculator display?", variant: "mode-rad", level: 2, steps: 2, closer: "what", mode: "numeric", answer: key.latex,
           choices: { key: decKey(key.latex, key.value), wrong: wrongsOf(q, s4Rad, [{ why: "degValue", tag: "deg_rad_mode_mismatch", trace: "deg" }, { why: "signFlip", tag: "deg_rad_mode_mismatch", trace: "sign", recipe: "sign-slip" }, { why: "otherFn", tag: "sohcahtoa_wrong_side", trace: "other", recipe: "wrong-side" }]) },
           solution: [{ annotation: "30 radians, not 30 degrees." }], hints: [], params: { variant: "mode-rad", ...q } };
       });
@@ -432,14 +432,14 @@ export const u0s4: SkillGen = {
       if (!enoughRecipes(choices)) return null;
       return {
         stem: `A student types $\\${f}\\left(\\frac{\\pi}{${n}}\\right)$ into an ACT calculator that is in degree mode. What value, rounded to three decimal places, does the calculator display?`,
-        variant: "mode", level: 3, steps: 2, closer: "what", mode: "numeric", answer: key.latex, choices,
+        variant: "mode", level: 2, steps: 2, closer: "what", mode: "numeric", answer: key.latex, choices,
         solution: [{ annotation: `In degree mode the input is read as $\\frac{\\pi}{${n}}$ degrees, a tiny angle of about ${(Math.PI / n).toFixed(2)} degrees.` }, { annotation: `So the display is ${key.latex}, not the radian value.` }],
         hints: ["The ACT calculator starts in degrees. π/6 degrees is a very small angle."], params: { variant: "mode", ...q }
       };
     }, () => {
       const q = { f: "sin", n: 6 };
       const key = dec3(Math.sin(RAD(Math.PI / 6)));
-      return { stem: "A student types $\\sin\\left(\\frac{\\pi}{6}\\right)$ into an ACT calculator that is in degree mode. What value, rounded to three decimal places, does the calculator display?", variant: "mode", level: 3, steps: 2, closer: "what", mode: "numeric", answer: key.latex,
+      return { stem: "A student types $\\sin\\left(\\frac{\\pi}{6}\\right)$ into an ACT calculator that is in degree mode. What value, rounded to three decimal places, does the calculator display?", variant: "mode", level: 2, steps: 2, closer: "what", mode: "numeric", answer: key.latex,
         choices: { key: decKey(key.latex, key.value), wrong: wrongsOf(q, s4Mode, [{ why: "radian", tag: "deg_rad_mode_mismatch", trace: "radian" }, { why: "angle", tag: "answered_intermediate_value", trace: "angle" }, { why: "cos", tag: "sohcahtoa_wrong_side", trace: "cos", recipe: "wrong-side" }]) },
         solution: [{ annotation: "Degree mode reads π/6 as about 0.52 degrees." }], hints: [], params: { variant: "mode", ...q } };
     });

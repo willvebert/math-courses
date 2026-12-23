@@ -266,7 +266,7 @@ export const ACT_UNITS: readonly ActUnitRow[] = [
         archetypes: "With and without replacement; P(A given B) from a table or a formula; Union and intersection counts; independent repeated trials",
         traps: ["conditional_wrong_denominator", "with_vs_without_replacement"] },
       { id: "U7.S5", title: "Counting & expected value", cat: "S", tier: "Core", foundation: false, prereq: ["U7.S4"], conceptId: "stats.counting.expected", drill: "choice", lab: null, lesson: "Lean", perForm: 0.75, calcMoves: ["C9"], estDays: 0.5,
-        archetypes: "Multiplication principle for yes/no questionnaires with a condition; Expected value from a probability table; Permutation versus combination",
+        archetypes: "Multiplication principle with a condition or an optional part; Expected value from a probability table; Permutation versus combination",
         traps: ["order_matters_confusion"] },
     ]
   },

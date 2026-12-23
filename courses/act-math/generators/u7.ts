@@ -1,7 +1,7 @@
 /** Unit 7 generators: statistics, models, sampling, probability, counting and expected value (word scaffold + faded steps on U7.S4). */
 import { Rational } from "@vdm/math-kernel";
 import { tex, tracesMatch, type SkillGen } from "./kit.ts";
-import { attempt, money, numDraft, readItem, textDraft } from "./build.ts";
+import { attempt, money, numDraft, readItem, textDraft, told } from "./build.ts";
 import { exact, nonzero } from "./util.ts";
 
 const choose = (n: number, k: number): number => { let r = 1; for (let i = 1; i <= k; i++) r = (r * (n - k + i)) / i; return Math.round(r); };
@@ -41,7 +41,7 @@ export const u7s1: SkillGen = {
         const key = (q.n + 1) * q.t - q.n * q.m;
         if (key > 100) return null;
         return numDraft({
-          variant: "target", level: 3, steps: 2, closer: "what", key, params: q, errs: s1Tgt,
+          variant: "target", level: 4, steps: 2, closer: "what", key, params: q, errs: s1Tgt,
           specs: [
             { why: "target", tag: "answered_intermediate_value", trace: "Reported the target mean as the score needed.", recipe: "read-input" },
             { why: "noPlus", tag: "answered_intermediate_value", trace: "Used the number of tests so far instead of counting the new test.", recipe: "off-by-one" },
@@ -66,7 +66,7 @@ export const u7s1: SkillGen = {
         if (key <= 0) return null;
         const errs = q.ask === 0 ? s1Sd : s1Mean;
         return numDraft({
-          variant: q.ask === 0 ? "transformSd" : "transformMean", level: 4, steps: 2, closer: "what", key, params: q, errs,
+          variant: q.ask === 0 ? "transformSd" : "transformMean", level: 3, steps: 2, closer: "what", key, params: q, errs,
           specs: q.ask === 0 ? [
             { why: "shifted", tag: "mean_median_shift_effect", trace: "Applied the added constant to the standard deviation.", recipe: "wrong-operation" },
             { why: "same", tag: "mean_median_shift_effect", trace: "Ignored the multiplication when finding the standard deviation.", recipe: "missing-term" },
@@ -115,7 +115,7 @@ export const u7s1: SkillGen = {
       if (sum(q.v) % 5 !== 0) return null;
       const key = (sum(q.v) + q.t) / 5;
       return numDraft({
-        variant: "replace", level: 4, steps: 2, closer: "what", key, params: q, errs: s1Rep,
+        variant: "replace", level: 3, steps: 2, closer: "what", key, params: q, errs: s1Rep,
         specs: [
           { why: "same", tag: "mean_median_shift_effect", trace: "Assumed the mean stays the same.", recipe: "overgeneralize" },
           { why: "median", tag: "mean_median_shift_effect", trace: "Reported the median, which does not change.", recipe: "read-input" },
@@ -208,7 +208,7 @@ export const u7s2: SkillGen = {
         if (key <= 0) return null;
         const [xn, yn] = CTX[q.c]!;
         return numDraft({
-          variant: "predict", level: 3, steps: 2, closer: "what", key, params: q, errs: s2Pred,
+          variant: "predict", level: 2, steps: 2, closer: "what", key, params: q, errs: s2Pred,
           specs: [
             { why: "noInt", tag: "answered_intermediate_value", trace: "Left out the intercept.", recipe: "missing-term" },
             { why: "only", tag: "wrong_target_quantity", trace: "Reported the intercept.", recipe: "read-input" },
@@ -227,7 +227,7 @@ export const u7s2: SkillGen = {
         const key = q.b * q.k;
         const [xn, yn] = CTX[q.c]!;
         return numDraft({
-          variant: "change", level: 4, steps: 2, closer: "what", key, params: q, errs: s2Chg,
+          variant: "change", level: 2, steps: 2, closer: "what", key, params: q, errs: s2Chg,
           specs: [
             { why: "slope", tag: "correlation_vs_causation", trace: "Reported the change for one unit only.", recipe: "stop-early" },
             { why: "withInt", tag: "residual_sign_reversed", trace: "Added the intercept to the change.", recipe: "wrong-operation" },
@@ -246,7 +246,7 @@ export const u7s2: SkillGen = {
         const key = sum(q.r.map((v: number) => v * v));
         if (new Set(q.r.map(Math.abs)).size < 3) return null;
         return numDraft({
-          variant: "ssr", level: 4, steps: 2, closer: "what", key, params: q, errs: s2Ssr,
+          variant: "ssr", level: 3, steps: 2, closer: "what", key, params: q, errs: s2Ssr,
           specs: [
             { why: "sum", tag: "residual_sign_reversed", trace: "Added the residuals without squaring them.", recipe: "not-powered" },
             { why: "abs", tag: "residual_sign_reversed", trace: "Added the absolute values of the residuals.", recipe: "wrong-operation" },
@@ -264,7 +264,7 @@ export const u7s2: SkillGen = {
     return attempt(() => ({ r: rng.pick([0.82, 0.88, 0.93, 0.97, -0.81, -0.86, -0.91, -0.96]) }), (q) => {
       const st = rStatement(q.r);
       return textDraft({
-        variant: "interpret", level: 3, steps: 1, closer: "which", kind: "label", keyText: st.key, params: q, errs: s2RErrs,
+        variant: "interpret", level: 2, steps: 1, closer: "which", kind: "label", keyText: st.key, params: q, errs: s2RErrs,
         specs: [
           { why: "sign", tag: "residual_sign_reversed", trace: "Read the sign of the correlation backwards.", recipe: "sign-slip" },
           { why: "cause", tag: "correlation_vs_causation", trace: "Treated a correlation as proof of cause and effect.", recipe: "overgeneralize" },
@@ -319,7 +319,7 @@ export const u7s3: SkillGen = {
     const which = rng.int(0, 2);
     if (which === 0) {
       return attempt(() => ({ i: rng.int(0, POPS.length - 1) }), (q) => textDraft({
-        variant: "plan", level: 3, steps: 1, closer: "which", kind: "label", keyText: POPS[q.i]!.key, params: q, errs: s3Plan,
+        variant: "plan", level: 2, steps: 1, closer: "which", kind: "label", keyText: POPS[q.i]!.key, params: q, errs: s3Plan,
         specs: [
           { why: "conv", tag: "sample_vs_population_bias", trace: "Chose a convenient group instead of a random one.", recipe: "rule-almost-right" },
           { why: "vol", tag: "sample_vs_population_bias", trace: "Chose people who volunteer, who are not typical.", recipe: "overgeneralize" },
@@ -332,7 +332,7 @@ export const u7s3: SkillGen = {
     }
     if (which === 1) {
       return attempt(() => ({ c: rng.int(0, CITIES.length - 1), p: rng.int(35, 65), n: rng.pick([200, 400, 600, 800]) }), (q) => textDraft({
-        variant: "conclusion", level: 4, steps: 1, closer: "which", kind: "label", keyText: concKey(q), params: q, errs: s3Conc,
+        variant: "conclusion", level: 2, steps: 1, closer: "which", kind: "label", keyText: concKey(q), params: q, errs: s3Conc,
         specs: [
           { why: "exact", tag: "inference_overreach", trace: "Treated a sample percent as the exact population percent.", recipe: "overgeneralize" },
           { why: "nation", tag: "sample_vs_population_bias", trace: "Applied the result to a larger population than the one sampled.", recipe: "wrong-base" },
@@ -352,7 +352,7 @@ export const u7s3: SkillGen = {
       const errs = Object.fromEntries(names.map((nm) => [nm, s3Coin[nm]!]));
       const recipeOf: Record<string, "rule-almost-right" | "overgeneralize" | "wrong-base"> = { notEvidence: "rule-almost-right", evidence: "rule-almost-right", proves: "overgeneralize", moreHeads: "wrong-base" };
       return textDraft({
-        variant: "coin", level: 5, steps: 2, closer: "which", kind: "label", keyText: key, params: q, errs,
+        variant: "coin", level: 3, steps: 2, closer: "which", kind: "label", keyText: key, params: q, errs,
         specs: names.map((nm) => ({ why: nm, tag: "inference_overreach", trace: nm === "proves" ? "Treated unlikely evidence as proof." : nm === "moreHeads" ? "Ignored natural variation by comparing heads to tails only." : "Reversed the conclusion about how unusual the result is.", recipe: recipeOf[nm]! })),
         stem: `A coin is flipped ${q.n} times and lands heads ${q.k} times. For a fair coin the number of heads is typically within about ${Math.round(Math.sqrt(q.n))} of ${q.n / 2}, and results more than ${Math.round(Math.sqrt(q.n))} away are unusual. Which of the following statements is the best conclusion?`,
         solution: [{ annotation: `${q.k} is ${Math.abs(q.k - q.n / 2)} away from ${q.n / 2}, which is ${kind === "convincing" ? "more" : "less"} than ${Math.round(Math.sqrt(q.n))}, so this result is ${kind === "convincing" ? "unusual" : "ordinary"} for a fair coin.` }],
@@ -407,7 +407,7 @@ export const u7s4: SkillGen = {
         if (q.S === q.J) return null;
         const key = Rational.of(q.a, q.a + q.b);
         return numDraft({
-          variant: "twoWay", level: 5, steps: 3, closer: "what", modeling: true, key, params: q, errs: s4Two, fade: true,
+          variant: "twoWay", level: 4, steps: 3, closer: "what", modeling: true, key, params: q, errs: s4Two, fade: true,
           specs: [
             { why: "reversed", tag: "conditional_wrong_denominator", trace: "Divided by the number of seniors instead of the number of athletes." },
             { why: "joint", tag: "conditional_wrong_denominator", trace: "Divided by all of the students.", recipe: "wrong-base" },
@@ -429,7 +429,7 @@ export const u7s4: SkillGen = {
         const q = { ...q0, n: q0.r + rng.int(2, 7) };
         const key = q.repl ? Rational.of(q.r * q.r, q.n * q.n) : Rational.of(q.r * (q.r - 1), q.n * (q.n - 1));
         return numDraft({
-          variant: "draws", level: 5, steps: 3, closer: "what", modeling: true, key, params: q, errs: s4Bag, fade: true,
+          variant: "draws", level: 4, steps: 3, closer: "what", modeling: true, key, params: q, errs: s4Bag, fade: true,
           specs: [
             { why: "other", tag: "with_vs_without_replacement", trace: `Used the rule for drawing ${q.repl ? "without" : "with"} replacement.` },
             { why: "one", tag: "answered_intermediate_value", trace: "Found the probability of the first draw only.", recipe: "stop-early" },
@@ -502,7 +502,20 @@ export const u7s4: SkillGen = {
 
 /* ---------- U7.S5 · counting and expected value ---------- */
 
-const s5Mult = { all: (q: any) => 2 ** q.n, twice: (q: any) => 2 * (q.n - 1), minus: (q: any) => 2 ** q.n - 1, sq: (q: any) => (q.n - 1) ** 2, nTimes: (q: any) => q.n * 2 };
+const s5Opt = {
+  noNone: (q: any) => q.a * q.b * q.c,
+  oneNone: (q: any) => q.a * q.b * q.c + 1,
+  added: (q: any) => q.a + q.b + q.c + 1,
+  halfAdded: (q: any) => q.a * q.b + q.c,
+  doubled: (q: any) => 2 * q.a * q.b * q.c,
+  noneTwice: (q: any) => q.a * q.b * (q.c + 2),
+  allNone: (q: any) => (q.a + 1) * (q.b + 1) * (q.c + 1)
+};
+const OPTIONS = [
+  { stem: (a: number, b: number, c: number) => `A shop makes custom notebooks. Each notebook has 1 of ${a} cover colors, 1 of ${b} paper styles, and either 1 of ${c} bookmarks or no bookmark. How many different notebooks are possible?`, part: "bookmark" },
+  { stem: (a: number, b: number, c: number) => `A customer building a bicycle picks 1 of ${a} frames, 1 of ${b} seats, and either 1 of ${c} baskets or no basket. How many different bicycles are possible?`, part: "basket" },
+  { stem: (a: number, b: number, c: number) => `Each team uniform has 1 of ${a} shirts, 1 of ${b} pairs of shorts, and either 1 of ${c} hats or no hat. How many different uniforms are possible?`, part: "hat" }
+] as const;
 const s5Ev = { plain: (q: any) => exact(q.v1 + q.v2 + q.v3, 3), noLoss: (q: any) => exact(q.p1 * q.v1 + q.p2 * q.v2, 10), sumVals: (q: any) => q.v1 + q.v2 + q.v3, noWeights: (q: any) => exact(q.v1 * q.p1 + q.v2 * q.p2 + q.v3 * q.p3, 100) };
 const s5EvErrs = { lossOnly: (w: any) => exact(w.p3 * w.v3, 100), perOutcome: (w: any) => exact(w.p1 * w.v1 + w.p2 * w.v2 + w.p3 * w.v3, 300), plain: s5Ev.plain, noLoss: (w: any) => exact(w.p1 * w.v1 + w.p2 * w.v2, 100), sumVals: s5Ev.sumVals, noWeights: (w: any) => exact(w.p1 + w.p2 + w.p3, 100), maxPrize: (w: any) => Math.max(w.v1, w.v2), noSign: (w: any) => exact(w.p1 * w.v1 + w.p2 * w.v2 + w.p3 * Math.abs(w.v3), 100) };
 const s5Perm = { n: (q: any) => q.n, plus: (q: any) => perm(q.n, q.k + 1), comb: (q: any) => choose(q.n, q.k), pow: (q: any) => q.n ** q.k, prod: (q: any) => q.n * q.k, kfact: (q: any) => perm(q.n, q.k) * 2 };
@@ -512,25 +525,28 @@ export const u7s5: SkillGen = {
   make(rng) {
     const which = rng.int(0, 3);
     if (which === 0) {
-      return attempt(() => ({ n: rng.int(4, 9) }), (q) => {
-        const key = 2 ** (q.n - 1);
+      return attempt(() => ({ a: rng.int(3, 7), b: rng.int(2, 6), c: rng.int(2, 5), w: rng.int(0, 2) }), (q) => {
+        const key = q.a * q.b * (q.c + 1);
+        const O = OPTIONS[q.w]!;
         return numDraft({
-          variant: "multiply", level: 4, steps: 2, closer: "howmany", key, params: q, errs: s5Mult,
-          specs: [
-            { why: "all", tag: "order_matters_confusion", trace: "Ignored the condition and counted every possible set of answers.", recipe: "missing-term" },
-            { why: "twice", tag: "order_matters_confusion", trace: "Added instead of multiplying choices.", recipe: "wrong-operation" },
-            { why: "minus", tag: "order_matters_confusion", trace: "Subtracted one from the unrestricted count.", recipe: "off-by-one" },
-            { why: "sq", tag: "order_matters_confusion", trace: "Squared the number of free questions.", recipe: "not-powered" },
-            { why: "nTimes", tag: "order_matters_confusion", trace: "Multiplied the number of questions by 2.", recipe: "wrong-base" }
-          ],
-          stem: `A questionnaire has ${q.n} yes-or-no questions. The first question must be answered "yes." How many different sets of answers to the questionnaire are possible?`,
+          variant: "optional", level: 3, steps: 2, closer: "howmany", key, params: q, errs: s5Opt,
+          specs: told([
+            { why: "noNone", tag: "order_matters_confusion", trace: `Left out the choice of having no ${O.part}.`, recipe: "missing-term" },
+            { why: "oneNone", tag: "order_matters_confusion", trace: `Counted having no ${O.part} as only one extra result overall.`, recipe: "off-by-one" },
+            { why: "added", tag: "order_matters_confusion", trace: "Added the choices instead of multiplying them.", recipe: "wrong-operation" },
+            { why: "halfAdded", tag: "order_matters_confusion", trace: "Multiplied two of the choices and added the third.", recipe: "rule-almost-right" },
+            { why: "doubled", tag: "order_matters_confusion", trace: `Doubled the count for having a ${O.part} or not, but having no ${O.part} is just one more choice.`, recipe: "wrong-base" },
+            { why: "noneTwice", tag: "order_matters_confusion", trace: `Counted having no ${O.part} twice.`, recipe: "overgeneralize" },
+            { why: "allNone", tag: "order_matters_confusion", trace: `Allowed "none" for every part, but only the ${O.part} is optional.`, recipe: "read-input" }
+          ]),
+          stem: O.stem(q.a, q.b, q.c),
           solution: [
-            { latex: `1 \\cdot 2^{${q.n - 1}}`, annotation: "The first question has one choice; each of the other questions has two." },
-            { latex: `2^{${q.n - 1}} = ${key}`, annotation: "Multiply the number of choices for each question." }
+            { latex: `${q.c} + 1 = ${q.c + 1}`, annotation: `Having no ${O.part} is also a choice, so the last part has one more choice.` },
+            { latex: `${q.a} \\cdot ${q.b} \\cdot ${q.c + 1} = ${key}`, annotation: "Multiply the number of choices for each part." }
           ],
-          hints: ["Multiply the number of choices at each question."]
+          hints: ["Multiply the number of choices for each part.", `How many choices are there for the ${O.part}, counting having none?`]
         });
-      }, { n: 5 });
+      }, { a: 4, b: 4, c: 2, w: 0 });
     }
     if (which === 1) {
       return attempt(() => ({ p1: rng.int(1, 6) * 10, p2: rng.int(1, 6) * 10, v1: rng.int(2, 15), v2: rng.int(2, 15), v3: -rng.int(1, 8), p3: 0 }), (z) => {
@@ -542,7 +558,7 @@ export const u7s5: SkillGen = {
         const key = tot / 100;
         if (key <= 0) return null;
         return numDraft({
-          variant: "expected", level: 5, steps: 3, closer: "what", key, params: q, errs: s5EvErrs,
+          variant: "expected", level: 4, steps: 3, closer: "what", key, params: q, errs: s5EvErrs,
           specs: [
             { why: "plain", tag: "answered_intermediate_value", trace: "Averaged the three prize amounts without using the probabilities.", recipe: "wrong-operation" },
             { why: "noLoss", tag: "order_matters_confusion", trace: "Left out the outcome with the loss.", recipe: "missing-term" },
@@ -564,7 +580,7 @@ export const u7s5: SkillGen = {
         const key = perm(q.n, q.k);
         const role = q.k === 2 ? "a president and a vice president" : "a president, a vice president and a treasurer";
         return numDraft({
-          variant: "arrange", level: 4, steps: 2, closer: "howmany", key, params: q, errs: s5Perm,
+          variant: "arrange", level: 3, steps: 2, closer: "howmany", key, params: q, errs: s5Perm,
           specs: [
             { why: "comb", tag: "order_matters_confusion", trace: "Counted groups and ignored which person holds which office." },
             { why: "pow", tag: "order_matters_confusion", trace: "Allowed the same person to hold more than one office.", recipe: "overgeneralize" },
@@ -602,7 +618,12 @@ export const u7s5: SkillGen = {
   },
   verify(p) {
     const { q, variant, key } = readItem(p);
-    if (variant === "multiply") return key === 2 ** (q.n - 1) && tracesMatch(p, s5Mult);
+    if (variant === "optional") {
+      // Independent: list every combination; 0 stands for leaving the last part out.
+      let n = 0;
+      for (let i = 1; i <= q.a; i++) for (let j = 1; j <= q.b; j++) for (let k = 0; k <= q.c; k++) n++;
+      return key === n && tracesMatch(p, s5Opt);
+    }
     if (variant === "expected") return key * 100 === q.p1 * q.v1 + q.p2 * q.v2 + q.p3 * q.v3 && q.p1 + q.p2 + q.p3 === 100 && tracesMatch(p, s5EvErrs);
     if (variant === "arrange") return key === perm(q.n, q.k) && tracesMatch(p, s5Perm);
     return key === choose(q.n, q.k) && tracesMatch(p, s5Comb);

@@ -51,7 +51,7 @@ export const u8s1: SkillGen = {
         if (q.y <= q.x + 1) return null;
         const S = q.x + q.y, P = q.x * q.y;
         return numDraft({
-          variant: "pair", level: 5, steps: 3, closer: "value", key: q.y, params: q, errs: s1Pair, fade: true,
+          variant: "pair", level: 3, steps: 3, closer: "value", key: q.y, params: q, errs: s1Pair, fade: true,
           specs: [
             { why: "smaller", tag: "wrong_target_quantity", trace: "Reported the smaller integer.", recipe: "wrong-side" },
             { why: "sum", tag: "answered_intermediate_value", trace: "Reported the sum of the two integers.", recipe: "stop-early" },
@@ -112,7 +112,7 @@ export const u8s1: SkillGen = {
         if (new Set([q.a, q.b]).size < 2) return null;
         const key = (q.a + q.b) * q.m;
         return numDraft({
-          variant: "ratioLeave", level: 6, steps: 3, closer: "howmany", key, params: q, errs: s1Leave, fade: true,
+          variant: "ratioLeave", level: 5, steps: 3, closer: "howmany", key, params: q, errs: s1Leave, fade: true,
           specs: [
             { why: "k", tag: "wrong_target_quantity", trace: "Reported the number of boys who left.", recipe: "read-input" },
             { why: "boys", tag: "answered_intermediate_value", trace: "Reported the original number of boys.", recipe: "stop-early" },
@@ -141,7 +141,7 @@ export const u8s1: SkillGen = {
     return attempt(() => ({ n: rng.int(5, 8) }), (q) => {
       const key = 2 * (q.n - 1) * (q.n - 2);
       return numDraft({
-        variant: "codes", level: 6, steps: 3, closer: "howmany", key, params: q, errs: s1Code, fade: true,
+        variant: "codes", level: 5, steps: 3, closer: "howmany", key, params: q, errs: s1Code, fade: true,
         specs: [
           { why: "all", tag: "answered_intermediate_value", trace: "Ignored the condition on the first letter.", recipe: "missing-term" },
           { why: "repeats", tag: "answered_intermediate_value", trace: "Allowed letters to repeat.", recipe: "overgeneralize" },
@@ -235,7 +235,7 @@ export const u8s2: SkillGen = {
         const key = (q.p * q.N) / 100;
         if (!Number.isInteger(key)) return null;
         return numDraft({
-          variant: "estimate", level: 5, steps: 1, closer: "closest", key, params: q, errs: s2Est,
+          variant: "estimate", level: 2, steps: 1, closer: "closest", key, params: q, errs: s2Est,
           specs: [
             { why: "shiftUp", tag: "calc_slower_than_mental", trace: "Moved the decimal point one place too far to the right.", recipe: "scale-unit" },
             { why: "shiftDown", tag: "calc_slower_than_mental", trace: "Moved the decimal point one place too far to the left.", recipe: "rule-almost-right" },
@@ -253,7 +253,7 @@ export const u8s2: SkillGen = {
     }
     if (which === 1) {
       return attempt(() => ({ qn: rng.int(48, 59), mins: rng.int(2, 6) }), (q) => textDraft({
-        variant: "triage", level: 6, steps: 1, closer: "which", kind: "label", keyText: TRI.late.key, params: q, errs: s2Late,
+        variant: "triage", level: 2, steps: 1, closer: "which", kind: "label", keyText: TRI.late.key, params: q, errs: s2Late,
         specs: [
           { why: "keep", tag: "time_sink_early_question", trace: "Kept spending time on one stubborn question.", recipe: "wrong-base" },
           { why: "blank", tag: "blank_left_no_penalty", trace: "Left the answer blank, believing wrong answers are penalized.", recipe: "wrong-operation" },
@@ -266,7 +266,7 @@ export const u8s2: SkillGen = {
     }
     if (which === 2) {
       return attempt(() => ({ n: rng.int(2, 5), secs: rng.pick([30, 45, 60]) }), (q) => textDraft({
-        variant: "blank", level: 4, steps: 1, closer: "which", kind: "label", keyText: TRI.last.key, params: q, errs: s2Last,
+        variant: "blank", level: 2, steps: 1, closer: "which", kind: "label", keyText: TRI.last.key, params: q, errs: s2Last,
         specs: [
           { why: "blank", tag: "blank_left_no_penalty", trace: "Left questions blank, believing wrong answers are penalized.", recipe: "wrong-operation" },
           { why: "check", tag: "time_sink_early_question", trace: "Used the last seconds to recheck instead of filling in blanks.", recipe: "wrong-base" },
@@ -281,7 +281,7 @@ export const u8s2: SkillGen = {
       return attempt(() => ({ a: rng.int(2, 9), x: rng.int(2, 12), b: rng.int(2, 15), c: 0 }), (z) => {
         const q = { ...z, c: z.a * z.x + z.b };
         return textDraft({
-          variant: "fastest", level: 5, steps: 1, closer: "which", kind: "label", keyText: calcKey(q), params: q, errs: s2Calc,
+          variant: "fastest", level: 2, steps: 1, closer: "which", kind: "label", keyText: calcKey(q), params: q, errs: s2Calc,
           specs: [
             { why: "graph", tag: "calc_slower_than_mental", trace: "Chose a graph for an equation that takes two quick steps by hand.", recipe: "wrong-base" },
             { why: "back", tag: "backsolve_started_at_extreme", trace: "Chose testing answers when the equation is quick to solve directly.", recipe: "rule-almost-right" },
@@ -294,7 +294,7 @@ export const u8s2: SkillGen = {
       }, { a: 3, x: 5, b: 7, c: 0 });
     }
     return attempt(() => ({ vals: rng.int(0, 9) }), (q) => textDraft({
-      variant: "backsolve", level: 5, steps: 1, closer: "which", kind: "label", keyText: TRI.mid.key, params: q, errs: s2Mid,
+      variant: "backsolve", level: 2, steps: 1, closer: "which", kind: "label", keyText: TRI.mid.key, params: q, errs: s2Mid,
       specs: [
         { why: "low", tag: "backsolve_started_at_extreme", trace: "Started backsolving at the smallest choice.", recipe: "wrong-side" },
         { why: "high", tag: "backsolve_started_at_extreme", trace: "Started backsolving at the largest choice.", recipe: "wrong-base" },

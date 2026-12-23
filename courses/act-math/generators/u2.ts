@@ -1,7 +1,7 @@
 /** Unit 2 generators: linear equations, lines, linear models, systems, sequences. */
 import { Rational } from "@vdm/math-kernel";
 import { metaOf, tracesMatch, type SkillGen } from "./kit.ts";
-import { attempt, money, numDraft, polyTex, ratio, readItem, textDraft, whole } from "./build.ts";
+import { attempt, money, numDraft, polyTex, ratio, readItem, textDraft, told, whole } from "./build.ts";
 
 const term = (c: number, v: string): string => (c === 1 ? v : c === -1 ? `-${v}` : `${c}${v}`);
 const lin = (a: number, b: number, v = "x"): string => (b === 0 ? term(a, v) : `${term(a, v)} ${b < 0 ? "-" : "+"} ${Math.abs(b)}`);
@@ -11,16 +11,17 @@ const ceilDiv = (n: number, d: number): number => Math.ceil(n / d);
 
 /* ---------- U2.S1 · linear equations, inequalities, literal equations, expression targets ---------- */
 
-const s1Target = {
+/** ax + by = c is given; the question asks for K - m(ax + by). */
+const s1Pair = {
+  plus: (q: any) => q.K + q.m * q.c,
   stop: (q: any) => q.m * q.c,
-  noFactor: (q: any) => q.c ** q.e,
-  powerOnC: (q: any) => q.m * q.c ** q.e,
-  powerOnM: (q: any) => q.m ** q.e * q.c,
-  addM: (q: any) => (q.c + q.m) ** q.e,
-  timesE: (q: any) => q.m * q.c * q.e,
-  extraM: (q: any) => q.m * (q.m * q.c) ** q.e,
-  expPlus: (q: any) => (q.m * q.c) ** (q.e + 1)
+  noFactor: (q: any) => q.K - q.c,
+  reversed: (q: any) => q.m * q.c - q.K,
+  bothSlips: (q: any) => q.K + q.c,
+  oneExtra: (q: any) => q.K - (q.m + 1) * q.c,
+  wrongTimes: (q: any) => q.m * q.K - q.c
 };
+const xy = (a: number, b: number): string => `${term(a, "x")} ${b < 0 ? "-" : "+"} ${term(Math.abs(b), "y")}`;
 const s1Ineq = {
   noFlip: (q: any) => `x ${sym(q.op)} ${q.t}`,
   negVal: (q: any) => (q.t === 0 ? null : `x ${sym(flip(q.op))} ${-q.t}`),
@@ -97,30 +98,30 @@ export const u2s1: SkillGen = {
     const which = rng.int(0, 2);
     if (which === 0) {
       return attempt(
-        () => ({ a: rng.int(2, 5), b: rng.int(-6, 6), c: rng.pick([-3, -2, 2, 3, 4, 5]), m: rng.int(2, 4), e: rng.pick([2, 3]) }),
+        () => ({ a: rng.int(2, 7), b: rng.pick([-5, -4, -3, -2, 2, 3, 4, 5]), c: rng.pick([-7, -5, -4, -3, 3, 4, 5, 6, 7, 8, 9]), m: rng.int(2, 4), K: rng.int(8, 30) }),
         (q) => {
-          const key = (q.m * q.c) ** q.e;
+          const key = q.K - q.m * q.c, inner = q.m * q.c;
+          if (key === 0) return null;
           return numDraft({
-            variant: "target", level: 3, steps: 2, closer: "value", key, params: q, errs: s1Target,
-            specs: [
-              { why: "stop", tag: "answered_intermediate_value", trace: "Found the value inside the parentheses and never applied the exponent." },
-              { why: "noFactor", tag: "wrong_target_quantity", trace: "Raised the given value to the power and skipped the factor.", recipe: "missing-term" },
-              { why: "powerOnC", tag: "distribute_negative_dropped", trace: "Applied the exponent to the given value only, not to the whole product.", recipe: "rule-almost-right" },
-              { why: "powerOnM", tag: "distribute_negative_dropped", trace: "Applied the exponent to the factor only.", recipe: "wrong-base" },
-              { why: "addM", tag: "wrong_target_quantity", trace: "Added the factor to the given value instead of multiplying.", recipe: "wrong-operation" },
-              { why: "timesE", tag: "answered_intermediate_value", trace: "Multiplied by the exponent instead of raising to it.", recipe: "not-powered" },
-              { why: "extraM", tag: "wrong_target_quantity", trace: "Raised the value to the power and then multiplied by the factor again.", recipe: "stop-early" },
-              { why: "expPlus", tag: "answered_intermediate_value", trace: "Used a power one higher than the question asks for.", recipe: "off-by-one" }
-            ],
-            stem: `If $${lin(q.a, q.b)} = ${q.c}$, what is the value of $(${lin(q.m * q.a, q.m * q.b)})^${q.e}$?`,
+            variant: "pairTarget", level: 3, steps: 2, closer: "value", key, params: q, errs: s1Pair,
+            specs: told([
+              { why: "plus", tag: "distribute_negative_dropped", trace: "Added the multiple instead of subtracting it.", recipe: "sign-slip" },
+              { why: "stop", tag: "answered_intermediate_value", trace: "Found the value of the variable part and stopped.", recipe: "stop-early" },
+              { why: "noFactor", tag: "wrong_target_quantity", trace: "Subtracted the given value without multiplying it.", recipe: "missing-term" },
+              { why: "reversed", tag: "wrong_target_quantity", trace: "Subtracted in the wrong order.", recipe: "inverted" },
+              { why: "bothSlips", tag: "distribute_negative_dropped", trace: "Added the given value and did not multiply it.", recipe: "wrong-operation" },
+              { why: "oneExtra", tag: "answered_intermediate_value", trace: `Subtracted ${q.m + 1} times the given value instead of ${q.m} times.`, recipe: "off-by-one" },
+              { why: "wrongTimes", tag: "wrong_target_quantity", trace: "Multiplied the constant instead of the given value.", recipe: "wrong-base" }
+            ]),
+            stem: `If $${xy(q.a, q.b)} = ${q.c}$, what is the value of $${q.K} ${xy(-q.m * q.a, -q.m * q.b).replace("-", "- ")}$?`,
             solution: [
-              { latex: `${lin(q.m * q.a, q.m * q.b)} = ${q.m}(${lin(q.a, q.b)}) = ${q.m}(${q.c}) = ${q.m * q.c}`, annotation: `The expression is ${q.m} times the left side, so there is no need to solve for $x$.` },
-              { latex: `(${q.m * q.c})^${q.e} = ${key}`, annotation: "Apply the exponent to the whole value." }
+              { latex: `${xy(q.m * q.a, q.m * q.b)} = ${q.m}(${xy(q.a, q.b)}) = ${q.m}(${q.c}) = ${inner}`, annotation: `The variable terms are ${q.m} times the expression you are given, so you do not need $x$ or $y$.` },
+              { latex: `${q.K} - ${inner < 0 ? `(${inner})` : inner} = ${key}`, annotation: "Both variable terms are subtracted, so subtract the whole multiple." }
             ],
-            hints: ["Compare the new expression with the one you are given."]
+            hints: ["You cannot solve for $x$ and $y$ from one equation. Compare the two expressions instead.", `Multiply $${xy(q.a, q.b)}$ by ${q.m}. Where does that appear in the new expression?`]
           });
         },
-        { a: 3, b: 1, c: 2, m: 3, e: 2 }
+        { a: 5, b: -5, c: 3, m: 2, K: 30 }
       );
     }
     if (which === 1) {
@@ -130,7 +131,7 @@ export const u2s1: SkillGen = {
           const q = { ...q0, c: q0.a * q0.t + q0.b };
           const key = `x ${sym(flip(q.op))} ${q.t}`;
           return textDraft({
-            variant: "ineq", level: 3, steps: 2, closer: "which", kind: "latex", keyText: key, params: q, errs: s1Ineq,
+            variant: "ineq", level: 2, steps: 2, closer: "which", kind: "latex", keyText: key, params: q, errs: s1Ineq,
             specs: [
               { why: "noFlip", tag: "inequality_flip_missed", trace: "Divided by a negative number without reversing the inequality." },
               { why: "negVal", tag: "distribute_negative_dropped", trace: "Reversed the inequality but divided with the wrong sign.", recipe: "rule-almost-right" },
@@ -156,7 +157,7 @@ export const u2s1: SkillGen = {
         const [F, m, t, d] = q.v as readonly string[];
         const wrongKeys = Object.keys(T.items).filter((k) => k !== "key");
         return textDraft({
-          variant: "literal", level: 3, steps: 2, closer: "which", kind: "latex", keyText: (T.items.key as { text: (L: readonly string[]) => string }).text(q.v), params: q, errs: s1Lit,
+          variant: "literal", level: 2, steps: 2, closer: "which", kind: "latex", keyText: (T.items.key as { text: (L: readonly string[]) => string }).text(q.v), params: q, errs: s1Lit,
           specs: wrongKeys.map((k) => ({ why: k, tag: (LIT_TAG[k] as [string, never])[0], recipe: (LIT_TAG[k] as [string, never])[1], trace: (LIT_TRACE[k] as (L: readonly string[]) => string)(q.v) })),
           stem: `The formula $${T.formula(q.v)}$ relates the quantities. Which of the following expresses $${t}$ in terms of $${F}$, $${m}$ and $${d}$?`,
           solution: [
@@ -172,11 +173,13 @@ export const u2s1: SkillGen = {
   verify(p) {
     const { q, variant, keyText, key } = readItem(p);
     const m = metaOf(p);
-    if (variant === "target") {
-      // Independent: solve for x numerically and evaluate the target directly.
-      const x = (q.c - q.b) / q.a;
-      const direct = Math.round((q.m * q.a * x + q.m * q.b) ** q.e);
-      return direct === key && tracesMatch(p, s1Target);
+    if (variant === "pairTarget") {
+      // Independent: pick several values of x, solve for y, and evaluate the new expression directly.
+      const ok = [-3, 0, 5].every((x) => {
+        const y = Rational.of(q.c - q.a * x, q.b);
+        return Rational.of(q.K - q.m * q.a * x).sub(y.mul(q.m * q.b)).eq(Rational.of(key));
+      });
+      return ok && tracesMatch(p, s1Pair);
     }
     if (variant === "ineq") {
       const holds = (t: string): boolean => {
@@ -429,7 +432,7 @@ export const u2s3: SkillGen = {
         const q = { f: q0.r * q0.j, r: q0.r, h: q0.h };
         const T = q.f + q.r * q.h;
         return numDraft({
-          variant: "cost", level: 3, steps: 3, closer: "howmany", modeling: true, key: q.h, params: q, errs: s3Cost, fade: true,
+          variant: "cost", level: 2, steps: 3, closer: "howmany", modeling: true, key: q.h, params: q, errs: s3Cost, fade: true,
           specs: [
             { why: "noFee", tag: "fixed_vs_rate_swapped", trace: "Divided the whole bill by the hourly rate and ignored the service fee.", recipe: "missing-term" },
             { why: "addFee", tag: "fixed_vs_rate_swapped", trace: "Added the service fee to the bill instead of subtracting it.", recipe: "sign-slip" },
@@ -549,7 +552,7 @@ export const u2s4: SkillGen = {
           const q = { a: q0.a, s: q0.a - q0.d, A: q0.A, S: q0.S, T: q0.a * q0.A + (q0.a - q0.d) * q0.S };
           if (q.s < 3) return null;
           return numDraft({
-            variant: "tickets", level: 5, steps: 3, closer: "howmany", modeling: true, key: q.A, params: q, errs: s4Tickets, fade: true,
+            variant: "tickets", level: 4, steps: 3, closer: "howmany", modeling: true, key: q.A, params: q, errs: s4Tickets, fade: true,
             specs: [
               { why: "students", tag: "system_target_combination_missed", trace: "Reported the number of student tickets, not adult tickets.", recipe: "wrong-side" },
               { why: "adultRev", tag: "wrong_target_quantity", trace: "Reported the dollars from adult tickets, not the number of tickets.", recipe: "scale-unit" },
@@ -623,7 +626,7 @@ export const u2s4: SkillGen = {
           const eq = (a: number, b: number, c: number): string => `${term(a, "x")} ${b < 0 ? "-" : "+"} ${Math.abs(b) === 1 ? "" : Math.abs(b)}y = ${c}`;
           const keyText = COUNT_LABELS[kind];
           return textDraft({
-            variant: "count", level: 4, steps: 2, closer: "howmany", kind: "label", keyText, params: q, errs: s4Count, fade: true,
+            variant: "count", level: 3, steps: 2, closer: "howmany", kind: "label", keyText, params: q, errs: s4Count, fade: true,
             specs: [
               { why: "wNone", tag: "no_solution_vs_infinite_swap", trace: "Saw similar-looking coefficients and assumed the lines never meet.", recipe: "rule-almost-right" },
               { why: "wOne", tag: "setup_only_solved_anyway", trace: "Assumed two equations in two unknowns always have one solution.", recipe: "stop-early" },
@@ -648,7 +651,7 @@ export const u2s4: SkillGen = {
         const q = { a: q0.a, b: q0.b, c: q0.c, l, d: q0.m * q0.c + q0.e };
         const key = q0.m * q0.a;
         return numDraft({
-          variant: "paramk", level: 5, steps: 2, closer: "what", key, params: q, errs: s4K, fade: true,
+          variant: "paramk", level: 4, steps: 2, closer: "what", key, params: q, errs: s4K, fade: true,
           specs: [
             { why: "addNot", tag: "no_solution_vs_infinite_swap", trace: "Added to the coefficient instead of multiplying, treating the change in $y$ coefficient as a difference.", recipe: "wrong-operation" },
             { why: "copy", tag: "no_solution_vs_infinite_swap", trace: "Copied the $x$ coefficient from the first equation.", recipe: "read-input" },
@@ -758,7 +761,7 @@ export const u2s5: SkillGen = {
           const key = (q.n * (2 * q.a1 + (q.n - 1) * q.d)) / 2;
           if (!Number.isInteger(key)) return null;
           return numDraft({
-            variant: "sum", level: 5, steps: 3, closer: "what", key, params: q, errs: s5Sum,
+            variant: "sum", level: 4, steps: 3, closer: "what", key, params: q, errs: s5Sum,
             specs: [
               { why: "last", tag: "wrong_target_quantity", trace: `Reported the ${ord(q.n)} term, not the sum.`, recipe: "stop-early" },
               { why: "noHalf", tag: "sequence_term_slip", trace: "Multiplied by the number of terms and forgot to halve.", recipe: "missing-term" },
@@ -783,7 +786,7 @@ export const u2s5: SkillGen = {
       (q) => {
         const key = q.a * q.r ** (q.n - 1);
         return numDraft({
-          variant: "geo", level: 4, steps: 2, closer: "what", key, params: q, errs: s5Geo,
+          variant: "geo", level: 3, steps: 2, closer: "what", key, params: q, errs: s5Geo,
           specs: [
             { why: "arith", tag: "sequence_term_slip", trace: "Added the ratio each time as if the sequence were arithmetic.", recipe: "rule-almost-right" },
             { why: "plusOne", tag: "sequence_term_slip", trace: "Raised the ratio to the $n$ instead of the $n - 1$.", recipe: "off-by-one" },

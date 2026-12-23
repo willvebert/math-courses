@@ -1,7 +1,8 @@
 /** Registry of ACT skill generators: all 46 skills across Units 0–8. */
 import type { GenerateOptions, ProblemObject, Surface } from "@vdm/contracts";
 import { createRng, deriveSeed } from "@vdm/math-kernel";
-import { finish, type SkillGen } from "./kit.ts";
+import { finish, metaOf, type SkillGen } from "./kit.ts";
+import { HARD, HARD_ONE_IN } from "./hard.ts";
 import { u0s1, u0s2, u0s3, u0s4 } from "./u0.ts";
 import { u3s1, u3s2, u3s3, u3s4, u3s5, u3s6, u3s7 } from "./u3.ts";
 import { u4s1, u4s2, u4s3, u4s4, u4s5, u4s6 } from "./u4.ts";
@@ -32,11 +33,15 @@ export function generateSkill(skillId: string, seed: number, options: GenerateOp
   if (!gen) throw new Error(`ACT generator for ${skillId} is not implemented yet.`);
   const surface: Surface = options.surface;
   const rng = createRng(deriveSeed("act", skillId, seed));
-  return finish(skillId, seed, surface, rng, gen.make(rng, surface));
+  // The choice uses its own stream, so a skill's other seeds keep the questions they had. Drill stays short and mental.
+  const hard = surface !== "drill" && HARD[skillId] && createRng(deriveSeed("act-hard", skillId, seed)).int(1, HARD_ONE_IN) === 1 ? HARD[skillId].gen : null;
+  return finish(skillId, seed, surface, rng, (hard ?? gen).make(rng, surface));
 }
 
 /** Independent answer check for a generated item. */
 export function verifyItem(p: ProblemObject): boolean {
   const gen = GENERATORS[p.skillId];
+  const hard = HARD[p.skillId];
+  if (hard && metaOf(p).variant === hard.variant) return hard.gen.verify(p);
   return gen ? gen.verify(p) : false;
 }

@@ -9,6 +9,8 @@ import { ACT_SKILLS, ACT_UNITS } from "./curriculum.ts";
 import { IMPLEMENTED_SKILLS, generateSkill } from "./generators/index.ts";
 import { buildCumulative, buildMock, distinctItem, rawToScale } from "./mocks.ts";
 import { staticProbeOrder } from "./diagnostic.ts";
+import { HARD } from "./generators/hard.ts";
+import { metaOf } from "./generators/kit.ts";
 
 export { IMPLEMENTED_SKILLS, generateSkill, verifyItem } from "./generators/index.ts";
 
@@ -26,6 +28,13 @@ function twin(p: ProblemObject): ProblemObject {
 }
 
 const distinctFrom = distinctItem;
+
+/** Placement asks whether a skill is known, so it never uses the level 6 and 7 templates. */
+function probeItem(skill: string, base: number, surface: Surface, prev: string | null): ProblemObject {
+  let p = distinctItem(skill, base, surface, prev);
+  for (let i = 1; i <= 100 && HARD[skill]?.variant === metaOf(p).variant; i++) p = distinctItem(skill, deriveSeed(base, "probe", i), surface, prev);
+  return p;
+}
 
 const UNIT_ORDER = ACT_UNITS.map((u) => u.id);
 
@@ -56,7 +65,7 @@ export const engine: CourseEngine = {
       const items: GeneratedAssessmentItem[] = [];
       let prev: string | null = null;
       order.forEach((skill, i) => {
-        const problem = distinctFrom(skill, deriveSeed(seed, form, assessment.id, i), surface, prev);
+        const problem = probeItem(skill, deriveSeed(seed, form, assessment.id, i), surface, prev);
         prev = signature(problem);
         items.push({ index: i + 1, problem });
       });

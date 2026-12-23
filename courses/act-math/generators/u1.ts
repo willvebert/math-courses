@@ -1,6 +1,8 @@
 /** Unit 1 generators: numbers, ratios, percent & rates (7 skills). Every wrong choice runs a named flawed procedure (`errs`). */
 import { Rational } from "@vdm/math-kernel";
 import { R, enough, enoughRecipes, faded, gcd, metaOf, numKey, sample, scaffold, textKey, tracesMatch, wrongsOf, type Draft, type SkillGen } from "./kit.ts";
+import { attempt, numDraft, readItem, told } from "./build.ts";
+import { exact, nonzero } from "./util.ts";
 
 const ord = (n: number): string => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
 const money = (n: number | Rational): string => `\\$${typeof n === "number" ? n : n.n.toString()}`;
@@ -16,113 +18,102 @@ const cycleLen = (d: number): number => {
 };
 const cycleOf = (a: number, d: number): number[] => Array.from({ length: cycleLen(d) }, (_, i) => digitOf(a, d, i + 1));
 
-const s1Digit = {
-  off: (q: any) => cycleOf(q.a, q.d)[q.n % q.L] as number,
-  rem: (q: any) => q.n % q.L,
-  len: (q: any) => q.L as number,
-  rev: (q: any) => cycleOf(q.a, q.d)[q.L - 1 - ((q.n - 1) % q.L)] as number,
-  byDenominator: (q: any) => digitOf(q.a, q.d, q.n % q.d || q.d)
+const addUp = (c: readonly number[]): number => c.reduce((x, y) => x + y, 0);
+/** `f` full blocks and `m` extra digits; `extra` is the total of the extra digits. */
+const blocks = (q: any) => { const c = cycleOf(q.a, q.d); const f = Math.floor(q.n / c.length), m = q.n % c.length; return { c, f, m, full: f * addUp(c), extra: addUp(c.slice(0, m)) }; };
+const s1Sum = {
+  fullOnly: (q: any) => blocks(q).full,
+  roundUp: (q: any) => { const b = blocks(q); return (b.f + 1) * addUp(b.c); },
+  oneMore: (q: any) => { const b = blocks(q); return b.full + addUp(b.c.slice(0, b.m + 1)); },
+  oneLess: (q: any) => { const b = blocks(q); return b.full + addUp(b.c.slice(0, b.m - 1)); },
+  fromEnd: (q: any) => { const b = blocks(q); return b.full + addUp(b.c.slice(-b.m)); },
+  remainder: (q: any) => { const b = blocks(q); return b.full + b.m; }
 };
-const s1Chain = {
-  afterLunch: (q: any) => Rational.of(q.X * q.b, q.b - 1),
-  spent: (q: any) => q.M - q.X,
-  orig: (q: any) => {
-    const denom = Rational.ONE.sub(Rational.of(1, q.a)).sub(Rational.of(1, q.b));
-    if (denom.sign() <= 0) return null;
-    const r = Rational.of(q.X).div(denom);
-    return r.d === 1n && r.n > 0n ? r : null;
-  },
-  shrink: (q: any) => {
-    const r = Rational.of(q.X).mul(Rational.ONE.sub(Rational.of(1, q.a))).mul(Rational.ONE.sub(Rational.of(1, q.b)));
-    return r.d === 1n ? r : null;
-  },
-  timesA: (q: any) => q.X * q.a,
-  timesB: (q: any) => q.X * q.b
+/** `mid` items were there just before the last step; `M` at the start, `c` added in between, `X` left. */
+const midOf = (q: any): number => (q.X * q.b) / (q.b - 1);
+const s1Refill = {
+  lastOnly: (q: any) => midOf(q),
+  noFirst: (q: any) => midOf(q) - q.c,
+  removed: (q: any) => q.M + q.c - q.X,
+  ignoreAdded: (q: any) => exact(midOf(q) * q.a, q.a - 1),
+  addAgain: (q: any) => exact((midOf(q) + q.c) * q.a, q.a - 1),
+  wrongOrder: (q: any) => { const v = exact(midOf(q) * q.a, q.a - 1); return v === null ? null : v - q.c; },
+  early: (q: any) => (q.X > q.c ? exact((q.X - q.c) * q.b * q.a, (q.b - 1) * (q.a - 1)) : null)
 };
+const REFILLS = [
+  { item: "books", stem: (f1: string, f2: string, c: number, X: number) => `A volunteer shelved ${f1} of the books on a cart. Then ${c} returned books were added to the cart. The volunteer then shelved ${f2} of the books on the cart, which left ${X} books. How many books were on the cart at the start?` },
+  { item: "rolls", stem: (f1: string, f2: string, c: number, X: number) => `A baker sold ${f1} of the rolls in a case and then put ${c} fresh rolls in the case. The baker then sold ${f2} of the rolls in the case, which left ${X} rolls. How many rolls were in the case at the start?` },
+  { item: "gallons", stem: (f1: string, f2: string, c: number, X: number) => `A gardener used ${f1} of the water in a barrel. Rain then added ${c} gallons to the barrel. The gardener then used ${f2} of the water in the barrel, which left ${X} gallons. How many gallons of water were in the barrel at the start?` },
+  { item: "tickets", stem: (f1: string, f2: string, c: number, X: number) => `A box office sold ${f1} of its tickets for a play on Monday. On Tuesday it received ${c} more tickets and then sold ${f2} of all the tickets it had, which left ${X} tickets. How many tickets did the box office have at the start of Monday?` }
+] as const;
 
 export const u1s1: SkillGen = {
-  make(rng) {
+  make(rng, surface) {
     if (rng.int(0, 1) === 0) {
-      return sample<Draft>(() => {
-        const d = rng.pick([7, 11, 13, 37, 41]);
-        const a = rng.int(1, d - 1);
-        const L = cycleLen(d);
-        const n = rng.int(25, 120);
-        const q = { a, d, n, L };
-        const key = digitOf(a, d, n);
-        const choices = { key: numKey(key), wrong: wrongsOf(q, s1Digit, [
-          { why: "off", tag: "repeating_cycle_off_by_one", trace: "Used the remainder as a 0-based position, which lands one digit late.", fb: "Divide the position by the cycle length and use the remainder; a remainder of 0 means the last digit of the cycle." },
-          { why: "rem", tag: "answered_intermediate_value", trace: "Reported the remainder itself instead of the digit it points to.", recipe: "read-input" },
-          { why: "len", tag: "wrong_target_quantity", trace: "Reported the length of the repeating block.", recipe: "stop-early" },
-          { why: "rev", tag: "repeating_cycle_off_by_one", trace: "Counted the repeating block from its end instead of its start.", recipe: "inverted" },
-          { why: "byDenominator", tag: "repeating_cycle_off_by_one", trace: "Divided the position by the denominator instead of the block length.", recipe: "wrong-base" }
-        ]) };
-        if (!enoughRecipes(choices)) return null;
-        return {
-          stem: `The decimal form of $\\frac{${a}}{${d}}$ is a repeating decimal. What is the ${ord(n)} digit to the right of the decimal point?`,
-          variant: "digit", level: 3, steps: 3, closer: "what", mode: "numeric", answer: String(key), choices,
+      // Drill allows no calculator, so it uses denominators whose blocks are quick to find by hand.
+      const denominators = surface === "drill" ? [11, 37] : [7, 11, 13, 37, 41];
+      return attempt(() => { const d = rng.pick(denominators); return { d, a: rng.int(1, d - 1), n: rng.int(20, 60) }; }, (q) => {
+        const { c, f, m, full, extra } = blocks(q);
+        if (m === 0) return null;
+        const L = c.length, key = full + extra;
+        return numDraft({
+          variant: "digitSum", level: 5, steps: 3, closer: "what", key, params: q, errs: s1Sum,
+          specs: told([
+            { why: "fullOnly", tag: "answered_intermediate_value", trace: "Added the full blocks and left out the extra digits.", recipe: "stop-early" },
+            { why: "roundUp", tag: "repeating_cycle_off_by_one", trace: "Counted the last, partial block as a full block.", recipe: "wrong-base" },
+            { why: "oneMore", tag: "repeating_cycle_off_by_one", trace: "Added one digit too many.", recipe: "off-by-one" },
+            { why: "oneLess", tag: "repeating_cycle_off_by_one", trace: "Added one digit too few.", recipe: "missing-term" },
+            { why: "fromEnd", tag: "repeating_cycle_off_by_one", trace: "Took the extra digits from the end of the block instead of the start.", recipe: "inverted" },
+            { why: "remainder", tag: "answered_intermediate_value", trace: "Added the remainder itself instead of the digits it points to.", recipe: "read-input" }
+          ]),
+          stem: `When $\\frac{${q.a}}{${q.d}}$ is written as a decimal, its digits repeat. What is the sum of the first ${q.n} digits to the right of the decimal point?`,
           solution: [
-            { latex: `\\frac{${a}}{${d}} = 0.\\overline{${cycleOf(a, d).join("")}}`, annotation: `The block repeats every ${L} digits.` },
-            { latex: `${n} \\div ${L}`, annotation: `The remainder is ${n % L}; a remainder of 0 means the last digit of the block.` },
-            { annotation: `The ${ord(n)} digit is ${key}.` }
+            { latex: `\\frac{${q.a}}{${q.d}} = 0.\\overline{${c.join("")}}`, annotation: `The block has ${L} digits, and their sum is ${addUp(c)}.` },
+            { latex: `${q.n} = ${f}(${L}) + ${m}`, annotation: `The first ${q.n} digits are ${f} full blocks and ${m} extra ${m === 1 ? "digit" : "digits"} from the start of the block.` },
+            { latex: `${f}(${addUp(c)}) + ${extra} = ${key}`, annotation: "Add the full blocks and the extra digits." }
           ],
-          hints: ["Find the repeating block first, then use division to place the position inside it."], refresherId: null, params: { variant: "digit", ...q }
-        };
-      }, () => {
-        const q = { a: 1, d: 7, n: 50, L: 6 };
-        return { stem: "The decimal form of $\\frac{1}{7}$ is a repeating decimal. What is the 50th digit to the right of the decimal point?", variant: "digit", level: 3, steps: 3, closer: "what", mode: "numeric", answer: "4",
-          choices: { key: numKey(4), wrong: wrongsOf(q, s1Digit, [{ why: "off", tag: "repeating_cycle_off_by_one", trace: "late", fb: "" }, { why: "rem", tag: "answered_intermediate_value", trace: "remainder", recipe: "read-input" }, { why: "len", tag: "wrong_target_quantity", trace: "length", recipe: "stop-early" }]) },
-          solution: [{ annotation: "1/7 = 0.142857 repeating; 50 mod 6 = 2, so the 2nd digit, 4." }], hints: [], params: { variant: "digit", ...q } };
-      });
+          hints: ["Find the repeating block and add its digits.", `How many full blocks fit in ${q.n} digits, and how many digits are left over?`]
+        });
+      }, { d: 11, a: 4, n: 25 });
     }
-    return sample<Draft>(() => {
-      const a = rng.int(2, 5);
-      const b = rng.int(2, 5);
-      const k = rng.int(2, 12);
-      const M = a * b * k;
-      const X = k * (a - 1) * (b - 1);
-      const q = { a, b, k, M, X };
-      const choices = { key: numKey(M), wrong: wrongsOf(q, s1Chain, [
-        { why: "afterLunch", tag: "answered_intermediate_value", trace: "Stopped after undoing only the second purchase." },
-        { why: "spent", tag: "wrong_target_quantity", trace: "Reported the amount spent, not the starting amount.", recipe: "read-input" },
-        { why: "orig", tag: "fraction_of_remainder_vs_original", trace: "Treated the second fraction as a fraction of the original amount." },
-        { why: "shrink", tag: "fraction_of_remainder_vs_original", trace: "Multiplied the leftover by both remaining fractions instead of undoing them.", recipe: "inverted" },
-        { why: "timesA", tag: "answered_intermediate_value", trace: "Multiplied the leftover by the first denominator.", recipe: "wrong-operation" },
-        { why: "timesB", tag: "answered_intermediate_value", trace: "Multiplied the leftover by the second denominator.", recipe: "scale-unit" }
-      ]) };
-      if (!enoughRecipes(choices)) return null;
-      const frac = (n: number) => `\\frac{1}{${n}}`;
-      return {
-        stem: `Darcy spent $${frac(a)}$ of her savings on a jacket. She then spent $${frac(b)}$ of the money she had left on lunch. She had ${money(X)} remaining. How many dollars were her savings at the start?`,
-        variant: "chain", level: 4, steps: 3, closer: "howmany", mode: "numeric", modeling: true, answer: String(M), choices,
+    return attempt(() => ({ a: rng.int(2, 5), b: rng.int(2, 5), j: rng.int(5, 18), c: rng.int(2, 9) * 2, w: rng.int(0, 3) }), (z) => {
+      const M = z.a * z.j, after = M - z.j, mid = after + z.c;
+      if (mid % z.b !== 0) return null;
+      const q = { a: z.a, b: z.b, c: z.c, w: z.w, M, X: mid - mid / z.b };
+      const fr = (n: number) => `$\\frac{1}{${n}}$`;
+      const R0 = REFILLS[q.w]!;
+      return numDraft({
+        variant: "refill", level: 5, steps: 3, closer: "howmany", modeling: true, key: M, params: q, errs: s1Refill,
+        specs: told([
+          { why: "lastOnly", tag: "answered_intermediate_value", trace: "Stopped after undoing the last step.", recipe: "stop-early" },
+          { why: "noFirst", tag: "answered_intermediate_value", trace: "Stopped before undoing the first step.", recipe: "read-input" },
+          { why: "removed", tag: "wrong_target_quantity", trace: `Found how many ${R0.item} were removed in all, not how many there were at the start.`, recipe: "wrong-side" },
+          { why: "ignoreAdded", tag: "answered_intermediate_value", trace: `Forgot to take away the ${R0.item} that were added.`, recipe: "missing-term" },
+          { why: "addAgain", tag: "answered_intermediate_value", trace: `Added the extra ${R0.item} again instead of taking them away.`, recipe: "sign-slip" },
+          { why: "wrongOrder", tag: "fraction_of_remainder_vs_original", trace: "Undid the steps in the wrong order.", recipe: "inverted" },
+          { why: "early", tag: "fraction_of_remainder_vs_original", trace: `Took away the added ${R0.item} before undoing the last step.`, recipe: "wrong-base" }
+        ]),
+        stem: R0.stem(fr(q.a), fr(q.b), q.c, q.X),
         solution: [
-          { latex: `${money(X)} \\div \\left(1 - ${frac(b)}\\right) = ${money(Rational.of(X * b, b - 1))}`, annotation: "Undo the lunch: she kept all but one share of what she had left." },
-          { latex: `${money(Rational.of(X * b, b - 1))} \\div \\left(1 - ${frac(a)}\\right) = ${money(M)}`, annotation: "Undo the jacket the same way." }
+          { latex: `${q.X} \\div \\left(1 - \\frac{1}{${q.b}}\\right) = ${mid}`, annotation: `Work backward. The ${q.X} left are ${q.b - 1} of ${q.b} equal parts of the number before the last step.` },
+          { latex: `${mid} - ${q.c} = ${after}`, annotation: `Take away the ${q.c} that were added.` },
+          { latex: `${after} \\div \\left(1 - \\frac{1}{${q.a}}\\right) = ${M}`, annotation: "Undo the first step the same way." }
         ],
-        hints: ["Work backward one purchase at a time; each fraction is of what was left at that moment."], params: { variant: "chain", ...q }
-      };
-    }, () => {
-      const q = { a: 3, b: 4, k: 5, M: 60, X: 30 };
-      return { stem: "Darcy spent $\\frac{1}{3}$ of her savings on a jacket. She then spent $\\frac{1}{4}$ of the money she had left on lunch. She had \\$30 remaining. How many dollars were her savings at the start?", variant: "chain", level: 4, steps: 3, closer: "howmany", mode: "numeric", answer: "60",
-        choices: { key: numKey(60), wrong: wrongsOf(q, s1Chain, [{ why: "afterLunch", tag: "answered_intermediate_value", trace: "stopped early" }, { why: "spent", tag: "wrong_target_quantity", trace: "spent" }, { why: "orig", tag: "fraction_of_remainder_vs_original", trace: "orig" }]) },
-        solution: [{ annotation: "Undo each purchase." }], hints: [], params: { variant: "chain", ...q } };
-    });
+        hints: ["Work backward from the end, one step at a time.", `The ${q.X} left are what fraction of the number just before the last step?`]
+      });
+    }, { a: 3, b: 3, j: 16, c: 4, w: 0 });
   },
   verify(p) {
-    const m = metaOf(p);
-    const q = m.params as any;
-    const key = Number(p.choices?.find((c) => c.isCorrect)?.latex);
-    if (m.variant === "digit") {
+    const { q, variant, key } = readItem(p);
+    if (variant === "digitSum") {
       // Independent: long division digit by digit.
-      let r = q.a % q.d;
-      let digit = -1;
-      for (let i = 1; i <= q.n; i++) { r *= 10; digit = Math.floor(r / q.d); r %= q.d; }
-      return key === digit && tracesMatch(p, s1Digit);
+      let r = q.a % q.d, total = 0;
+      for (let i = 1; i <= q.n; i++) { r *= 10; total += Math.floor(r / q.d); r %= q.d; }
+      return key === total && tracesMatch(p, s1Sum);
     }
-    // Independent: replay the story forward from the start amount.
-    const afterJacket = q.M - q.M / q.a;
-    const left = afterJacket - afterJacket / q.b;
-    return Number.isInteger(q.M / q.a) && Number.isInteger(afterJacket / q.b) && left === q.X && key === q.M && tracesMatch(p, s1Chain);
+    // Independent: replay the story forward from the starting amount.
+    const now = key - key / q.a + q.c;
+    return Number.isInteger(key / q.a) && Number.isInteger(now / q.b) && now - now / q.b === q.X && tracesMatch(p, s1Refill);
   }
 };
 
@@ -367,7 +358,7 @@ export const u1s4: SkillGen = {
         ? `On a scale drawing, 1 inch represents ${m} feet. A hallway is ${L} feet long. How many inches long is the hallway on the drawing?`
         : `On a scale drawing, 1 inch represents ${m} feet. A hallway is ${d} inches long on the drawing. How many feet long is the actual hallway?`;
       return {
-        stem, variant: "scale", level: 3, steps: 2, closer: "howmany", mode: "numeric", modeling: true, answer: String(key), choices,
+        stem, variant: "scale", level: 2, steps: 2, closer: "howmany", mode: "numeric", modeling: true, answer: String(key), choices,
         solution: [{ latex: `\\frac{1\\text{ in}}{${m}\\text{ ft}} = \\frac{x}{${ask === "drawing" ? L : "x"}}`, annotation: "Set up the scale as a proportion with matching units." }, { annotation: `The answer is ${key}.` }],
         hints: ["Write the scale as a fraction with inches on top and feet on the bottom."],
         wordScaffold: scaffold({
@@ -382,7 +373,7 @@ export const u1s4: SkillGen = {
       };
     }, () => {
       const q = { m: 5, L: 20, d: 4, ask: "drawing" };
-      return { stem: "On a scale drawing, 1 inch represents 5 feet. A hallway is 20 feet long. How many inches long is the hallway on the drawing?", variant: "scale", level: 3, steps: 2, closer: "howmany", mode: "numeric", answer: "4",
+      return { stem: "On a scale drawing, 1 inch represents 5 feet. A hallway is 20 feet long. How many inches long is the hallway on the drawing?", variant: "scale", level: 2, steps: 2, closer: "howmany", mode: "numeric", answer: "4",
         choices: { key: numKey(4), wrong: wrongsOf(q, s4Scale, [{ why: "inv", tag: "unit_conversion_inverted", trace: "inv" }, { why: "add", tag: "unit_mismatch_in_setup", trace: "add", recipe: "wrong-operation" }, { why: "scale", tag: "answered_intermediate_value", trace: "scale", recipe: "read-input" }]) },
         solution: [{ annotation: "20 / 5 = 4." }], hints: [], params: { variant: "scale", ...q } };
     });
@@ -448,7 +439,7 @@ export const u1s5: SkillGen = {
         ];
         return {
           stem: `A store raised the price of a jacket by ${p}%. A week later it lowered the new price by ${qq}%. The original price was ${money(P)}. What was the final price, in dollars?`,
-          variant: "chain", level: 4, steps: 3, closer: "what", mode: "numeric", modeling: true, answer: key.n.toString(), choices, solution: steps, fadedSteps: faded(steps),
+          variant: "chain", level: 3, steps: 3, closer: "what", mode: "numeric", modeling: true, answer: key.n.toString(), choices, solution: steps, fadedSteps: faded(steps),
           hints: ["Two percent changes in a row multiply."],
           wordScaffold: scaffold({
             target: "the final price", units: "dollars",
@@ -462,7 +453,7 @@ export const u1s5: SkillGen = {
         };
       }, () => {
         const q = { p: 20, q: 25, P: 400 };
-        return { stem: "A store raised the price of a jacket by 20%. A week later it lowered the new price by 25%. The original price was \\$400. What was the final price, in dollars?", variant: "chain", level: 4, steps: 3, closer: "what", mode: "numeric", answer: "360",
+        return { stem: "A store raised the price of a jacket by 20%. A week later it lowered the new price by 25%. The original price was \\$400. What was the final price, in dollars?", variant: "chain", level: 3, steps: 3, closer: "what", mode: "numeric", answer: "360",
           choices: { key: numKey(360), wrong: wrongsOf(q, s5Chain, [{ why: "added", tag: "successive_percent_added", trace: "added" }, { why: "firstOnly", tag: "answered_intermediate_value", trace: "first" }, { why: "secondOnly", tag: "wrong_target_quantity", trace: "second" }]) },
           solution: [{ annotation: "400(1.2)(0.75) = 360." }], hints: [], params: { variant: "chain", ...q } };
       });
@@ -535,7 +526,7 @@ export const u1s6: SkillGen = {
       const steps = [{ latex: `v \\cdot \\frac{5280\\text{ ft}}{1\\text{ mi}} \\cdot \\frac{1\\text{ hr}}{60\\text{ min}}`, annotation: "Set up each factor so the unit you want to cancel is on the bottom." }, { latex: `${v} \\cdot 88 = ${88 * v}`, annotation: "5280 divided by 60 is 88." }];
       return {
         stem: `A cyclist rides at a constant ${v} miles per hour. At this rate, how many feet per minute does the cyclist ride? (Note: 1 mile = 5,280 feet.)`,
-        variant: "convert", level: 2, steps: 2, closer: "howmany", mode: "numeric", noteGiven: true, answer: String(88 * v),
+        variant: "convert", level: 3, steps: 2, closer: "howmany", mode: "numeric", noteGiven: true, answer: String(88 * v),
         choices: { key: numKey(88 * v), wrong: wrongsOf(q, s6Conv, [
           { why: "perHour", tag: "unit_mismatch_in_setup", trace: "Converted miles to feet but left the time in hours." },
           { why: "times60", tag: "unit_conversion_inverted", trace: "Multiplied by 60 where the conversion divides by 60." },
@@ -614,15 +605,19 @@ export const u1s6: SkillGen = {
 /* ---------- U1.S7 · absolute value, number line & integer ranges (Watch) ---------- */
 
 const s7Abs = { oneBranch: (q: any) => q.a + q.b / q.p, product: (q: any) => q.a * q.a - (q.b / q.p) ** 2, width: (q: any) => (2 * q.b) / q.p, center: (q: any) => q.a, half: (q: any) => q.b / q.p, sumDist: (q: any) => 2 * (q.a + q.b / q.p), unscaled: (q: any) => (q.p === 1 ? null : 2 * q.a * q.p) };
-const s7Range = {
-  min: (q: any) => Math.min(Math.abs(q.p - q.s), Math.abs(q.q - q.r)),
-  width: (q: any) => q.q - q.p,
-  same: (q: any) => Math.max(Math.abs(q.p - q.r), Math.abs(q.q - q.s)),
-  near: (q: any) => Math.abs(q.q - q.r),
-  widths: (q: any) => q.q - q.p + (q.s - q.r),
-  span: (q: any) => Math.max(q.q, q.s) - Math.min(q.p, q.r),
-  mags: (q: any) => Math.max(Math.abs(q.p), Math.abs(q.q)) + Math.max(Math.abs(q.r), Math.abs(q.s))
+/** |x - h| <= r, so x runs from h - r to h + r; the question asks for the greatest (x - t)^2. */
+const far = (q: any): number => Math.max(Math.abs(q.h - q.r - q.t), Math.abs(q.h + q.r - q.t));
+const s7Square = {
+  otherEnd: (q: any) => Math.min(Math.abs(q.h - q.r - q.t), Math.abs(q.h + q.r - q.t)) ** 2,
+  noSquare: (q: any) => far(q),
+  bothEnds: (q: any) => (q.h - q.r - q.t) ** 2 + (q.h + q.r - q.t) ** 2,
+  radius: (q: any) => q.r * q.r,
+  noShift: (q: any) => (Math.abs(q.h) + q.r) ** 2,
+  outside: (q: any) => (far(q) + 1) ** 2,
+  inside: (q: any) => (far(q) - 1) ** 2,
+  allAdded: (q: any) => (Math.abs(q.h) + q.r + Math.abs(q.t)) ** 2
 };
+const shift = (n: number): string => `x ${n > 0 ? "-" : "+"} ${Math.abs(n)}`;
 
 export const u1s7: SkillGen = {
   make(rng) {
@@ -647,46 +642,41 @@ export const u1s7: SkillGen = {
         const lhs = pp === 1 ? `|x - ${a}|` : `|${pp}x - ${pp * a}|`;
         return {
           stem: `What is the sum of all values of $x$ that satisfy the equation $${lhs} = ${b}$?`,
-          variant: "abs", level: 5, steps: 3, closer: "what", mode: "numeric", answer: String(key), choices,
+          variant: "abs", level: 4, steps: 3, closer: "what", mode: "numeric", answer: String(key), choices,
           solution: [{ annotation: "An absolute-value equation has two cases." }, { latex: `x = ${a} + ${b / pp}\\ \\text{or}\\ x = ${a} - ${b / pp}`, annotation: "Solve both." }, { latex: `${a + b / pp} + ${a - b / pp} = ${key}`, annotation: "Add the two solutions." }],
           hints: ["Solve both the positive and negative cases."], params: { variant: "abs", ...q }
         };
       }, () => {
         const q = { p: 1, a: 4, b: 3 };
-        return { stem: "What is the sum of all values of $x$ that satisfy the equation $|x - 4| = 3$?", variant: "abs", level: 5, steps: 3, closer: "what", mode: "numeric", answer: "8",
+        return { stem: "What is the sum of all values of $x$ that satisfy the equation $|x - 4| = 3$?", variant: "abs", level: 4, steps: 3, closer: "what", mode: "numeric", answer: "8",
           choices: { key: numKey(8), wrong: wrongsOf(q, s7Abs, [{ why: "oneBranch", tag: "abs_value_one_branch", trace: "one" }, { why: "product", tag: "wrong_target_quantity", trace: "prod", recipe: "wrong-operation" }, { why: "width", tag: "wrong_target_quantity", trace: "width" }]) },
           solution: [{ annotation: "x = 7 or 1; sum 8." }], hints: [], params: { variant: "abs", ...q } };
       });
     }
-    return sample<Draft>(() => {
-      const p = rng.int(-9, 2);
-      const qq = p + rng.int(3, 9);
-      const r = rng.int(-9, 2);
-      const s = r + rng.int(3, 9);
-      const q = { p, q: qq, r, s };
-      const key = Math.max(Math.abs(p - s), Math.abs(qq - r));
-      const choices = { key: numKey(key), wrong: wrongsOf(q, s7Range, [
-        { why: "min", tag: "integer_range_extreme_missed", trace: "Chose the smaller of the two opposite-end differences." },
-        { why: "width", tag: "wrong_target_quantity", trace: "Reported the width of the range for m." },
-        { why: "same", tag: "integer_range_extreme_missed", trace: "Paired the low end with the low end and the high end with the high end.", recipe: "wrong-operation" },
-        { why: "near", tag: "integer_range_extreme_missed", trace: "Used only one corner.", recipe: "stop-early" },
-        { why: "widths", tag: "wrong_target_quantity", trace: "Added the widths of the two ranges.", recipe: "read-input" },
-        { why: "span", tag: "integer_range_extreme_missed", trace: "Used the overall span of both ranges, ignoring which variable each end belongs to.", recipe: "wrong-base" },
-        { why: "mags", tag: "integer_range_extreme_missed", trace: "Added the largest magnitude of each range without checking the signs.", recipe: "sign-slip" }
-      ]) };
-      if (!enoughRecipes(choices)) return null;
-      return {
-        stem: `If $m$ is an integer such that $${p} \\le m \\le ${qq}$ and $n$ is an integer such that $${r} \\le n \\le ${s}$, what is the greatest possible value of $|m - n|$?`,
-        variant: "range", level: 6, steps: 3, closer: "what", mode: "numeric", answer: String(key), choices,
-        solution: [{ annotation: "The largest distance pairs opposite ends of the two ranges." }, { latex: `|${p} - ${s}| = ${Math.abs(p - s)},\\ |${qq} - ${r}| = ${Math.abs(qq - r)}`, annotation: "Check both opposite-end pairs." }, { annotation: `The greater is ${key}.` }],
-        hints: ["Test the four corner pairs and keep the largest."], params: { variant: "range", ...q }
-      };
-    }, () => {
-      const q = { p: -2, q: 4, r: 1, s: 6 };
-      return { stem: "If $m$ is an integer such that $-2 \\le m \\le 4$ and $n$ is an integer such that $1 \\le n \\le 6$, what is the greatest possible value of $|m - n|$?", variant: "range", level: 6, steps: 3, closer: "what", mode: "numeric", answer: "8",
-        choices: { key: numKey(8), wrong: wrongsOf(q, s7Range, [{ why: "min", tag: "integer_range_extreme_missed", trace: "min" }, { why: "width", tag: "wrong_target_quantity", trace: "width" }, { why: "same", tag: "integer_range_extreme_missed", trace: "same", recipe: "wrong-operation" }]) },
-        solution: [{ annotation: "|-2 - 6| = 8." }], hints: [], params: { variant: "range", ...q } };
-    });
+    return attempt(() => ({ h: nonzero(-6, 6, rng), r: rng.int(3, 8), t: nonzero(-7, 7, rng) }), (q) => {
+      if (q.h === q.t) return null;
+      const lo = q.h - q.r, hi = q.h + q.r, key = far(q) ** 2;
+      return numDraft({
+        variant: "squareRange", level: 4, steps: 3, closer: "what", key, params: q, errs: s7Square,
+        specs: told([
+          { why: "otherEnd", tag: "integer_range_extreme_missed", trace: "Tested only the other end of the range.", recipe: "wrong-side" },
+          { why: "noSquare", tag: "answered_intermediate_value", trace: "Found the greatest distance and forgot to square it.", recipe: "stop-early" },
+          { why: "bothEnds", tag: "wrong_target_quantity", trace: "Added the values at the two ends instead of choosing the greater one.", recipe: "wrong-operation" },
+          { why: "radius", tag: "wrong_target_quantity", trace: "Squared the number after the inequality sign.", recipe: "read-input" },
+          { why: "noShift", tag: "wrong_target_quantity", trace: "Squared the greatest size of $x$ and ignored the number being added or subtracted.", recipe: "missing-term" },
+          { why: "outside", tag: "integer_range_extreme_missed", trace: "Used a value of $x$ just outside the range.", recipe: "off-by-one" },
+          { why: "inside", tag: "integer_range_extreme_missed", trace: "Stopped one short of the end of the range, but $x$ can equal the end.", recipe: "rule-almost-right" },
+          { why: "allAdded", tag: "abs_value_one_branch", trace: "Added all three numbers and squared, without checking the signs.", recipe: "sign-slip" }
+        ]),
+        stem: `If $|${shift(q.h)}| \\le ${q.r}$, what is the greatest possible value of $(${shift(q.t)})^2$?`,
+        solution: [
+          { latex: `${lo} \\le x \\le ${hi}`, annotation: `The inequality says that $x$ is at most ${q.r} units from ${q.h}.` },
+          { latex: `(${lo} ${q.t > 0 ? "-" : "+"} ${Math.abs(q.t)})^2 = ${(lo - q.t) ** 2}, \\quad (${hi} ${q.t > 0 ? "-" : "+"} ${Math.abs(q.t)})^2 = ${(hi - q.t) ** 2}`, annotation: "The square is greatest at one end of the range, so test both ends." },
+          { latex: `${key}`, annotation: "Choose the greater value." }
+        ],
+        hints: ["Rewrite the inequality to show the least and greatest values of $x$.", "A square can be large when the number inside is far below 0. Test both ends."]
+      });
+    }, { h: 5, r: 4, t: 7 });
   },
   verify(p) {
     const m = metaOf(p);
@@ -697,9 +687,10 @@ export const u1s7: SkillGen = {
       const sols = [q.a + q.b / q.p, q.a - q.b / q.p];
       return sols.every((x) => Math.abs(q.p * (x - q.a)) === q.b) && key === sols[0]! + sols[1]! && tracesMatch(p, s7Abs);
     }
+    // Independent: scan x in quarter steps and keep the greatest square among the values that satisfy the inequality.
     let best = 0;
-    for (let mm = q.p; mm <= q.q; mm++) for (let n = q.r; n <= q.s; n++) best = Math.max(best, Math.abs(mm - n));
-    return key === best && tracesMatch(p, s7Range);
+    for (let x = -30; x <= 30; x += 0.25) if (Math.abs(x - q.h) <= q.r) best = Math.max(best, (x - q.t) ** 2);
+    return key === best && tracesMatch(p, s7Square);
   }
 };
 

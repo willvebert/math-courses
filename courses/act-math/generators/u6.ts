@@ -56,7 +56,7 @@ export const u6s1: SkillGen = {
       return attempt(() => ({ r: rng.int(2, 9), h: rng.int(2, 12) }), (q) => {
         if ((q.r * q.r * q.h) % 3 !== 0) return null;
         return textDraft({
-          variant: "cone", level: 4, steps: 2, closer: "what", kind: "latex", keyText: piText((q.r * q.r * q.h) / 3), params: q, errs: s1Cone,
+          variant: "cone", level: 3, steps: 2, closer: "what", kind: "latex", keyText: piText((q.r * q.r * q.h) / 3), params: q, errs: s1Cone,
           specs: [
             { why: "noThird", tag: "cone_forgot_one_third", trace: "Used the volume of a cylinder." },
             { why: "diamAsR", tag: "diameter_used_as_radius", trace: "Used the diameter as the radius.", recipe: "radius-diameter" },
@@ -74,7 +74,7 @@ export const u6s1: SkillGen = {
     }
     if (which === 2) {
       return attempt(() => ({ m: rng.int(2, 40) }), (q) => numDraft({
-        variant: "ratio", level: 3, steps: 1, closer: "value", key: q.m, params: q, errs: s1Rat,
+        variant: "ratio", level: 2, steps: 1, closer: "value", key: q.m, params: q, errs: s1Rat,
         specs: [
           { why: "triple", tag: "cone_forgot_one_third", trace: "Multiplied by 3 instead of dividing by 3.", recipe: "inverted" },
           { why: "same", tag: "cone_forgot_one_third", trace: "Used the cylinder's volume as the cone's.", recipe: "missing-term" },
@@ -92,7 +92,7 @@ export const u6s1: SkillGen = {
       if (new Set([q.l, q.w, q.h]).size < 3) return null;
       const key = 2 * (q.l * q.w + q.l * q.h + q.w * q.h);
       return numDraft({
-        variant: "surface", level: 3, steps: 2, closer: "what", noteGiven: true, key, params: q, errs: s1Box,
+        variant: "surface", level: 2, steps: 2, closer: "what", noteGiven: true, key, params: q, errs: s1Box,
         specs: [
           { why: "vol", tag: "wrong_target_quantity", trace: "Found the volume instead of the surface area." },
           { why: "noTwo", tag: "composite_area_double_count", trace: "Left out the factor of 2 in the formula.", recipe: "missing-term" },
@@ -165,7 +165,7 @@ export const u6s2: SkillGen = {
       return attempt(() => ({ A: rng.int(20, 60), B: rng.int(40, 85), a: rng.int(5, 30) }), (q) => {
         if (q.A + q.B >= 170 || q.A === q.B || 180 - q.A - q.B === q.B || 180 - q.A - q.B === q.A) return null;
         return textDraft({
-          variant: "sines", level: 4, steps: 2, closer: "which", noteGiven: true, kind: "latex", keyText: sinKey(q), params: q, errs: s2Sin,
+          variant: "sines", level: 3, steps: 2, closer: "which", noteGiven: true, kind: "latex", keyText: sinKey(q), params: q, errs: s2Sin,
           specs: [
             { why: "inv", tag: "law_choice_wrong", trace: "Put the sines in the wrong places in the proportion.", recipe: "inverted" },
             { why: "prod", tag: "law_choice_wrong", trace: "Multiplied the sines instead of forming a ratio.", recipe: "wrong-operation" },
@@ -185,7 +185,7 @@ export const u6s2: SkillGen = {
       return attempt(() => ({ a: rng.int(4, 20), b: rng.int(4, 20), C: rng.int(25, 125) }), (q) => {
         if (q.a === q.b) return null;
         return textDraft({
-          variant: "cosines", level: 4, steps: 2, closer: "which", noteGiven: true, kind: "latex", keyText: cosKey(q), params: q, errs: s2Cos,
+          variant: "cosines", level: 3, steps: 2, closer: "which", noteGiven: true, kind: "latex", keyText: cosKey(q), params: q, errs: s2Cos,
           specs: [
             { why: "plus", tag: "law_choice_wrong", trace: "Used a plus sign in front of the cosine term.", recipe: "sign-slip" },
             { why: "noRoot", tag: "law_choice_wrong", trace: "Found $c^2$ and left out the square root.", recipe: "stop-early" },
@@ -247,7 +247,7 @@ export const u6s2: SkillGen = {
       }, { t: 0 });
     }
     return attempt(() => ({ th: rng.int(8, 82) }), (q) => numDraft({
-      variant: "cofunction", level: 3, steps: 1, closer: "value", key: 90 - q.th, params: q, errs: s2Co,
+      variant: "cofunction", level: 2, steps: 1, closer: "value", key: 90 - q.th, params: q, errs: s2Co,
       specs: [
         { why: "same", tag: "law_choice_wrong", trace: "Matched sine and cosine of the same angle.", recipe: "read-input" },
         { why: "supp", tag: "law_choice_wrong", trace: "Used 180° instead of 90°.", recipe: "wrong-base" },
@@ -294,7 +294,7 @@ export const u6s3: SkillGen = {
       return attempt(() => ({ A: nonzero(-5, 5, rng), B: rng.int(2, 6), D: rng.int(-3, 4) }), (q) => {
         const key = periodKey(q.B);
         return textDraft({
-          variant: "period", level: 3, steps: 1, closer: "what", kind: "latex", keyText: key, params: q, errs: s3Per,
+          variant: "period", level: 2, steps: 1, closer: "what", kind: "latex", keyText: key, params: q, errs: s3Per,
           specs: [
             { why: "mult", tag: "amplitude_period_swap", trace: "Multiplied $2\\pi$ by $B$ instead of dividing.", recipe: "inverted" },
             { why: "flip", tag: "amplitude_period_swap", trace: "Divided $B$ by $2\\pi$.", recipe: "wrong-side" },
@@ -312,7 +312,7 @@ export const u6s3: SkillGen = {
         if ((q.M - q.m) % 2 !== 0 || q.M - q.m < 4) return null;
         const key = (q.M - q.m) / 2;
         return numDraft({
-          variant: "amplitude", level: 3, steps: 1, closer: "what", key, params: q, errs: s3Amp,
+          variant: "amplitude", level: 2, steps: 1, closer: "what", key, params: q, errs: s3Amp,
           specs: [
             { why: "range", tag: "amplitude_period_swap", trace: "Reported the full distance from minimum to maximum.", recipe: "stop-early" },
             { why: "max", tag: "amplitude_period_swap", trace: "Reported the maximum value.", recipe: "read-input" },
@@ -331,7 +331,7 @@ export const u6s3: SkillGen = {
         if ((q.M + q.m) % 2 !== 0 || q.M - q.m < 4) return null;
         const key = (q.M + q.m) / 2;
         return numDraft({
-          variant: "midline", level: 3, steps: 1, closer: "what", key, params: q, errs: s3Mid,
+          variant: "midline", level: 2, steps: 1, closer: "what", key, params: q, errs: s3Mid,
           specs: [
             { why: "amp", tag: "amplitude_period_swap", trace: "Reported the amplitude instead of the midline.", recipe: "wrong-side" },
             { why: "range", tag: "amplitude_period_swap", trace: "Reported the full distance from minimum to maximum.", recipe: "stop-early" },
@@ -349,7 +349,7 @@ export const u6s3: SkillGen = {
     return attempt(() => ({ A: nonzero(-6, 6, rng), B: rng.int(2, 5), D: nonzero(-5, 6, rng) }), (q) => {
       const key = Math.abs(q.A) + q.D;
       return numDraft({
-        variant: "max", level: 4, steps: 2, closer: "what", key, params: q, errs: s3Max,
+        variant: "max", level: 3, steps: 2, closer: "what", key, params: q, errs: s3Max,
         specs: [
           { why: "amp", tag: "amplitude_period_swap", trace: "Reported the amplitude and ignored the vertical shift.", recipe: "stop-early" },
           { why: "d", tag: "amplitude_period_swap", trace: "Reported the vertical shift.", recipe: "read-input" },
@@ -444,7 +444,7 @@ export const u6s4: SkillGen = {
         const key = q.a * q.d - q.b * q.c;
         if (key === 0) return null;
         return numDraft({
-          variant: "determinant", level: 3, steps: 2, closer: "value", key, params: q, errs: s4Det,
+          variant: "determinant", level: 2, steps: 2, closer: "value", key, params: q, errs: s4Det,
           specs: [
             { why: "plus", tag: "vector_component_slip", trace: "Added the two products instead of subtracting.", recipe: "sign-slip" },
             { why: "rev", tag: "vector_component_slip", trace: "Subtracted the products in the wrong order.", recipe: "wrong-side" },

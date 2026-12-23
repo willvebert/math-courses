@@ -25,10 +25,6 @@ const DOUBLE_SIGN_RE = /(?:\+\s+-\d|-\s+-\d|\b(?:subtract|add)\s+-\d)/i;
 const RAW_DESMOS_BRACE_EXP_RE = /\^\{[^}]+\}/;
 const UNBOUND_DESMOS_PLACEHOLDER_RE = /\b(?:midpoint\(A\s*,\s*B\)|repeat\(\s*Values\s*,\s*Freqs\s*\))/;
 
-function wordCount(s: string): number {
-  return s.trim().split(/\s+/).filter(Boolean).length;
-}
-
 function collectLessonText(lesson: Lesson): string {
   const parts: string[] = [
     lesson.title,
@@ -161,9 +157,8 @@ describe("Cartridge Quality Gate (Spec 05 §8)", () => {
           expect(signHits, "raw double-sign or subtract-negative phrasing").toEqual([]);
         });
 
-        it("strict: 100% scaffold consistency, concise Drill stems (<35w), no duplicate inline-check, and clean Desmos guides", () => {
+        it("strict: 100% scaffold consistency, no duplicate inline-check, and clean Desmos guides", () => {
           const missingScaffold: string[] = [];
-          const longDrill: string[] = [];
           const dupInlineCheck: string[] = [];
           const desmosErrors: string[] = [];
 
@@ -172,10 +167,6 @@ describe("Cartridge Quality Gate (Spec 05 §8)", () => {
             const meta = skillMeta.get(p.skillId);
             if (meta?.hasWordScaffold && !p.wordScaffold) missingScaffold.push(`${p.skillId}@${p.seed}:wordScaffold`);
             if (meta?.hasFadedSteps && !p.fadedSteps) missingScaffold.push(`${p.skillId}@${p.seed}:fadedSteps`);
-          }
-
-          for (const p of drillProblems) {
-            if (wordCount(p.promptText) >= 35) longDrill.push(`${p.skillId} (${wordCount(p.promptText)}w)`);
           }
 
           for (const l of lessons) {
@@ -191,7 +182,6 @@ describe("Cartridge Quality Gate (Spec 05 §8)", () => {
           }
 
           expect(missingScaffold, "declared scaffolds missing on some seeds").toEqual([]);
-          expect(longDrill, "drill stems >= 35 words").toEqual([]);
           expect(dupInlineCheck, "embedded inline-check duplicates LessonView Quick Check").toEqual([]);
           expect(desmosErrors, "Desmos guide syntax errors").toEqual([]);
         });

@@ -126,3 +126,6 @@ export const cx = (a: number, b: number): string => {
   if (a === 0) return b < 0 ? `-${im}` : im;
   return `${a} ${b < 0 ? "-" : "+"} ${im}`;
 };
+
+/** Show each wrong choice's mistake to the student as its feedback. */
+export const told = (specs: WrongSpec[]): WrongSpec[] => specs.map((x) => ({ ...x, fb: x.trace }));
