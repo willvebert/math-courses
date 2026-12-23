@@ -1,10 +1,57 @@
 /** Adapter from a `ProblemObject` to the kernel grader. */
 import type { GradeResult, ProblemObject } from "@vdm/contracts";
-import { gradeResponse, type AngleMode } from "@vdm/math-kernel";
+import { gradeResponse, type AngleMode, type FinishTask } from "@vdm/math-kernel";
+
+const ASKS_REDUCED = /lowest terms|reduced?\b|simplif|unit rate/i;
+const ASKS_FRACTION = /fraction|lowest terms|reduced?\b/i;
+
+/**
+ * What a finished answer looks like, read from the question's own instructions. SAT grid-ins are left alone:
+ * the real test accepts any equal value that fits the box.
+ */
+export function finishTask(p: ProblemObject): FinishTask | undefined {
+  if (p.itemType !== "free_response" || p.answer.type === "sat_spr") return undefined;
+  const ask = p.promptText;
+  const power = /exact value or (\d+)\^k/i.exec(ask);
+  const form = p.answer.meta?.requiredForm;
+  return {
+    expanded: /combine like|simplif|expand|multiply/i.test(ask),
+    reduced: ASKS_REDUCED.test(ask) || form === "simplified_fraction",
+    positiveExponents: /positive exponent/i.test(ask),
+    ...(power ? { powerBase: Number(power[1]) } : {}),
+    variableOnLeft: /on the left/i.test(ask),
+    slopeIntercept: /slope-intercept|y = mx \+ b/i.test(ask) || form === "slope_intercept",
+    integerStandardForm: form === "standard_form" && /integer coefficients/i.test(ask),
+    negativeGcf: /negative greatest common factor/i.test(ask)
+  };
+}
+
+/** The answer key with the form the question's wording asks for, where the course recorded none or one it never asked for. */
+function answerSpec(p: ProblemObject): ProblemObject["answer"] {
+  const a = p.answer;
+  if (p.itemType !== "free_response" || a.type === "sat_spr") return a;
+  const form = a.meta?.requiredForm;
+  const withForm = (requiredForm: string) => ({ ...a, meta: { ...a.meta, requiredForm } });
+  if (!form && a.type === "expression" && /factor out/i.test(p.promptText)) return withForm("factored_gcf");
+  if (!form && a.type === "decimal" && /exact decimal/i.test(p.promptText)) return withForm("decimal");
+  // "Convert 450 centimeters to meters": 4.5 and 9/2 are both finished.
+  if (form === "simplified_fraction" && !ASKS_FRACTION.test(p.promptText)) return withForm("any");
+  return a;
+}
+
+/**
+ * Tests give no retry, so a right value counts only when the work asked for is done. An unreduced fraction still
+ * counts when the question never asked for lowest terms.
+ */
+export function countsOnTest(problem: ProblemObject, r: GradeResult): boolean {
+  return r.status === "correct" || (r.status === "needs_format" && r.nudgeCode === "reduce_fraction" && !ASKS_REDUCED.test(problem.promptText));
+}
 
 export function gradeItem(problem: ProblemObject, input: string): GradeResult {
   const angle = problem.answer.meta?.angleMode;
-  return gradeResponse(input, problem.answer, {
+  const finish = finishTask(problem);
+  return gradeResponse(input, answerSpec(problem), {
+    ...(finish ? { finish } : {}),
     misconceptions: problem.misconceptions,
     tolerance: problem.tolerance,
     seed: problem.seed,

@@ -118,13 +118,13 @@ describe("exam machine", () => {
     expect(r.items.map((i) => i.sd)).toEqual(spec.items.map((i) => i.problem.seed));
   });
 
-  it("counts a right value in the wrong form and records the nudge tag", () => {
+  it("does not count an unfinished answer and records the nudge tag", () => {
     const spec = exam("U1");
     let st = start(spec, initialState(spec), NOW);
     const p = spec.items[0]!.problem;
     st = setAnswer(st, 0, `${Number(p.answer.canonical) * 2}/2`);
     const r = scoreExam(spec, submit(st, NOW + 1000));
-    expect(r.items[0]).toMatchObject({ ok: true, tag: "needs_format" });
+    expect(r.items[0]).toMatchObject({ ok: false, tag: "needs_format" });
   });
 
   it("routes adaptive Module 2 through the scorer, serves only one variant, and times out sections", () => {
