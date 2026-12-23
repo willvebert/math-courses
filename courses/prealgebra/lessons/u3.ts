@@ -44,12 +44,12 @@ export const U3_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "x² at x = −3",
         "latex": "(\\;) ^2",
-        "summary": "Parentheses show immediately why x² gives +9 while −x² gives −9."
+        "summary": "Square $-3$ to get 9."
       },
       "right": {
         "title": "−x² at x = −3",
         "latex": "-(\\;) ^2",
-        "summary": "Parentheses show immediately why x² gives +9 while −x² gives −9."
+        "summary": "Square $-3$ to get 9. Then apply the minus sign outside to get $-9$."
       },
       "steps": [
         {
@@ -479,12 +479,12 @@ export const U3_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Distribute (Forward)",
         "latex": "-3(2x - 5)",
-        "summary": "Notice every sign flips when pulling out a negative GCF!"
+        "summary": "Multiply each term by $-3$. The result is $-6x + 15$."
       },
       "right": {
         "title": "Factor GCF (Reverse)",
         "latex": "-6x + 15",
-        "summary": "Notice every sign flips when pulling out a negative GCF!"
+        "summary": "Divide each term by the GCF, $-3$. Every sign flips, and the result is $-3(2x - 5)$."
       },
       "steps": [
         {
@@ -624,12 +624,12 @@ export const U3_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Reverses Order ('less than')",
         "latex": "\\text{\"7 less than twice } n\\text{\"}",
-        "summary": "Testing n = 10 immediately confirms which order matches the English!"
+        "summary": "“Less than” reverses the order: $2n - 7$. At $n = 10$ the value is 13."
       },
       "right": {
         "title": "Keeps Order ('decreased by')",
         "latex": "\\text{\"7 decreased by twice } n\\text{\"}",
-        "summary": "Testing n = 10 immediately confirms which order matches the English!"
+        "summary": "“Decreased by” keeps the order: $7 - 2n$. At $n = 10$ the value is $-13$."
       },
       "steps": [
         {

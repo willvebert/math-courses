@@ -6,6 +6,8 @@
 import type { Surface, WordScaffold } from "@vdm/contracts";
 import type { Rng } from "@vdm/math-kernel";
 import {
+  fmtTail,
+  paren,
   buildChoices,
   fmtLinearLatex,
   fmtRadicalCanon,
@@ -242,7 +244,7 @@ function genU8S4(rng: Rng): RawDraft {
     const a = x1 + x2 - 2 * shift;
     const b = shift * shift - x1 * x2;
     if (a > 0) {
-      const radicand = `${a === 1 ? "" : a}x ${fmtSigned(b)}`;
+      const radicand = `${a === 1 ? "" : a}x${fmtTail(b)}`;
       return {
         answerType: "integer",
         canonical: String(x1),
@@ -255,7 +257,7 @@ function genU8S4(rng: Rng): RawDraft {
         ],
         steps: [
           { latex: `${radicand} = (x - ${shift})^2 = x^2 - ${2 * shift}x + ${shift * shift}`, annotation: "Square both sides (expand the binomial carefully)." },
-          { latex: `(x - ${x1})(x ${fmtSigned(-x2)}) = 0 \\Rightarrow x = ${x1},\\ ${x2}`, annotation: "Move all terms to one side and factor." },
+          { latex: `${x2 === 0 ? `x(x - ${x1})` : `(x - ${x1})(x ${fmtSigned(-x2)})`} = 0 \\Rightarrow x = ${x1},\\ ${x2}`, annotation: "Move all terms to one side and factor." },
           { latex: `x = ${x1}`, annotation: `Check: $x = ${x2}$ gives RHS $= ${x2 - shift} < 0$ (extraneous), while $x = ${x1}$ checks out.` }
         ],
         misconceptions: [
@@ -276,14 +278,14 @@ function genU8S4(rng: Rng): RawDraft {
     canonical: String(xSol),
     answerLatex: String(xSol),
     promptText: `Solve for $x$:`,
-    promptLatex: `\\sqrt{${a}x ${fmtSigned(b)}} + ${k} = ${rhs + k}`,
+    promptLatex: `\\sqrt{${a}x${fmtTail(b)}} + ${k} = ${rhs + k}`,
     hints: [
       `Subtract ${k} first to isolate the square root.`,
       `Square both sides, solve for $x$, and verify in the original equation.`
     ],
     steps: [
-      { latex: `\\sqrt{${a}x ${fmtSigned(b)}} = ${rhs}`, annotation: `Subtract ${k} to isolate the radical.` },
-      { latex: `${a}x ${fmtSigned(b)} = ${rhs * rhs}`, annotation: "Square both sides." },
+      { latex: `\\sqrt{${a}x${fmtTail(b)}} = ${rhs}`, annotation: `Subtract ${k} to isolate the radical.` },
+      { latex: `${a}x${fmtTail(b)} = ${rhs * rhs}`, annotation: "Square both sides." },
       { latex: `x = ${xSol}`, annotation: `Solve the linear equation and verify $\\sqrt{${rhs * rhs}} + ${k} = ${rhs + k}$.` }
     ]
   };
@@ -316,7 +318,7 @@ function genU8S5(rng: Rng, surface: Surface): RawDraft {
         `Simplify $\\sqrt{${dSq}}$ by pulling out the largest perfect square.`
       ],
       steps: [
-        { latex: `d = \\sqrt{(${x2} - (${x1}))^2 + (${y2} - (${y1}))^2} = \\sqrt{${dx}^2 + ${dy}^2}`, annotation: "Plug both points into the Distance Formula." },
+        { latex: `d = \\sqrt{(${x2} - ${paren(x1)})^2 + (${y2} - ${paren(y1)})^2} = \\sqrt{${dx}^2 + ${dy}^2}`, annotation: "Plug both points into the Distance Formula." },
         { latex: `d = \\sqrt{${dSq}} = ${ansLat}`, annotation: "Add the squares and simplify the radical." }
       ]
     };
@@ -337,7 +339,7 @@ function genU8S5(rng: Rng, surface: Surface): RawDraft {
       promptText: `Find the midpoint of the segment joining $(${x1}, ${y1})$ and $(${x2}, ${y2})$:`,
       hints: [r`Average the $x$-coordinates and average the $y$-coordinates: $\left(\frac{x_1+x_2}{2}, \frac{y_1+y_2}{2}\right)$.`],
       steps: [
-        { latex: `\\left(\\frac{${x1} + (${x2})}{2},\\ \\frac{${y1} + (${y2})}{2}\\right) = (${mx}, ${my})`, annotation: "Average each coordinate pair." }
+        { latex: `\\left(\\frac{${x1} + ${paren(x2)}}{2},\\ \\frac{${y1} + ${paren(y2)}}{2}\\right) = (${mx}, ${my})`, annotation: "Average each coordinate pair." }
       ]
     };
   }
@@ -556,7 +558,7 @@ function genU9S3(rng: Rng, surface: Surface): RawDraft {
       { label: askRowCond ? `On Time column total (${c1})` : `Bus row total (${r1})`, correct: false }
     ],
     concreteCheck: { prompt: `How many students are in the "${askRowCond ? "Bus" : "On Time"}" group?`, answer: String(den) },
-    translationSteps: [{ english: "Intersection count divided by condition total", mathLatex: `\\frac{${num}}{${den}} = ${ansLat}` }],
+    translationSteps: [{ english: "Intersection count divided by condition total", mathLatex: num === rn ? ansLat : `\\frac{${num}}{${den}} = ${ansLat}` }],
     modelCanonical: ansCanon,
     modelLatex: ansLat,
     unitLabel: "",
@@ -581,7 +583,7 @@ function genU9S3(rng: Rng, surface: Surface): RawDraft {
     ],
     steps: [
       { latex: `\\text{Condition total} = ${den}`, annotation: askRowCond ? "Restrict to the Bus row total." : "Restrict to the On Time column total." },
-      { latex: `\\frac{${num}}{${den}} = ${ansLat}`, annotation: "Divide the Bus-and-On-Time count by the condition total and reduce." }
+      { latex: num === rn ? ansLat : `\\frac{${num}}{${den}} = ${ansLat}`, annotation: num === rn ? "Divide the Bus-and-On-Time count by the condition total. The fraction is already reduced." : "Divide the Bus-and-On-Time count by the condition total and reduce." }
     ],
     wordScaffold: surface === "study" ? scaffold : null
   };

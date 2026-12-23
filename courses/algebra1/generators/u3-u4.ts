@@ -6,6 +6,10 @@
 import type { Surface, WordScaffold } from "@vdm/contracts";
 import type { Rng } from "@vdm/math-kernel";
 import {
+  fmtLead,
+  fmtSubstituted,
+  fmtTail,
+  paren,
   buildChoices,
   fmtCoeffVar,
   fmtLinearLatex,
@@ -45,7 +49,7 @@ function genU3S1(rng: Rng): RawDraft {
         `Remember: $(${xVal})^2 = ${xVal * xVal}$ is positive.`
       ],
       steps: [
-        { latex: `f(${xVal}) = ${a === 1 ? "" : a === -1 ? "-" : a}(${xVal})^2 ${b >= 0 ? "+" : "-"} ${Math.abs(b)}(${xVal}) ${fmtSigned(c)}`, annotation: `Substitute $x = ${xVal}$ with parentheses.` },
+        { latex: `f(${xVal}) = ${a === 1 ? "" : a === -1 ? "-" : a}(${xVal})^2 ${b >= 0 ? "+" : "-"} ${fmtLead(Math.abs(b))}(${xVal}) ${fmtSigned(c)}`, annotation: `Substitute $x = ${xVal}$ with parentheses.` },
         { latex: `f(${xVal}) = ${a * xVal * xVal} ${fmtSigned(b * xVal)} ${fmtSigned(c)} = ${ans}`, annotation: "Square first, then multiply and combine." }
       ],
       misconceptions: [
@@ -259,12 +263,12 @@ function genU3S4(rng: Rng, surface: Surface): RawDraft {
       { label: r`$\frac{b - a}{f(b) - f(a)}$`, correct: false }
     ],
     concreteCheck: { prompt: `What is the run $b - a$ for $[${a}, ${b}]$?`, answer: String(dx) },
-    translationSteps: [{ english: "Change in output divided by change in input", mathLatex: `\\frac{${fb} - (${fa})}{${b} - (${a})} = ${ansLat}` }],
+    translationSteps: [{ english: "Change in output divided by change in input", mathLatex: `\\frac{${fb} - ${paren(fa)}}{${b} - ${paren(a)}} = ${ansLat}` }],
     modelCanonical: ansCanon,
     modelLatex: ansLat,
     unitLabel: "",
     sanityQuestion: `Did you divide by $\\Delta x = ${dx}$ instead of $1$?`,
-    sanityAnswer: `Yes, $\\Delta x = ${b} - (${a}) = ${dx}$.`,
+    sanityAnswer: `Yes, $\\Delta x = ${b} - ${paren(a)} = ${dx}$.`,
     unitTrapCheck: "Check the sign of $f(b) - f(a)$."
   };
 
@@ -293,11 +297,11 @@ function genU3S4(rng: Rng, surface: Surface): RawDraft {
     visual,
     hints: [
       r`Use the secant slope formula: $\frac{f(b) - f(a)}{b - a}$.`,
-      `Notice that $\\Delta x = ${b} - (${a}) = ${dx} \\neq 1$.`
+      `Notice that $\\Delta x = ${b} - ${paren(a)} = ${dx} \\neq 1$.`
     ],
     steps: [
       { latex: `f(${a}) = ${fa}, \\quad f(${b}) = ${fb}`, annotation: "Evaluate $f(x)$ at both endpoints of the interval." },
-      { latex: `\\frac{f(${b}) - f(${a})}{${b} - (${a})} = \\frac{${fb} - (${fa})}{${dx}}`, annotation: "Divide the change in outputs by the change in inputs." },
+      { latex: `\\frac{f(${b}) - f(${a})}{${b} - ${paren(a)}} = \\frac{${fb} - ${paren(fa)}}{${dx}}`, annotation: "Divide the change in outputs by the change in inputs." },
       { latex: ansLat, annotation: "Simplify the fraction." }
     ],
     misconceptions: [
@@ -360,7 +364,7 @@ function genU3S5(rng: Rng): RawDraft {
     ],
     steps: [
       { latex: useFirst ? `${xEval} \\le ${cut}` : `${xEval} > ${cut}`, annotation: `Select the ${useFirst ? "top" : "bottom"} branch based on the domain condition.` },
-      { latex: `f(${xEval}) = ${useFirst ? m1 : m2}(${xEval}) ${fmtSigned(useFirst ? b1 : b2)} = ${ans}`, annotation: "Substitute $x$ into the selected rule and simplify." }
+      { latex: `f(${xEval}) = ${fmtSubstituted(useFirst ? m1 : m2, xEval)}${fmtTail(useFirst ? b1 : b2)} = ${ans}`, annotation: "Substitute $x$ into the selected rule and simplify." }
     ],
     misconceptions: wrongBranch !== ans
       ? [{ tag: "function_input_vs_output", match: String(wrongBranch), feedback: `Check the boundary inequality: $x = ${xEval}$ belongs to the ${useFirst ? "$x \\le " + cut + "$" : "$x > " + cut + "$"} branch.` }]
@@ -377,7 +381,7 @@ function genU3S6(rng: Rng, surface: Surface): RawDraft {
   const seqStr = `${a1},\\ ${a1 + d},\\ ${a1 + 2 * d},\\ ${a1 + 3 * d},\\ \\dots`;
 
   const scaffold: WordScaffold = {
-    targetPrompt: `Find the $${n}$-th term $a_{${n}}$ of the arithmetic sequence.`,
+    targetPrompt: `Find the ${n}th term $a_{${n}}$ of the arithmetic sequence.`,
     targetQuantity: `$a_{${n}}$`,
     targetUnits: "",
     noisePhrases: [],
@@ -404,14 +408,14 @@ function genU3S6(rng: Rng, surface: Surface): RawDraft {
     answerType: "integer",
     canonical: String(an),
     answerLatex: String(an),
-    promptText: `Find the $${n}$-th term ($a_{${n}}$) of the arithmetic sequence:`,
+    promptText: `Find the ${n}th term ($a_{${n}}$) of the arithmetic sequence:`,
     promptLatex: seqStr,
     hints: [
       `Find the common difference $d = a_2 - a_1 = ${d}$.`,
       `Use $a_n = a_1 + (n - 1)d$ with $n = ${n}$.`
     ],
     steps: [
-      { latex: `a_1 = ${a1}, \\quad d = ${a1 + d} - (${a1}) = ${d}`, annotation: "Identify the first term and common difference." },
+      { latex: `a_1 = ${a1}, \\quad d = ${a1 + d} - ${paren(a1)} = ${d}`, annotation: "Identify the first term and common difference." },
       { latex: `a_{${n}} = ${a1} + (${n} - 1)(${d}) = ${a1} ${fmtSigned((n - 1) * d)} = ${an}`, annotation: `Substitute $n = ${n}$ into $a_n = a_1 + (n - 1)d$.` }
     ],
     misconceptions: [
@@ -422,6 +426,8 @@ function genU3S6(rng: Rng, surface: Surface): RawDraft {
 }
 
 // ---------- UNIT 4: Exponential Functions & Rational Exponents ----------
+
+const ROOT_NAMES = { 2: "square root", 3: "cube root", 4: "fourth root", 5: "fifth root" } as const;
 
 function genU4S1(rng: Rng): RawDraft {
   // Exponent Fluency & Rational Exponents (clean perfect powers like 8^(2/3) = 4, 16^(-3/4) = 1/8)
@@ -449,7 +455,7 @@ function genU4S1(rng: Rng): RawDraft {
     promptLatex: `${p.base}^{${expLat}}`,
     hints: [
       `The denominator ${p.den} is the root index; the numerator ${p.num} is the power.`,
-      p.neg ? `A negative exponent takes the reciprocal: $a^{-k} = \\frac{1}{a^k}$.` : `Take the ${p.den}-th root of ${p.base} first to keep numbers small.`
+      p.neg ? `A negative exponent takes the reciprocal: $a^{-k} = \\frac{1}{a^k}$.` : `Take the ${ROOT_NAMES[p.den]} of ${p.base} first to keep numbers small.`
     ],
     steps: [
       { latex: `\\sqrt[${p.den}]{${p.base}} = ${p.root}`, annotation: `Take the denominator root first: $${p.root}^{${p.den}} = ${p.base}$.` },

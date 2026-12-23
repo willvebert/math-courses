@@ -303,12 +303,12 @@ export const U1_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Zero Divided by a Number (0 ÷ a)",
         "latex": "\\frac{0}{-7} = \\text{?}",
-        "summary": "Zero in the numerator is 0; zero in the denominator is Undefined."
+        "summary": "The answer is 0, because $-7 \\cdot 0 = 0$."
       },
       "right": {
         "title": "Number Divided by Zero (a ÷ 0)",
         "latex": "\\frac{-7}{0} = \\text{?}",
-        "summary": "Zero in the numerator is 0; zero in the denominator is Undefined."
+        "summary": "The answer is Undefined. No number times 0 gives $-7$."
       },
       "steps": [
         {
@@ -447,12 +447,12 @@ export const U1_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "With Parentheses: (−4)²",
         "latex": "(-4)^2",
-        "summary": "Same digit, opposite signs!"
+        "summary": "The exponent applies to $-4$, so $(-4)(-4) = 16$."
       },
       "right": {
         "title": "No Parentheses: −4²",
         "latex": "-4^2",
-        "summary": "Same digit, opposite signs!"
+        "summary": "The exponent applies only to 4, so $-(4 \\cdot 4) = -16$."
       },
       "steps": [
         {
@@ -604,12 +604,12 @@ export const U1_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Written as a Fraction",
         "latex": "\\frac{-14 + 2}{3 - 5}",
-        "summary": "Divide last: negative divided by negative is +6."
+        "summary": "The long bar groups the whole numerator and the whole denominator: $\\frac{-12}{-2} = 6$."
       },
       "right": {
         "title": "What It Actually Means",
         "latex": "(-14 + 2) \\div (3 - 5)",
-        "summary": "Divide last: negative divided by negative is +6."
+        "summary": "The parentheses show the same grouping: $(-12) \\div (-2) = 6$."
       },
       "steps": [
         {

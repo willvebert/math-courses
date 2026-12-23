@@ -42,12 +42,12 @@ export const U5_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Strict (<, >) → Open ○",
         "latex": "x > -2 \\;(\\text{Is } -2 \\text{ included? No!})",
-        "summary": "Testing x = 0 catches every backward-shading mistake instantly!"
+        "summary": "The circle at $-2$ is open. Test $x = 0$: $0 > -2$ is true, so shade the side with 0."
       },
       "right": {
         "title": "Variable on Right (5 ≥ x)",
         "latex": "5 \\ge x \\;(\\text{Don't follow the tip!})",
-        "summary": "Testing x = 0 catches every backward-shading mistake instantly!"
+        "summary": "Rewrite it as $x \\le 5$. The circle at 5 is closed. Test $x = 0$: $5 \\ge 0$ is true, so shade the side with 0."
       },
       "steps": [
         {
@@ -624,12 +624,12 @@ export const U5_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Ceiling: 'At Most' / 'No More Than'",
         "latex": "\\text{\"Elevator holds at most 1,200 lbs\"}",
-        "summary": "Strict words ('fewer than', 'exceeds') drop the equals bar."
+        "summary": "1,200 is allowed, so use $\\le$. “Under 1,200” would use $<$."
       },
       "right": {
         "title": "Floor: 'At Least' / 'No Fewer Than'",
         "latex": "\\text{\"Need at least 80 to pass\"}",
-        "summary": "Strict words ('fewer than', 'exceeds') drop the equals bar."
+        "summary": "80 is allowed, so use $\\ge$. “Exceeds 80” would use $>$."
       },
       "steps": [
         {

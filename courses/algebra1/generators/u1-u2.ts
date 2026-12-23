@@ -6,15 +6,20 @@
 import type { Surface, WordScaffold } from "@vdm/contracts";
 import type { Rng } from "@vdm/math-kernel";
 import {
+  addPhrase,
   buildChoices,
   fmtCoeffVar,
   fmtFracCoeffVar,
   fmtLinearCanon,
+  fmtLead,
   fmtLinearLatex,
+  fmtShift,
   fmtSigned,
+  fmtTail,
   fracCanon,
   fracLatex,
   gcd,
+  paren,
   pickInt,
   reduceFrac,
   sampleCurve,
@@ -51,7 +56,7 @@ function genU1S1(rng: Rng): RawDraft {
   const eqLat = `y = ${fmtLinearLatex(mNum, mDen, b)}`;
   const eqCanon = `y = ${fmtLinearCanon(mNum, mDen, b)}`;
   const xMinus = finalX1 >= 0 ? `x - ${finalX1}` : `x + ${-finalX1}`;
-  const yMinus = finalY1 >= 0 ? `y - ${finalY1}` : `y + ${-finalY1}`;
+  const yMinus = fmtShift("y", -finalY1);
 
   if (subVariant === 0) {
     return {
@@ -68,8 +73,12 @@ function genU1S1(rng: Rng): RawDraft {
       ],
       steps: [
         { latex: `${yMinus} = ${mLat}(${xMinus})`, annotation: `Substitute $m = ${mLat}$ and $(x_1, y_1) = ${fmtPoint(finalX1, finalY1)}$ into point-slope form.` },
-        { latex: `${yMinus} = ${fmtLinearLatex(mNum, mDen, -(finalX1 / mDen) * mNum)}`, annotation: "Distribute the slope across the parentheses." },
-        { latex: eqLat, annotation: `Add ${finalY1 >= 0 ? finalY1 : `(${finalY1})`} to both sides to write in slope-intercept form.` }
+        ...(finalY1 === 0
+          ? [{ latex: eqLat, annotation: "Distribute the slope across the parentheses. Because $y_1 = 0$, this is already slope-intercept form." }]
+          : [
+              { latex: `${yMinus} = ${fmtLinearLatex(mNum, mDen, -(finalX1 / mDen) * mNum)}`, annotation: "Distribute the slope across the parentheses." },
+              { latex: eqLat, annotation: `${addPhrase(finalY1)} ${finalY1 < 0 ? "from" : "to"} both sides to write in slope-intercept form.` }
+            ])
       ],
       misconceptions: [
         { tag: "sign_flip_point_slope", match: `y = ${fmtLinearCanon(mNum, mDen, finalY1 + (finalX1 / mDen) * mNum)}`, feedback: r`Check the sign in $x - x_1$: subtracting a negative becomes addition.` }
@@ -94,7 +103,7 @@ function genU1S1(rng: Rng): RawDraft {
       `Distribute and solve for $y$.`
     ],
     steps: [
-      { latex: `m = \\frac{${y2} - (${finalY1})}{${x2} - (${finalX1})} = ${mLat}`, annotation: "Compute the slope using rise over run." },
+      { latex: `m = \\frac{${y2} - ${paren(finalY1)}}{${x2} - ${paren(finalX1)}} = ${mLat}`, annotation: "Compute the slope using rise over run." },
       { latex: `${yMinus} = ${mLat}(${xMinus})`, annotation: `Plug $m = ${mLat}$ and $${fmtPoint(finalX1, finalY1)}$ into point-slope form.` },
       { latex: eqLat, annotation: "Distribute and isolate $y$." }
     ],
@@ -134,7 +143,7 @@ function genU1S2(rng: Rng): RawDraft {
         `Make sure the coefficient of $x$ is positive.`
       ],
       steps: [
-        { latex: `${Math.abs(B)}y = ${mNum * (B < 0 ? -1 : 1)}x ${fmtSigned(yInt * Math.abs(B))}`, annotation: `Multiply both sides by ${Math.abs(B)} to clear fractions.` },
+        { latex: `${Math.abs(B)}y = ${mNum}x ${fmtSigned(yInt * Math.abs(B))}`, annotation: `Multiply both sides by ${Math.abs(B)} to clear fractions.` },
         { latex: `${A}x ${fmtCoeffVar(B, "y")} = ${C}`, annotation: "Move both variable terms to the left side with $A > 0$." },
         { latex: stdLat, annotation: `Check $\\gcd(${A}, ${Math.abs(B)}, ${Math.abs(C)}) = ${gcd(gcd(A, Math.abs(B)), Math.abs(C))}$ and $A > 0$.` }
       ]
@@ -220,7 +229,7 @@ function genU1S3(rng: Rng): RawDraft {
     ],
     steps: [
       { latex: `m = ${tLat}`, annotation: isPerp ? `Take the opposite reciprocal of $${fracLatex(gNum, gDen)}$ to get $m = ${tLat}$.` : `Keep the same slope $m = ${tLat}$ for a parallel line.` },
-      { latex: `y ${fmtSigned(-y1)} = ${tLat}(x ${fmtSigned(-x1)})`, annotation: `Substitute $m = ${tLat}$ and $${fmtPoint(x1, y1)}$ into point-slope form.` },
+      { latex: `${fmtShift("y", -y1)} = ${tLat}(x ${fmtSigned(-x1)})`, annotation: `Substitute $m = ${tLat}$ and $${fmtPoint(x1, y1)}$ into point-slope form.` },
       { latex: ansLat, annotation: "Distribute and solve for $y$." }
     ],
     misconceptions: isPerp
@@ -293,7 +302,7 @@ function genU1S4(rng: Rng, surface: Surface): RawDraft {
       answerType: "integer",
       canonical: String(total),
       answerLatex: String(total),
-      promptText: `A kayak rental charges a flat deposit of \\$${fee} plus \\$${rate} per hour. Write a linear model and find the total cost (in dollars) for a ${hrs}-hour rental.`,
+      promptText: `A kayak rental charges a flat deposit of \\$${fee} plus \\$${rate} per hour. Write a linear model and find the total cost (in dollars) for ${hrs === 8 ? "an" : "a"} ${hrs}-hour rental.`,
       hints: [
         `Identify the slope $m = ${rate}$ and $y$-intercept $b = ${fee}$.`,
         `Build $y = ${rate}x + ${fee}$ and plug in $x = ${hrs}$.`
@@ -599,7 +608,7 @@ function genU1S6(rng: Rng): RawDraft {
       promptLatex: `${a}|${insideClean}| ${fmtSigned(d)} = ${d}`,
       hints: [`Isolate $|${insideClean}|$ first.`, `When $|u| = 0$, there is only one branch: $u = 0$.`],
       steps: [
-        { latex: `${a}|${insideClean}| = 0`, annotation: `Subtract ${d} from both sides.` },
+        { latex: `${a}|${insideClean}| = 0`, annotation: `${addPhrase(-d)} ${d < 0 ? "to" : "from"} both sides.` },
         { latex: `|${insideClean}| = 0`, annotation: `Divide by ${a}.` },
         { latex: `${insideClean} = 0 \\Rightarrow x = ${root}`, annotation: `Only $0$ has distance $0$ from zero, giving a single solution.` }
       ]
@@ -686,7 +695,7 @@ function genU1S7(rng: Rng, surface: Surface): RawDraft {
       { label: ansLatex, latex: null, isCorrect: true },
       { label: `$${wrongFlip}$`, latex: null, isCorrect: false, misconceptionTag: "inequality_flip_missed", feedback: isAnd ? r`Less-than ($<, \le$) stays BETWEEN (AND), not outside (OR).` : r`Greater-than ($>, \ge$) goes OUTSIDE (OR), not between (AND).` },
       { label: `$${wrongStrict}$`, latex: null, isCorrect: false, misconceptionTag: "inequality_flip_missed", feedback: "Keep strict vs. inclusive boundary symbols unchanged." },
-      { label: `$${wrongShift}$`, latex: null, isCorrect: false, misconceptionTag: "sign_flip_point_slope", feedback: `Undo ${fmtSigned(-center)} by adding ${center} to both sides.` }
+      { label: `$${wrongShift}$`, latex: null, isCorrect: false, misconceptionTag: "sign_flip_point_slope", feedback: `Undo ${fmtSigned(-center)} by ${center < 0 ? `subtracting ${-center} from` : `adding ${center} to`} both sides.` }
     ].map((c, idx) => (idx === 0 ? { ...c, label: `$${ansLatex}$` } : c)));
 
     return {
@@ -700,7 +709,7 @@ function genU1S7(rng: Rng, surface: Surface): RawDraft {
       ],
       steps: [
         { latex: isAnd ? `-${radius} ${op} ${inside} ${op} ${radius}` : `${inside} ${closed ? "\\le" : "<"} -${radius} \\text{ or } ${inside} ${op} ${radius}`, annotation: isAnd ? "Rewrite as a bounded AND inequality." : "Split into two outer OR inequalities." },
-        { latex: ansLatex, annotation: `Add ${center} to isolate $x$.` }
+        { latex: ansLatex, annotation: `${addPhrase(center)} to isolate $x$.` }
       ]
     };
   }
@@ -715,11 +724,11 @@ function genU1S7(rng: Rng, surface: Surface): RawDraft {
     visual,
     hints: [
       isAnd ? `Rewrite as $-${radius} ${op} ${inside} ${op} ${radius}$.` : `Split into two OR branches: $${inside} ${closed ? "\\le" : "<"} -${radius}$ or $${inside} ${op} ${radius}$.`,
-      `Add ${center} across all parts.`
+      isAnd ? `${addPhrase(center)} ${center < 0 ? "from" : "to"} all three parts.` : `${addPhrase(center)} ${center < 0 ? "from" : "to"} both sides of each inequality.`
     ],
     steps: [
       { latex: isAnd ? `-${radius} ${op} ${inside} ${op} ${radius}` : `${inside} ${closed ? "\\le" : "<"} -${radius} \\text{ or } ${inside} ${op} ${radius}`, annotation: "Remove the absolute-value bars using the AND/OR rule." },
-      { latex: ansLatex, annotation: `Add ${center} to isolate $x$.` }
+      { latex: ansLatex, annotation: `${addPhrase(center)} to isolate $x$.` }
     ]
   };
 }
@@ -795,7 +804,7 @@ function genU2S1(rng: Rng): RawDraft {
       `Verify by plugging $(x, y)$ into both equations.`
     ],
     steps: [
-      { latex: `y = ${fmtLinearLatex(m2, 1, b2)}`, annotation: stdSecond ? "Rewrite the second equation in slope-intercept form." : "Read the slope and $y$-intercept of both lines." },
+      { latex: stdSecond ? `y = ${fmtLinearLatex(m2, 1, b2)}` : `y = ${fmtLinearLatex(m1, 1, b1)}, \\quad y = ${fmtLinearLatex(m2, 1, b2)}`, annotation: stdSecond ? "Rewrite the second equation in slope-intercept form." : "Read the slope and $y$-intercept of both lines." },
       { latex: `(${xi}, ${yi})`, annotation: `The two lines intersect at $(${xi}, ${yi})$.` }
     ],
     misconceptions: [
@@ -833,8 +842,8 @@ function genU2S2(rng: Rng): RawDraft {
       hints: [`Substitute $(${fmtLinearLatex(m, 1, b)})$ for $y$ in parentheses.`, `Distribute $${kSafe}$ carefully to both terms.`],
       steps: [
         { latex: `${a}x ${kSafe}(${fmtLinearLatex(m, 1, b)}) = ${cSafe}`, annotation: "Replace $y$ with the expression from equation 1 inside parentheses." },
-        { latex: `${a + kSafe * m}x = ${cSafe - kSafe * b} \\Rightarrow x = ${x}`, annotation: "Distribute, combine like terms, and solve for $x$." },
-        { latex: `y = ${m}(${x}) ${fmtSigned(b)} = ${y} \\Rightarrow (${x}, ${y})`, annotation: "Plug $x$ back into equation 1 to find $y$." }
+        { latex: `${fmtCoeffVar(a + kSafe * m, "x", true)} = ${cSafe - kSafe * b} \\Rightarrow x = ${x}`, annotation: "Distribute, combine like terms, and solve for $x$." },
+        { latex: `y = ${m}(${x})${fmtTail(b)} = ${y} \\Rightarrow (${x}, ${y})`, annotation: "Plug $x$ back into equation 1 to find $y$." }
       ]
     };
   }
@@ -851,8 +860,8 @@ function genU2S2(rng: Rng): RawDraft {
     ],
     steps: [
       { latex: `${a}x ${k}(${fmtLinearLatex(m, 1, b)}) = ${c}`, annotation: "Substitute the expression for $y$ in parentheses." },
-      { latex: `${combinedCoeff}x = ${rhs} \\Rightarrow x = ${x}`, annotation: "Distribute the negative, combine $x$-terms, and solve for $x$." },
-      { latex: `y = ${m}(${x}) ${fmtSigned(b)} = ${y} \\Rightarrow (${x}, ${y})`, annotation: "Substitute $x$ back into equation 1 to find $y$." }
+      { latex: combinedCoeff === 1 ? `x = ${x}` : `${fmtCoeffVar(combinedCoeff, "x", true)} = ${rhs} \\Rightarrow x = ${x}`, annotation: "Distribute the negative, combine $x$-terms, and solve for $x$." },
+      { latex: `y = ${m}(${x})${fmtTail(b)} = ${y} \\Rightarrow (${x}, ${y})`, annotation: "Substitute $x$ back into equation 1 to find $y$." }
     ],
     misconceptions: [
       { tag: "system_half_solution", match: String(x), feedback: "Include both coordinates as $(x, y)$." }
@@ -924,19 +933,21 @@ function genU2S3(rng: Rng): RawDraft {
   }
   const c1 = a1 * x + b1 * y;
   const c2 = a2 * x + b2 * y;
+  const eq1Left = `${fmtCoeffVar(a1, "x", true)} ${fmtCoeffVar(b1, "y")}`;
+  const eq2Left = `${fmtCoeffVar(a2, "x", true)}${b2 === 0 ? "" : ` ${fmtCoeffVar(b2, "y")}`}`;
 
   return {
     answerType: "ordered_pair",
     canonical: `(${x}, ${y})`,
     answerLatex: `(${x}, ${y})`,
     promptText: `Solve the system by elimination and write your answer as an ordered pair $(x, y)$:`,
-    promptLatex: `\\begin{cases} ${fmtCoeffVar(a1, "x", true)} ${fmtCoeffVar(b1, "y")} = ${c1} \\\\ ${fmtCoeffVar(a2, "x", true)} ${fmtCoeffVar(b2, "y")} = ${c2} \\end{cases}`,
+    promptLatex: `\\begin{cases} ${eq1Left} = ${c1} \\\\ ${eq2Left} = ${c2} \\end{cases}`,
     hints: [
-      tier === 1 ? "Add the equations directly to cancel the opposite $y$-terms." : "Multiply one or both equations so one variable has opposite coefficients.",
+      tier === 1 ? "Add the equations directly to cancel the opposite $y$-terms." : b2 === 0 ? "The second equation has no $y$-term, so $y$ is already eliminated there. Solve it for $x$ first." : "Multiply one or both equations so one variable has opposite coefficients.",
       "Substitute back into an original equation to find the second coordinate."
     ],
     steps: [
-      { latex: tier === 1 ? `${a1 + a2}x = ${c1 + c2}` : `(${b2})(${a1}x ${fmtCoeffVar(b1, "y")}) - (${b1})(${a2}x ${fmtCoeffVar(b2, "y")}) = ${b2 * c1 - b1 * c2}`, annotation: "Combine the scaled equations to eliminate $y$." },
+      { latex: tier === 1 ? `${a1 + a2}x = ${c1 + c2}` : b2 === 0 ? `${eq2Left} = ${c2}` : `${fmtLead(b2)}(${eq1Left}) - ${fmtLead(b1)}(${eq2Left}) = ${b2 * c1 - b1 * c2}`, annotation: b2 === 0 ? "Start with the second equation, where $y$ is already eliminated." : "Combine the scaled equations to eliminate $y$." },
       { latex: `x = ${x}`, annotation: "Solve the resulting single-variable equation for $x$." },
       { latex: `y = ${y} \\Rightarrow (${x}, ${y})`, annotation: "Back-substitute $x$ to find $y$ and write $(x, y)$." }
     ],

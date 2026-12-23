@@ -313,12 +313,12 @@ export const U4_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Identity: 2(x + 3) = 2x + 6",
         "latex": "2x + 6 = 2x + 6",
-        "summary": "Meanwhile, 4x = 0 keeps x alive and gives the single solution x = 0!"
+        "summary": "The $x$ terms cancel and leave $6 = 6$. That is always true, so every real number is a solution."
       },
       "right": {
         "title": "Contradiction: 2x + 5 = 2x + 9",
         "latex": "2x + 5 = 2x + 9",
-        "summary": "Meanwhile, 4x = 0 keeps x alive and gives the single solution x = 0!"
+        "summary": "The $x$ terms cancel and leave $5 = 9$. That is never true, so there is no solution."
       },
       "steps": [
         {
@@ -609,12 +609,12 @@ export const U4_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Numeric: 2x + 3y = 12 (for y)",
         "latex": "2x + 3y = 12",
-        "summary": "Divide EVERY term on the right by the coefficient of y."
+        "summary": "Divide every term on the right by 3, the coefficient of $y$."
       },
       "right": {
         "title": "Literal: Ax + By = C (for y)",
         "latex": "Ax + By = C",
-        "summary": "Divide EVERY term on the right by the coefficient of y."
+        "summary": "Divide the whole right side by $B$, the coefficient of $y$."
       },
       "steps": [
         {

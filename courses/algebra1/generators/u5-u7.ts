@@ -7,6 +7,11 @@
 import type { Surface, WordScaffold } from "@vdm/contracts";
 import type { Rng } from "@vdm/math-kernel";
 import {
+  addPhrase,
+  fmtLead,
+  fmtSubstituted,
+  fmtTail,
+  paren,
   buildChoices,
   fmtCoeffVar,
   fmtFactorLatex,
@@ -90,7 +95,7 @@ function genU5S2(rng: Rng): RawDraft {
       ],
       steps: [
         { latex: `${binom}${binom}`, annotation: "Write out both identical binomial factors." },
-        { latex: `${a * a}x^2 ${fmtCoeffVar(a * b, "x")} ${fmtCoeffVar(a * b, "x")} + ${b * b}`, annotation: "Multiply all four pairs (FOIL / area model)." },
+        { latex: `${fmtCoeffVar(a * a, "x^2", true)} ${fmtCoeffVar(a * b, "x")} ${fmtCoeffVar(a * b, "x")} + ${b * b}`, annotation: "Multiply all four pairs (FOIL / area model)." },
         { latex: expanded, annotation: "Combine the two identical middle terms." }
       ],
       misconceptions: [
@@ -133,7 +138,7 @@ function genU5S2(rng: Rng): RawDraft {
     promptLatex: `${fmtFactorLatex(a, b)}${fmtFactorLatex(c, d)}`,
     hints: ["Multiply each term in the first binomial by every term in the second, then combine $x$-terms."],
     steps: [
-      { latex: `${a * c}x^2 ${fmtCoeffVar(a * d, "x")} ${fmtCoeffVar(b * c, "x")} ${fmtSigned(b * d)}`, annotation: "Distribute each term cleanly." },
+      { latex: `${fmtCoeffVar(a * c, "x^2", true)} ${fmtCoeffVar(a * d, "x")} ${fmtCoeffVar(b * c, "x")} ${fmtSigned(b * d)}`, annotation: "Distribute each term cleanly." },
       { latex: expanded, annotation: "Combine like middle terms." }
     ]
   };
@@ -254,10 +259,10 @@ function genU5S5(rng: Rng): RawDraft {
     promptLatex: polyLat,
     hints: [
       `Use the AC method: compute $ac = ${a}(${c}) = ${a * c}$.`,
-      `Split $${b}x$ into $${m * q}x ${fmtCoeffVar(n * p, "x")}$ and factor by grouping.`
+      `Split $${fmtCoeffVar(b, "x", true)}$ into $${fmtCoeffVar(m * q, "x", true)} ${fmtCoeffVar(n * p, "x")}$ and factor by grouping.`
     ],
     steps: [
-      { latex: `ac = ${a * c} = (${m * q})(${n * p}), \\quad ${m * q} + (${n * p}) = ${b}`, annotation: "Find two integers multiplying to $ac$ and adding to $b$." },
+      { latex: `ac = ${a * c} = (${m * q})(${n * p}), \\quad ${m * q} + ${paren(n * p)} = ${b}`, annotation: "Find two integers multiplying to $ac$ and adding to $b$." },
       { latex: `${a}x^2 ${fmtCoeffVar(m * q, "x")} ${fmtCoeffVar(n * p, "x")} ${fmtSigned(c)}`, annotation: "Rewrite the middle term using that pair." },
       { latex: ansLat, annotation: "Factor each pair by grouping and pull out the shared binomial." }
     ]
@@ -415,7 +420,7 @@ function genU6S1(rng: Rng): RawDraft {
     ],
     steps: [
       { latex: `h = -\\frac{${b}}{2(${a})} = ${h}`, annotation: "Compute the $x$-coordinate of the vertex." },
-      { latex: `k = f(${h}) = ${a}(${h})^2 ${fmtSigned(b)}(${h}) ${fmtSigned(c)} = ${k}`, annotation: "Evaluate $f(h)$ to find the $y$-coordinate." },
+      { latex: `k = f(${h}) = ${fmtLead(a)}(${h})^2 ${fmtSigned(b)}(${h})${fmtTail(c)} = ${k}`, annotation: "Evaluate $f(h)$ to find the $y$-coordinate." },
       { latex: `(${h}, ${k})`, annotation: "Write the vertex as an ordered pair." }
     ]
   };
@@ -456,7 +461,7 @@ function genU6S2(rng: Rng): RawDraft {
     promptText: `Find the $y$-intercept value $f(0)$ of the quadratic $f(x) = ${fLat}$:`,
     hints: [`Plug $x = 0$ into $f(x)$ — do NOT just read $k = ${k}$!`],
     steps: [
-      { latex: `f(0) = ${aStr}(0 ${fmtSigned(-h)})^2 ${fmtSigned(k)} = ${a}(${h * h}) ${fmtSigned(k)} = ${yInt}`, annotation: "Substitute $x = 0$, square first, then multiply by $a$ and add $k$." }
+      { latex: `f(0) = ${aStr}(0 ${fmtSigned(-h)})^2 ${fmtSigned(k)} = ${Math.abs(a) === 1 ? a * h * h : `${a}(${h * h})`} ${fmtSigned(k)} = ${yInt}`, annotation: "Substitute $x = 0$, square first, then multiply by $a$ and add $k$." }
     ],
     misconceptions: [
       { tag: "function_input_vs_output", match: String(k), feedback: `$k = ${k}$ is the vertex $y$-value, not the $y$-intercept! Plug in $x = 0$.` }
@@ -472,7 +477,8 @@ function genU6S3(rng: Rng): RawDraft {
   const h = (r1 + r2) / 2;
   const k = a * (h - r1) * (h - r2);
   const aStr = a === 1 ? "" : a === -1 ? "-" : String(a);
-  const fLat = `${aStr}(x ${fmtSigned(-r1)})(x ${fmtSigned(-r2)})`;
+  // A zero at the origin is written as the bare factor x, never (x + 0).
+  const fLat = r2 === 0 ? `${aStr}x(x ${fmtSigned(-r1)})` : `${aStr}(x ${fmtSigned(-r1)})(x ${fmtSigned(-r2)})`;
   const askAxis = (rng.int(0, 1) === 1);
 
   if (askAxis) {
@@ -482,7 +488,7 @@ function genU6S3(rng: Rng): RawDraft {
       answerLatex: String(h),
       promptText: `For $f(x) = ${fLat}$, find the $x$-coordinate of the vertex (the axis of symmetry):`,
       hints: [
-        `Read the two zeros $r = ${r1}$ and $s = ${r2}$ (flip signs from the factors).`,
+        `Read the two zeros $r = ${r1}$ and $s = ${r2}$ ${r2 === 0 ? `(the factor $x$ by itself gives the zero $0$; flip the sign in $(x ${fmtSigned(-r1)})$)` : "(flip signs from the factors)"}.`,
         `By symmetry, the vertex sits halfway between them: $h = \\frac{r + s}{2}$.`
       ],
       steps: [
@@ -503,7 +509,7 @@ function genU6S3(rng: Rng): RawDraft {
     ],
     steps: [
       { latex: `h = \\frac{${r1} + ${r2 < 0 ? `(${r2})` : r2}}{2} = ${h}`, annotation: "Find the midpoint of the zeros." },
-      { latex: `k = ${a}(${h - r1})(${h - r2}) = ${k} \\Rightarrow (${h}, ${k})`, annotation: "Evaluate $f(h)$ to get the vertex." }
+      { latex: `k = ${fmtLead(a)}(${h - r1})(${h - r2}) = ${k} \\Rightarrow (${h}, ${k})`, annotation: "Evaluate $f(h)$ to get the vertex." }
     ]
   };
 }
@@ -681,7 +687,7 @@ function genU7S1(rng: Rng): RawDraft {
       steps: [
         { latex: `(x ${fmtSigned(-h)})^2 = ${d * d}`, annotation: `Undo ${fmtSigned(k)} and divide by ${a}.` },
         { latex: `x ${fmtSigned(-h)} = \\pm ${d}`, annotation: "Take the square root of both sides with $\\pm$." },
-        { latex: `x = ${r1},\\ ${r2}`, annotation: `Add ${h} to both $+${d}$ and $-${d}$.` }
+        { latex: `x = ${r1},\\ ${r2}`, annotation: `${addPhrase(h)} ${h < 0 ? "from" : "to"} both $+${d}$ and $-${d}$.` }
       ],
       misconceptions: [
         { tag: "missing_plus_minus", match: String(r2), feedback: `Don't forget the negative square root! $x ${fmtSigned(-h)} = -${d}$ gives the second solution $x = ${r1}$.` }
@@ -700,14 +706,14 @@ function genU7S1(rng: Rng): RawDraft {
     canonical: `${Math.min(r1, r2)}, ${Math.max(r1, r2)}`,
     answerLatex: `${Math.min(r1, r2)}, ${Math.max(r1, r2)}`,
     promptText: `Solve by factoring (enter both solutions separated by a comma):`,
-    promptLatex: `x^2 ${fmtCoeffVar(b, "x")} = ${shift}`,
+    promptLatex: `${fmtQuadLatex(1, b, 0)} = ${shift}`,
     hints: [
       `Move all terms to one side so the equation equals $0$ BEFORE factoring.`,
-      `Factor $x^2 ${fmtCoeffVar(b, "x")} ${fmtSigned(c)} = 0$ and set each factor to $0$.`
+      `Factor $${fmtQuadLatex(1, b, c)} = 0$ and set each factor to $0$.`
     ],
     steps: [
       { latex: `${fmtQuadLatex(1, b, c)} = 0`, annotation: "Set the quadratic equal to $0$ first." },
-      { latex: `(x ${fmtSigned(-r1)})(x ${fmtSigned(-r2)}) = 0`, annotation: "Factor the monic trinomial." },
+      { latex: `(x ${fmtSigned(-r1)})(x ${fmtSigned(-r2)}) = 0`, annotation: b === 0 ? "Factor the difference of squares." : "Factor the monic trinomial." },
       { latex: `x = ${Math.min(r1, r2)},\\ ${Math.max(r1, r2)}`, annotation: "Apply the Zero-Product Property to each factor." }
     ],
     misconceptions: [
@@ -772,7 +778,7 @@ function genU7S3(rng: Rng, surface: Surface): RawDraft {
       answerLatex: `${r1},\\ ${r2Lat}`,
       studyTools: [],
       promptText: `Solve using the Quadratic Formula (enter both exact solutions separated by a comma):`,
-      promptLatex: `${a === 1 ? "" : a}x^2 ${fmtCoeffVar(b, "x")} = ${cShift}`,
+      promptLatex: `${fmtQuadLatex(a, b, 0)} = ${cShift}`,
       hints: [
         `First rewrite in standard form $= 0$: $${fmtQuadLatex(a, b, c)} = 0$.`,
         r`Compute the discriminant $\Delta = b^2 - 4ac = ${disc}$.`
@@ -966,11 +972,14 @@ function genU7S6(rng: Rng): RawDraft {
   const c = k + r1 * r2;
   const parabLat = fmtQuadLatex(1, b, c);
   const lineLat = `${fmtCoeffVar(m, "x", true)} ${fmtSigned(k)}`;
-  const c1 = sampleCurve((x) => x * x + b * x + c, -6, 6, 49, [-12, 12]);
-  const c2 = sampleCurve((x) => m * x + k, -6, 6, 25, [-12, 12]);
 
   if (isTangent) {
     const y1 = m * r1 + k;
+    // Stretch the window when the tangent point sits near or past the usual -10 to 10 view, so the point is always drawn.
+    const yLo = Math.min(-10, 2 * Math.floor((y1 - 4) / 2));
+    const yHi = Math.max(10, 2 * Math.ceil((y1 + 4) / 2));
+    const c1 = sampleCurve((x) => x * x + b * x + c, -6, 6, 49, [yLo - 2, yHi + 2]);
+    const c2 = sampleCurve((x) => m * x + k, -6, 6, 25, [yLo - 2, yHi + 2]);
     return {
       answerType: "ordered_pair",
       canonical: `(${r1}, ${y1})`,
@@ -980,7 +989,7 @@ function genU7S6(rng: Rng): RawDraft {
       visual: {
         type: "coord-plane",
         xRange: [-6, 6],
-        yRange: [-10, 10],
+        yRange: [yLo, yHi],
         gridStep: 2,
         points: [],
         curves: [
@@ -993,7 +1002,7 @@ function genU7S6(rng: Rng): RawDraft {
       steps: [
         { latex: `${parabLat} = ${lineLat}`, annotation: "Substitute the linear expression for $y$." },
         { latex: `(x ${fmtSigned(-r1)})^2 = 0 \\Rightarrow x = ${r1}`, annotation: "Move all terms to one side and factor the perfect square." },
-        { latex: `y = ${m}(${r1}) ${fmtSigned(k)} = ${y1} \\Rightarrow (${r1}, ${y1})`, annotation: "Plug $x$ into the linear equation to get $y$." }
+        { latex: `y = ${fmtSubstituted(m, r1)} ${fmtSigned(k)} = ${y1} \\Rightarrow (${r1}, ${y1})`, annotation: "Plug $x$ into the linear equation to get $y$." }
       ]
     };
   }

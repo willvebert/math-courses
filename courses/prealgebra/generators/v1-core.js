@@ -871,6 +871,20 @@
     return n < 0 ? `(${n})` : String(n);
   }
 
+  /** Variable term with an unwritten 1: x, -x, 3x. */
+  function fmtTerm(n, v = "x") {
+    return n === 1 ? v : n === -1 ? `-${v}` : `${n}${v}`;
+  }
+
+  /** Coefficient times a substituted value: 3(-2), -(5), and just 5 when the coefficient is 1. */
+  function fmtSubstituted(n, value) {
+    return n === 1 ? String(value) : n === -1 ? `-(${value})` : `${n}(${value})`;
+  }
+
+  function fmtOrdinal(n) {
+    return n === 2 ? "2nd" : n === 3 ? "3rd" : `${n}th`;
+  }
+
   function fmtLinearLatex(a, b, v = "x") {
     const e = new LinearExpr(a === 0 ? new Map() : new Map([[v, Fraction.from(a)]]), Fraction.from(b));
     return e.toLatex();
@@ -917,8 +931,10 @@
   function cleanPlainMath(str) {
     if (typeof str !== "string" || !str) return "";
     let out = str
-      .replace(/^Hint 1 \(First Move\):/, "Hint 1:")
-      .replace(/^Hint 2 \(Halfway Checkpoint\):/, "Hint 2:")
+      // The app prints its own "Hint 1:" label, so the stored prefix is dropped here.
+      .replace(/^Hint \d \([^)]*\):\s*/, "")
+      // A fraction in front of a letter or group needs its own parentheses once it is written inline: (1/3)x.
+      .replace(/\\frac\{(\d+)\}\{(\d+)\}(?=[a-zA-Z(]|\\left\()/g, "($1/$2)")
       .replace(/\\text\{([^{}]*)\}/g, "$1")
       .replace(/\\left\(/g, "(")
       .replace(/\\right\)/g, ")")
@@ -1443,7 +1459,7 @@
       ];
       misc = [
         { tag: "neg_base_paren_trap", match: String(-ans), feedback: n % 2 === 0 ? "An even power of a negative base inside parentheses is positive." : "An odd power of a negative base stays negative." },
-        { tag: "base_times_exponent", match: String(-base * n), feedback: `Raise -${base} to the ${n}th power by repeated multiplication.` }
+        { tag: "base_times_exponent", match: String(-base * n), feedback: `Raise -${base} to the ${fmtOrdinal(n)} power by repeated multiplication.` }
       ];
     } else {
       promptLatex = `-(-${base})^{${n}}`;
@@ -2108,7 +2124,7 @@
         answer: { type: "expression", canonical: res.toCanonical(), latex: res.toLatex(), variables: ["x", "y"], meta: {} },
         hints: [
           "Hint 1 (First Move): Group terms with identical variable-exponent parts: x²y terms together, xy terms together.",
-          `Hint 2 (Halfway Checkpoint): The x²y terms combine to ${a1 + a2}x²y and the xy terms combine to ${b1 + b2}xy.`
+          `Hint 2 (Halfway Checkpoint): The x²y terms combine to ${fmtTerm(a1 + a2, "x²y")} and the xy terms combine to ${fmtTerm(b1 + b2, "xy")}.`
         ],
         steps: [
           { latex: `(${a1} ${a2 >= 0 ? "+" : "-"} ${Math.abs(a2)})x^{2}y + (${b1} ${b2 >= 0 ? "+" : "-"} ${Math.abs(b2)})xy${t5}`, annotation: "Group like terms while keeping each term's leading sign." },
@@ -2145,7 +2161,7 @@
         answer: { type: "expression", canonical: res.toCanonical(), latex: res.toLatex(), variables: ["x"], meta: {} },
         hints: [
           `Hint 1 (First Move): Combine the x-coefficients (${f1.toLatex()} and ${f2.toLatex()}) separately from the constants (${c1} and ${c2}).`,
-          `Hint 2 (Halfway Checkpoint): The x-term is ${xCoeff.toLatex()}x and the constant is ${c1 + c2}.`
+          `Hint 2 (Halfway Checkpoint): The x-term is ${fmtLinearLatex(xCoeff, 0, "x")} and the constant is ${c1 + c2}.`
         ],
         steps: [
           { latex: `\\left(${f1.toLatex()} ${f2.n >= 0 ? "+" : "-"} ${f2.abs().toLatex()}\\right)x + (${c1} ${c2 >= 0 ? "+" : "-"} ${Math.abs(c2)})`, annotation: "Group x-terms and constant terms." },
@@ -2181,7 +2197,7 @@
       answer: { type: "expression", canonical: res.toCanonical(), latex: res.toLatex(), variables: ["x"], meta: {} },
       hints: [
         "Hint 1 (First Move): Keep the leading sign attached to every term as you group x-terms together and constants together.",
-        `Hint 2 (Halfway Checkpoint): ${tuple.a1}x + (${tuple.a2}x) = ${tuple.a1 + tuple.a2}x; constants combine to ${tuple.c1 + tuple.c2}.`
+        `Hint 2 (Halfway Checkpoint): ${fmtTerm(tuple.a1)} + ${tuple.a2 < 0 ? `(${fmtTerm(tuple.a2)})` : fmtTerm(tuple.a2)} = ${fmtLinearLatex(tuple.a1 + tuple.a2, 0, "x")}; constants combine to ${tuple.c1 + tuple.c2}.`
       ],
       steps: [
         { latex: `(${tuple.a1} ${tuple.a2 >= 0 ? "+" : "-"} ${Math.abs(tuple.a2)})x + (${tuple.c1} ${tuple.c2 >= 0 ? "+" : "-"} ${Math.abs(tuple.c2)})`, annotation: "Group like terms with their signs." },
@@ -2247,7 +2263,7 @@
         answer: { type: "expression", canonical: res.toCanonical(), latex: res.toLatex(), variables: ["x"], meta: {} },
         hints: [
           `Hint 1 (First Move): Distribute -\\frac{${p}}{${q}} to both ${m}x and -${n}, pre-canceling the denominator ${q}.`,
-          `Hint 2 (Halfway Checkpoint): -\\frac{${p}}{${q}}(${m}x) = -${p * k1}x, and -\\frac{${p}}{${q}}(-${n}) = +${p * k2}.`
+          `Hint 2 (Halfway Checkpoint): -\\frac{${p}}{${q}}(${m}x) = ${fmtTerm(-p * k1)}, and -\\frac{${p}}{${q}}(-${n}) = +${p * k2}.`
         ],
         steps: [
           { latex: `-\\frac{${p}}{${q}}(${m}x) - \\frac{${p}}{${q}}(-${n})`, annotation: "Distribute the negative fraction to both terms." },
@@ -2684,14 +2700,14 @@
         answer: { type: "equation", canonical: "x = 0", latex: "x = 0", variables: ["x"], meta: {} },
         hints: [
           `Hint 1 (First Move): Subtract ${c === 1 ? "" : c}x from both sides and cancel ${b}.`,
-          `Hint 2 (Halfway Checkpoint): You get ${a - c}x = 0. Dividing 0 by ${a - c} gives x = 0 (a valid unique solution!).`
+          `Hint 2 (Halfway Checkpoint): ${a - c === 1 ? "You get x = 0, which is a valid unique solution!" : `You get ${fmtTerm(a - c)} = 0. Dividing 0 by ${a - c} gives x = 0 (a valid unique solution!).`}`
         ],
         steps: [
           { latex: `${fmtLinearLatex(a - c, 0, "x")} = 0`, annotation: "Collect x-terms on the left and constants on the right." },
           { latex: `x = 0`, annotation: "0 is a real number—this is NOT No Solution." }
         ],
         misconceptions: [
-          { tag: "zero_solution_as_none", match: "NO_SOLUTION", feedback: `${a - c}x = 0 has the valid solution x = 0; it is NOT No Solution.` }
+          { tag: "zero_solution_as_none", match: "NO_SOLUTION", feedback: a - c === 1 ? "The equation simplifies to x = 0. That is a valid solution; it is NOT No Solution." : `${fmtTerm(a - c)} = 0 has the valid solution x = 0; it is NOT No Solution.` }
         ]
       });
     }
@@ -2719,13 +2735,13 @@
       promptLatex: `${lhs} = ${rhs}`,
       answer: { type: "equation", canonical: `x = ${tuple.xAns}`, latex: `x = ${tuple.xAns}`, variables: ["x"], meta: {} },
       hints: [
-        `Hint 1 (First Move): Move the x-terms to one side by ${tuple.c > 0 ? "subtracting " + tuple.c + "x" : "adding " + (-tuple.c) + "x"} on both sides.`,
-        `Hint 2 (Halfway Checkpoint): ${tuple.a - tuple.c}x = ${tuple.d - tuple.b}.`
+        `Hint 1 (First Move): Move the x-terms to one side by ${tuple.c > 0 ? "subtracting " + fmtTerm(tuple.c) : "adding " + fmtTerm(-tuple.c)} on both sides.`,
+        `Hint 2 (Halfway Checkpoint): ${fmtTerm(tuple.a - tuple.c)} = ${tuple.d - tuple.b}.`
       ],
       steps: [
-        { latex: `${tuple.a - tuple.c}x ${tuple.b >= 0 ? "+" : "-"} ${Math.abs(tuple.b)} = ${tuple.d}`, annotation: "Collect x-terms on the left." },
-        { latex: `${tuple.a - tuple.c}x = ${tuple.d - tuple.b}`, annotation: "Collect constants on the right." },
-        { latex: `x = ${tuple.xAns}`, annotation: `Divide both sides by ${tuple.a - tuple.c}.` }
+        { latex: `${fmtTerm(tuple.a - tuple.c)} ${tuple.b >= 0 ? "+" : "-"} ${Math.abs(tuple.b)} = ${tuple.d}`, annotation: "Collect x-terms on the left." },
+        { latex: `${fmtTerm(tuple.a - tuple.c)} = ${tuple.d - tuple.b}`, annotation: "Collect constants on the right." },
+        ...(tuple.a - tuple.c === 1 ? [] : [{ latex: `x = ${tuple.xAns}`, annotation: `Divide both sides by ${tuple.a - tuple.c}.` }])
       ],
       misconceptions: tuple.a + tuple.c !== 0 ? [
         { tag: "same_side_sign_flip", match: new Fraction(tuple.d - tuple.b, tuple.a + tuple.c).toCanonical(), feedback: "Use the inverse operation when moving a term across the equals sign." }
@@ -2762,12 +2778,12 @@
         answer: { type: "equation", canonical: `x = ${tuple.xAns}`, latex: `x = ${tuple.xAns}`, variables: ["x"], meta: {} },
         hints: [
           `Hint 1 (First Move): Multiply EVERY term—including the standalone integer ${tuple.k}—by 10.`,
-          `Hint 2 (Halfway Checkpoint): After multiplying by 10: ${tuple.a}x ${tuple.k >= 0 ? "+" : "-"} ${Math.abs(tuple.k * 10)} = ${tuple.c}x ${tuple.d >= 0 ? "+" : "-"} ${Math.abs(tuple.d)}.`
+          `Hint 2 (Halfway Checkpoint): After multiplying by 10: ${fmtTerm(tuple.a)} ${tuple.k >= 0 ? "+" : "-"} ${Math.abs(tuple.k * 10)} = ${fmtTerm(tuple.c)} ${tuple.d >= 0 ? "+" : "-"} ${Math.abs(tuple.d)}.`
         ],
         steps: [
           { latex: `${fmtLinearLatex(tuple.a, tuple.k * 10, "x")} = ${fmtLinearLatex(tuple.c, tuple.d, "x")}`, annotation: "Multiply every term by 10 to clear tenths." },
           { latex: `${fmtLinearLatex(tuple.a - tuple.c, 0, "x")} = ${tuple.d - tuple.k * 10}`, annotation: "Collect x-terms and constants." },
-          { latex: `x = ${tuple.xAns}`, annotation: `Divide by ${tuple.a - tuple.c}.` }
+          ...(tuple.a - tuple.c === 1 ? [] : [{ latex: `x = ${tuple.xAns}`, annotation: `Divide by ${tuple.a - tuple.c}.` }])
         ],
         misconceptions: [
           { tag: "forgot_scale_constant", match: new Fraction(tuple.d - tuple.k, tuple.a - tuple.c).toCanonical(), feedback: `Don't forget to multiply the standalone integer ${tuple.k} by 10 too!` }
@@ -2817,12 +2833,12 @@
       answer: { type: "equation", canonical: `x = ${ans.toCanonical()}`, latex: `x = ${ans.toLatex()}`, variables: ["x"], meta: {} },
       hints: [
         `Hint 1 (First Move): Multiply EVERY term—including ${k1} and ${k2}—by the LCD = ${cfg.lcd}.`,
-        `Hint 2 (Halfway Checkpoint): Clearing gives ${m1}x ${k1 >= 0 ? "+" : "-"} ${Math.abs(k1 * cfg.lcd)} = ${m2}x ${k2 >= 0 ? "+" : "-"} ${Math.abs(k2 * cfg.lcd)}.`
+        `Hint 2 (Halfway Checkpoint): Clearing gives ${fmtTerm(m1)} ${k1 >= 0 ? "+" : "-"} ${Math.abs(k1 * cfg.lcd)} = ${fmtTerm(m2)} ${k2 >= 0 ? "+" : "-"} ${Math.abs(k2 * cfg.lcd)}.`
       ],
       steps: [
         { latex: `${fmtLinearLatex(m1, k1 * cfg.lcd, "x")} = ${fmtLinearLatex(m2, k2 * cfg.lcd, "x")}`, annotation: `Multiply every term by LCD = ${cfg.lcd}.` },
         { latex: `${fmtLinearLatex(m1 - m2, 0, "x")} = ${(k2 - k1) * cfg.lcd}`, annotation: "Collect x-terms and constants." },
-        { latex: `x = ${ans.toLatex()}`, annotation: `Divide by ${m1 - m2} and reduce.` }
+        ...(m1 - m2 === 1 ? [] : [{ latex: `x = ${ans.toLatex()}`, annotation: `Divide by ${m1 - m2} and reduce.` }])
       ],
       misconceptions: [
         { tag: "forgot_scale_constant", match: new Fraction(k2 - k1, m1 - m2).toCanonical(), feedback: `You must multiply standalone integer constants (${k1} and ${k2}) by the LCD (${cfg.lcd}) too!` }
@@ -3209,7 +3225,7 @@
       choices: isDrill ? choices : null,
       hints: [
         "Hint 1 (First Move): Read the inequality starting from x (if you swap sides, flip the symbol).",
-        `Hint 2 (Halfway Checkpoint): The boundary is ${boundary} with a ${inclusive ? "closed" : "open"} circle, shaded ${dir}.`
+        `Hint 2 (Halfway Checkpoint): The boundary is ${boundary} with ${inclusive ? "a closed" : "an open"} circle, shaded ${dir}.`
       ],
       steps: [
         { latex: `${promptLatex} \\iff ${ansLatex}`, annotation: "Always read the inequality from the variable's perspective." }
@@ -3340,11 +3356,11 @@
           promptLatex: `${leftNum} ${opLatex[op1]} -${m}x${bStr} ${opLatex[op2]} ${rightNum}`,
           answer: { type: "compound_inequality", canonical: canon, latex: ansLatex, variables: ["x"], meta: { asymmetric: true } },
           hints: [
-            `Hint 1 (First Move): ${b > 0 ? "Subtract " + b : "Add " + (-b)} from ALL THREE parts.`,
+            `Hint 1 (First Move): ${b > 0 ? "Subtract " + b + " from" : "Add " + (-b) + " to"} ALL THREE parts.`,
             `Hint 2 (Halfway Checkpoint): Divide all three parts by -${m}, flipping BOTH inequality symbols and rewriting least-to-greatest.`
           ],
           steps: [
-            { latex: `${leftNum - b} ${opLatex[op1]} -${m}x ${opLatex[op2]} ${rightNum - b}`, annotation: "Isolate -mx in the middle by operating on all three parts." },
+            { latex: `${leftNum - b} ${opLatex[op1]} -${m}x ${opLatex[op2]} ${rightNum - b}`, annotation: `Isolate -${m}x in the middle by operating on all three parts.` },
             { latex: `${highX} ${opLatex[flipInequalityOp(op1)]} x ${opLatex[flipInequalityOp(op2)]} ${lowX}`, annotation: `Divide all three parts by -${m} and flip BOTH symbols.` },
             { latex: ansLatex, annotation: "Rewrite from smallest to largest." }
           ],
@@ -3478,10 +3494,10 @@
         answer: { type: "numeric", canonical: rate.toCanonical(), latex: ansStr, variables: [], meta: {} },
         hints: [
           `Hint 1 (First Move): Divide dollars by pounds: ${total} ÷ ${qty}.`,
-          `Hint 2 (Halfway Checkpoint): Reduce \\frac{${total}}{${qty}} = ${rate.toLatex()} = ${ansStr}.`
+          `Hint 2 (Halfway Checkpoint): Reduce \\frac{${total}}{${qty}} = ${rate.d === 1 ? ansStr : `${rate.toLatex()} = ${ansStr}`}.`
         ],
         steps: [
-          { latex: `\\frac{${total}}{${qty}} = ${rate.toLatex()} = ${ansStr}`, annotation: "Divide total cost by quantity." }
+          { latex: `\\frac{${total}}{${qty}} = ${rate.d === 1 ? ansStr : `${rate.toLatex()} = ${ansStr}`}`, annotation: "Divide total cost by quantity." }
         ],
         misconceptions: [
           { tag: "unit_rate_inverted", match: Fraction.ONE.div(rate).toCanonical(), feedback: "Divide dollars by pounds (cost per 1 lb), not pounds by dollars." }
@@ -3903,14 +3919,14 @@
       promptLatex: `(${tuple.c}x^{${tuple.a}}${yPart})^{${tuple.p}}`,
       answer: { type: "expression", canonical: mono.toCanonical(), latex: mono.toLatex(), variables: ["x", "y"], meta: { monomial: true, expPair: [tuple.a, tuple.p] } },
       hints: [
-        `Hint 1 (First Move): Raise the coefficient (${tuple.c}) to the ${tuple.p} power AND multiply every inner exponent by ${tuple.p}.`,
+        `Hint 1 (First Move): Raise the coefficient (${tuple.c}) to the ${fmtOrdinal(tuple.p)} power AND multiply every inner exponent by ${tuple.p}.`,
         `Hint 2 (Halfway Checkpoint): (${tuple.c})^{${tuple.p}} = ${Math.pow(tuple.c, tuple.p)}, x^{${tuple.a * tuple.p}}, y^{${tuple.b * tuple.p}}.`
       ],
       steps: [
         { latex: `(${tuple.c})^{${tuple.p}} x^{${tuple.a}\\cdot ${tuple.p}} y^{${tuple.b}\\cdot ${tuple.p}} = ${mono.toLatex()}`, annotation: "Apply the outer exponent to the coefficient and multiply variable exponents." }
       ],
       misconceptions: [
-        { tag: "dropped_coeff_power", match: `${tuple.c}x^${tuple.a * tuple.p}y^${tuple.b * tuple.p}`, feedback: `Don't forget to raise the coefficient (${tuple.c}) to the ${tuple.p} power as well!` },
+        { tag: "dropped_coeff_power", match: `${tuple.c}x^${tuple.a * tuple.p}y^${tuple.b * tuple.p}`, feedback: `Don't forget to raise the coefficient (${tuple.c}) to the ${fmtOrdinal(tuple.p)} power as well!` },
         { tag: "add_exponents_on_power", match: `${Math.pow(tuple.c, tuple.p)}x^${tuple.a + tuple.p}y^${tuple.b + tuple.p}`, feedback: "Multiply exponents for a power of a power, do not add them." }
       ]
     });
@@ -3988,7 +4004,7 @@
         meta: { monomial: true, requirePositiveExponents: true }
       },
       hints: [
-        `Hint 1 (First Move): Subtract exponents for each base: x^{${a1} - ${a2}} and y^{${b1} - (${b2})}.`,
+        `Hint 1 (First Move): Subtract exponents for each base: x^{${a1} - ${a2}} and y^{${b1} - ${fmtSignedNum(b2)}}.`,
         `Hint 2 (Halfway Checkpoint): Move any negative exponent across the fraction bar to make it positive.`
       ],
       steps: [
@@ -4157,7 +4173,7 @@
         promptLatex: `(${s1.toLatex()})(${s2.toLatex()})`,
         answer: { type: "sci_notation", canonical: ans.toCanonical(), latex: ans.toLatex(), variables: [], meta: {} },
         hints: [
-          `Hint 1 (First Move): Multiply mantissas (${m1} · ${m2} = ${rawM.toExactDecimalString()}) and ADD exponents (${e1} + ${e2} = ${rawE}).`,
+          `Hint 1 (First Move): Multiply mantissas (${m1} · ${m2} = ${rawM.toExactDecimalString()}) and ADD exponents (${e1} + ${fmtSignedNum(e2)} = ${rawE}).`,
           `Hint 2 (Halfway Checkpoint): Renormalize ${rawM.toExactDecimalString()} × 10^${rawE} so the mantissa is between 1 and 10.`
         ],
         steps: [
@@ -4189,7 +4205,7 @@
       promptLatex: `\\frac{${s1.toLatex()}}{${s2.toLatex()}}`,
       answer: { type: "sci_notation", canonical: ans.toCanonical(), latex: ans.toLatex(), variables: [], meta: {} },
       hints: [
-        `Hint 1 (First Move): Divide mantissas (${m1} ÷ ${m2} = ${rawM.toExactDecimalString()}) and SUBTRACT exponents (${e1} - (${e2}) = ${rawE}).`,
+        `Hint 1 (First Move): Divide mantissas (${m1} ÷ ${m2} = ${rawM.toExactDecimalString()}) and SUBTRACT exponents (${e1} - ${fmtSignedNum(e2)} = ${rawE}).`,
         `Hint 2 (Halfway Checkpoint): Renormalize ${rawM.toExactDecimalString()} × 10^${rawE} by shifting decimal right (+10×) and subtracting 1 from the exponent.`
       ],
       steps: [
@@ -4261,15 +4277,15 @@
       answer: { type: "ordered_pair", canonical: `(${x}, ${y})`, latex: `(${x}, ${y})`, variables: [], meta: {} },
       hints: [
         `Hint 1 (First Move): Substitute x = (${x}) into ${eqLatex}.`,
-        `Hint 2 (Halfway Checkpoint): y = ${m}(${x}) ${b >= 0 ? "+" : "-"} ${Math.abs(b)} = ${y}. Write as (${x}, ${y}).`
+        `Hint 2 (Halfway Checkpoint): y = ${fmtSubstituted(m, x)} ${b >= 0 ? "+" : "-"} ${Math.abs(b)} = ${y}. Write as (${x}, ${y}).`
       ],
       steps: [
-        { latex: `y = ${m}(${x}) ${b >= 0 ? "+" : "-"} ${Math.abs(b)} = ${y}`, annotation: "Evaluate y carefully with parentheses around the negative x." },
+        { latex: `y = ${fmtSubstituted(m, x)} ${b >= 0 ? "+" : "-"} ${Math.abs(b)} = ${y}`, annotation: "Evaluate y carefully with parentheses around the negative x." },
         { latex: `(${x}, ${y})`, annotation: "Write in (x, y) order." }
       ],
       misconceptions: [
         { tag: "xy_coord_swap", match: `(${y}, ${x})`, feedback: "Write x first and y second: (x, y)." },
-        { tag: "neg_sub_eval_err", match: `(${x}, ${-m * x + b})`, feedback: `Watch the negative sign when computing ${m}(${x}).` }
+        { tag: "neg_sub_eval_err", match: `(${x}, ${-m * x + b})`, feedback: m === 1 ? `Watch the negative sign when substituting x = ${x}.` : `Watch the negative sign when computing ${fmtSubstituted(m, x)}.` }
       ]
     });
   };
@@ -4297,11 +4313,11 @@
         promptLatex: `(${x1}, ${y}) \\text{ and } (${x2}, ${y})`,
         answer: { type: "undefined_or_numeric", canonical: "0", latex: "0", variables: [], meta: { isTwoPoint: true } },
         hints: [
-          `Hint 1 (First Move): Use m = (y₂ - y₁)/(x₂ - x₁): (${y} - ${y})/(${x2} - (${x1})).`,
+          `Hint 1 (First Move): Use m = (y₂ - y₁)/(x₂ - x₁): (${y} - ${fmtSignedNum(y)})/(${x2} - ${fmtSignedNum(x1)}).`,
           "Hint 2 (Halfway Checkpoint): 0 divided by a nonzero run is 0 (horizontal line)."
         ],
         steps: [
-          { latex: `m = \\frac{${y} - ${y}}{${x2} - (${x1})} = \\frac{0}{${x2 - x1}} = 0`, annotation: "Zero rise over nonzero run gives slope 0." }
+          { latex: `m = \\frac{${y} - ${fmtSignedNum(y)}}{${x2} - ${fmtSignedNum(x1)}} = \\frac{0}{${x2 - x1}} = 0`, annotation: "Zero rise over nonzero run gives slope 0." }
         ],
         misconceptions: [
           { tag: "zero_undefined_slope_swap", match: "undefined", feedback: "A horizontal line has rise 0, so its slope is 0 (not Undefined)." }
@@ -4319,11 +4335,11 @@
         promptLatex: `(${x}, ${y1}) \\text{ and } (${x}, ${y2})`,
         answer: { type: "undefined_or_numeric", canonical: "UNDEFINED", latex: "\\text{Undefined}", variables: [], meta: { isTwoPoint: true } },
         hints: [
-          `Hint 1 (First Move): Compute m = (${y2} - (${y1})) / (${x} - ${x}).`,
+          `Hint 1 (First Move): Compute m = (${y2} - ${fmtSignedNum(y1)}) / (${x} - ${fmtSignedNum(x)}).`,
           "Hint 2 (Halfway Checkpoint): The denominator (run) is 0, and division by 0 is Undefined."
         ],
         steps: [
-          { latex: `m = \\frac{${y2} - (${y1})}{${x} - ${x}} = \\frac{${y2 - y1}}{0} = \\text{Undefined}`, annotation: "Vertical lines have 0 run, so slope is Undefined." }
+          { latex: `m = \\frac{${y2} - ${fmtSignedNum(y1)}}{${x} - ${fmtSignedNum(x)}} = \\frac{${y2 - y1}}{0} = \\text{Undefined}`, annotation: "Vertical lines have 0 run, so slope is Undefined." }
         ],
         misconceptions: [
           { tag: "zero_undefined_slope_swap", match: "0", feedback: "A vertical line divides by 0, so its slope is Undefined (not 0)." }
@@ -4365,12 +4381,14 @@
         meta: { isTwoPoint: true, dx: tuple.dx, dy: tuple.dy }
       },
       hints: [
-        `Hint 1 (First Move): Put rise (Δy) over run (Δx) with parentheses around negatives: \\frac{${tuple.y2} - (${tuple.y1})}{${tuple.x2} - (${tuple.x1})}.`,
-        `Hint 2 (Halfway Checkpoint): Δy = ${tuple.dy} and Δx = ${tuple.dx}. Reduce \\frac{${tuple.dy}}{${tuple.dx}}.`
+        `Hint 1 (First Move): Put rise (Δy) over run (Δx) with parentheses around negatives: \\frac{${tuple.y2} - ${fmtSignedNum(tuple.y1)}}{${tuple.x2} - ${fmtSignedNum(tuple.x1)}}.`,
+        `Hint 2 (Halfway Checkpoint): Δy = ${tuple.dy} and Δx = ${tuple.dx}. Write \\frac{${tuple.dy}}{${tuple.dx}} in lowest terms.`
       ],
       steps: [
-        { latex: `m = \\frac{${tuple.y2} - (${tuple.y1})}{${tuple.x2} - (${tuple.x1})}`, annotation: "Substitute coordinates into rise over run." },
-        { latex: `m = \\frac{${tuple.dy}}{${tuple.dx}} = ${tuple.m.toLatex()}`, annotation: "Simplify double negatives and reduce to lowest terms." }
+        { latex: `m = \\frac{${tuple.y2} - ${fmtSignedNum(tuple.y1)}}{${tuple.x2} - ${fmtSignedNum(tuple.x1)}}`, annotation: "Substitute coordinates into rise over run." },
+        tuple.m.toLatex() === `\\frac{${tuple.dy}}{${tuple.dx}}`
+          ? { latex: `m = ${tuple.m.toLatex()}`, annotation: "Simplify double negatives. The fraction is already in lowest terms." }
+          : { latex: `m = \\frac{${tuple.dy}}{${tuple.dx}} = ${tuple.m.toLatex()}`, annotation: "Simplify double negatives and reduce to lowest terms." }
       ],
       misconceptions: [
         { tag: "slope_inverted_run_over_rise", match: invSlope.toCanonical(), feedback: "Slope is rise over run (Δy / Δx), not run over rise (Δx / Δy)." },
@@ -4487,7 +4505,7 @@
     const swapped = new LinearExpr(new Map([["x", Fraction.from(b === 0 ? 1 : b)]]), m);
 
     const choices = buildChoices(rng, { label: canon, latex: ansLatex }, [
-      { label: `y = ${wrongSign.toCanonical()}`, latex: `y = ${wrongSign.toLatex()}`, misconceptionTag: "rearrange_slope_sign_err", feedback: `Watch the sign when moving ${A}x to the right side and dividing by ${B}.` },
+      { label: `y = ${wrongSign.toCanonical()}`, latex: `y = ${wrongSign.toLatex()}`, misconceptionTag: "rearrange_slope_sign_err", feedback: `Watch the sign when moving ${fmtTerm(A)} to the right side and dividing by ${B}.` },
       { label: `y = ${partialDiv.toCanonical()}`, latex: `y = ${partialDiv.toLatex()}`, misconceptionTag: "rearrange_partial_divide", feedback: `Divide BOTH the x-term and the constant by ${B}.` },
       { label: `y = ${swapped.toCanonical()}`, latex: `y = ${swapped.toLatex()}`, misconceptionTag: "rearrange_slope_sign_err", feedback: "Keep the slope m attached to x and the y-intercept b as the constant." }
     ]);
@@ -4501,11 +4519,11 @@
       choices: isDrill ? choices : null,
       answer: { type: "equation", canonical: canon, latex: ansLatex, variables: ["x", "y"], meta: { linearEquation: true, targetVar: "y" } },
       hints: [
-        `Hint 1 (First Move): Move the x-term to the right side: ${B}y = ${-A}x ${C >= 0 ? "+" : "-"} ${Math.abs(C)}.`,
+        `Hint 1 (First Move): Move the x-term to the right side: ${B}y = ${fmtLinearLatex(-A, C, "x")}.`,
         `Hint 2 (Halfway Checkpoint): Divide EVERY term on the right side by ${B}.`
       ],
       steps: [
-        { latex: `${B}y = ${fmtLinearLatex(-A, C, "x")}`, annotation: `Subtract ${A}x from both sides.` },
+        { latex: `${B}y = ${fmtLinearLatex(-A, C, "x")}`, annotation: A < 0 ? `Add ${fmtTerm(-A)} to both sides.` : `Subtract ${fmtTerm(A)} from both sides.` },
         { latex: ansLatex, annotation: `Divide every term by ${B} and reduce.` }
       ],
       misconceptions: [
@@ -4536,13 +4554,15 @@
       promptLatex: tableLatex,
       answer: { type: "equation", canonical: canon, latex: ansLatex, variables: ["x", "y"], meta: { linearEquation: true, targetVar: "y", dx } },
       hints: [
-        `Hint 1 (First Move): Compute m = Δy / Δx = (${ys[1]} - ${ys[0]}) / (${xs[1]} - ${xs[0]}) = ${dy}/${dx} = ${mInt}.`,
+        `Hint 1 (First Move): Compute m = Δy / Δx = (${ys[1]} - ${fmtSignedNum(ys[0])}) / (${xs[1]} - ${fmtSignedNum(xs[0])}) = ${dx === 1 ? "" : `${dy}/${dx} = `}${mInt}.`,
         omitZero
-          ? `Hint 2 (Halfway Checkpoint): Plug (${xs[0]}, ${ys[0]}) into y = ${mInt}x + b to solve for b = ${b}.`
+          ? `Hint 2 (Halfway Checkpoint): Plug (${xs[0]}, ${ys[0]}) into y = ${fmtTerm(mInt)} + b to solve for b = ${b}.`
           : `Hint 2 (Halfway Checkpoint): Read the y-intercept directly at x = 0: b = ${b}.`
       ],
       steps: [
-        { latex: `m = \\frac{${dy}}{${dx}} = ${mInt}`, annotation: `Divide Δy by Δx (note Δx = ${dx}).` },
+        dx === 1
+          ? { latex: `m = ${mInt}`, annotation: `Divide Δy by Δx. Here Δx = 1, so m equals Δy.` }
+          : { latex: `m = \\frac{${dy}}{${dx}} = ${mInt}`, annotation: `Divide Δy by Δx (note Δx = ${dx}).` },
         { latex: ansLatex, annotation: `Combine m = ${mInt} and y-intercept b = ${b}.` }
       ],
       misconceptions: [
@@ -4640,7 +4660,7 @@
         ],
         steps: [
           { latex: `${e1} = ${e2} \\implies x = ${tuple.x}`, annotation: "Vertical angles are congruent (equal)." },
-          ...(askAngle ? [{ latex: `${tuple.a}(${tuple.x}) ${tuple.b >= 0 ? "+" : "-"} ${Math.abs(tuple.b)} = ${tuple.angleVal}^\\circ`, annotation: "Substitute x to find the angle measure." }] : [])
+          ...(askAngle ? [{ latex: `${fmtSubstituted(tuple.a, tuple.x)} ${tuple.b >= 0 ? "+" : "-"} ${Math.abs(tuple.b)} = ${tuple.angleVal}^\\circ`, annotation: "Substitute x to find the angle measure." }] : [])
         ],
         misconceptions: [
           ...(askAngle ? [{ tag: "stopped_at_x_not_angle", match: String(tuple.x), feedback: `x = ${tuple.x}, but the question asks for the ANGLE MEASURE (${tuple.angleVal}°).` }] : []),
@@ -4679,7 +4699,7 @@
         answer: { type: "numeric", canonical: String(tuple.x), latex: String(tuple.x), variables: [], meta: {} },
         hints: [
           "Hint 1 (First Move): The three interior angles of any triangle sum to 180°.",
-          `Hint 2 (Halfway Checkpoint): Combine like terms: ${tuple.a + tuple.b + tuple.c}x + (${tuple.k1 + tuple.k2 + tuple.k3}) = 180.`
+          `Hint 2 (Halfway Checkpoint): Combine like terms: ${fmtLinearLatex(tuple.a + tuple.b + tuple.c, tuple.k1 + tuple.k2 + tuple.k3, "x")} = 180.`
         ],
         steps: [
           { latex: `(${e1}) + (${e2}) + (${e3}) = 180`, annotation: "Sum of triangle interior angles equals 180°." },
@@ -4728,8 +4748,8 @@
         `Hint 2 (Halfway Checkpoint): (${e1}) + (${e2}) = ${targetSum} gives x = ${tuple.x}.`
       ],
       steps: [
-        { latex: `(${e1}) + (${e2}) = ${targetSum} \\implies x = ${tuple.x}`, annotation: `${label} angles sum to ${targetSum}°.` },
-        ...(askAngle ? [{ latex: `${tuple.a}(${tuple.x}) ${tuple.b >= 0 ? "+" : "-"} ${Math.abs(tuple.b)} = ${tuple.ang1}^\\circ`, annotation: "Substitute x into the first angle expression." }] : [])
+        { latex: `(${e1}) + (${e2}) = ${targetSum} \\implies x = ${tuple.x}`, annotation: `${label[0].toUpperCase() + label.slice(1)} angles sum to ${targetSum}°.` },
+        ...(askAngle ? [{ latex: `${fmtSubstituted(tuple.a, tuple.x)} ${tuple.b >= 0 ? "+" : "-"} ${Math.abs(tuple.b)} = ${tuple.ang1}^\\circ`, annotation: "Substitute x into the first angle expression." }] : [])
       ],
       misconceptions: [
         { tag: "comp_supp_swap", match: new Fraction(wrongSum - tuple.b - tuple.d, tuple.a + tuple.c).toCanonical(), feedback: `Complementary angles sum to 90°; supplementary angles sum to 180°.` },

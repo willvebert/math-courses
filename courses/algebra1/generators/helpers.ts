@@ -82,6 +82,36 @@ export function fmtSigned(n: number, first = false): string {
   return n >= 0 ? `+ ${n}` : `- ${Math.abs(n)}`;
 }
 
+/** Signed constant with a leading space, or nothing when it is zero: ` + 3`, ` - 3`, ``. */
+export function fmtTail(n: number): string {
+  return n === 0 ? "" : ` ${fmtSigned(n)}`;
+}
+
+/** `x + 3`, `x - 3`, or just `x` when the shift is zero. */
+export function fmtShift(v: string, n: number): string {
+  return `${v}${fmtTail(n)}`;
+}
+
+/** Wraps only negative numbers, for use after a minus or plus sign: `7 - 9`, `7 - (-9)`. */
+export function paren(n: number): string {
+  return n < 0 ? `(${n})` : String(n);
+}
+
+/** Leading coefficient in front of a group, with 1 and -1 left unwritten. */
+export function fmtLead(c: number): string {
+  return c === 1 ? "" : c === -1 ? "-" : String(c);
+}
+
+/** Coefficient times a substituted value: `3(-2)`, `-(5)`, and just `5` when the coefficient is 1. */
+export function fmtSubstituted(c: number, value: number): string {
+  return c === 1 ? String(value) : `${fmtLead(c)}(${value})`;
+}
+
+/** `Add 3` or `Subtract 3`, so students never see "Add -3". */
+export function addPhrase(n: number): string {
+  return n < 0 ? `Subtract ${-n}` : `Add ${n}`;
+}
+
 export function fmtCoeffVar(c: number, v: string, first = false): string {
   if (c === 0) return "";
   const abs = Math.abs(c);
