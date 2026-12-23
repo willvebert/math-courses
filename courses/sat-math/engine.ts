@@ -7,7 +7,7 @@ import type { AssessmentConfig, CourseEngine, CourseScorer, ModuleRouteInput, Pr
 import { deriveSeed, routeModule1, scoreAdaptiveSatEap, type SatScoredItem } from "@vdm/math-kernel";
 import { assemble, signature } from "./assemble.ts";
 import { SAT_SKILLS } from "./curriculum.ts";
-import { generateSkill } from "./generators/index.ts";
+import { generateSkill, isStrategySkill, ownUnitSeed, testSeed } from "./generators/index.ts";
 
 export { SATGridVal, gradeGrid, isGridCorrect } from "./sat-grid-val.ts";
 export { IMPLEMENTED_SKILLS, generateSkill, verifyItem } from "./generators/index.ts";
@@ -15,11 +15,13 @@ export { IMPLEMENTED_SKILLS, generateSkill, verifyItem } from "./generators/inde
 /** Same skill, fresh numbers: bounded search for a twin whose prompt differs from the original. */
 function twin(p: ProblemObject): ProblemObject {
   const sig = signature(p);
+  // On the exam surface a retry keeps its kind: strategy stays strategy, math stays math.
+  const keep = (s: number): number => (p.surface !== "exam" || !isStrategySkill(p.skillId) ? s : p.seed === ownUnitSeed(p.seed) ? ownUnitSeed(s) : testSeed(s));
   for (let i = 0; i < 100; i++) {
-    const t = generateSkill(p.skillId, deriveSeed(p.skillId, p.seed, "twin", i), { surface: p.surface });
+    const t = generateSkill(p.skillId, keep(deriveSeed(p.skillId, p.seed, "twin", i)), { surface: p.surface });
     if (signature(t) !== sig) return t;
   }
-  return generateSkill(p.skillId, deriveSeed(p.skillId, p.seed, "twin", 100), { surface: p.surface });
+  return generateSkill(p.skillId, keep(deriveSeed(p.skillId, p.seed, "twin", 100)), { surface: p.surface });
 }
 
 export const engine: CourseEngine = {

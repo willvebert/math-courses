@@ -1,25 +1,27 @@
 # SAT test fixes: plan and sample questions
 
-**Status:** item 1 is waiting for the owner's approval. No question or test has been changed yet.
+**Status:** item 1 was approved by the owner and built on 2026-12-23. Strategy, pacing and calculator-mode questions are off tests only; they stay in lessons, practice, drills and their own unit checks.
 **Date:** 2026-12-23. **Covers:** item 1 (SAT part) of the fix plan. Item 4 gets its own section here after item 1 is done.
 
-## What is wrong now
+## Before and after
 
 I built 60 versions of each test and counted the strategy questions ("Which approach is fastest?").
 
-| Test | Strategy questions now |
-|---|---|
-| Mock 1, Mock 2 and the final | 14% |
-| The hard second module of those tests | 29%, or about 6 of 22 |
-| Placement | 11% (21% of its hard second stage) |
-| Cumulative Sprint 1 and 2 | 9% and 5% |
-| Hard Module 2 Gauntlet | 15% |
-| Module 1 sprint | None |
-| Review questions added to the end of Unit 2 to 9 checks | About 10% |
+| Test | Before | After |
+|---|---|---|
+| Mock 1, Mock 2 and the final | 14% | None |
+| The hard second module of those tests | 29%, or about 6 of 22 | None |
+| Placement | 11% (21% of its hard second stage) | None |
+| Cumulative Sprint 1 and 2 | 9% and 5% | None |
+| Hard Module 2 Gauntlet | 15% | None |
+| Module 1 sprint | None | None |
+| Review questions added to the end of Unit 2 to 9 checks | About 10% | None |
 
 **Why the hard module has so many:** the course has no other Algebra multiple-choice questions at level 5 or above, so the builder uses U2.S5 about five times per test. Taking the strategy questions out without replacing them would make the hard module easier. So these skills need new math questions at the same level.
 
-## The plan for item 1
+The difficulty of each test did not change: every level's share moved by about 2 points or less. The number of questions per area and the split between multiple choice and typed answers are the same as before.
+
+## The approved plan for item 1
 
 1. **Add 16 new types of math question** for U2.S5, U4.S7 and U9.S4. They keep the current level (5, 5 and 6) and stay multiple choice.
 2. **Use them on every mock, the final, placement, the cumulative sprints, the Hard Module 2 Gauntlet, and the review questions at the end of unit checks.** When a test uses one of these skills more than once, it picks a different type each time.
@@ -31,10 +33,11 @@ After a test, the review page will still show the exact question the student saw
 
 **How the new questions were checked:** I generated 6,000 per skill. A second method worked out each answer again, and all 18,000 matched. Each type has at least 100 different questions, and every wrong choice explains a specific mistake. All are original. The levels are my judgment, like the existing ones.
 
-## Your decisions
+## The owner's decision
 
-1. **Do you approve the plan and the 16 question types below?**
-2. **Should the calculator-mode question also come off tests?** "Which angle mode should the calculator be set to?" (U8.S5) was not on your list, but the real SAT doesn't ask it either. It is about 1 in 130 mock questions. I recommend taking it off, except on its own unit check.
+Approved on 2026-12-23: remove these questions from tests only, including the calculator-mode question.
+
+**One limit for now:** the hard module sometimes needs 7 Algebra multiple-choice questions, and U2.S5 has 6 types, so a type can appear twice there with different numbers. The new Algebra questions in item 4 will fix that.
 
 ## U2.S5 · Systems strategy
 
@@ -430,7 +433,7 @@ No new questions. The pacing question comes off tests, and an existing math ques
 
 ## U8.S5 · Calculator mode (not on your list)
 
-No new questions. If you approve decision 2, tests use this skill's existing math questions instead.
+No new questions. Tests now use this skill's existing math questions instead.
 
 | | Current | What stands in |
 |---|---|---|

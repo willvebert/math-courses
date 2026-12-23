@@ -164,7 +164,7 @@ function assessments(): AssessmentConfig[] {
     mk({ id, type: "checkin", title, skillIds, itemCount, timeLimitMinutes: minutes });
 
   for (const u of ["U0", "U1", "U2", "U3"]) unitCheck(u);
-  checkin("CI1", "Cumulative Sprint 1 (U0–U3)", skillIdsOfUnits(["U0", "U1", "U2", "U3"]), 22, 35);
+  checkin("CI1", "Cumulative Sprint 1 (U0–U3)", skillIdsOfUnits(["U0", "U1", "U2", "U3"]).filter((id) => id !== "U0.S1"), 22, 35);
   for (const u of ["U4", "U5", "U6"]) unitCheck(u);
   checkin("CI2", "Cumulative Sprint 2 (U4–U6)", skillIdsOfUnits(["U4", "U5", "U6"]), 22, 35);
   for (const u of ["U7", "U8", "U9"]) unitCheck(u);
