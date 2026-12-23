@@ -11,25 +11,25 @@ export const U4_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U3.S1"],
     whyItMatters:
-      "Rational exponents bridge powers and radicals into a single unified algebra system. Understanding why $b^{1/n}$ equals the $n$-th root lets you evaluate fractional powers mentally without a calculator and prepares you directly for exponential models and Unit 8 radicals.",
+      "You know what $8^2$ and $8^3$ mean. This lesson gives a meaning to powers such as 8 to the $\\frac{1}{3}$ and 8 to the $\\frac{2}{3}$. A **rational exponent** is an exponent that is a fraction. It connects powers with roots.\n\nWith it, you can work out many fractional powers without a calculator. You will use it again for exponential functions in this unit and for radicals in Unit 8.",
     intuition:
-      "Because $(b^{1/3})^3 = b^{(1/3)\\cdot 3} = b^1 = b$, the number $b^{1/3}$ must be the cube root $\\sqrt[3]{b}$! By the same power-of-a-power rule, $b^{m/n} = (\\sqrt[n]{b})^m$: the denominator $n$ is always the ROOT index (roots go underground at the bottom of the fraction), and the numerator $m$ is the POWER. Always take the root FIRST so you work with tiny numbers: $8^{2/3} = (\\sqrt[3]{8})^2 = 2^2 = 4$ instead of computing $\\sqrt[3]{64}$. And a negative exponent simply flips the result to its reciprocal!",
+      "What could $8^{1/3}$ mean? Raise it to the third power, and use the rule for a power of a power, which multiplies the exponents:$$(8^{1/3})^3 = 8^{(1/3) \\cdot 3} = 8^1 = 8$$\n\nSo $8^{1/3}$ is the number whose cube is 8. That number is the **cube root** of 8:$$8^{1/3} = \\sqrt[3]{8} = 2$$\n\nThe same reasoning works for other numbers and other roots. The power $b^{1/n}$ is the **nth root** of $b$, written $\\sqrt[n]{b}$. The small $n$ is called the **index** of the root.\n\nNext, try $8^{2/3}$. The fraction $\\frac{2}{3}$ is $\\frac{1}{3}$ times 2, so take the cube root and then square:$$8^{2/3} = (\\sqrt[3]{8})^2 = 2^2 = 4$$\n\nIn general, the denominator is the root and the numerator is the power:$$b^{m/n} = (\\sqrt[n]{b})^m$$\n\nTo remember which is which, think of a plant. The root is at the bottom.\n\nYou could square first: $8^2 = 64$, and $\\sqrt[3]{64} = 4$. The answer is the same, but the numbers are bigger. Taking the root first keeps them small.\n\nA negative exponent means a **reciprocal**, which is 1 divided by the number. It does not make the answer negative:$$8^{-2/3} = \\frac{1}{8^{2/3}} = \\frac{1}{4}$$",
     keyRule: {
       label: "Rational & Negative Exponents",
       latex: r`b^{m/n} = \left(\sqrt[n]{b}\right)^m, \qquad b^{-k} = \frac{1}{b^k}`,
-      summary: "Denominator = root index (take root first!); numerator = power; negative exponent = reciprocal (not a negative answer)."
+      summary: "The denominator is the index of the root. Take the root first. The numerator is the power. A negative exponent means the reciprocal, not a negative answer. The base $b$ cannot be 0 when the exponent is negative. For an even root, such as a square root or a fourth root, $b$ cannot be negative."
     },
     steps: [
-      { title: "Handle any negative exponent as a reciprocal", body: "Rewrite $b^{-m/n}$ as $\\frac{1}{b^{m/n}}$ (never put a minus sign in front of the answer)." },
-      { title: "Take the denominator root first", body: "Evaluate $\\sqrt[n]{b}$ using perfect squares, cubes, or fourth powers." },
-      { title: "Raise that small root to the numerator power", body: "Compute $(\\text{root})^m$ and simplify any resulting fraction." }
+      { title: "Rewrite a negative exponent as a reciprocal", body: "Change $b^{-m/n}$ to $\\frac{1}{b^{m/n}}$. Do not put a negative sign in front of the answer." },
+      { title: "Take the root in the denominator", body: "Find $\\sqrt[n]{b}$. Look for perfect squares, cubes and fourth powers, such as 25, 27 and 16." },
+      { title: "Raise the root to the power in the numerator", body: "Work out $(\\text{root})^m$. If there is a fraction, simplify it." }
     ],
     microLabId: null,
     contrastCard: {
       type: "contrast-card",
       title: "Root First vs. Negative Exponent Trap",
-      left: { title: "Positive Fractional Power", latex: r`16^{3/4} = (\sqrt[4]{16})^3 = 2^3 = 8`, summary: "Take the 4th root first, then cube." },
-      right: { title: "Negative Fractional Power", latex: r`16^{-3/4} = \frac{1}{16^{3/4}} = \frac{1}{8}`, summary: "Reciprocal of $8$, NOT $-8$." }
+      left: { title: "Positive Fractional Power", latex: r`16^{3/4} = (\sqrt[4]{16})^3 = 2^3 = 8`, summary: "Take the 4th root, which is 2. Then cube it." },
+      right: { title: "Negative Fractional Power", latex: r`16^{-3/4} = \frac{1}{16^{3/4}} = \frac{1}{8}`, summary: "The answer is the reciprocal of 8, which is $\\frac{1}{8}$. It is not $-8$." }
     },
     examples: [
       {
@@ -53,8 +53,8 @@ export const U4_LESSONS: Record<string, Lesson> = {
     ],
     traps: [
       {
-        title: "Treating a negative exponent as a negative sign",
-        text: "A negative exponent means reciprocal ($\\frac{1}{a^k}$); a positive base raised to any real exponent stays strictly positive.",
+        title: "Reading a negative exponent as a negative sign",
+        text: "A negative exponent means a reciprocal: $a^{-k} = \\frac{1}{a^k}$. When the base is positive, the answer is always positive, whatever the exponent is.",
         wrongLatex: r`16^{-3/4} = -8`,
         rightLatex: r`16^{-3/4} = \frac{1}{8}`
       }
@@ -69,7 +69,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       ],
       errorLineIndex: 0,
       reasons: [
-        { label: "An exponent is NOT multiplication by the base; $8^{2/3} = (\\sqrt[3]{8})^2 = 2^2 = 4$.", correct: true },
+        { label: "An exponent is not multiplication by the base; $8^{2/3} = (\\sqrt[3]{8})^2 = 2^2 = 4$.", correct: true },
         { label: "$8 \\cdot \\frac{2}{3}$ equals $\\frac{16}{24}$.", correct: false },
         { label: "You must take the square root of 8 and cube it.", correct: false }
       ],
@@ -89,18 +89,18 @@ export const U4_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U4.S1", "U3.S2"],
     whyItMatters:
-      "Exponential curves model compounding savings, viral spread, radioactive decay, and cooling temperatures across science and finance. Reading the starting value $a$ and growth factor $b$ from equations, graphs, and non-unit-step tables lets you forecast rapid change accurately and avoid linear-thinking traps.",
+      "Some amounts change by multiplying instead of adding. Savings that earn interest, a spreading virus and radioactive material all work this way. In this lesson you will find the starting value and the multiplier from an equation, a graph or a table, including tables that skip $x$ values. With those two numbers you can predict later amounts.",
     intuition:
-      "In $f(x) = a \\cdot b^x$ (with $a > 0$, $b > 0$, $b \\neq 1$), every $+1$ step in $x$ MULTIPLIES the output by the constant base factor $b$. At $x = 0$, $b^0 = 1$, so the $y$-intercept is always $(0, a)$. When $b > 1$, the curve bends sharply upward (growth); when $0 < b < 1$, it glides downward toward the horizontal asymptote $y = 0$ without ever touching or crossing zero! Watch out on tables where $x$ jumps by $\\Delta x = 2$: the output ratio equals $b^2$, so take the positive square root to recover $b$.",
+      "Start with 5 and double it each time: 5, 10, 20, 40. The rule is:$$f(x) = 5 \\cdot 2^x$$\n\nThe 5 is where you start. The 2 is what you multiply by each time $x$ goes up by 1.\n\nThe general form is $f(x) = a \\cdot b^x$. The number $a$ is the **starting value**. The number $b$ is the **base**, also called the **growth factor**. In this lesson $a$ and $b$ are both positive, and $b$ is not 1, because multiplying by 1 changes nothing.\n\nAt $x = 0$, the power $b^0$ equals 1, so $f(0) = a \\cdot 1 = a$. The graph crosses the $y$-axis at $(0,\\ a)$, its **y-intercept**. For $5 \\cdot 2^x$ that point is $(0,\\ 5)$.\n\nWhen $b$ is greater than 1, the outputs grow, and the graph gets steeper as it rises. This is **exponential growth**.\n\nWhen $b$ is between 0 and 1, the outputs shrink. Start with 80 and multiply by $\\frac{1}{2}$ each time: 80, 40, 20, 10. This is **exponential decay**.\n\nHalf of $a$ positive number is still positive, so these outputs get closer to 0 but never reach it. The graph gets closer and closer to the line $y = 0$ without touching or crossing it. A line that a graph approaches in this way is called an **asymptote**. This one is horizontal.\n\nSome tables skip $x$ values. Suppose $f(0) = 3$ and $f(2) = 48$. The output was multiplied by $48 \\div 3 = 16$, but that took two steps. Each step multiplies by $b$, so:$$b^2 = 16$$$$b = 4$$\n\nUse the positive square root, because $b$ is positive. Check: 3, 12, 48.",
     keyRule: {
       label: "Anatomy of $f(x) = a \\cdot b^x$",
       latex: r`f(0) = a, \quad \frac{f(x + \Delta x)}{f(x)} = b^{\Delta x}, \quad \text{Asymptote: } y = 0, \quad \text{Range: } (0, \infty)`,
-      summary: "Starting value is $a$, step multiplier is $b$, horizontal asymptote is $y = 0$, and domain is $(-\\infty, \\infty)$."
+      summary: "The starting value is $a$, and each step of 1 in $x$ multiplies the output by $b$. The symbol $\\Delta x$ (\"delta $x$\") means the change in $x$, so a jump of $\\Delta x$ multiplies the output by $b$ to the power $\\Delta x$. The horizontal asymptote is $y = 0$. The **domain** (all allowed inputs) is every real number, $(-\\infty, \\infty)$. The **range** (all possible outputs) is every positive number, $(0, \\infty)$."
     },
     steps: [
-      { title: "Read the y-intercept a", body: "Find the output at $x = 0$ (since $a \\cdot b^0 = a$)." },
-      { title: "Check the x-step in tables", body: "Compute the ratio of outputs; if $\\Delta x = 1$ that ratio is $b$, and if $\\Delta x = 2$ take $\\sqrt{\\text{ratio}}$." },
-      { title: "Apply order of operations when evaluating", body: "Raise $b$ to the exponent $x$ FIRST before multiplying by $a$." }
+      { title: "Find $a$, the $y$-intercept", body: "Read the output at $x = 0$. It equals $a$, because $a \\cdot b^0 = a \\cdot 1$." },
+      { title: "Check how far $x$ jumps in a table", body: "Divide one output by the output before it. This is the **ratio**. If $x$ went up by 1, the ratio is $b$. If $x$ went up by 2, the ratio is $b^2$, so take the positive square root." },
+      { title: "Do the power first", body: "To find an output, raise $b$ to the power $x$. Then multiply by $a$." }
     ],
     microLabId: "U4.M1",
     contrastCard: null,
@@ -110,7 +110,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
         title: "Example 1 — Order of Operations on a * b^x",
         prompt: "Evaluate $f(3)$ for $f(x) = 4 \\cdot 2^x$.",
         steps: [
-          { latex: r`2^3 = 8`, annotation: "Apply the exponent ONLY to the base $2$." },
+          { latex: r`2^3 = 8`, annotation: "Apply the exponent only to the base $2$." },
           { latex: r`f(3) = 4 \cdot 8 = 32`, annotation: "Multiply by $a = 4$ afterward." }
         ]
       },
@@ -126,8 +126,8 @@ export const U4_LESSONS: Record<string, Lesson> = {
     ],
     traps: [
       {
-        title: "Multiplying a and b before applying the exponent x",
-        text: "Exponents bind tighter than multiplication: $4 \\cdot 2^x$ is NEVER $(8)^x$.",
+        title: "Multiplying $a$ and $b$ before using the exponent",
+        text: "The order of operations puts powers before multiplication. In $4 \\cdot 2^3$, the exponent belongs only to the 2. Work out $2^3 = 8$, then $4 \\cdot 8 = 32$. So $4 \\cdot 2^x$ is not the same rule as $8^x$.",
         wrongLatex: r`4 \cdot 2^3 = 8^3 = 512`,
         rightLatex: r`4 \cdot 2^3 = 4 \cdot 8 = 32`
       }

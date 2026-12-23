@@ -545,29 +545,29 @@ export const U7_LESSONS: Record<string, Lesson> = {
       "U7.S1",
       "U7.S2"
     ],
-    "whyItMatters": "Science deals with numbers too huge or too tiny to count zeros by hand—like Earth's mass ($6 \\times 10^{24}\\text{ kg}$) or a cell's width ($2.5 \\times 10^{-5}\\text{ m}$). Multiplying and dividing in scientific notation uses your exact Unit 7 exponent laws—with one final check to keep the front number cleanly between $1$ and $10$.",
-    "intuition": "Normalized scientific notation always writes a number as $a \\times 10^k$ where $1 \\le |a| < 10$ (just ONE nonzero digit before the decimal point!). To multiply $(4 \\times 10^5)(5 \\times 10^3)$, group the plain numbers and the powers of $10$ separately: $(4 \\cdot 5) \\times (10^5 \\cdot 10^3) = 20 \\times 10^8$. Wait—$20$ is too big ($\\ge 10$)! Use the **seesaw balance rule**: to turn $20$ into $2.0$, you made the front number $10\\times$ **SMALLER**, so to keep the exact same value, make the power of $10$ $10\\times$ **BIGGER** ($+1$ on the exponent): $20 \\times 10^8 = 2 \\times 10^9$! Conversely, in $0.25 \\times 10^{-3}$, making $0.25 \\to 2.5$ is $10\\times$ **BIGGER**, so make the exponent $10\\times$ **SMALLER** ($-1$): $2.5 \\times 10^{-4}$!",
+    "whyItMatters": "Some numbers in science have too many zeros to count easily. Earth's mass is about $6 \\times 10^{24}\\text{ kg}$, and a cell can be about $2.5 \\times 10^{-5}\\text{ m}$ wide. Scientific notation writes such numbers in a short form.\n\nTo multiply and divide them, you use the exponent rules from this unit. Then you check that the front number is in the right range.",
+    "intuition": "Multiply $(4 \\times 10^5)(5 \\times 10^3)$. Multiply the front numbers, and multiply the powers of 10 by adding their exponents:$$(4 \\cdot 5) \\times (10^5 \\cdot 10^3) = 20 \\times 10^8$$\n\nThe value is correct, but the form is not finished. In **normalized scientific notation**, a number is written as $a \\times 10^k$, with exactly one digit before the decimal point, and that digit is not 0. The front number $a$ is called the **mantissa**. Its size, ignoring any negative sign, must be at least 1 and less than 10:$$1 \\le |a| < 10$$\n\nHere 20 is too big. Write it as $2 \\times 10^1$ and combine the powers:$$20 \\times 10^8 = 2 \\times 10^1 \\times 10^8 = 2 \\times 10^9$$\n\nLook at what happened. The front number became 10 times smaller, from 20 to 2. The power of 10 became 10 times bigger, from $10^8$ to $10^9$. The two changes balance, like a seesaw, so the value is the same. Fixing the front number in this way is called **renormalizing**.\n\nIt also works the other way. In $0.25 \\times 10^{-3}$, the front number is too small. Write 0.25 as $2.5 \\times 10^{-1}$:$$\\begin{gathered}0.25 \\times 10^{-3} = 2.5 \\times 10^{-1} \\times 10^{-3} \\\\ = 2.5 \\times 10^{-4}\\end{gathered}$$\n\nThe front number became 10 times bigger, so the power of 10 became 10 times smaller. The exponent went down by 1, from $-3$ to $-4$.",
     "keyRule": {
       "label": "Scientific Notation Seesaw (Renormalization Balance)",
       "latex": "1 \\le |a| < 10 \\qquad | \\qquad (\\text{Front } \\div 10) \\implies (\\text{Exp } + 1) \\quad | \\quad (\\text{Front } \\times 10) \\implies (\\text{Exp } - 1)",
-      "summary": "Multiply/divide front mantissas and add/subtract powers of 10 separately. If the front number falls outside [1, 10), balance it with the opposite shift on the exponent!"
+      "summary": "Multiply or divide the front numbers (mantissas). Add or subtract the exponents of 10. If the front number is not in $[1, 10)$, which means at least 1 and less than 10, renormalize. Divide the front by 10 and add 1 to the exponent, or multiply the front by 10 and subtract 1. For a negative front number, ignore its sign when you check the range."
     },
     "steps": [
       {
-        "title": "Group mantissas together and powers of 10 together",
-        "body": "For products, multiply mantissas and ADD exponents of $10$. For quotients, divide mantissas and SUBTRACT exponents of $10$ (watching double negatives like $10^4 \\div 10^{-2} = 10^{4 - (-2)} = 10^6$!)."
+        "title": "Work with the mantissas and the powers of 10 separately",
+        "body": "To multiply, multiply the mantissas and add the exponents. To divide, divide the mantissas and subtract the exponents. Subtracting a negative exponent means adding: $10^4 \\div 10^{-2} = 10^{4-(-2)} = 10^6$."
       },
       {
-        "title": "Check whether the front number sits in [1, 10)",
-        "body": "If $1 \\le |a| < 10$ already (like $3.5 \\times 10^7$), you are finished!"
+        "title": "Check the front number",
+        "body": "If its size is at least 1 and less than 10, as in $3.5 \\times 10^7$, you are finished."
       },
       {
-        "title": "Apply the seesaw balance rule if too big (≥ 10)",
-        "body": "Shrink the mantissa by $10\\times$ (slide decimal left 1) and GROW the exponent by $+1$: $24 \\times 10^5 = 2.4 \\times 10^6$."
+        "title": "If the front number is 10 or more, make it smaller",
+        "body": "Move its decimal point 1 place left, which divides it by 10. Add 1 to the exponent to balance: $24 \\times 10^5 = 2.4 \\times 10^6$. If it is still 10 or more, repeat."
       },
       {
-        "title": "Apply the seesaw balance rule if too small (< 1)",
-        "body": "Grow the mantissa by $10\\times$ (slide decimal right 1) and SHRINK the exponent by $-1$: $0.25 \\times 10^{-3} = 2.5 \\times 10^{-4}$ (careful: $-3 - 1 = -4$, NOT $-2$!)."
+        "title": "If the front number is less than 1, make it bigger",
+        "body": "Move its decimal point 1 place right, which multiplies it by 10. Subtract 1 from the exponent to balance: $0.25 \\times 10^{-3} = 2.5 \\times 10^{-4}$. Be careful with the sign: $-3 - 1$ is $-4$, not $-2$."
       }
     ],
     "microLabId": null,
@@ -577,12 +577,12 @@ export const U7_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Too Big: 20 × 10⁸",
         "latex": "20 \\ge 10 \\;(\\text{must shrink } \\div 10)",
-        "summary": "Seesaw check: Front smaller → Exp bigger (+1); Front bigger → Exp smaller (−1)!"
+        "summary": "The front number gets 10 times smaller, so the exponent goes up by 1."
       },
       "right": {
         "title": "Too Small: 0.25 × 10⁻³",
         "latex": "0.25 < 1 \\;(\\text{must grow } \\times 10)",
-        "summary": "Seesaw check: Front smaller → Exp bigger (+1); Front bigger → Exp smaller (−1)!"
+        "summary": "The front number gets 10 times bigger, so the exponent goes down by 1."
       },
       "steps": [
         {
@@ -598,7 +598,7 @@ export const U7_LESSONS: Record<string, Lesson> = {
         {
           "leftLatex": "(2.0 \\times 10^1) \\times 10^8 = 2 \\times 10^9",
           "rightLatex": "(2.5 \\times 10^{-1}) \\times 10^{-3} = 2.5 \\times 10^{-4}",
-          "note": "Seesaw check: Front smaller → Exp bigger (+1); Front bigger → Exp smaller (−1)!"
+          "note": "Seesaw check: front smaller → exponent up by 1; front bigger → exponent down by 1."
         }
       ]
     },
@@ -615,7 +615,7 @@ export const U7_LESSONS: Record<string, Lesson> = {
           },
           {
             "latex": "2 \\times 10^9",
-            "annotation": "Renormalize: 20 shrunk 10× to 2, so 10⁸ grows 10× to 10⁹!"
+            "annotation": "Renormalize: 20 shrunk 10× to 2, so 10⁸ grows 10× to 10⁹."
           }
         ]
       },
@@ -638,14 +638,14 @@ export const U7_LESSONS: Record<string, Lesson> = {
     ],
     "traps": [
       {
-        "title": "Shifting the exponent in the WRONG direction when renormalizing",
-        "text": "Making $24 \\to 2.4$ divided the front by $10$—subtracting $1$ from the exponent divides by $10$ AGAIN ($100\\times$ too small)! Check with plain numbers: $24 \\times 10^2 = 2400 = 2.4 \\times 10^3$ (exponent went UP by $+1$, not down!).",
+        "title": "Moving the exponent the wrong way",
+        "text": "Changing 24 to 2.4 divides the front by 10. Subtracting 1 from the exponent divides by 10 again, so the result is 100 times too small. Check with ordinary numbers: $24 \\times 10^2 = 2400$, and $2.4 \\times 10^3 = 2400$. The exponent went up by 1.",
         "wrongLatex": "24 \\times 10^5 = 2.4 \\times 10^4",
         "rightLatex": "24 \\times 10^5 = 2.4 \\times 10^6"
       },
       {
-        "title": "Forgetting the double negative when dividing by a negative power of 10",
-        "text": "Subtracting a negative exponent adds: $5 - (-2) = 5 + 2 = 7$. Dividing by a tiny number ($0.01 = 10^{-2}$) makes a quantity $100\\times$ LARGER ($10^5 \\to 10^7$), not smaller!",
+        "title": "Losing the double negative when you divide",
+        "text": "Subtracting a negative exponent means adding: $5 - (-2) = 5 + 2 = 7$. It makes sense too. $10^{-2}$ is 0.01, and dividing by 0.01 makes a number 100 times larger, so $10^5$ becomes $10^7$.",
         "wrongLatex": "\\frac{6 \\times 10^5}{3 \\times 10^{-2}} = 2 \\times 10^{5 - 2} = 2 \\times 10^3",
         "rightLatex": "\\frac{6 \\times 10^5}{3 \\times 10^{-2}} = 2 \\times 10^{5 - (-2)} = 2 \\times 10^7"
       }
@@ -669,7 +669,7 @@ export const U7_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 2,
       "reasons": [
         {
-          "label": "Shifted the exponent DOWN ($5 \\to 4$) instead of UP ($5 \\to 6$) when shrinking $24 \\to 2.4$",
+          "label": "Shifted the exponent down ($5 \\to 4$) instead of up ($5 \\to 6$) when shrinking $24 \\to 2.4$",
           "correct": true
         },
         {
@@ -681,7 +681,7 @@ export const U7_LESSONS: Record<string, Lesson> = {
           "correct": false
         }
       ],
-      "counterexample": "Standard form check: $24 \\times 10^5 = 2{,}400{,}000$, while $2.4 \\times 10^4 = 24{,}000$ ($100\\times$ too small!). Correct: $2.4 \\times 10^6 = 2{,}400{,}000$.",
+      "counterexample": "Standard form check: $24 \\times 10^5 = 2{,}400{,}000$, while $2.4 \\times 10^4 = 24{,}000$ ($100\\times$ too small). Correct: $2.4 \\times 10^6 = 2{,}400{,}000$.",
       "fixedLatex": "24 \\times 10^5 = (2.4 \\times 10^1) \\times 10^5 = 2.4 \\times 10^6"
     },
     "widgets": [],

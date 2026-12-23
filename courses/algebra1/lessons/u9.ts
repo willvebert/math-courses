@@ -11,25 +11,25 @@ export const U9_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: [],
     whyItMatters:
-      "Raw lists of numbers hide patterns until you summarize them visually. Mastering the 5-number summary, box plots, interquartile range (IQR), and the $1.5 \\times \\text{IQR}$ outlier fences lets you diagnose skewed real-world data and spot anomalous measurements objectively.",
+      "A long list of numbers is hard to read. A picture and a few key values show where the middle is, how spread out the data are and whether any value is unusual. They also show whether the data are **skewed**, which means stretched out further on one side than the other. In this lesson you will find five key values, draw a box plot from them, and use a rule to decide whether a value counts as an outlier.",
     intuition:
-      "A box plot splits a sorted dataset into FOUR equal quarters of $25\\%$ each using five landmarks: Minimum, $Q_1$ (median of the lower half), Median, $Q_3$ (median of the upper half), and Maximum. The middle box from $Q_1$ to $Q_3$ holds the central $50\\%$ of the data, and its width $\\text{IQR} = Q_3 - Q_1$ measures the typical middle spread. To test mathematically whether an extreme point is an outlier, build two fences $1.5$ box-widths beyond the box: any value below $Q_1 - 1.5 \\cdot \\text{IQR}$ or above $Q_3 + 1.5 \\cdot \\text{IQR}$ is flagged as an outlier dot!",
+      "Seven students read these numbers of books, already in order:$$2,\\ 4,\\ 5,\\ 7,\\ 8,\\ 10,\\ 20$$\n\nA **dot plot** shows each value as one dot above a number line. If a value appears twice, its dots are stacked.\n\nThe **median** is the middle value, 7. It splits the list into a lower half, 2, 4, 5, and an upper half, 8, 10, 20.\n\nThe median of the lower half is the **first quartile**, $Q_1$. The median of the upper half is the **third quartile**, $Q_3$:$$Q_1 = 4\\text{ and }Q_3 = 10$$\n\nAdd the smallest and largest values and you have the **five-number summary**:$$2,\\ 4,\\ 7,\\ 10,\\ 20$$\n\nA **box plot** draws these five values on a number line. The box goes from $Q_1$ to $Q_3$, with a line at the median. Lines called **whiskers** reach out toward the smallest and largest values. The five values split the data into four parts, each with about 25% of the data. The box holds about the middle 50%.\n\nThe width of the box is the **interquartile range**, or IQR. It measures the spread of the middle half:$$\\text{IQR} = Q_3 - Q_1 = 10 - 4 = 6$$\n\nIs 20 unusually large? An **outlier** is a value far from the rest. To decide, find two limits, called **fences**. Each is 1.5 box widths from the box:$$\\text{Lower fence} = 4 - 1.5(6) = -5$$$$\\text{Upper fence} = 10 + 1.5(6) = 19$$\n\nA value below the lower fence or above the upper fence is an outlier. Since $20 > 19$, it is an outlier. Many box plots show an outlier as a separate dot, and the whisker stops at the last value inside the fences.",
     keyRule: {
       label: "IQR & 1.5 × IQR Outlier Fences",
       latex: r`\text{IQR} = Q_3 - Q_1, \quad \text{Lower Fence} = Q_1 - 1.5\,\text{IQR}, \quad \text{Upper Fence} = Q_3 + 1.5\,\text{IQR}`,
-      summary: "ALWAYS sort the dataset first, find $Q_1$, Median, and $Q_3$, compute $\\text{IQR} = Q_3 - Q_1$, and apply the $1.5 \\cdot \\text{IQR}$ fences."
+      summary: "Sort the data first. Find $Q_1$, the median and $Q_3$. Subtract to get the IQR. A value is an outlier if it is below $Q_1 - 1.5 \\cdot \\text{IQR}$ or above $Q_3 + 1.5 \\cdot \\text{IQR}$."
     },
     steps: [
-      { title: "Sort the dataset from least to greatest", body: "Never find a median or quartile on an unsorted list!" },
-      { title: "Find the median, Q1, and Q3", body: "Locate the center median first, then take the medians of the lower and upper halves (excluding the middle element on odd $n$)." },
-      { title: "Compute IQR and outlier fences", body: "Subtract $Q_3 - Q_1$ for IQR, then compute $Q_1 - 1.5(\\text{IQR})$ and $Q_3 + 1.5(\\text{IQR})$." }
+      { title: "Sort the data from smallest to largest", body: "A median or quartile found from an unsorted list is usually wrong." },
+      { title: "Find the median, then $Q_1$ and $Q_3$", body: "Find the median of the whole list. Then find the median of each half. If the number of values, $n$, is odd, leave the middle value out of both halves." },
+      { title: "Find the IQR and the fences", body: "Subtract: $\\text{IQR} = Q_3 - Q_1$. The lower fence is $Q_1 - 1.5(\\text{IQR})$, and the upper fence is $Q_3 + 1.5(\\text{IQR})$." }
     ],
     microLabId: null,
     contrastCard: {
       type: "contrast-card",
       title: "Range vs. IQR",
-      left: { title: "Range (Max - Min)", latex: r`\text{Range} = \max - \min`, summary: "Uses ONLY the two extremes — easily distorted by 1 outlier." },
-      right: { title: "IQR (Q3 - Q1)", latex: r`\text{IQR} = Q_3 - Q_1`, summary: "Width of the middle $50\\%$ — resists outliers cleanly." }
+      left: { title: "Range (Max - Min)", latex: r`\text{Range} = \max - \min`, summary: "Uses only the smallest and largest values, so one outlier can change it a lot." },
+      right: { title: "IQR (Q3 - Q1)", latex: r`\text{IQR} = Q_3 - Q_1`, summary: "The width of the middle 50%. One outlier has little or no effect on it." }
     },
     examples: [
       {
@@ -37,7 +37,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
         title: "Example 1 — 5-Number Summary & IQR",
         prompt: "Find the 5-number summary and IQR of $12, 15, 18, 20, 22, 24, 26, 30, 34$.",
         steps: [
-          { latex: r`\text{Median} = 22, \quad Q_1 = \frac{15 + 18}{2} = 16.5, \quad Q_3 = \frac{26 + 30}{2} = 28`, annotation: "Data is already sorted ($n = 9$)." },
+          { latex: r`\begin{gathered}\text{Median} = 22 \\ Q_1 = \frac{15 + 18}{2} = 16.5 \\ Q_3 = \frac{26 + 30}{2} = 28\end{gathered}`, annotation: "Data is already sorted ($n = 9$)." },
           { latex: r`\text{IQR} = 28 - 16.5 = 11.5`, annotation: "Subtract $Q_1$ from $Q_3$." }
         ]
       },
@@ -46,15 +46,15 @@ export const U9_LESSONS: Record<string, Lesson> = {
         title: "Example 2 — Upper Outlier Fence Test",
         prompt: "If $Q_1 = 20$ and $Q_3 = 28$, is $42$ an outlier?",
         steps: [
-          { latex: r`\text{IQR} = 8 \Rightarrow \text{Upper Fence} = 28 + 1.5(8) = 40`, annotation: "Compute $Q_3 + 1.5 \\cdot \\text{IQR}$." },
-          { latex: r`42 > 40 \Rightarrow \text{Yes, } 42 \text{ is an outlier.}`, annotation: "Compare $42$ against the upper fence." }
+          { latex: r`\begin{gathered}\text{IQR} = 8 \\ \Rightarrow \text{Upper Fence} = 28 + 1.5(8) = 40\end{gathered}`, annotation: "Compute $Q_3 + 1.5 \\cdot \\text{IQR}$." },
+          { latex: r`\begin{gathered}42 > 40 \\ \Rightarrow \text{Yes, } 42 \text{ is an outlier.}\end{gathered}`, annotation: "Compare $42$ against the upper fence." }
         ]
       }
     ],
     traps: [
       {
-        title: "Finding median or quartiles before sorting the dataset",
-        text: "Picking the middle number of an unsorted list gives a completely meaningless value.",
+        title: "Finding the median or quartiles before sorting",
+        text: "The middle spot of an unsorted list can hold any value. In 9, 2, 15, 4, 7, it holds 15, which is the largest. Sorted, the list is 2, 4, 7, 9, 15, and the median is 7.",
         wrongLatex: r`\text{Median of } (9, 2, 15, 4, 7) = 15`,
         rightLatex: r`\text{Sorted: } (2, 4, 7, 9, 15) \Rightarrow \text{Median} = 7`
       }
@@ -69,11 +69,11 @@ export const U9_LESSONS: Record<string, Lesson> = {
       ],
       errorLineIndex: 1,
       reasons: [
-        { label: "Multiply $1.5$ by the IQR ($8$), NOT by $Q_3$: $22 + 1.5(8) = 34$.", correct: true },
+        { label: "Multiply $1.5$ by the IQR ($8$), not by $Q_3$: $22 + 1.5(8) = 34$.", correct: true },
         { label: "The IQR is $22 + 14 = 36$.", correct: false },
         { label: "Outlier fences subtract $1.5 \\cdot \\text{IQR}$ from $Q_3$.", correct: false }
       ],
-      counterexample: "$22 + 1.5(8) = 34$, so any value above $34$ (such as $40$) is already an outlier!",
+      counterexample: "$22 + 1.5(8) = 34$, so any value above $34$ (such as $40$) is already an outlier.",
       fixedLatex: r`\text{Upper Fence} = 22 + 1.5(8) = 34`
     },
     widgets: [],

@@ -89,25 +89,25 @@ export const U1_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 11,
     prereqs: ["U1.S1"],
     whyItMatters:
-      "Standard form $Ax + By = C$ shines whenever two quantities share a fixed budget, weight limit, or resource cap. It also lets you sketch any line in seconds using the cover-up method to read the $x$- and $y$-intercepts without converting to slope-intercept form first.",
+      "Suppose apples cost \\$3 each, melons cost \\$4 each, and you spend exactly \\$12. If $x$ is the number of apples and $y$ is the number of melons, then $3x + 4y = 12$. This is **standard form**. It fits any two quantities that share one budget, weight limit or other fixed total.\n\nStandard form also makes a line easy to draw. You can find the two points where it crosses the axes without changing the equation to slope-intercept form.",
     intuition:
-      "Every point on the $x$-axis has $y = 0$, and every point on the $y$-axis has $x = 0$. In $Ax + By = C$, setting $y = 0$ immediately leaves $Ax = C$ so the $x$-intercept is $(C/A, 0)$, and setting $x = 0$ leaves $By = C$ so the $y$-intercept is $(0, C/B)$. When rewriting $y = mx + b$ into standard form, standard conventions require three checks: clear all fractions so $A, B, C$ are integers, keep $A > 0$, and divide out any common factor so $\\gcd(A, B, C) = 1$.",
+      "Graph $3x + 4y = 12$. Every point on the $x$-axis has $y = 0$, so put 0 in for $y$:$$3x + 4(0) = 12$$$$x = 4$$\n\nThe line crosses the $x$-axis at $(4,\\ 0)$. This point is the **x-intercept**.\n\nEvery point on the $y$-axis has $x = 0$, so put 0 in for $x$:$$3(0) + 4y = 12$$$$y = 3$$\n\nThe line crosses the $y$-axis at $(0,\\ 3)$. This point is the **y-intercept**. Two points are enough to draw the line.\n\nA quick way to do this is the **cover-up method**. Cover the $4y$ with a finger and solve $3x = 12$. Then cover the $3x$ and solve $4y = 12$.\n\nThe general form is $Ax + By = C$, where $A$, $B$ and $C$ are numbers. The same two steps work each time. If $A$ and $B$ are not 0, setting $y = 0$ leaves $Ax = C$, and setting $x = 0$ leaves $By = C$. The intercepts are:$$\\left(\\frac{C}{A},\\ 0\\right)\\text{ and }\\left(0,\\ \\frac{C}{B}\\right)$$\n\nNow go from slope-intercept form to standard form. Take $y = -\\frac{3}{4}x + 3$. Multiply every term by 4, then add $3x$ to both sides:$$4y = -3x + 12$$$$3x + 4y = 12$$\n\nOne line can be written in many ways. For example, $6x + 8y = 24$ is this same line. So that everyone writes the same equation, standard form follows three rules. $A$, $B$ and $C$ are integers, with no fractions. $A$ is positive. No whole number larger than 1 divides all three.",
     keyRule: {
       label: "Standard Form Conventions",
       latex: r`Ax + By = C \quad (A, B, C \in \mathbb{Z},\; A > 0,\; \gcd(A, B, C) = 1)`,
-      summary: "Keep integer coefficients with positive leading coefficient $A$, and find intercepts by setting the opposite variable to $0$."
+      summary: "$A$, $B$ and $C$ must be **integers** (whole numbers and their negatives, written $\\mathbb{Z}$). $A$, the **leading coefficient**, must be positive. The **greatest common divisor**, or gcd, of $A$, $B$ and $C$ is the largest whole number that divides all three. It must be 1. To find an intercept, set the other variable to 0."
     },
     steps: [
-      { title: "Clear fractions first", body: "Multiply every term on both sides by the denominator of the slope." },
-      { title: "Group variables on the left", body: "Add or subtract the $x$-term to move it onto the same side as $y$." },
-      { title: "Make A positive and reduced", body: "If $A < 0$, multiply every term by $-1$, then divide out any common integer factor." }
+      { title: "Clear the fractions first", body: "Multiply every term on both sides by the denominator of the slope. If the constant is a fraction too, use the least common denominator of both." },
+      { title: "Put $x$ and $y$ on the left", body: "Add or subtract the $x$-term so that it is on the same side as $y$. The constant stays on the right." },
+      { title: "Make $A$ positive, then reduce", body: "If $A$ is negative, multiply every term by $-1$. Then divide every term by any common factor." }
     ],
     microLabId: null,
     contrastCard: {
       type: "contrast-card",
       title: "Slope-Intercept vs. Standard Form",
-      left: { title: "Slope-Intercept", latex: r`y = -\frac{3}{4}x + 3`, summary: "Shows slope $-\\frac{3}{4}$ and $y$-intercept $(0, 3)$ immediately." },
-      right: { title: "Standard Form", latex: r`3x + 4y = 12`, summary: "Shows both intercepts $(4, 0)$ and $(0, 3)$ via cover-up with zero fractions." }
+      left: { title: "Slope-Intercept", latex: r`y = -\frac{3}{4}x + 3`, summary: "You can read the slope, $-\\frac{3}{4}$, and the $y$-intercept, $(0,\\ 3)$." },
+      right: { title: "Standard Form", latex: r`3x + 4y = 12`, summary: "You can find both intercepts, $(4,\\ 0)$ and $(0,\\ 3)$, by covering one term at a time." }
     },
     examples: [
       {
@@ -132,8 +132,8 @@ export const U1_LESSONS: Record<string, Lesson> = {
     ],
     traps: [
       {
-        title: "Forgetting to scale the constant term when clearing fractions",
-        text: "Multiplying by a denominator applies to EVERY term on both sides, including standalone constants.",
+        title: "Forgetting to multiply the constant when you clear a fraction",
+        text: "Both sides must be multiplied as a whole, so every term is multiplied. In $y = \\frac{2}{3}x - 4$, the $-4$ is also multiplied by 3, which gives $-12$.",
         wrongLatex: r`y = \frac{2}{3}x - 4 \Rightarrow 3y = 2x - 4`,
         rightLatex: r`y = \frac{2}{3}x - 4 \Rightarrow 3y = 2x - 12`
       }

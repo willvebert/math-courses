@@ -548,29 +548,29 @@ export const U9_LESSONS: Record<string, Lesson> = {
     "prereqs": [
       "U4.S1"
     ],
-    "whyItMatters": "Data summaries appear everywhere from quiz averages to science labs. Mastering two key habits—**ALWAYS sorting a list from least to greatest before finding the median**, and multiplying the target mean by the TOTAL number of scores (including the unknown $x$)—makes both data analysis and \"what score do I need on the next test?\" problems effortless.",
-    "intuition": "Each center and spread measure answers a slightly different question. The **Mean** (average) adds every number and divides equally by how many there are—so a single huge or tiny outlier pulls the Mean strongly toward itself. The **Median** is the exact middle position AFTER you sort the data from smallest to largest—ignoring outliers! Test $\\{14, 5, 22, 8, 11\\}$: unsorted, $22$ looks like the middle, yet $22$ is actually the BIGGEST number in the set! Sorting gives $\\{5, 8, 11, 14, 22\\}$, revealing the true Median = $11$. Finally, for missing-score problems like \"three tests are $78, 84, 90$; what $4$th score gives a mean of $85$?\": multiply $85$ by $4$ total tests ($340$), then subtract $78 + 84 + 90 = 252$ to find $x = 88$!",
+    "whyItMatters": "A few numbers can describe a whole list, such as a set of quiz scores or lab results. This lesson covers four of them: mean, median, mode and range.\n\nTwo habits prevent most mistakes. Sort the list before you find the median. When a score is missing, count it too. That second habit answers a useful question: \"What score do I need on the next test?\"",
+    "intuition": "Look at this list: 14, 5, 22, 8, 11. Put it in order first:$$5,\\ 8,\\ 11,\\ 14,\\ 22$$\n\nThe **median** is the middle value of a sorted list. Here it is 11. In the unsorted list, 22 was in the middle spot, but 22 is the largest number.\n\nThe **mean**, or average, is the total shared equally. Add the values and divide by how many there are:$$\\frac{5 + 8 + 11 + 14 + 22}{5} = \\frac{60}{5} = 12$$\n\nThe **range** is the largest value minus the smallest: $22 - 5 = 17$. It measures **spread**, or how far apart the values are. The mean and median measure the **center**.\n\nThe **mode** is the value that appears most often. In 3, 5, 5, 9 the mode is 5. In the list above, nothing repeats, so there is no mode.\n\nAn **outlier** is a value far from the rest. Change the 22 to 82. The total becomes 120, so the mean jumps from 12 to 24. The median is still 11. An outlier pulls the mean toward itself but has little or no effect on the median.\n\nNow a missing score. Three tests are 78, 84 and 90. What fourth score gives a mean of 85? Four tests with a mean of 85 must have this total:$$4 \\cdot 85 = 340$$\n\nThe three known scores add to 252, so the fourth is:$$340 - 252 = 88$$",
     "keyRule": {
       "label": "Sort First for Median & Total-Count Rule for Missing Mean",
-      "latex": "\\text{Median: SORT first!} \\qquad | \\qquad \\frac{\\text{Sum of known} + x}{n_{\\text{total}}} = \\text{Target Mean} \\implies \\text{Total} = n_{\\text{total}} \\cdot \\text{Mean}",
-      "summary": "Always sort smallest to largest before finding the Median (or Range = Max − Min). On missing-score mean problems, multiply Target Mean by the TOTAL count including x."
+      "latex": "\\text{Median: sort first} \\qquad | \\qquad \\frac{\\text{Sum of known} + x}{n_{\\text{total}}} = \\text{Target Mean} \\implies \\text{Total} = n_{\\text{total}} \\cdot \\text{Mean}",
+      "summary": "Sort from smallest to largest before you find the median. $\\text{Range} = \\text{largest} - \\text{smallest}$. For a missing score, multiply the target mean by the total count, and include the missing score $x$ in that count. In the formula, $n$ is that total count."
     },
     "steps": [
       {
-        "title": "Sort the data from smallest to largest FIRST",
-        "body": "Rewrite the numbers in increasing order before touching anything. That immediately exposes the **Median** (middle value) and **Range** ($\\text{Max} - \\text{Min}$)."
+        "title": "Sort the data first",
+        "body": "Write the numbers from smallest to largest. Then you can see the **median** (the middle value) and work out the **range** (largest minus smallest)."
       },
       {
-        "title": "Handle odd vs. even counts cleanly for Median",
-        "body": "If there is an odd count of values, pick the single center number. If there is an even count (two middle numbers), average those two middle numbers."
+        "title": "Find the median for an odd or an even count",
+        "body": "With an odd number of values, the median is the one in the middle. With an even number, two values share the middle, so find the mean of those two."
       },
       {
-        "title": "Find Mean by summing all values and dividing by the count n",
-        "body": "Double-check your sum carefully, and remember **Mode** is the value that appears most often (there can be none, one, or more than one)."
+        "title": "Find the mean, and look for the mode",
+        "body": "Add all the values and divide by $n$, the number of values. Check your sum. The **mode** is the value that appears most often. A list can have no mode, one mode or more than one."
       },
       {
-        "title": "For missing-score mean problems, multiply Target Mean by TOTAL count",
-        "body": "If you have $3$ tests and want the average of all $4$ tests to equal $85$, write $\\frac{78 + 84 + 90 + x}{4} = 85 \\implies 252 + x = 340 \\implies x = 88$."
+        "title": "For a missing score, multiply the target mean by the total count",
+        "body": "Three tests plus one more makes 4. Write $\\frac{78 + 84 + 90 + x}{4} = 85$. Multiply both sides by 4: $252 + x = 340$. Subtract 252: $x = 88$."
       }
     ],
     "microLabId": "U9.M3",
@@ -584,14 +584,14 @@ export const U9_LESSONS: Record<string, Lesson> = {
         "steps": [
           {
             "latex": "\\text{Sorted: } \\{5,\\; 8,\\; 11,\\; 14,\\; 22\\}",
-            "annotation": "Step 1: ALWAYS sort from smallest to largest before reading the median or range!"
+            "annotation": "Step 1: Always sort from smallest to largest before reading the median or range."
           },
           {
             "latex": "\\text{Median} = 11, \\qquad \\text{Range} = 22 - 5 = 17",
-            "annotation": "11 sits cleanly in the middle (NOT 22!); Range = largest minus smallest."
+            "annotation": "11 is in the middle (not 22); Range = largest minus smallest."
           },
           {
-            "latex": "\\text{Mean} = \\frac{5 + 8 + 11 + 14 + 22}{5} = \\frac{60}{5} = 12",
+            "latex": "\\begin{gathered}\\text{Mean} = \\frac{5 + 8 + 11 + 14 + 22}{5} \\\\ = \\frac{60}{5} = 12\\end{gathered}",
             "annotation": "Sum all 5 values (60) and divide by 5."
           }
         ]
@@ -615,37 +615,37 @@ export const U9_LESSONS: Record<string, Lesson> = {
       {
         "type": "worked-example",
         "title": "Example 3 — Even-Count Median",
-        "prompt": "Find the Median of the sorted set ${12, 16, 20, 24, 30, 42}$:",
+        "prompt": "Find the Median of the sorted set $\\{12, 16, 20, 24, 30, 42\\}$:",
         "promptLatex": "\\{12,\\; 16,\\; 20,\\; 24,\\; 30,\\; 42\\}",
         "steps": [
           {
             "latex": "\\text{Median} = \\frac{20 + 24}{2} = 22",
-            "annotation": "Notice the outlier 42 did NOT pull the Median away from 22!"
+            "annotation": "Using the two middle values, 20 and 24, the median is 22. The largest value, 42, does not affect it."
           }
         ]
       }
     ],
     "traps": [
       {
-        "title": "Picking the middle position of an UNSORTED list as the Median",
-        "text": "Median means the middle value in **numerical order**, NOT whatever happened to be typed in the middle spot. $22$ is actually the MAXIMUM of the dataset—half the numbers are NOT greater than $22$!",
+        "title": "Taking the middle of an unsorted list as the median",
+        "text": "The median is the middle value in order of size, not the one written in the middle. In 14, 5, 22, 8, 11 the middle spot holds 22, which is the largest value. No value is above it, so it cannot be the middle.",
         "wrongLatex": "\\{14, 5, 22, 8, 11\\} \\implies \\text{Median} = 22",
         "rightLatex": "\\text{Sort: } \\{5, 8, 11, 14, 22\\} \\implies \\text{Median} = 11"
       },
       {
-        "title": "Dividing by the count of KNOWN scores (n − 1) on a missing-value mean",
-        "text": "Because $x$ adds a 4th score to the numerator, the denominator MUST be $4$ (including $x$), not $3$! If your 4th score were $3$, your average $(78 + 84 + 90 + 3)/4 = 63.75$—definitely NOT $85$!",
+        "title": "Dividing by the number of known scores",
+        "text": "The missing score $x$ is part of the sum, so it must be part of the count: divide by 4, not 3. Dividing by 3 gives $x = 3$. Check it: $\\frac{78 + 84 + 90 + 3}{4} = 63.75$, which is far from 85.",
         "wrongLatex": "\\frac{78 + 84 + 90 + x}{3} = 85 \\implies x = 3",
         "rightLatex": "\\frac{78 + 84 + 90 + x}{4} = 85 \\implies x = 88"
       }
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Picking the middle position of an UNSORTED list as the Median",
+      "title": "Spot the Trap: Picking the middle position of an unsorted list as the Median",
       "prompt": "Look at the student work below and identify why Line 2 is wrong:",
       "lines": [
         {
-          "text": "Common trap to watch for: Picking the middle position of an UNSORTED list as the Median"
+          "text": "Common trap to watch for: Picking the middle position of an unsorted list as the Median"
         },
         {
           "latex": "\\{14, 5, 22, 8, 11\\} \\implies \\text{Median} = 22"
@@ -654,7 +654,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Median means the middle value in **numerical order**, NOT whatever happened to be typed in the middle spot.",
+          "label": "Median means the middle value in **numerical order**, not whatever happened to be typed in the middle spot.",
           "correct": true
         },
         {
@@ -666,7 +666,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
           "correct": false
         }
       ],
-      "counterexample": "$22$ is actually the MAXIMUM of the dataset—half the numbers are NOT greater than $22$!",
+      "counterexample": "$22$ is actually the maximum of the dataset, so no number in it is greater than $22$.",
       "fixedLatex": "\\text{Sort: } \\{5, 8, 11, 14, 22\\} \\implies \\text{Median} = 11"
     },
     "widgets": [],

@@ -433,29 +433,29 @@ export const U8_LESSONS: Record<string, Lesson> = {
       "U4.S5",
       "U8.S2"
     ],
-    "whyItMatters": "Slope-intercept form ($y = mx + b$) is the workhorse equation of Algebra I because you can read the starting point $(0, b)$ and the staircase step $m = \\frac{\\text{Rise}}{\\text{Run}}$ right off the page! Combining it with Unit 4's literal equation skills lets you rearrange any Standard Form line $Ax + By = C$ and graph it in seconds.",
-    "intuition": "In $y = -\\frac{2}{3}x + 4$, the plain number $b = 4$ tells you where to Begin on the $y$-axis: plot $(0, 4)$. The coefficient $m = -\\frac{2}{3}$ tells you how to Move from that dot: go down $2$ (Rise $= -2$) and right $3$ (Run $= +3$) to land on $(3, 2)$, then down $2$ and right $3$ again to $(6, 0)$. What if the equation is in Standard Form like $2x + 3y = 12$? Use Unit 4 literal steps to isolate $y$: $3y = -2x + 12 \\implies y = -\\frac{2}{3}x + 4$! And for one-letter special lines, remember: $y = c$ (like $y = 3$) means EVERY point has height $3$ (**horizontal**, slope $0$), while $x = c$ (like $x = -2$) means EVERY point sits at $x = -2$ (**vertical**, Undefined slope).",
+    "whyItMatters": "The equation $y = mx + b$ tells you two things about a line: where it crosses the $y$-axis, and how steep it is. That is enough to draw it. You will use this form throughout Algebra 1.\n\nSome lines are given as $Ax + By = C$ instead. That is a **literal equation**, an equation with more than one letter. You learned to rearrange these in Lesson 4.5, so you can change them to $y = mx + b$ and graph them the same way.",
+    "intuition": "Graph $y = -\\frac{2}{3}x + 4$. Start with the 4. When $x = 0$, $y = 4$, so plot the point:$$(0,\\ 4)$$\n\nThis point is the **y-intercept**, where the line crosses the $y$-axis.\n\nNow use $-\\frac{2}{3}$, the number multiplied by $x$. It is the **slope**: rise over run. Rise is the change up or down, and run is the change to the right:$$-\\frac{2}{3} = \\frac{-2 \\text{ (rise)}}{3 \\text{ (run)}}$$\n\nFrom $(0,\\ 4)$, go down 2 and right 3. You land on $(3,\\ 2)$. Do it again and you land on $(6,\\ 0)$. Draw the line through the points.\n\nThe general form is $y = mx + b$, called **slope-intercept form**. The slope is $m$ and the $y$-intercept is $(0,\\ b)$. One way to remember it: $b$ is where you begin, and $m$ is how you move.\n\nAn equation such as $2x + 3y = 12$ is in **standard form**, $Ax + By = C$. Get $y$ alone first. Subtract $2x$ from both sides, then divide every term by 3:$$3y = -2x + 12$$$$y = -\\frac{2}{3}x + 4$$\n\nIt is the same line as before.\n\nTwo kinds of line have only one letter in the equation. In $y = 3$, every point has height 3: $(-2,\\ 3)$, $(0,\\ 3)$, $(5,\\ 3)$. The line is **horizontal**, and its slope is 0.\n\nIn $x = -2$, every point has $x$ equal to $-2$: $(-2,\\ 0)$, $(-2,\\ 1)$, $(-2,\\ 5)$. The line is **vertical**. Its run is 0, and you cannot divide by 0, so its slope is **undefined**.",
     "keyRule": {
       "label": "Slope-Intercept Form & Horizontal/Vertical Lines",
       "latex": "y = mx + b \\;(\\text{start } (0, b),\\text{ step } \\tfrac{\\text{Rise}}{\\text{Run}}) \\qquad | \\qquad y = c \\;(\\text{horiz, } m=0) \\quad|\\quad x = c \\;(\\text{vert, undef})",
-      "summary": "Isolate y first if in Standard Form. Plot (0, b) on the y-axis, step by Rise/Run (put any minus sign on the Rise ONLY), and draw the line through both points."
+      "summary": "If the equation is in standard form, get $y$ alone first. Plot $(0,\\ b)$ on the $y$-axis. Move by rise over run, and put any negative sign on the rise only. Draw the line through both points. In the formula, $c$ is any number: $y = c$ is horizontal with slope 0, and $x = c$ is vertical with undefined slope."
     },
     "steps": [
       {
-        "title": "Rearrange Ax + By = C into y = mx + b (if needed)",
-        "body": "Subtract $Ax$ from both sides and divide EVERY term by $B$ (Unit 4.S5). Watch signs if $B$ is negative!"
+        "title": "Change $Ax + By = C$ to $y = mx + b$, if needed",
+        "body": "Subtract $Ax$ from both sides. Then divide every term by $B$, as in Lesson 4.5. If $B$ is negative, every sign on the right side changes when you divide."
       },
       {
-        "title": "Begin at b: plot the y-intercept (0, b)",
-        "body": "Start on the vertical $y$-axis at $b$—keep the sign in front of $b$ (in $y = 2x - 5$, start at $(0, -5)$)."
+        "title": "Begin at $b$",
+        "body": "Plot $(0,\\ b)$ on the $y$-axis. Keep the sign in front of $b$. For $y = 2x - 5$, begin at $(0,\\ -5)$."
       },
       {
-        "title": "Move by m = Rise / Run from (0, b)",
-        "body": "Write whole-number slopes over $1$ ($m = -3 = \\frac{-3}{1}$). For a negative fraction like $-\\frac{2}{3}$, put the negative on the TOP ONLY (down $2$, right $3$)—never make BOTH negative!"
+        "title": "Move by $m$, rise over run",
+        "body": "Write a whole-number slope over 1: $-3 = \\frac{-3}{1}$, so go down 3 and right 1. For a negative fraction such as $-\\frac{2}{3}$, put the negative sign on the top only: down 2, right 3. If you make both negative, the slope becomes positive."
       },
       {
-        "title": "Recognize one-variable special lines on sight",
-        "body": "$y = 4$ is a **horizontal** line crossing the $y$-axis at $4$ ($m = 0$). $x = -3$ is a **vertical** line crossing the $x$-axis at $-3$ ($m = \\text{Undefined}$)."
+        "title": "Know the two special lines",
+        "body": "$y = 4$ is a horizontal line that crosses the $y$-axis at 4, with slope 0. $x = -3$ is a vertical line that crosses the $x$-axis at $-3$, with undefined slope."
       }
     ],
     "microLabId": "U8.M1",
@@ -473,7 +473,7 @@ export const U8_LESSONS: Record<string, Lesson> = {
           },
           {
             "latex": "y = -\\frac{2}{3}x + 4",
-            "annotation": "Divide EVERY term by 3: slope m = −2/3, y-intercept b = 4 → plot (0, 4), then down 2, right 3 to (3, 2)."
+            "annotation": "Divide every term by 3: slope m = −2/3, y-intercept b = 4 → plot (0, 4), then down 2, right 3 to (3, 2)."
           }
         ]
       },
@@ -496,7 +496,7 @@ export const U8_LESSONS: Record<string, Lesson> = {
         "promptLatex": "x = -3",
         "steps": [
           {
-            "latex": "x = -3 \\implies \\text{vertical line through } (-3, 0),\\; m = \\text{Undefined}",
+            "latex": "\\begin{gathered}x = -3 \\\\ \\implies \\text{vertical line through } (-3, 0), \\\\ m = \\text{Undefined}\\end{gathered}",
             "annotation": "x = c crosses the x-axis vertically; y = c crosses the y-axis horizontally."
           }
         ]
@@ -504,34 +504,34 @@ export const U8_LESSONS: Record<string, Lesson> = {
     ],
     "traps": [
       {
-        "title": "Making BOTH Rise and Run negative for a negative slope",
-        "text": "Two negatives divide to a POSITIVE slope ($\\frac{-2}{-3} = +\\frac{2}{3}$)—making both negative flips your downhill line uphill! A negative slope MUST go downhill from left to right: $(0, 4) \\to (3, 2)$ drops as $x$ increases ✓.",
-        "wrongLatex": "m = -\\frac{2}{3} \\implies \\text{down } 2,\\text{ LEFT } 3",
-        "rightLatex": "m = -\\frac{2}{3} = \\frac{-2}{+3} \\implies \\text{down } 2,\\text{ RIGHT } 3"
+        "title": "Making both rise and run negative",
+        "text": "For a slope of $-\\frac{2}{3}$, going down 2 and left 3 uses $\\frac{-2}{-3}$, which is positive $\\frac{2}{3}$. The line would go uphill. A line with a negative slope goes downhill from left to right. From $(0,\\ 4)$ to $(3,\\ 2)$, $y$ goes down as $x$ goes up.",
+        "wrongLatex": "m = -\\frac{2}{3} \\implies \\text{down } 2,\\text{ left } 3",
+        "rightLatex": "\\begin{gathered}m = -\\frac{2}{3} = \\frac{-2}{+3} \\\\ \\implies \\text{down } 2,\\text{ right } 3\\end{gathered}"
       },
       {
-        "title": "Swapping horizontal (y = c) and vertical (x = c) lines",
-        "text": "Test three points that satisfy $y = 4$: $(-2, 4)$, $(0, 4)$, and $(3, 4)$—connecting them forms a flat HORIZONTAL line! Slope between $(0, 4)$ and $(3, 4)$ is $\\frac{4 - 4}{3 - 0} = \\frac{0}{3} = 0$ (horizontal ✓).",
-        "wrongLatex": "y = 4 \\text{ is vertical because the } y\\text{-axis is vertical}",
-        "rightLatex": "y = 4 \\text{ is HORIZONTAL (every point has height } y = 4\\text{)}"
+        "title": "Mixing up horizontal $(y = c)$ and vertical $(x = c)$ lines",
+        "text": "Test points with $y = 4$: $(-2,\\ 4)$, $(0,\\ 4)$ and $(3,\\ 4)$. They all have the same height, so the line is horizontal. The slope between $(0,\\ 4)$ and $(3,\\ 4)$ agrees: $\\frac{4 - 4}{3 - 0} = \\frac{0}{3} = 0$.",
+        "wrongLatex": "\\begin{gathered}y = 4 \\text{ is vertical because} \\\\ \\text{the } y\\text{-axis is vertical}\\end{gathered}",
+        "rightLatex": "\\begin{gathered}y = 4 \\text{ is horizontal} \\\\ \\text{(every point has height } y = 4\\text{)}\\end{gathered}"
       }
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Making BOTH Rise and Run negative for a negative slope",
+      "title": "Spot the Trap: Making both rise and run negative for a negative slope",
       "prompt": "Look at the student work below and identify why Line 2 is wrong:",
       "lines": [
         {
-          "text": "Common trap to watch for: Making BOTH Rise and Run negative for a negative slope"
+          "text": "Common trap to watch for: Making both rise and run negative for a negative slope"
         },
         {
-          "latex": "m = -\\frac{2}{3} \\implies \\text{down } 2,\\text{ LEFT } 3"
+          "latex": "m = -\\frac{2}{3} \\implies \\text{down } 2,\\text{ left } 3"
         }
       ],
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Two negatives divide to a POSITIVE slope ($\\frac{-2}{-3} = +\\frac{2}{3}$)—making both negative flips your downhill line uphill!",
+          "label": "Two negatives divide to a positive slope ($\\frac{-2}{-3} = +\\frac{2}{3}$)—making both negative flips your downhill line uphill.",
           "correct": true
         },
         {
@@ -543,8 +543,8 @@ export const U8_LESSONS: Record<string, Lesson> = {
           "correct": false
         }
       ],
-      "counterexample": "A negative slope MUST go downhill from left to right: $(0, 4) \\to (3, 2)$ drops as $x$ increases ✓.",
-      "fixedLatex": "m = -\\frac{2}{3} = \\frac{-2}{+3} \\implies \\text{down } 2,\\text{ RIGHT } 3"
+      "counterexample": "A negative slope must go downhill from left to right: $(0, 4) \\to (3, 2)$ drops as $x$ increases ✓.",
+      "fixedLatex": "m = -\\frac{2}{3} = \\frac{-2}{+3} \\implies \\text{down } 2,\\text{ right } 3"
     },
     "widgets": [],
     "visual": null,

@@ -162,25 +162,25 @@ export const U8_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U5.S2", "U8.S2"],
     whyItMatters:
-      "Multiplying radical expressions reuses the exact same FOIL and conjugate patterns from Unit 5 polynomials, and rationalizing denominators converts exact fractional answers into standard simplified form required across Algebra 2, Geometry, trigonometry, and standardized exams without leaving roots on the bottom.",
+      "You already know how to multiply expressions such as $(x + 3)(x - 3)$. Expressions with square roots multiply in the same way, so the patterns from Unit 5 work here too.\n\nYou will also learn to rewrite a fraction so that it has no square root on the bottom. This is the standard way to write an exact answer in Geometry, Algebra 2 and trigonometry, and on many tests.",
     intuition:
-      "When multiplying radicals, outside numbers multiply outside numbers and inside radicands multiply inside radicands: $(a\\sqrt{b})(c\\sqrt{d}) = ac\\sqrt{bd}$, with the favorite shortcut $(\\sqrt{d})^2 = d$. Multiply radical binomials with the exact same FOIL grid you already know—and notice how conjugate pairs $(a + \\sqrt{b})(a - \\sqrt{b}) = a^2 - b$ magically erase every radical! To rationalize a monomial denominator like $\\frac{6}{\\sqrt{3}}$, multiply top and bottom by $\\frac{\\sqrt{3}}{\\sqrt{3}}$ (a clever form of $1$) so $\\sqrt{3}\\cdot\\sqrt{3} = 3$ clears the root from the bottom.",
+      "Multiply $2\\sqrt{3}$ by $5\\sqrt{2}$. Multiply the numbers outside the roots, then multiply the numbers inside:$$(2\\sqrt{3})(5\\sqrt{2}) = (2 \\cdot 5)\\sqrt{3 \\cdot 2} = 10\\sqrt{6}$$\n\nA square root expression is also called a **radical**. The number inside is the **radicand**. The rule in letters, when $b$ and $d$ are not negative, is:$$(a\\sqrt{b})(c\\sqrt{d}) = ac\\sqrt{bd}$$\n\nOne case comes up often. A square root times itself gives the number inside:$$\\sqrt{5} \\cdot \\sqrt{5} = 5,\\ \\text{ or }(\\sqrt{d})^2 = d$$\n\nA **monomial** has one term, such as $2\\sqrt{3}$. A **binomial** has two terms, such as $3 + \\sqrt{2}$. To multiply two binomials, use FOIL (first, outer, inner, last), as in Lesson 5.2:$$\\begin{gathered}(3 + \\sqrt{2})(3 - \\sqrt{2}) \\\\ = 9 - 3\\sqrt{2} + 3\\sqrt{2} - 2 \\\\ = 7\\end{gathered}$$\n\nThe two middle terms add to 0, so no radical is left. Two expressions like these, which differ only in the middle sign, are called **conjugates**. For any conjugates of this kind:$$(a + \\sqrt{b})(a - \\sqrt{b}) = a^2 - b$$\n\nNow take $\\frac{6}{\\sqrt{3}}$, which has a monomial on the bottom. To **rationalize** the denominator means to rewrite the fraction with no root on the bottom. Multiply the top and bottom by $\\sqrt{3}$:$$\\frac{6}{\\sqrt{3}} \\cdot \\frac{\\sqrt{3}}{\\sqrt{3}} = \\frac{6\\sqrt{3}}{3} = 2\\sqrt{3}$$\n\nThe value has not changed, because $\\frac{\\sqrt{3}}{\\sqrt{3}}$ equals 1. The root on the bottom is gone, because $\\sqrt{3} \\cdot \\sqrt{3} = 3$.",
     keyRule: {
       label: "Radical Multiplication, Conjugates & Rationalizing",
       latex: r`(a + \sqrt{b})(a - \sqrt{b}) = a^2 - b, \qquad \frac{k}{\sqrt{d}} = \frac{k\sqrt{d}}{d}`,
-      summary: "Multiply outside-by-outside and inside-by-inside, simplify $(\\sqrt{d})^2 = d$, and multiply by $\\frac{\\sqrt{d}}{\\sqrt{d}}$ to clear a denominator root."
+      summary: "Multiply outside numbers together and inside numbers together. Replace $(\\sqrt{d})^2$ with $d$. To clear $\\sqrt{d}$ from the bottom of a fraction, multiply by $\\frac{\\sqrt{d}}{\\sqrt{d}}$. In the formulas, $b$ is not negative and $d$ is positive."
     },
     steps: [
-      { title: "Multiply outside and inside factors separately", body: "Apply FOIL for binomial radical products." },
-      { title: "Replace every (sqrt(d))^2 with d", body: "Pull out any newly formed perfect squares immediately." },
-      { title: "Rationalize denominator radicals", body: "Multiply numerator and denominator by $\\sqrt{d}$, then reduce the resulting integer fraction outside the radical." }
+      { title: "Multiply outside and inside numbers separately", body: "If each factor has two terms, use FOIL." },
+      { title: "Replace each $(\\sqrt{d})^2$ with $d$", body: "Then simplify any radical whose radicand has a perfect-square factor. For example, $\\sqrt{12} = \\sqrt{4 \\cdot 3} = 2\\sqrt{3}$." },
+      { title: "Rationalize the denominator", body: "Multiply top and bottom by $\\sqrt{d}$. Then reduce the numbers outside the radical." }
     ],
     microLabId: null,
     contrastCard: {
       type: "contrast-card",
       title: "Monomial Rationalization vs. Conjugate Product",
-      left: { title: "Rationalize Monomial", latex: r`\frac{10}{\sqrt{5}} \cdot \frac{\sqrt{5}}{\sqrt{5}} = \frac{10\sqrt{5}}{5} = 2\sqrt{5}`, summary: "Clears $\\sqrt{5}$ from denominator and reduces $10/5$." },
-      right: { title: "Conjugate Pair", latex: r`(4 + \sqrt{3})(4 - \sqrt{3}) = 16 - 3 = 13`, summary: "Radical terms cancel completely." }
+      left: { title: "Rationalize Monomial", latex: r`\frac{10}{\sqrt{5}} \cdot \frac{\sqrt{5}}{\sqrt{5}} = \frac{10\sqrt{5}}{5} = 2\sqrt{5}`, summary: "Multiplying by $\\frac{\\sqrt{5}}{\\sqrt{5}}$ clears the root from the bottom. Then $\\frac{10}{5} = 2$." },
+      right: { title: "Conjugate Pair", latex: r`(4 + \sqrt{3})(4 - \sqrt{3}) = 16 - 3 = 13`, summary: "The middle terms, $-4\\sqrt{3}$ and $4\\sqrt{3}$, add to 0." }
     },
     examples: [
       {
@@ -189,7 +189,7 @@ export const U8_LESSONS: Record<string, Lesson> = {
         prompt: "Rationalize and simplify $\\frac{12}{\\sqrt{6}}$.",
         steps: [
           { latex: r`\frac{12}{\sqrt{6}} \cdot \frac{\sqrt{6}}{\sqrt{6}} = \frac{12\sqrt{6}}{6}`, annotation: "Multiply top and bottom by $\\sqrt{6}$." },
-          { latex: r`2\sqrt{6}`, annotation: "Reduce outside integers $\\frac{12}{6} = 2$ (never divide inside $\\sqrt{6}$!)." }
+          { latex: r`2\sqrt{6}`, annotation: "Reduce outside integers $\\frac{12}{6} = 2$ (never divide inside $\\sqrt{6}$)." }
         ]
       },
       {
@@ -204,8 +204,8 @@ export const U8_LESSONS: Record<string, Lesson> = {
     ],
     traps: [
       {
-        title: "Dividing an outside denominator into a number trapped inside a radical",
-        text: "In $\\frac{12\\sqrt{6}}{6}$, you divide $12$ by $6$ to get $2\\sqrt{6}$ — NEVER divide the $6$ inside $\\sqrt{6}$ by the outside $6$!",
+        title: "Canceling an outside number with a number inside a radical",
+        text: "In $\\frac{12\\sqrt{6}}{6}$, divide the outside 12 by 6 to get $2\\sqrt{6}$. The 6 inside the root stays, because $\\sqrt{6}$ is about 2.45, not 6. Check: $\\frac{12(2.45)}{6}$ is about 4.9, and $2\\sqrt{6}$ is about 4.9. The wrong answer is 12.",
         wrongLatex: r`\frac{12\sqrt{6}}{6} = 12\sqrt{1} = 12`,
         rightLatex: r`\frac{12\sqrt{6}}{6} = 2\sqrt{6}`
       }
