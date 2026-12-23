@@ -418,7 +418,7 @@ export const u0s5: SkillGen = {
           { text: `no more than $\\$${budget}$`, role: "ceiling", math: `\\le ${budget}` }
         ],
         variable: { good: `$n$ = number of ${thing.units}`, bad: `$n$ = the budget` },
-        anchor: { prompt: `What would ${maxN} ${thing.units} cost?`, answer: String(fee + rate * maxN) },
+        anchor: { prompt: `What would 2 ${thing.units} cost?`, answer: String(fee + 2 * rate) },
         translation: [
           { english: "one-time amount", math: String(fee) },
           { english: "plus rate per unit", math: `+ ${rate}n` },

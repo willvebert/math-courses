@@ -4,7 +4,7 @@
  */
 import { Rational, createRng, type Rng } from "@vdm/math-kernel";
 import type { ProblemObject } from "@vdm/contracts";
-import { R, choiceIntegrity, fits, metaOf, numeric, polyLatex, rs, sample, tex, visualTable, type Cand, type Draft, type SkillGen } from "./kit.ts";
+import { R, choiceIntegrity, co, fits, metaOf, numeric, polyLatex, rs, sample, tex, visualTable, type Cand, type Draft, type SkillGen } from "./kit.ts";
 import { sg, st } from "./kit2.ts";
 
 type Wrong = Array<[Rational | number, string | null, string]>;
@@ -50,7 +50,6 @@ const spr = (band: number, stem: string, key: Rational, wrong: Wrong, steps: Dra
   const traps = wrong.filter(([v, t]) => t && fits(rs(val(v))) && !val(v).eq(key)).map(([v, tag, feedback]) => ({ tag: tag as string, match: rs(val(v)), feedback }));
   return { stem, band, spr: true, answer: a, traps, steps, hints: [hint], params };
 };
-const co = (n: number, v: string) => (n === 1 ? v : n === -1 ? `-${v}` : `${n}${v}`);
 const line = (m: Rational, b: number) => `y = ${m.eq(1) ? "" : m.eq(-1) ? "-" : tex(m)}x${b === 0 ? "" : ` ${sg(b)}`}`;
 const TRIPLES: ReadonlyArray<readonly [number, number, number]> = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25]];
 

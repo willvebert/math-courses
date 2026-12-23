@@ -7,7 +7,7 @@ const NAMES = [
   { a: "red", b: "blue", noun: "marbles" },
   { a: "fiction", b: "nonfiction", noun: "books" },
   { a: "adult", b: "student", noun: "tickets" },
-  { a: "juniors", b: "seniors", noun: "members" }
+  { a: "junior", b: "senior", noun: "members" }
 ];
 
 /* ---------- U6.S1 · ratios & proportions ---------- */
@@ -36,7 +36,7 @@ export const u6s1: SkillGen = {
             fadedSteps: faded(steps),
             hints: ["Match the same parts on the same side of each ratio."],
             traps: [{ tag: "part_to_part_vs_whole", match: String(known + ans), feedback: "That is the total; the question asks for one part." }].filter((t) => fits(t.match)),
-            wordScaffold: ws({ target: `the number of ${cx.b} ${cx.noun}`, units: cx.noun, clues: [[`ratio ${p}:${q}`, "part to part", `${p}/${q}`], [`${known} ${cx.a}`, "known part", String(known)]], good: `$x$ = number of ${cx.b} ${cx.noun}`, bad: `$x$ = the total number`, anchorQ: `If there were ${p} ${cx.a}, how many ${cx.b}?`, anchorA: String(q), trans: [["ratio of the parts", `${p}/${q}`], ["known over unknown", `${known}/x`]], canon: `${p}/${q}=${known}/x`, latex: `\\frac{${p}}{${q}} = \\frac{${known}}{x}` }),
+            wordScaffold: ws({ target: `the number of ${cx.b} ${cx.noun}`, units: cx.noun, clues: [[`ratio ${p}:${q}`, "part to part", `${p}/${q}`], [`${known} ${cx.a} ${cx.noun}`, "known part", String(known)]], good: `$x$ = number of ${cx.b} ${cx.noun}`, bad: `$x$ = the total number`, anchorQ: `If there were ${p} ${cx.a} ${cx.noun}, how many ${cx.b} ${cx.noun} would there be?`, anchorA: String(q), trans: [["ratio of the parts", `${p}/${q}`], ["known over unknown", `${known}/x`]], canon: `${p}/${q}=${known}/x`, latex: `\\frac{${p}}{${q}} = \\frac{${known}}{x}` }),
             params: { variant, p, q, known }
           };
         }

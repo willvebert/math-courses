@@ -12,7 +12,7 @@ export const SAT_DESMOS_GUIDES: DesmosGuide[] = [
     "trigger": "Any calculation, table, fraction answer, or trig problem in Desmos.",
     "syntax": "Add a table: type table (or press Ctrl+Alt+T)\nTilde for regression: Shift + ` (~)\nFraction or exponent: / for fractions, ^ for exponents\nRoots & absolute value: sqrt, cbrt, abs(...)\nInequalities & ranges: <=, >=, pi, {a <= x <= b}\nDecimal to fraction: click the circle-fraction icon on the left of the answer",
     "verify": "Click the magnifying glass (Zoom Fit) beside a table to see all points, and check the Wrench icon for Degrees vs. Radians.",
-    "trap": "Bluebook Desmos resets to Degrees every time it reloads — check the Wrench icon before typing any radian trig."
+    "trap": "Desmos can open in Degrees or Radians. Check the Wrench icon every time, before typing any trig."
   },
   {
     "id": "sat-desmos-core-solve",

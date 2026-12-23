@@ -81,7 +81,7 @@ export const u4s2: SkillGen = {
     const k = rng.nonZeroInt(-9, 9);
     const poly = [a, -2 * a * h, a * h * h + k];
     const stem = polyLatex(poly);
-    const fx = (hh: number, kk: number, aa = a) => `${aa === 1 ? "" : aa}(x ${sg(-hh)})^2 ${sg(kk)}`;
+    const fx = (hh: number, kk: number, aa = a) => `${aa === 1 ? "" : aa}${hh === 0 ? "x" : `(x ${sg(-hh)})`}^2${kk === 0 ? "" : ` ${sg(kk)}`}`;
     if (variant === "vertex") {
       return {
         stem: `Which of the following is equivalent to $${stem}$ and shows the vertex of its graph as a constant or squared term?`,
@@ -117,7 +117,7 @@ export const u4s2: SkillGen = {
         [key + 2, null, "Complete the square to check."],
         [key - 2, null, "Complete the square to check."]
       ]),
-      steps: [st(`Rewrite as $(x - ${h})^2 ${sg(k)}$: vertex $(${h}, ${k})$.`)],
+      steps: [st(`Rewrite as $${fx(h, k)}$: vertex $(${h}, ${k})$.`)],
       hints: ["Complete the square or use $-b/2a$."],
       params: { variant, poly, h, k }
     };
@@ -287,7 +287,7 @@ export const u4s5: SkillGen = {
             band: 6,
             spr: true,
             answer: String(n),
-            steps: [st("Set the expressions equal and move everything to one side.", `x^2 + ${b - mm}x + ${c} - n = 0`), st("One intersection means the discriminant is zero; solve for $n$.", `n = ${n}`)],
+            steps: [st("Set the expressions equal and move everything to one side.", `${polyLatex([1, b - mm, c])} - n = 0`), st("One intersection means the discriminant is zero; solve for $n$.", `n = ${n}`)],
             hints: ["Equate the two $y$-expressions. One solution means the discriminant is zero."],
             traps: [{ tag: "discriminant_sign_or_4a_drop", match: String(c - (b - mm) * (b - mm)), feedback: "The discriminant subtracts $4ac$, not $ac$." }].filter((t) => Number(t.match) !== n && fits(t.match)),
             params: { variant, b, c, m: mm }
@@ -306,7 +306,7 @@ export const u4s5: SkillGen = {
           band: 5,
           spr: true,
           answer: String(hi),
-          steps: [st("Set the two expressions for $y$ equal.", `${polyLatex([1, b2, c2])} = ${lin(m, n)}`), st("Collect on one side and factor.", `x^2 ${sg(b2 - m)}x ${sg(c2 - n)} = 0`)],
+          steps: [st("Set the two expressions for $y$ equal.", `${polyLatex([1, b2, c2])} = ${lin(m, n)}`), st("Collect on one side and factor.", `${polyLatex([1, b2 - m, c2 - n])} = 0`)],
           hints: ["Equate the right sides, then solve the quadratic."],
           traps: [{ tag: "wrong_coordinate_reported", match: String(m * hi + n), feedback: "That is the $y$-coordinate; the question asks for $x$." }].filter((t) => Number(t.match) !== hi && fits(t.match)),
           params: { variant, b2, c2, m, n }

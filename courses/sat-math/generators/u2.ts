@@ -1,6 +1,6 @@
 /** Unit 2 generators: systems, word models, constants, feasible regions, strategy triage. */
 import { Rational } from "@vdm/math-kernel";
-import { R, choiceIntegrity, faded, fits, gcd, metaOf, numeric, rs, sample, scaffold, type Draft, type SkillGen } from "./kit.ts";
+import { R, choiceIntegrity, co, faded, fits, gcd, metaOf, numeric, rs, sample, scaffold, type Draft, type SkillGen } from "./kit.ts";
 
 /** `a x + b y` with clean signs. */
 function eq2(a: number, b: number, x = "x", y = "y"): string {
@@ -68,9 +68,9 @@ export const u2s1: SkillGen = {
 /* ---------- U2.S2 · systems word problems ---------- */
 
 const SETTINGS = [
-  { a: "adult tickets", c: "child tickets", pa: [12, 15, 18, 20], pc: [5, 6, 8, 9], thing: "A theater" },
-  { a: "regular drinks", c: "large drinks", pa: [3, 4, 5], pc: [6, 7, 8], thing: "A cafe" },
-  { a: "student passes", c: "family passes", pa: [4, 5, 6], pc: [12, 14, 15], thing: "A museum" }
+  { a: "adult tickets", c: "child tickets", a1: "adult ticket", c1: "child ticket", pa: [12, 15, 18, 20], pc: [5, 6, 8, 9], thing: "A theater" },
+  { a: "regular drinks", c: "large drinks", a1: "regular drink", c1: "large drink", pa: [3, 4, 5], pc: [6, 7, 8], thing: "A cafe" },
+  { a: "student passes", c: "family passes", a1: "student pass", c1: "family pass", pa: [4, 5, 6], pc: [12, 14, 15], thing: "A museum" }
 ];
 
 export const u2s2: SkillGen = {
@@ -94,7 +94,7 @@ export const u2s2: SkillGen = {
           { latex: `${askFirst ? "a" : "c"} = ${key}`, annotation: "Eliminate one variable, then solve." }
         ];
         return {
-          stem: `${s.thing} sold $${T}$ items in all, ${s.a} and ${s.c}, earning $\\$${Rv}$. Each ${s.a.replace(/s$/, "")} cost $\\$${pa}$ and each ${s.c.replace(/s$/, "")} cost $\\$${pc}$. How many ${askFirst ? s.a : s.c} were sold?`,
+          stem: `${s.thing} sold $${T}$ items in all, ${s.a} and ${s.c}, earning $\\$${Rv}$. Each ${s.a1} cost $\\$${pa}$ and each ${s.c1} cost $\\$${pc}$. How many ${askFirst ? s.a : s.c} were sold?`,
           variant: askFirst ? "first" : "second",
           band: 3,
           answer: String(key),
@@ -117,7 +117,7 @@ export const u2s2: SkillGen = {
               { text: `earning $\\$${Rv}$`, role: "value constraint", math: `= ${Rv}` }
             ],
             variable: { good: `$a$ = ${s.a}, $c$ = ${s.c}`, bad: "$a$ = total money, $c$ = total items" },
-            anchor: { prompt: `If ${a0} were ${s.a}, how many would be ${s.c}?`, answer: String(T - a0) },
+            anchor: { prompt: `If 5 were ${s.a}, how many would be ${s.c}?`, answer: String(T - 5) },
             translation: [
               { english: "total count", math: `a + c = ${T}` },
               { english: "total value", math: `${pa}a + ${pc}c = ${Rv}` }
@@ -170,7 +170,7 @@ export const u2s3: SkillGen = {
           const swap = rng.next() < 0.5;
           const second = swap ? `${eq2(0, n)} ${m < 0 ? "-" : "+"} ${Math.abs(m)}x` : eq2(m, n);
           return {
-            stem: `$$\\begin{aligned} kx + ${b}y &= ${c1} \\\\ ${second} &= ${c2} \\end{aligned}$$ In the system of equations above, $k$ is a constant. The system has no solution. What is the value of $k$?`,
+            stem: `$$\\begin{aligned} kx + ${co(b, "y")} &= ${c1} \\\\ ${second} &= ${c2} \\end{aligned}$$ In the system of equations above, $k$ is a constant. The system has no solution. What is the value of $k$?`,
             variant,
             band: swap ? 6 : 5,
             spr: true,

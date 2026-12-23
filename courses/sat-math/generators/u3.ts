@@ -1,6 +1,6 @@
 /** Unit 3 generators: equivalent expressions, exponents, radical equations, literal equations, zeros, rationals. */
 import { Rational } from "@vdm/math-kernel";
-import { R, agreeAt, choiceIntegrity, faded, fits, gcd, lin, metaOf, numeric, pickDistinct, polyLatex, rs, sample, valueAt, type Draft, type SkillGen } from "./kit.ts";
+import { co, par, factorOf, R, agreeAt, choiceIntegrity, faded, fits, gcd, lin, metaOf, numeric, pickDistinct, polyLatex, rs, sample, valueAt, type Draft, type SkillGen } from "./kit.ts";
 
 const PROBES = [-3, -2, -1, 1, 2, 3, 4, 5, 7];
 
@@ -107,7 +107,7 @@ export const u3s2: SkillGen = {
           const k = a * d + b * c;
           if (k === 0) return null;
           return {
-            stem: `The equation $(${lin(a, b)})(${lin(c, d)}) = ${a * c}x^2 + kx ${b * d < 0 ? "-" : "+"} ${Math.abs(b * d)}$ is true for all values of $x$, where $k$ is a constant. What is the value of $k$?`,
+            stem: `The equation $(${lin(a, b)})(${lin(c, d)}) = ${co(a * c, "x^2")} + kx ${b * d < 0 ? "-" : "+"} ${Math.abs(b * d)}$ is true for all values of $x$, where $k$ is a constant. What is the value of $k$?`,
             variant,
             band: 4,
             answer: String(k),
@@ -120,7 +120,7 @@ export const u3s2: SkillGen = {
               [k - 2, null, "Expand and collect the $x$ terms."],
               [2 * k, null, "Expand and collect the $x$ terms."]
             ]),
-            steps: [{ latex: `(${lin(a, b)})(${lin(c, d)})`, annotation: `Expand: the $x$-coefficient is $${a}\\cdot ${d} + ${b}\\cdot ${c} = ${k}$.` }],
+            steps: [{ latex: `(${lin(a, b)})(${lin(c, d)})`, annotation: `Expand: the $x$-coefficient is $${a}\\cdot ${par(d)} + ${par(b)}\\cdot ${c} = ${k}$.` }],
             hints: ["Multiply out and match the coefficient of $x$."],
             params: { variant, a, b, c, d, k }
           };
@@ -454,15 +454,15 @@ export const u3s6: SkillGen = {
     }
     if (variant === "factor") {
       const r = rng.nonZeroInt(-6, 6);
-      const b = rng.int(-6, 6);
+      const b = rng.nonZeroInt(-6, 6);
       const k = -(r * r) - b * r;
       return {
-        stem: `The polynomial $p(x) = x^2 ${b < 0 ? "-" : "+"} ${Math.abs(b)}x + k$, where $k$ is a constant, has $(x ${r < 0 ? "+" : "-"} ${Math.abs(r)})$ as a factor. What is the value of $k$?`,
+        stem: `The polynomial $p(x) = x^2 ${b < 0 ? "-" : "+"} ${co(Math.abs(b))} + k$, where $k$ is a constant, has $(x ${r < 0 ? "+" : "-"} ${Math.abs(r)})$ as a factor. What is the value of $k$?`,
         variant,
         band: 5,
         spr: true,
         answer: String(k),
-        steps: [{ latex: `p(${r}) = ${r * r} + ${b}\\cdot ${r} + k = 0`, annotation: "A factor $(x - r)$ means $p(r) = 0$." }],
+        steps: [{ latex: `p(${r}) = ${r * r} + ${par(b)}\\cdot ${par(r)} + k = 0`, annotation: "A factor $(x - r)$ means $p(r) = 0$." }],
         hints: ["If $(x - r)$ is a factor, what is $p(r)$?"],
         traps: [{ tag: "factor_root_sign_flip", match: String(-(r * r) + b * r), feedback: "Evaluate at $+r$ for the factor $(x - r)$." }].filter((t) => Number(t.match) !== k),
         params: { variant, r, b, k }
@@ -494,7 +494,7 @@ export const u3s6: SkillGen = {
     if (m.variant === "remainder") {
       // Synthetic division (Horner) gives the remainder independently of direct evaluation.
       let acc = q.a;
-      for (const co of [q.b, q.c, q.d]) acc = acc * q.r + co;
+      for (const cf of [q.b, q.c, q.d]) acc = acc * q.r + cf;
       return acc === Number(p.answer.canonical);
     }
     if (m.variant === "factor") return q.r * q.r + q.b * q.r + Number(p.answer.canonical) === 0;
@@ -552,7 +552,7 @@ export const u3s7: SkillGen = {
       const num = polyLatex([1, pp, qq]);
       const key = `${lin(1, lead)} ${rem < 0 ? "-" : "+"} \\frac{${Math.abs(rem)}}{x + ${m}}`;
       const steps = [
-        { latex: `x^2 + ${pp}x + ${qq} = (x + ${m})(${lin(1, lead)}) + ${rem}`, annotation: "Divide: find the quotient and the remainder." },
+        { latex: `${num} = (x + ${m})(${lin(1, lead)}) ${rem < 0 ? "-" : "+"} ${Math.abs(rem)}`, annotation: "Divide: find the quotient and the remainder." },
         { latex: key, annotation: "Write the quotient plus the remainder over the divisor." }
       ];
       return {
@@ -563,7 +563,7 @@ export const u3s7: SkillGen = {
         choices: {
           key: { latex: key },
           wrong: [
-            { latex: `${lin(1, pp)} ${qq < 0 ? "-" : "+"} \\frac{${Math.abs(qq)}}{x + ${m}}`, tag: null, fb: "Divide the whole numerator, not term by term." },
+            ...(qq === 0 ? [] : [{ latex: `${lin(1, pp)} ${qq < 0 ? "-" : "+"} \\frac{${Math.abs(qq)}}{x + ${m}}`, tag: null, fb: "Divide the whole numerator, not term by term." }]),
             { latex: `${lin(1, lead)} ${rem < 0 ? "+" : "-"} \\frac{${Math.abs(rem)}}{x + ${m}}`, tag: null, fb: "Check the sign of the remainder." },
             { latex: `${lin(1, lead)} ${rem < 0 ? "-" : "+"} \\frac{${Math.abs(rem)}}{x - ${m}}`, tag: null, fb: "The divisor stays $x + m$." },
             { latex: `${lin(1, -lead)} ${rem < 0 ? "-" : "+"} \\frac{${Math.abs(rem)}}{x + ${m}}`, tag: null, fb: "Check the quotient." },
@@ -580,15 +580,18 @@ export const u3s7: SkillGen = {
     const a = rng.int(1, 7);
     const b = sample(() => {
       const v = rng.nonZeroInt(-7, 7);
-      return v === a ? null : v;
+      return v === a || v === -a ? null : v;
     }, () => a + 1);
-    const both = `$x = ${Math.min(a, b)}$ or $x = ${Math.max(a, b)}$`;
+    const two = (u: number, v: number) => `$x = ${Math.min(u, v)}$ or $x = ${Math.max(u, v)}$`;
+    const both = two(a, b);
+    /** `5(x - a)`, `(x - a)` or `-(x - a)`. */
+    const times = `${co(Math.abs(b), `(x - ${a})`)}`;
     const steps = [
-      { latex: `x(x - ${a}) - ${b}(x - ${a}) = 0`, annotation: "Move everything to one side; do not divide by $(x - a)$." },
-      { latex: `(x - ${a})(x - ${b}) = 0`, annotation: "Factor out the common factor." }
+      { latex: `x(x - ${a}) ${b < 0 ? "+" : "-"} ${times} = 0`, annotation: "Move everything to one side; do not divide by $(x - a)$." },
+      { latex: `(x - ${a})${factorOf(b)} = 0`, annotation: "Factor out the common factor." }
     ];
     return {
-      stem: `What are all the solutions of $x(x - ${a}) = ${b}(x - ${a})$?`,
+      stem: `What are all the solutions of $x(x - ${a}) = ${b < 0 ? "-" : ""}${Math.abs(b) === 1 && b > 0 ? `x - ${a}` : times}$?`,
       variant,
       band: 6,
       answer: both,
@@ -597,8 +600,8 @@ export const u3s7: SkillGen = {
         wrong: [
           { label: `$x = ${b}$ only`, tag: "divided_by_variable_lost_root", fb: "Dividing both sides by $(x - a)$ loses the root $x = a$." },
           { label: `$x = ${a}$ only`, tag: null, fb: "Both factors give a solution." },
-          { label: `$x = -${a}$ or $x = ${b}$`, tag: null, fb: "Check the sign of the root." },
-          { label: `$x = ${a}$ or $x = -${b}$`, tag: null, fb: "Check the sign of the root." }
+          { label: two(-a, b), tag: null, fb: "Check the sign of the root." },
+          { label: two(a, -b), tag: null, fb: "Check the sign of the root." }
         ]
       },
       steps,

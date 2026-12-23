@@ -36,10 +36,10 @@ export const U6_LESSONS: Record<string, Lesson> = {
       ["Strip and tag", "Name the starting and target units."],
       ["Chain the factors", "Each factor cancels the unit before it."],
       ["Square or cube", "For area and volume, square or cube the length factor."],
-      ["Check the size", "Smaller units give bigger numbers."]
+      ["Check the size", "For an amount, a smaller unit gives a bigger number. In a rate, a smaller unit on the bottom gives a smaller number."]
     ],
     ex: [
-      fiveStep("Speed", r`A car travels at 60 miles per hour. How many feet per second is that? (1 mile = 5,280 feet)`, "The target is feet per second.", "60 miles per hour is the rate, 5,280 feet per mile and 3,600 seconds per hour are the factors.", r`Try one hour: 60 miles is 316,800 feet in 3,600 seconds, so the factors chain together.`, [r`Cancel miles and hours.`, r`60\cdot\frac{5280}{3600}`], r`$60 \cdot 1.4667 = 88$ feet per second. The number is larger than 60 because feet and seconds are smaller than miles and hours.`),
+      fiveStep("Speed", r`A car travels at 60 miles per hour. How many feet per second is that? (1 mile = 5,280 feet)`, "The target is feet per second.", "60 miles per hour is the rate, 5,280 feet per mile and 3,600 seconds per hour are the factors.", r`Try one hour: 60 miles is 316,800 feet in 3,600 seconds, so the factors chain together.`, [r`Cancel miles and hours.`, r`60\cdot\frac{5280}{3600}`], r`$\frac{60 \cdot 5280}{3600} = 88$ feet per second. Changing miles to feet multiplies by 5,280. Changing "per hour" to "per second" divides by 3,600. Together that multiplies by about 1.47, so 60 becomes 88.`),
       fiveStep("Area", r`A rug has an area of 18 square feet. What is its area in square yards?`, "The target is square yards.", "18 square feet is the amount, and 3 feet per yard is the length factor.", r`Try 1 square yard: it is a 3 by 3 square, so it holds 9 square feet.`, [r`Divide by 9, not by 3.`, r`\frac{18}{9}`], r`The area is 2 square yards. Dividing by 3 would give 6, which is too large.`)
     ],
     traps: [["Using the length factor for area", r`Square the factor for area: 3 feet per yard becomes 9 square feet per square yard.`, r`18\div3=6`, r`18\div9=2`]],

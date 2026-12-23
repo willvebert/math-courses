@@ -409,6 +409,20 @@ function sampleCurve(c: Data, w: Win): Array<Array<[number, number]>> {
   }
   return out;
 }
+/** The part of segment a→b inside the window (Liang–Barsky), or nothing when it never enters. */
+function clipSegment(a: [number, number], b: [number, number], w: Win): Array<[number, number]> {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  let t0 = 0;
+  let t1 = 1;
+  for (const [p, q] of [[-dx, a[0] - w.x0], [dx, w.x1 - a[0]], [-dy, a[1] - w.y0], [dy, w.y1 - a[1]]] as const) {
+    if (p === 0) {
+      if (q < 0) return [];
+    } else if (p < 0) t0 = Math.max(t0, q / p);
+    else t1 = Math.min(t1, q / p);
+  }
+  return t0 < t1 ? [[a[0] + t0 * dx, a[1] + t0 * dy], [a[0] + t1 * dx, a[1] + t1 * dy]] : [];
+}
 function niceStep(span: number, targetTicks: number): number {
   const raw = Math.max(1e-6, span / Math.max(1, targetTicks));
   const pow = 10 ** Math.floor(Math.log10(raw));
@@ -503,7 +517,9 @@ const desmosSim: CustomVisualRenderer = (d) => {
         if (cur.length >= 2) nodes.push({ tag: "polyline", tone: t, attrs: { points: cur.join(" "), fill: "none", "stroke-width": 2.5, ...(c.dashed === true ? { "stroke-dasharray": "6,4" } : {}) } });
         cur = [];
       };
-      for (const [x, y] of seg) {
+      // A straight line is two points, often both outside the window: trim it to the window's edges instead of dropping it.
+      const pts = seg.length === 2 ? clipSegment(seg[0]!, seg[1]!, w) : seg;
+      for (const [x, y] of pts) {
         if (y < w.y0 - 0.001 || y > w.y1 + 0.001 || x < w.x0 - 0.001 || x > w.x1 + 0.001) flush();
         else cur.push(`${r1(X(x))},${r1(Y(y))}`);
       }
