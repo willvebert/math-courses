@@ -206,6 +206,25 @@ describe("Mentor View", () => {
     expect(items[3]!.textContent).toContain("time");
   });
 
+  it("opens the exact question from the student's saved record", async () => {
+    const inner = server.custom!;
+    server.custom = (method, url, body) => {
+      if (url.pathname !== "/api/staff/learning/student/s1") return inner(method, url, body);
+      const snap = snapshot();
+      const attempt = snap.attempts[0]!;
+      const questions = attempt.items.map((it, k) => ({ ...mockAlgebra.engine.generate(it.s, it.sd, { surface: "exam" }), promptText: `Saved question ${k + 1}` }));
+      const state = snap.state as Record<string, unknown>;
+      const record = { v: 2, id: attempt.id, assessmentId: "U2", seed: 1, createdAt: NOW, items: attempt.items, indices: [0, 1, 2, 3], questions };
+      return json(200, { ...snap, state: { ...state, tests: { ...((state.tests as object) ?? {}), [attempt.id]: record } } });
+    };
+    const detail = await openAva();
+    fireEvent.click(await within(detail).findByRole("tab", { name: "Checks" }));
+    const attempt = await within(detail).findByTestId("attempt-detail");
+    expect(attempt.querySelectorAll("a.attempt-item").length).toBe(0);
+    fireEvent.click(attempt.querySelectorAll("button.attempt-item")[0]!);
+    expect(within(attempt).getByTestId("attempt-question").textContent).toContain("Saved question 1");
+  });
+
   it("prints a Call Sheet from the overview", async () => {
     const detail = await openAva();
     fireEvent.click(await within(detail).findByText("Print Call Sheet"));

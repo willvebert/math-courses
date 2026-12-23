@@ -7,8 +7,10 @@ import { Suspense, lazy } from "preact/compat";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import type { CourseModule, ReportStatus, StaffReport, UnitAccess } from "@vdm/contracts";
 import { reviewLink, humanizeTag } from "../../learn/progress.ts";
-import { pacingSummary } from "../../exam/records.ts";
+import { reviewQuestion } from "../../exam/questions.ts";
+import { pacingSummary, testRecord } from "../../exam/records.ts";
 import type { CallSheetData, PortfolioData } from "../../print/PrintSheets.tsx";
+import { ReviewItem } from "../review/ReviewItem.tsx";
 import { onLinkClick } from "../router.ts";
 import { useServices } from "../services.tsx";
 import { createStaffApi, errorText, safeCall, type RosterStudent, type SnapshotAttempt, type StaffApi, type StudentSnapshot } from "./staff-api.ts";
@@ -284,7 +286,7 @@ function StudentDetail(props: {
       <div class="student-tab-panel">
         {tab === "overview" && module && summary ? <Overview api={api} snap={snap} module={module} summary={summary} onSaved={refresh} /> : null}
         {tab === "units" && module && summary ? <UnitsTab api={api} snap={snap} module={module} summary={summary} onSaved={refresh} /> : null}
-        {tab === "checks" && module ? <ChecksTab api={api} snap={snap} module={module} onSaved={refresh} /> : null}
+        {tab === "checks" && module && summary ? <ChecksTab api={api} snap={snap} module={module} summary={summary} onSaved={refresh} /> : null}
         {tab === "pins" && module && summary ? <PinsTab api={api} snap={snap} summary={summary} onSaved={refresh} /> : null}
         {tab === "activity" ? <ActivityTab snap={snap} /> : null}
         {tab === "notes" || (!module && tab !== "activity") ? <NotesTab api={api} snap={snap} onSaved={refresh} /> : null}
@@ -593,7 +595,7 @@ function UnitsTab(props: { api: StaffApi; snap: StudentSnapshot; module: CourseM
 
 // ---------------------------------------------------------------------------------------------- checks
 
-function ChecksTab(props: { api: StaffApi; snap: StudentSnapshot; module: CourseModule; onSaved: () => Promise<void> }) {
+function ChecksTab(props: { api: StaffApi; snap: StudentSnapshot; module: CourseModule; summary: MentorSummary; onSaved: () => Promise<void> }) {
   const { snap, module } = props;
   const [open, setOpen] = useState<string | null>(snap.attempts[0]?.id ?? null);
   const titles = new Map(module.config.assessments.map((a) => [a.id, a.title]));
@@ -617,7 +619,7 @@ function ChecksTab(props: { api: StaffApi; snap: StudentSnapshot; module: Course
                 </button>
               </span>
             </div>
-            {open === a.id ? <AttemptDetail attempt={a} courseId={snap.courseId} /> : null}
+            {open === a.id ? <AttemptDetail attempt={a} courseId={snap.courseId} module={module} state={props.summary.state} /> : null}
           </div>
         ))}
       </section>
@@ -626,9 +628,16 @@ function ChecksTab(props: { api: StaffApi; snap: StudentSnapshot; module: Course
   );
 }
 
-/** Pacing Bottleneck Radar + per-item tiles (each opens the item in the Call Pen). */
-function AttemptDetail(props: { attempt: SnapshotAttempt; courseId: string }) {
+/**
+ * Pacing Bottleneck Radar + per-item tiles. A tile opens the exact question from the student's saved record; tests
+ * taken before questions were saved link to a rebuild in the Call Pen instead.
+ */
+function AttemptDetail(props: { attempt: SnapshotAttempt; courseId: string; module: CourseModule; state: MentorSummary["state"] }) {
   const items = props.attempt.items;
+  const [shown, setShown] = useState<number | null>(null);
+  const record = testRecord(props.state, props.attempt.id);
+  const saved = useMemo(() => items.map((_, k) => (record?.questions ? reviewQuestion(record, k, props.module.engine) : null)), [props.attempt.id, record]);
+  const open = shown === null ? null : saved[shown];
   if (items.length === 0) return <p class="muted">No item detail was recorded.</p>;
   const pace = pacingSummary(items.map((it) => ({ s: it.s, sd: it.sd, a: it.a, ok: it.ok, tag: it.tag ?? "", ms: it.ms, fl: !!it.fl, err: (it.err ?? "") as "" })));
   const maxMs = Math.max(1, ...items.map((i) => i.ms));
@@ -645,14 +654,31 @@ function AttemptDetail(props: { attempt: SnapshotAttempt; courseId: string }) {
         ))}
       </div>
       <div class="attempt-items">
-        {items.map((it, k) => (
-          <a key={k} class={`attempt-item ${it.ok ? "is-ok" : "is-miss"}`} href={studyHref(props.courseId, reviewLink(it.s, it.sd))} target="_blank" rel="noopener noreferrer">
-            Q{k + 1} · {it.s} · {Math.round(it.ms / 1000)}s{it.ok ? "" : ` · "${it.a || "blank"}"`}
-            {it.err ? ` · ${AUDIT_TEXT[it.err] ?? it.err}` : ""}
-            {it.fl ? " · marked" : ""}
-          </a>
-        ))}
+        {items.map((it, k) => {
+          const label = (
+            <>
+              Q{k + 1} · {it.s} · {Math.round(it.ms / 1000)}s{it.ok ? "" : ` · "${it.a || "blank"}"`}
+              {it.err ? ` · ${AUDIT_TEXT[it.err] ?? it.err}` : ""}
+              {it.fl ? " · marked" : ""}
+            </>
+          );
+          return saved[k]?.exact && saved[k]?.problem ? (
+            <button key={k} type="button" class={`attempt-item ${it.ok ? "is-ok" : "is-miss"}`} aria-expanded={shown === k} onClick={() => setShown(shown === k ? null : k)}>
+              {label}
+            </button>
+          ) : (
+            <a key={k} class={`attempt-item ${it.ok ? "is-ok" : "is-miss"}`} href={studyHref(props.courseId, reviewLink(it.s, it.sd))} target="_blank" rel="noopener noreferrer">
+              {label}
+            </a>
+          );
+        })}
       </div>
+      {!record?.questions ? <span class="muted">This test was taken before the app saved each question, so a link may open a different question from the one the student saw.</span> : null}
+      {open?.problem && shown !== null ? (
+        <div class="card-subtle" data-testid="attempt-question">
+          <ReviewItem key={shown} problem={open.problem} submitted={{ answer: items[shown]!.a, ok: items[shown]!.ok, tag: items[shown]!.tag ?? "", ms: items[shown]!.ms, err: "" }} />
+        </div>
+      ) : null}
     </div>
   );
 }

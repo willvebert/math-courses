@@ -2,7 +2,8 @@
  * Saved assessment records (`state.tests[attemptId]`), the source of Post-Test Review, diagnostic unit scores,
  * the stuck-student Pin's missed skills, the 1-tap error audit and pacing data.
  */
-import type { AttemptItem, AttemptMode, CourseConfig, ErrorAuditTag, SyncStateV2 } from "@vdm/contracts";
+import type { AttemptItem, AttemptMode, CourseConfig, ErrorAuditTag, ProblemObject, SyncStateV2 } from "@vdm/contracts";
+import { fitQuestions } from "./questions.ts";
 
 export const MAX_TEST_RECORDS = 40;
 
@@ -25,7 +26,9 @@ export interface TestRecord {
   /** Section ids served, in order (adaptive forms skip some). */
   served: string[];
   items: AttemptItem[];
-  /** Form index of each item (parallel to `items`), so review can regenerate the exact problem. */
+  /** The questions as the student saw them (parallel to `items`). Missing on older records; see `questions.ts`. */
+  questions?: Array<ProblemObject | Record<string, unknown>>;
+  /** Form index of each item (parallel to `items`). */
   indices: number[];
   frq: Record<string, string>;
 }
@@ -50,9 +53,9 @@ export function testRecord(state: SyncStateV2, id: string): TestRecord | null {
 
 export function keepNewest(tests: SyncStateV2["tests"]): SyncStateV2["tests"] {
   const v2 = Object.entries(tests).filter(([, r]) => isRecord(r)) as Array<[string, TestRecord]>;
-  if (v2.length <= MAX_TEST_RECORDS) return tests;
+  if (v2.length <= MAX_TEST_RECORDS) return fitQuestions(tests);
   const drop = new Set(v2.sort((a, b) => b[1].createdAt - a[1].createdAt).slice(MAX_TEST_RECORDS).map(([k]) => k));
-  return Object.fromEntries(Object.entries(tests).filter(([k]) => !drop.has(k)));
+  return fitQuestions(Object.fromEntries(Object.entries(tests).filter(([k]) => !drop.has(k))));
 }
 
 /** Per-unit share correct on the latest diagnostic record (feeds `resolveUnitAccess`). */

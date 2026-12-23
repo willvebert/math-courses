@@ -254,6 +254,29 @@ describe("Post-Test Review", () => {
     expect(screen.getByTestId("pacing").textContent).toContain("Median");
   });
 
+  it("shows the saved question even when the course now builds a different one, and flags older records", async () => {
+    const { rec, review } = await takeU1(0);
+    const shown = rec.questions![0] as { promptText: string };
+    const real = mock.engine.generate;
+    mock.engine.generate = (skill, seed, opts) => ({ ...real(skill, seed, opts), promptText: "A different question" });
+    try {
+      review(rec.id);
+      expect((await screen.findByTestId("review-item")).textContent).not.toContain("A different question");
+      expect(shown.promptText).not.toBe("");
+      expect(screen.queryByTestId("review-inexact")).toBeNull();
+      cleanup();
+      sync.update((s) => {
+        const { questions: _q, ...old } = s.tests[rec.id] as Record<string, unknown>;
+        s.tests = { ...s.tests, [rec.id]: old };
+      });
+      review(rec.id);
+      expect((await screen.findByTestId("review-item")).textContent).toContain("A different question");
+      expect(screen.getByTestId("review-inexact")).toBeTruthy();
+    } finally {
+      mock.engine.generate = real;
+    }
+  });
+
   it("Drill My Missed Skills opens a review run on the missed skills", async () => {
     const { rec, review, study } = await takeU1(4);
     review(rec.id);
