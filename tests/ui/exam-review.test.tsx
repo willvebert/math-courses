@@ -159,6 +159,21 @@ describe("Exam", () => {
     expect(screen.getByTestId("exam-review-link").getAttribute("href")).toBe(`/c/fixture-algebra/review/${rec.id}`);
   });
 
+  it("lists answers it cannot read before the test is submitted, without saying whether they are right", async () => {
+    const { exam } = await setup();
+    exam("U1");
+    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+    fireEvent.input(within(runner()).getByTestId("answer-input"), { target: { value: "12 = = 3" } });
+    fireEvent.click(within(runner()).getByRole("button", { name: /Review & (Submit|Continue)/ }));
+    const issues = screen.getByTestId("format-issues");
+    expect(issues.textContent).toContain("Go to 1");
+    expect(issues.textContent).toMatch(/couldn't read/);
+    fireEvent.click(within(issues).getByRole("button", { name: "Go to 1" }));
+    answer(runner(), true);
+    if (!screen.queryByTestId("exam-confirm")) fireEvent.click(within(runner()).getByRole("button", { name: /Review & (Submit|Continue)/ }));
+    expect(screen.queryByTestId("format-issues")).toBeNull();
+  });
+
   it("autosaves and resumes the same form after a reload", async () => {
     const { exam } = await setup();
     exam("U1");
@@ -237,6 +252,29 @@ describe("Post-Test Review", () => {
     item = screen.getByTestId("review-item");
     expect(item.dataset.revealed).toBe("false");
     expect(screen.getByTestId("pacing").textContent).toContain("Median");
+  });
+
+  it("shows the saved question even when the course now builds a different one, and flags older records", async () => {
+    const { rec, review } = await takeU1(0);
+    const shown = rec.questions![0] as { promptText: string };
+    const real = mock.engine.generate;
+    mock.engine.generate = (skill, seed, opts) => ({ ...real(skill, seed, opts), promptText: "A different question" });
+    try {
+      review(rec.id);
+      expect((await screen.findByTestId("review-item")).textContent).not.toContain("A different question");
+      expect(shown.promptText).not.toBe("");
+      expect(screen.queryByTestId("review-inexact")).toBeNull();
+      cleanup();
+      sync.update((s) => {
+        const { questions: _q, ...old } = s.tests[rec.id] as Record<string, unknown>;
+        s.tests = { ...s.tests, [rec.id]: old };
+      });
+      review(rec.id);
+      expect((await screen.findByTestId("review-item")).textContent).toContain("A different question");
+      expect(screen.getByTestId("review-inexact")).toBeTruthy();
+    } finally {
+      mock.engine.generate = real;
+    }
   });
 
   it("Drill My Missed Skills opens a review run on the missed skills", async () => {

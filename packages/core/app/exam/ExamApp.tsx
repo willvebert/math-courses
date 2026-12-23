@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { AttemptMode, CourseModule } from "@vdm/contracts";
+import { answerFormatIssue } from "../../items/grade.ts";
 import { ITEM_RENDERERS } from "../../items/renderers.tsx";
 import {
   advanceSection,
@@ -196,6 +197,12 @@ function ExamRunner(props: ExamAppProps & { spec: ExamSpec; back: preact.Compone
   const served = st.served.flatMap((id) => sectionOf(spec, id)?.items ?? []);
   const progress = sectionProgress(spec, st, sec.id);
   const value = st.answers[String(st.cursor)] ?? "";
+  const formatIssues = confirming
+    ? sec.items.flatMap((i) => {
+        const issue = answerFormatIssue(spec.items[i]!.problem, st.answers[String(i)] ?? "");
+        return issue ? [{ i, issue }] : [];
+      })
+    : [];
   const elim = new Set(eliminated[String(st.cursor)] ?? []);
   const willLock = sec.lockOnAdvance || sec.timeLimitMs !== null;
   const canHideTimer = config.features?.exam ? config.features.exam.hideTimerToggle : true;
@@ -301,6 +308,19 @@ function ExamRunner(props: ExamAppProps & { spec: ExamSpec; back: preact.Compone
                     Go to {i + 1}
                   </button>
                 ))}
+            </div>
+          ) : null}
+          {formatIssues.length > 0 ? (
+            <div class="alert alert-warn stack-xs" role="alert" data-testid="format-issues">
+              <strong>Check how these answers are written. They will not count as they are.</strong>
+              {formatIssues.map(({ i, issue }) => (
+                <div class="row-wrap" key={i}>
+                  <button type="button" class="btn btn-ghost btn-sm" onClick={() => act((s) => goTo(spec, s, i, now()))}>
+                    Go to {i + 1}
+                  </button>
+                  <span>{issue}</span>
+                </div>
+              ))}
             </div>
           ) : null}
           {!last && willLock ? (

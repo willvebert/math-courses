@@ -3,7 +3,7 @@
  *
  * - The attempt goes to `POST /api/learning/attempts` (via the sync outbox) as one compact row.
  * - A full local record (`state.tests[attemptId]`, synced inside the state blob) keeps the form seed, the
- *   served item indices and typed-FRQ text, so review replays every prompt deterministically on any device.
+ *   served item indices, the exact questions and typed-FRQ text, so review shows what the student saw on any device.
  * - Standard attempts record cold reps ("quiz"; spiral-tail items as "spiral", which can lapse a Verified skill but
  *   never relocks a unit). A failed unit gate creates the Recovery Checklist; a pass clears it.
  * - A passed Test-Out marks the unit's skills Stage 2 Proficient with follow-up cold checks (never Stage 3).
@@ -116,6 +116,7 @@ export function applyExamResult(input: {
       served: [...input.served],
       items: result.items,
       indices: result.indices,
+      questions: result.indices.map((i) => spec.items[i]!.problem),
       frq: result.frq
     };
     const inProgress = { ...state.inProgress };

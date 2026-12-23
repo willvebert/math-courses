@@ -10,7 +10,7 @@
  * - Problems are never stored in the state: they regenerate from the form seed, so `inProgress` stays small.
  */
 import type { AssessmentType, AttemptItem, AttemptMode, CourseScorer, ProblemObject, Tool } from "@vdm/contracts";
-import { gradeItem } from "../items/grade.ts";
+import { countsOnTest, gradeItem } from "../items/grade.ts";
 
 export interface ExamItem {
   /** 0-based position across the whole generated form. */
@@ -193,16 +193,11 @@ export function isAutoGraded(p: ProblemObject): boolean {
   return p.itemType !== "typed_frq";
 }
 
-/** A right value in the wrong form counts in an exam (no retry exists); the nudge shows in review. */
-function counts(status: string): boolean {
-  return status === "correct" || status === "needs_format";
-}
-
 function outcomesFor(spec: ExamSpec, st: ExamState, itemIdx: readonly number[]) {
   return itemIdx
     .map((i) => spec.items[i]!)
     .filter((it) => isAutoGraded(it.problem))
-    .map((it) => ({ skillId: it.problem.skillId, ok: counts(gradeItem(it.problem, st.answers[String(it.index)] ?? "").status) }));
+    .map((it) => ({ skillId: it.problem.skillId, ok: countsOnTest(it.problem, gradeItem(it.problem, st.answers[String(it.index)] ?? "")) }));
 }
 
 /** The section that follows `fromId`, or null when the exam should end. */
@@ -307,7 +302,7 @@ export function scoreExam(spec: ExamSpec, st: ExamState, scorer?: CourseScorer):
     const a = st.answers[String(it.index)] ?? "";
     const auto = isAutoGraded(it.problem);
     const g = auto && a.trim() !== "" ? gradeItem(it.problem, a) : null;
-    const ok = !!g && counts(g.status);
+    const ok = !!g && countsOnTest(it.problem, g);
     if (auto) {
       if (!it.unscored) {
         total += 1;

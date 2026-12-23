@@ -4,6 +4,7 @@ export type MathfieldLike = HTMLElement & {
   executeCommand(cmd: unknown): boolean;
   mathVirtualKeyboardPolicy: string;
   smartFence?: boolean;
+  mathModeSpace?: string;
 };
 
 let pending: Promise<boolean> | null = null;

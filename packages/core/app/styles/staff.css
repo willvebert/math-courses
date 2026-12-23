@@ -698,6 +698,7 @@
 .unit-access-row:last-child { border-bottom: 0; }
 .attempt-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.35rem; }
 .attempt-item { border: 1px solid var(--border-subtle); border-radius: var(--radius-btn); padding: 0.3rem 0.5rem; font-size: 0.82rem; }
+button.attempt-item { background: none; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
 .attempt-item.is-miss { box-shadow: inset 3px 0 0 var(--accent-crimson); }
 .attempt-item.is-ok { box-shadow: inset 3px 0 0 var(--accent-teal); }
 .print-preview { position: fixed; inset: 0; z-index: 1000; background: var(--bg-canvas); overflow: auto; }
