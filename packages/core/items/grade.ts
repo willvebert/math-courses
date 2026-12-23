@@ -1,6 +1,6 @@
 /** Adapter from a `ProblemObject` to the kernel grader. */
 import type { GradeResult, ProblemObject } from "@vdm/contracts";
-import { gradeResponse, type AngleMode, type FinishTask } from "@vdm/math-kernel";
+import { cleanNotation, gradeResponse, type AngleMode, type FinishTask } from "@vdm/math-kernel";
 
 const ASKS_REDUCED = /lowest terms|reduced?\b|simplif|unit rate/i;
 const ASKS_FRACTION = /fraction|lowest terms|reduced?\b/i;
@@ -47,11 +47,38 @@ export function countsOnTest(problem: ProblemObject, r: GradeResult): boolean {
   return r.status === "correct" || (r.status === "needs_format" && r.nudgeCode === "reduce_fraction" && !ASKS_REDUCED.test(problem.promptText));
 }
 
+/**
+ * A problem with how a test answer is written, or null. It looks only at what was typed and what the question asks
+ * for, never at whether the answer is right, and it never says that a step is unfinished.
+ */
+export function answerFormatIssue(problem: ProblemObject, input: string): string | null {
+  const typed = input.trim();
+  if (!typed || problem.itemType !== "free_response") return null;
+  const graded = gradeItem(problem, typed);
+  if (graded.status === "invalid") return graded.feedback;
+  const plain = cleanNotation(typed).replace(/^[a-zA-Z]\s*=\s*/, "");
+  const ask = problem.promptText;
+  const form = answerSpec(problem).meta?.requiredForm;
+  if (/fraction|lowest terms/i.test(ask) && (form === "simplified_fraction" || form === "fraction") && /^-?\d*\.\d+$/.test(plain)) return "This question asks for a fraction, not a decimal.";
+  if (/improper/i.test(ask) && /^-?\d+\s*(\s\d+\/\d+|\\frac\{\d+\}\{\d+\})$/.test(plain)) return "This question asks for an improper fraction, not a mixed number.";
+  if (form === "decimal" && /^-?(\d+\/\d+|\\frac\{-?\d+\}\{\d+\})$/.test(plain)) return "This question asks for a decimal, not a fraction.";
+  if (form === "scientific_notation" && !/10\s*\^/.test(plain)) return "This question asks for scientific notation, like 3.2 × 10^5.";
+  return null;
+}
+
 export function gradeItem(problem: ProblemObject, input: string): GradeResult {
   const angle = problem.answer.meta?.angleMode;
   const finish = finishTask(problem);
+  const ask = `${problem.promptText} ${problem.promptLatex ?? ""}`;
   return gradeResponse(input, answerSpec(problem), {
     ...(finish ? { finish } : {}),
+    read: {
+      dollars: /\$\d|\\\$|dollar|price|cost/i.test(ask),
+      percent: /percent|%/i.test(ask),
+      degrees: /degree|\\circ|°/i.test(ask),
+      bareValue: !/\bwrite\b|equation of/i.test(problem.promptText)
+    },
+    improper: /improper/i.test(problem.promptText),
     misconceptions: problem.misconceptions,
     tolerance: problem.tolerance,
     seed: problem.seed,

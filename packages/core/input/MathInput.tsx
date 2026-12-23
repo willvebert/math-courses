@@ -70,6 +70,8 @@ export function MathInput(props: MathInputProps) {
       const mf = document.createElement("math-field") as MathfieldLike;
       mf.mathVirtualKeyboardPolicy = "manual";
       mf.smartFence = true;
+      // Without this the space bar does nothing, so "1 1/2" silently became 11/2.
+      mf.mathModeSpace = "\\:";
       mf.setAttribute("aria-label", latest.current.ariaLabel ?? "Your answer");
       mf.value = latest.current.value;
       mf.addEventListener("input", () => latest.current.onChange(mf.value));

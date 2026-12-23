@@ -159,6 +159,21 @@ describe("Exam", () => {
     expect(screen.getByTestId("exam-review-link").getAttribute("href")).toBe(`/c/fixture-algebra/review/${rec.id}`);
   });
 
+  it("lists answers it cannot read before the test is submitted, without saying whether they are right", async () => {
+    const { exam } = await setup();
+    exam("U1");
+    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+    fireEvent.input(within(runner()).getByTestId("answer-input"), { target: { value: "12 = = 3" } });
+    fireEvent.click(within(runner()).getByRole("button", { name: /Review & (Submit|Continue)/ }));
+    const issues = screen.getByTestId("format-issues");
+    expect(issues.textContent).toContain("Go to 1");
+    expect(issues.textContent).toMatch(/couldn't read/);
+    fireEvent.click(within(issues).getByRole("button", { name: "Go to 1" }));
+    answer(runner(), true);
+    if (!screen.queryByTestId("exam-confirm")) fireEvent.click(within(runner()).getByRole("button", { name: /Review & (Submit|Continue)/ }));
+    expect(screen.queryByTestId("format-issues")).toBeNull();
+  });
+
   it("autosaves and resumes the same form after a reload", async () => {
     const { exam } = await setup();
     exam("U1");
