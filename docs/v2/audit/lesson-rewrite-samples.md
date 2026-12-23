@@ -1,7 +1,7 @@
 # Lesson rewrite samples
 
 **Date:** 2026-12-23
-**Status:** Part 1 (four lessons): style approved by the owner on 2026-12-23. Part 2 (the other 12): waiting for approval. No lesson has been changed.
+**Status:** All 16 lessons approved by the owner on 2026-12-23 and applied.
 
 Each table puts the current text beside the proposed text. Fractions are typed as 18/24 here. In the app they appear as normal stacked fractions.
 
@@ -334,6 +334,12 @@ In all 16 lessons, the worked examples and error-spotting exercises keep their p
 **Gap and correction:** the title promises dot plots, but the lesson never says what one is. The new text does. The current text also says that each quarter holds exactly 25% of the data. For most lists it is about 25%.
 
 ---
+
+## Small changes made while applying the text
+
+- Long formulas that ran off a 390 px phone screen now break onto two or three lines. The math is the same.
+- In Prealgebra 5.2 and 9.5, words in capitals inside the key rule formula are now lowercase ("NO flip", "FLIP!", "SORT first!").
+- The last row of each affected comparison card now matches its corrected notes.
 
 ## Paragraph breaks need one small change outside this track
 

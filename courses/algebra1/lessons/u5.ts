@@ -318,26 +318,26 @@ export const U5_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 13,
     prereqs: ["U5.S3", "U5.S4"],
     whyItMatters:
-      "When the leading coefficient $a \\neq 1$ cannot be factored out as a GCF, monic shortcuts fail. The AC-splitting and grouping method gives you a guaranteed, methodical procedure that factors any factorable quadratic without aimless guessing.",
+      "In Lesson 5.4 you factored **monic** quadratics, where $x^2$ has a coefficient of 1. Many quadratics start with $2x^2$, $3x^2$ or $6x^2$ instead, and the shortcut for monic quadratics does not work on them. This lesson teaches the AC method. It works on every quadratic that can be factored with integers, so you do not have to guess.",
     intuition:
-      "When you multiply $(mx + p)(nx + q) = mnx^2 + (mq + np)x + pq$, notice a hidden symmetry: the product of the two middle-term coefficients $(mq)(np)$ equals $mnpq$, which is literally $a \\cdot c$! That is why the AC method works every single time: compute $ac$, find two integers $u$ and $v$ that multiply to $ac$ and add to $b$, split $bx$ into $ux + vx$, and finish with 4-term grouping from `U5.S3`.",
+      "Factor $2x^2 + 7x + 3$. Multiply the first and last numbers: $2 \\cdot 3 = 6$. Find two numbers that multiply to 6 and add to 7. They are 6 and 1. Use them to split the middle term:$$2x^2 + 6x + x + 3$$\n\nNow group, as in Lesson 5.3. Factor each pair:$$2x(x + 3) + 1(x + 3)$$\n\nBoth parts contain $(x + 3)$, so factor it out:$$(2x + 1)(x + 3)$$\n\nHere are the names. In $ax^2 + bx + c$, the number $a$ is the **leading coefficient**, $b$ is the middle coefficient and $c$ is the **constant**. You multiplied $a$ by $c$, which gives the **AC method** its name. The two numbers that multiply to $ac$ and add to $b$ are called $u$ and $v$.\n\nThe signs matter. In $2x^2 - 5x - 3$, $ac = 2(-3) = -6$. The two numbers must multiply to $-6$ and add to $-5$, so they are $-6$ and 1:$$2x^2 - 6x + x - 3$$$$2x(x - 3) + 1(x - 3)$$$$(2x + 1)(x - 3)$$\n\nWhy does this work? Multiply the first answer back out:$$(2x + 1)(x + 3) = 2x^2 + 6x + 1x + 3$$\n\nThe middle numbers, 6 and 1, multiply to 6. So do the first and last numbers, 2 and 3. This always happens. With letters in place of the numbers:$$\\begin{gathered}(mx + p)(nx + q) \\\\ = mnx^2 + (mq + np)x + pq\\end{gathered}$$\n\nThe two middle numbers are $mq$ and $np$. Their product is $mnpq$. The first and last numbers are $mn$ and $pq$, and their product is also $mnpq$. That product is $ac$.",
     keyRule: {
       label: "AC Method + Grouping",
       latex: r`ax^2 + bx + c \;\xrightarrow{uv = ac,\; u+v = b}\; ax^2 + ux + vx + c \;\xrightarrow{\text{group}}\; (mx + p)(nx + q)`,
-      summary: "After confirming $\\gcd(a, b, c) = 1$, find $uv = ac$ with $u + v = b$, split the middle term, and factor by grouping."
+      summary: "First make sure that $a$, $b$ and $c$ share no common factor except 1, written $\\gcd(a,\\ b,\\ c) = 1$. Find $u$ and $v$ with $uv = ac$ and $u + v = b$. Split the middle term into $ux + vx$. Then factor by grouping."
     },
     steps: [
-      { title: "Check GCF = 1, then compute ac", body: "Multiply the leading coefficient $a$ by the constant $c$ (keeping signs)." },
-      { title: "Find the split pair (u, v)", body: "Find two integers multiplying to $ac$ and adding to $b$." },
-      { title: "Split bx and group", body: "Rewrite $ax^2 + ux + vx + c$ and factor each pair by grouping." },
-      { title: "FOIL-check all three terms", body: "Verify leading term, middle term, and constant match the original quadratic." }
+      { title: "Take out any common factor, then find $ac$", body: "If $a$, $b$ and $c$ share a **greatest common factor** (GCF) larger than 1, factor it out first. For example, $4x^2 + 14x + 6 = 2(2x^2 + 7x + 3)$. Then multiply $a$ by $c$, and keep the signs." },
+      { title: "Find $u$ and $v$", body: "Find two integers that multiply to $ac$ and add to $b$. If $ac$ is positive, they have the same sign. If $ac$ is negative, they have different signs." },
+      { title: "Split the middle term and group", body: "Rewrite the quadratic as $ax^2 + ux + vx + c$. Factor the first pair, then the second pair. The same parentheses should appear in both." },
+      { title: "Check by multiplying", body: "Use FOIL (first, outer, inner, last) on your answer. The $x^2$ term, the $x$ term and the constant must all match the original." }
     ],
     microLabId: null,
     contrastCard: {
       type: "contrast-card",
       title: "Monic vs. General AC Factoring",
-      left: { title: "a = 1 (Direct)", latex: r`x^2 + 5x + 6 = (x + 2)(x + 3)`, summary: "Product is $c = 6$ directly." },
-      right: { title: "a > 1 (Use ac)", latex: r`2x^2 + 7x + 3 \xrightarrow{ac=6} 2x^2 + 6x + x + 3 = (2x+1)(x+3)`, summary: "Product is $ac = 6$, then split and group." }
+      left: { title: "a = 1 (Direct)", latex: r`x^2 + 5x + 6 = (x + 2)(x + 3)`, summary: "Two numbers multiply to $c = 6$ and add to 5. They go straight into the factors." },
+      right: { title: "a ≠ 1 (Use ac)", latex: r`2x^2 + 7x + 3 \xrightarrow{ac=6} 2x^2 + 6x + x + 3 = (2x+1)(x+3)`, summary: "Two numbers multiply to $ac = 6$ and add to 7. Use them to split the middle term, then group." }
     },
     examples: [
       {
@@ -346,7 +346,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
         prompt: "Factor $3x^2 + 7x - 6$ completely.",
         steps: [
           { latex: r`ac = 3(-6) = -18 \Rightarrow (+9, -2)`, annotation: "$9(-2) = -18$ and $9 + (-2) = 7$." },
-          { latex: r`3x^2 + 9x - 2x - 6 = 3x(x + 3) - 2(x + 3)`, annotation: "Split $7x$ and group." },
+          { latex: r`\begin{gathered}3x^2 + 9x - 2x - 6 \\ = 3x(x + 3) - 2(x + 3)\end{gathered}`, annotation: "Split $7x$ and group." },
           { latex: r`(3x - 2)(x + 3)`, annotation: "Pull out the shared binomial $(x + 3)$." }
         ]
       },
@@ -356,14 +356,14 @@ export const U5_LESSONS: Record<string, Lesson> = {
         prompt: "Factor $6x^2 - 11x + 4$.",
         steps: [
           { latex: r`ac = 24 \Rightarrow (-8, -3)`, annotation: "Both negative since $ac > 0$ and $b < 0$." },
-          { latex: r`6x^2 - 8x - 3x + 4 = 2x(3x - 4) - 1(3x - 4) = (2x - 1)(3x - 4)`, annotation: "Factor $-1$ from the second pair to match $(3x - 4)$." }
+          { latex: r`\begin{gathered}6x^2 - 8x - 3x + 4 \\ = 2x(3x - 4) - 1(3x - 4) \\ = (2x - 1)(3x - 4)\end{gathered}`, annotation: "Factor $-1$ from the second pair to match $(3x - 4)$." }
         ]
       }
     ],
     traps: [
       {
-        title: "Plugging the AC split numbers directly into (x + u)(x + v) without grouping",
-        text: "When $a \\neq 1$, $u$ and $v$ are ONLY the middle-term split numbers—you must still group to get the true factors.",
+        title: "Putting $u$ and $v$ straight into $(x + u)(x + v)$",
+        text: "That works only when $a = 1$. For $2x^2 + 7x + 3$, $u$ and $v$ are 6 and 1, but $(x + 6)(x + 1) = x^2 + 7x + 6$. The first and last terms are wrong. Use $u$ and $v$ to split the middle term, then group.",
         wrongLatex: r`2x^2 + 7x + 3 = (x + 6)(x + 1)`,
         rightLatex: r`2x^2 + 7x + 3 = (2x + 1)(x + 3)`
       }
@@ -382,7 +382,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
         { label: "$ac$ should equal $5$.", correct: false },
         { label: "$2x^2 + 5x + 3$ is prime.", correct: false }
       ],
-      counterexample: "$(x + 2)(x + 3) = x^2 + 5x + 6$, which misses the $2x^2$ and $+3$!",
+      counterexample: "$(x + 2)(x + 3) = x^2 + 5x + 6$, which misses the $2x^2$ and $+3$.",
       fixedLatex: r`2x^2 + 2x + 3x + 3 = (2x + 3)(x + 1)`
     },
     widgets: [],

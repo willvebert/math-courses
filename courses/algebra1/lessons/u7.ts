@@ -11,25 +11,25 @@ export const U7_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U5.S6", "U6.S3"],
     whyItMatters:
-      "Before reaching for heavy formulas, most quadratic equations in algebra yield in seconds to two crisp properties: isolating a lone square with the Square-Root Property or factoring when set equal to zero with the Zero-Product Property. Mastering both saves time and eliminates needless expansion.",
+      "A **quadratic equation** has $x^2$ as its highest power. Many of them can be solved with one of two short methods, without a long formula. If $x$ appears only inside one square, take a square root. If the quadratic factors, set it equal to 0 and use the factors. This lesson teaches both, and how to tell which one fits.",
     intuition:
-      "When $x$ only appears inside a single square like $2(x - 3)^2 - 8 = 10$, peel off the outside layers to isolate $(x - 3)^2 = 9$. Taking the square root gives BOTH signs ($x - 3 = \\pm 3$) because both $+3$ and $-3$ square to $9$—and if the isolated square equals a negative number, STOP immediately (No Real Solution)! When an equation has both $x^2$ and $x$ terms, you MUST move everything onto one side equal to $0$ BEFORE factoring: the Zero-Product Property works ONLY for $0$ (if $ab = 12$, neither factor needs to equal $12$, whereas if $ab = 0$, at least one factor MUST be $0$).",
+      "Solve $x^2 = 9$. Which numbers have a square of 9? Both 3 and $-3$ do:$$x = 3\\text{ or }x = -3$$\n\nA short way to write both is $x = \\pm 3$, read \"plus or minus 3.\" This is the **Square-Root Property**.\n\nNow solve $2(x - 3)^2 - 8 = 10$. Here $x$ appears only inside the square, so get the square alone. Add 8, then divide by 2:$$2(x - 3)^2 = 18$$$$(x - 3)^2 = 9$$\n\nTake the square root of both sides, and keep both signs:$$x - 3 = 3\\text{ or }x - 3 = -3$$$$x = 6\\text{ or }x = 0$$\n\nWhat if the square equals a negative number, as in $(x - 3)^2 = -4$? No real number has a negative square, so stop. There is **no real solution**.\n\nOther equations have both an $x^2$ term and an $x$ term, such as $x^2 - 5x + 6 = 0$. Factor the left side:$$(x - 2)(x - 3) = 0$$\n\nWhen two numbers multiply to 0, at least one of them must be 0. This is the **Zero-Product Property**. So set each factor equal to 0:$$x - 2 = 0\\text{ or }x - 3 = 0$$$$x = 2\\text{ or }x = 3$$\n\nThis works only with 0. If $ab = 12$, then $a$ and $b$ could be 3 and 4, or 2 and 6, so neither one has to be 12. That is why you must move every term to one side, so that the other side is 0, before you factor.",
     keyRule: {
       label: "Two Fast Quadratic Solvers",
       latex: r`u^2 = k \;(k \ge 0) \iff u = \pm\sqrt{k}, \qquad A \cdot B = 0 \iff A = 0 \text{ or } B = 0`,
-      summary: "Always include $\\pm$ on the Square-Root Property (and check $k < 0$), and always set equal to $0$ before using the Zero-Product Property."
+      summary: "For a square: get it alone, then write $\\pm$ when you take the square root. If $k$ is negative, there is no real solution. If $k$ is 0, there is one solution. For factors: make one side 0 first, then set each factor equal to 0. The symbol $\\iff$ means that each statement leads to the other."
     },
     steps: [
-      { title: "Check whether x sits in a single square", body: "If no lone linear $x$-term exists, isolate $(x - h)^2 = k$." },
-      { title: "Take +/- square root (or stop if k < 0)", body: "If $k < 0$, report `NO_SOLUTION`; otherwise write $x - h = \\pm\\sqrt{k}$ and solve both branches." },
-      { title: "For factoring, set equal to 0 FIRST", body: "Move all terms to one side so RHS $= 0$, factor completely, and set every variable factor to $0$." }
+      { title: "Check whether $x$ appears only inside one square", body: "If there is no separate **linear term** (a term with plain $x$, such as $-5x$), get the square alone, in the form $(x - h)^2 = k$." },
+      { title: "Take the square root with $\\pm$, or stop", body: "If $k$ is negative, there is no real solution (`NO_SOLUTION`). Otherwise write $x - h = \\pm \\sqrt{k}$, and solve both equations." },
+      { title: "To solve by factoring, make one side 0 first", body: "Move all terms to one side. Factor completely. Set each factor that contains a variable equal to 0." }
     ],
     microLabId: null,
     contrastCard: {
       type: "contrast-card",
       title: "Valid Zero-Product vs. Non-Zero Trap",
-      left: { title: "Valid (= 0)", latex: r`(x - 2)(x + 5) = 0 \Rightarrow x = 2, -5`, summary: "Only $0$ forces a factor to vanish." },
-      right: { title: "Invalid (= 12)", latex: r`x(x - 4) = 12 \not\Rightarrow x = 12 \text{ or } x - 4 = 12`, summary: "Must rewrite $x^2 - 4x - 12 = 0$ first!" }
+      left: { title: "Valid (= 0)", latex: r`(x - 2)(x + 5) = 0 \Rightarrow x = 2, -5`, summary: "The product is 0, so one of the factors must be 0." },
+      right: { title: "Invalid (= 12)", latex: r`x(x - 4) = 12 \not\Rightarrow x = 12 \text{ or } x - 4 = 12`, summary: "The product is 12, so this step is not allowed. Rewrite it as $x^2 - 4x - 12 = 0$ first. Then $(x - 6)(x + 2) = 0$, so $x = 6$ or $x = -2$." }
     },
     examples: [
       {
@@ -53,8 +53,8 @@ export const U7_LESSONS: Record<string, Lesson> = {
     ],
     traps: [
       {
-        title: "Forgetting the negative branch when taking a square root",
-        text: "Both $(+4)^2$ and $(-4)^2$ equal $16$, so $(x - 1)^2 = 16$ always has TWO solutions.",
+        title: "Forgetting the negative square root",
+        text: "Both $4^2$ and $(-4)^2$ equal 16. So $(x - 1)^2 = 16$ gives two equations: $x - 1 = 4$ and $x - 1 = -4$. The solutions are 5 and $-3$.",
         wrongLatex: r`(x - 1)^2 = 16 \Rightarrow x = 5`,
         rightLatex: r`(x - 1)^2 = 16 \Rightarrow x = 5,\; -3`
       }
@@ -165,25 +165,25 @@ export const U7_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 13,
     prereqs: ["U7.S2"],
     whyItMatters:
-      "The Quadratic Formula is the universal master key that solves every single quadratic equation—rational, irrational, or applied decimal—without exception. Mastering sign discipline inside the discriminant $b^2 - 4ac$ and simplifying exact radicals makes this method completely reliable under exam pressure.",
+      "Factoring works only for some quadratic equations. The **Quadratic Formula** works for all of them. It gives exact answers even when the solutions are **irrational**, which means they cannot be written as fractions of integers. It also handles decimals from real measurements, and it shows when there is no real solution. Most mistakes with it are sign mistakes, so this lesson shows where to be careful.",
     intuition:
-      "Completing the square once on the general equation $ax^2 + bx + c = 0$ produces the Quadratic Formula $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$. Notice its geometric structure: $-\\frac{b}{2a}$ is the parabola's axis of symmetry, and $\\pm\\frac{\\sqrt{b^2 - 4ac}}{2a}$ steps symmetrically left and right from the axis to reach both $x$-intercepts! Always move all terms to one side ($= 0$) BEFORE reading $a, b, c$, wrap negative $b$ in parentheses so $(-b)^2$ stays positive, and divide the ENTIRE numerator by $2a$.",
+      "Solve $x^2 + 3x - 10 = 0$. Compare it with $ax^2 + bx + c = 0$. The numbers are $a = 1$, $b = 3$ and $c = -10$. The formula is:$$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$\n\nWork out the part under the square root first. It is called the **discriminant**, written $\\Delta$:$$\\Delta = 3^2 - 4(1)(-10) = 9 + 40 = 49$$\n\nNow put the numbers into the formula:$$x = \\frac{-3 \\pm \\sqrt{49}}{2} = \\frac{-3 \\pm 7}{2}$$$$x = 2\\text{ or }x = -5$$\n\nCheck $x = 2$: $4 + 6 - 10 = 0$.\n\nNext, solve $x^2 - 6x = -7$. One side must be 0 before you read $a$, $b$ and $c$, so add 7 to both sides:$$x^2 - 6x + 7 = 0$$\n\nNow $a = 1$, $b = -6$ and $c = 7$. Put a negative $b$ in parentheses when you square it. Its square is positive:$$\\Delta = (-6)^2 - 4(1)(7) = 36 - 28 = 8$$\n\nSince $-b = -(-6) = 6$, and $\\sqrt{8} = 2\\sqrt{2}$:$$x = \\frac{6 \\pm 2\\sqrt{2}}{2} = 3 \\pm \\sqrt{2}$$\n\nBoth parts of the top, 6 and $2\\sqrt{2}$, are divided by 2. These are exact answers. As decimals they are about 4.41 and 1.59.\n\nWhere does the formula come from? In Lesson 7.2 you completed the square with numbers. Do the same steps with the letters in $ax^2 + bx + c = 0$, and you get the Quadratic Formula.\n\nIt also describes the graph. Split it into two parts:$$x = -\\frac{b}{2a} \\pm \\frac{\\sqrt{b^2 - 4ac}}{2a}$$\n\nThe first part, $-\\frac{b}{2a}$, is the **axis of symmetry**, the vertical line through the middle of the parabola. The second part is how far you move left and right from that line to reach the two $x$-intercepts. In the last example, the axis is $x = 3$, and the $x$-intercepts are $\\sqrt{2}$ to the left and right of it.",
     keyRule: {
       label: "The Quadratic Formula",
       latex: r`ax^2 + bx + c = 0 \;\Rightarrow\; x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
-      summary: "Set equal to $0$ first, evaluate $\\Delta = b^2 - 4ac$ with parentheses around negatives, then simplify both $\\pm$ branches."
+      summary: "Make one side 0 first. Here $a$ cannot be 0. Work out the discriminant, $\\Delta = b^2 - 4ac$, with parentheses around negative numbers. Then work out both answers, one with + and one with $-$. If $\\Delta$ is negative, there is no real solution."
     },
     steps: [
-      { title: "Rewrite in standard form = 0", body: "Move every term to one side so you read the true signed values of $a, b, c$." },
-      { title: "Compute the discriminant first", body: "Calculate $\\Delta = (b)^2 - 4(a)(c)$ carefully, watching double negatives when $a$ and $c$ have opposite signs." },
-      { title: "Plug into the formula and simplify", body: "Compute $\\frac{-b \\pm \\sqrt{\\Delta}}{2a}$, dividing BOTH $-b$ and $\\sqrt{\\Delta}$ by $2a$ (or round applied contexts to hundredths)." }
+      { title: "Make one side 0", body: "Move every term to one side. Then read $a$, $b$ and $c$, each with its sign." },
+      { title: "Work out the discriminant", body: "Find $\\Delta = (b)^2 - 4(a)(c)$. If $a$ and $c$ have opposite signs, then $-4ac$ is positive, so you add." },
+      { title: "Put the numbers into the formula and simplify", body: "Work out $\\frac{-b \\pm \\sqrt{\\Delta }}{2a}$. Divide both $-b$ and $\\sqrt{\\Delta }$ by $2a$. Leave an exact answer, unless the problem is about a real measurement. Then round to the nearest hundredth." }
     ],
     microLabId: null,
     contrastCard: {
       type: "contrast-card",
       title: "Exact Roots vs. Applied Decimal Roots",
-      left: { title: "Pure Algebra (Exact)", latex: r`x = \frac{5 \pm \sqrt{49}}{4} \Rightarrow 3,\; -\frac{1}{2}`, summary: "Keep exact fractions or simplified radicals (no calculator)." },
-      right: { title: "Physics Context (Decimal)", latex: r`t = \frac{36 + \sqrt{2064}}{32} \approx 2.54 \text{ s}`, summary: "Keep physical $t > 0$ root and round cleanly." }
+      left: { title: "Pure Algebra (Exact)", latex: r`x = \frac{5 \pm \sqrt{49}}{4} \Rightarrow 3,\; -\frac{1}{2}`, summary: "Leave fractions and simplified radicals as they are. No calculator is needed." },
+      right: { title: "Physics Context (Decimal)", latex: r`t = \frac{36 + \sqrt{2064}}{32} \approx 2.54 \text{ s}`, summary: "Here $t$ is a time after the start, so keep the positive answer. Then round." }
     },
     examples: [
       {
@@ -191,8 +191,8 @@ export const U7_LESSONS: Record<string, Lesson> = {
         title: "Example 1 — Rearrange to Zero & Solve",
         prompt: "Solve $2x^2 - 5x = 3$ using the Quadratic Formula.",
         steps: [
-          { latex: r`2x^2 - 5x - 3 = 0 \Rightarrow a = 2,\; b = -5,\; c = -3`, annotation: "Move $3$ to the left side first." },
-          { latex: r`\Delta = (-5)^2 - 4(2)(-3) = 25 + 24 = 49`, annotation: "Watch $(-5)^2 = +25$ and $-4(2)(-3) = +24$." },
+          { latex: r`\begin{gathered}2x^2 - 5x - 3 = 0 \\ \Rightarrow a = 2,\; b = -5,\; c = -3\end{gathered}`, annotation: "Move $3$ to the left side first." },
+          { latex: r`\begin{gathered}\Delta = (-5)^2 - 4(2)(-3) \\ = 25 + 24 = 49\end{gathered}`, annotation: "Watch $(-5)^2 = +25$ and $-4(2)(-3) = +24$." },
           { latex: r`x = \frac{5 \pm 7}{4} \Rightarrow x = 3,\; -\frac{1}{2}`, annotation: "Simplify both branches." }
         ]
       },
@@ -201,15 +201,15 @@ export const U7_LESSONS: Record<string, Lesson> = {
         title: "Example 2 — Applied Projectile Landing Time",
         prompt: "Find when $h(t) = -16t^2 + 32t + 10$ hits the ground ($h = 0$), to the nearest hundredth.",
         steps: [
-          { latex: r`\Delta = 32^2 - 4(-16)(10) = 1024 + 640 = 1664`, annotation: "Compute discriminant." },
-          { latex: r`t = \frac{-32 - \sqrt{1664}}{-32} = \frac{32 + \sqrt{1664}}{32} \approx 2.27 \text{ s}`, annotation: "Keep the positive time root." }
+          { latex: r`\begin{gathered}\Delta = 32^2 - 4(-16)(10) \\ = 1024 + 640 = 1664\end{gathered}`, annotation: "Compute discriminant." },
+          { latex: r`\begin{gathered}t = \frac{-32 - \sqrt{1664}}{-32} \\ = \frac{32 + \sqrt{1664}}{32} \approx 2.27 \text{ s}\end{gathered}`, annotation: "Keep the positive time root." }
         ]
       }
     ],
     traps: [
       {
-        title: "Dividing only -b by 2a instead of the entire numerator",
-        text: "The fraction bar stretches under BOTH $-b$ AND $\\pm\\sqrt{\\Delta}$ — cancel a common factor ONLY when it divides all three pieces.",
+        title: "Dividing only $-b$ by $2a$",
+        text: "The fraction bar goes under the whole top, so $2a$ divides both $-b$ and $\\sqrt{\\Delta }$. In $\\frac{4 \\pm \\sqrt{12}}{2}$, first simplify $\\sqrt{12}$ to $2\\sqrt{3}$. Then divide both parts by 2: $2 \\pm \\sqrt{3}$. You can cancel a common factor only if it divides all three numbers: here the 4, the 2 in $2\\sqrt{3}$, and the 2 on the bottom.",
         wrongLatex: r`\frac{4 \pm \sqrt{12}}{2} = 2 \pm \sqrt{12}`,
         rightLatex: r`\frac{4 \pm 2\sqrt{3}}{2} = 2 \pm \sqrt{3}`
       }

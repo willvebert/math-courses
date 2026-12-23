@@ -159,29 +159,29 @@ export const U5_LESSONS: Record<string, Lesson> = {
       "U4.S1",
       "U5.S1"
     ],
-    "whyItMatters": "Solving an inequality uses the exact same inverse operations as solving an equation—with ONE famous twist: multiplying or dividing both sides by a negative flips the inequality symbol. The #1 trap is flipping on the wrong cue (like seeing a negative on the right-hand side of $3x < -12$ when you are actually dividing by positive $+3$).",
-    "intuition": "Start with a true fact you can see on the number line: $2 < 5$ ($2$ sits left of $5$). Add or subtract any number—say subtract $10$ from both sides—and both dots slide left together ($-8 < -5$): the order stays the same! Now multiply both sides by $-1$: multiplying by a negative reflects the entire number line across $0$ like a mirror, sending $2 \\to -2$ and $5 \\to -5$. Suddenly $-2$ sits to the RIGHT of $-5$, so $-2 > -5$—the symbol HAD to flip! That geometric mirror explains everything: **only multiplying or dividing by a NEGATIVE reflects the number line**. In $3x < -12$, you divide by POSITIVE $+3$, so the mirror never fires and $x < -4$ keeps its sign!",
+    "whyItMatters": "You solve an inequality with the same inverse operations you use for an equation. There is one new rule: when you multiply or divide both sides by a negative number, the inequality sign flips.\n\nThe most common mistake is flipping at the wrong time. In $3x < -12$ there is a negative number, but you divide by 3, which is positive. The sign does not flip.",
+    "intuition": "Start with something you know is true:$$2 < 5$$\n\nOn a number line, 2 is to the left of 5. Subtract 10 from both sides. Both points slide left by the same amount, so their order stays the same:$$-8 < -5$$\n\nGo back to $2 < 5$ and multiply both sides by $-1$. The 2 moves to $-2$ and the 5 moves to $-5$. Now $-2$ is to the right of $-5$, so the sign must flip:$$-2 > -5$$\n\nThink of a mirror standing at 0. Multiplying by a negative number **reflects** the number line, which means every point moves to the opposite side of 0. The order reverses. Dividing by a negative number does the same.\n\nNothing else reverses the order. Adding, subtracting, and multiplying or dividing by $a$ positive number all keep the sign as it is.\n\nSo look at the number you divide by. Here it is 3, which is positive, so do not flip:$$3x < -12$$$$x < -4$$\n\nHere it is $-3$, which is negative, so flip:$$-3x < 12$$$$x > -4$$",
     "keyRule": {
       "label": "The Mirror-Flip Rule (Divisor/Multiplier Sign Only)",
-      "latex": "3x < -12 \\;\\xrightarrow{\\div (+3)}\\; x < -4 \\;(\\text{NO flip}) \\qquad \\text{vs.} \\qquad -3x < 12 \\;\\xrightarrow{\\div (-3)}\\; x > -4 \\;(\\text{FLIP!})",
-      "summary": "Flip the inequality symbol ONLY when you multiply or divide both sides by a NEGATIVE number. Adding, subtracting, or dividing by a positive NEVER flips the sign."
+      "latex": "3x < -12 \\;\\xrightarrow{\\div (+3)}\\; x < -4 \\;(\\text{no flip}) \\qquad \\text{vs.} \\qquad -3x < 12 \\;\\xrightarrow{\\div (-3)}\\; x > -4 \\;(\\text{flip})",
+      "summary": "Flip the inequality sign only when you multiply or divide both sides by a negative number. Adding or subtracting never flips it. Multiplying or dividing by $a$ positive number never flips it."
     },
     "steps": [
       {
-        "title": "Add or subtract across the symbol normally (never flip)",
-        "body": "Peel off the outside constant just like Unit 4: in $-2x + 5 \\le 13$, subtract $5$ from both sides to get $-2x \\le 8$ (no flip for subtracting!)."
+        "title": "Add or subtract first, with no flip",
+        "body": "Move the plain number away from $x$, as you did in Unit 4. In $-2x + 5 \\le 13$, subtract 5 from both sides: $-2x \\le 8$."
       },
       {
-        "title": "Check the sign of the number you are multiplying or dividing BY",
-        "body": "Ignore whether the right-hand side is negative—look ONLY at the coefficient attached to $x$."
+        "title": "Look at the number you will multiply or divide by",
+        "body": "It comes from the **coefficient**, the number multiplied by $x$. In $-2x \\le 8$ it is $-2$. A negative number on the other side does not matter."
       },
       {
-        "title": "Flip the symbol IF AND ONLY IF that multiplier/divisor is negative",
-        "body": "Dividing $-2x \\le 8$ by $-2$ flips $\\le$ to $\\ge$, giving $x \\ge -4$. Dividing $4x < -20$ by $+4$ keeps $<$, giving $x < -5$."
+        "title": "Flip the sign if, and only if, that number is negative",
+        "body": "Divide $-2x \\le 8$ by $-2$, and $\\le$ becomes $\\ge$: $x \\ge -4$. Divide $4x < -20$ by 4, and the sign stays: $x < -5$."
       },
       {
-        "title": "Verify with one test point in the ORIGINAL inequality",
-        "body": "Test $x = 0$ in $-2x + 5 \\le 13$: $5 \\le 13$ is TRUE, and $0 \\ge -4$ is TRUE ✓! A 3-second test catches every missed or phantom flip."
+        "title": "Test one point in the original inequality",
+        "body": "Try $x = 0$ in $-2x + 5 \\le 13$. It gives $5 \\le 13$, which is true. The answer $x \\ge -4$ also includes 0, so the two agree. If they disagree, look for a missed flip or an extra one."
       }
     ],
     "microLabId": "U5.M1",
@@ -195,11 +195,11 @@ export const U5_LESSONS: Record<string, Lesson> = {
         "steps": [
           {
             "latex": "-2x \\le 8",
-            "annotation": "Subtract 5 from both sides. Subtracting NEVER flips the inequality sign."
+            "annotation": "Subtract 5 from both sides. Subtracting never flips the inequality sign."
           },
           {
             "latex": "x \\ge -4",
-            "annotation": "Divide both sides by NEGATIVE −2, so flip ≤ to ≥! Check x = 0: −2(0) + 5 = 5 ≤ 13 ✓."
+            "annotation": "Divide both sides by negative −2, so flip ≤ to ≥. Check x = 0: −2(0) + 5 = 5 ≤ 13 ✓."
           }
         ]
       },
@@ -230,14 +230,14 @@ export const U5_LESSONS: Record<string, Lesson> = {
     ],
     "traps": [
       {
-        "title": "Phantom sign flip (flipping when dividing by a positive number)",
-        "text": "The divisor is **positive** ($+3$). Having a negative number ($-12$) sitting on the right side NEVER flips the inequality sign. Test $x = 0$: $0$ fits $x > -4$, yet $3(0) = 0 < -12$ is FALSE! Meanwhile $x = -5$ gives $3(-5) = -15 < -12\\;\\checkmark$.",
+        "title": "Flipping when you divide by $a$ positive number",
+        "text": "In $3x < -12$ you divide by 3, which is positive. The $-12$ on the right does not cause a flip. Test $x = 0$. It fits the wrong answer, $x > -4$, but $3(0) = 0$, and $0 < -12$ is false. Now test $x = -5$: $3(-5) = -15$, and $-15 < -12$ is true.",
         "wrongLatex": "3x < -12 \\implies x > -4",
         "rightLatex": "3x < -12 \\implies x < -4"
       },
       {
-        "title": "Forgetting to flip when dividing by a negative number",
-        "text": "Dividing both sides by $-3$ reflects the number line across $0$, so $<$ MUST flip to $>$. Test $x = 0$: $-3(0) = 0 < 12$ is TRUE ✓, so $0$ must be in your solution ($0 > -4$).",
+        "title": "Forgetting to flip when you divide by a negative number",
+        "text": "Dividing by $-3$ reflects the number line, so $<$ becomes $>$. Test $x = 0$ in $-3x < 12$: $-3(0) = 0$, and $0 < 12$ is true. So 0 must be in the solution. It is in $x > -4$, but not in $x < -4$.",
         "wrongLatex": "-3x < 12 \\implies x < -4",
         "rightLatex": "-3x < 12 \\implies x > -4"
       }
@@ -261,7 +261,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Flipped the inequality sign even though both sides were divided by POSITIVE +3",
+          "label": "Flipped the inequality sign even though both sides were divided by positive +3",
           "correct": true
         },
         {
@@ -273,7 +273,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
           "correct": false
         }
       ],
-      "counterexample": "x = 0 satisfies x > -4, yet 3(0) = 0 is NOT less than -12! Never flip when dividing by a positive.",
+      "counterexample": "x = 0 satisfies x > -4, yet 3(0) = 0 is not less than -12. Never flip when dividing by a positive.",
       "fixedLatex": "x < -4"
     },
     "widgets": [],
@@ -291,29 +291,29 @@ export const U5_LESSONS: Record<string, Lesson> = {
       "U4.S2",
       "U5.S2"
     ],
-    "whyItMatters": "Multi-step inequalities combine everything you have built so far: Unit 3 negative distribution, Unit 4 variables on both sides, and Unit 5's sign-flip check on the final division step. Keeping one calm checklist—clean each side, collect $x$, check the final divisor—prevents both sign-distribution errors and missed flips.",
-    "intuition": "Here is a great pro tip for multi-step inequalities with variables on both sides, like $5x - 3 > 8x + 6$: you can solve it **either** by moving $x$ to the left (getting $-3x > 9 \\implies x < -3$, flipping once) **or** by moving $x$ to the right to keep its coefficient positive ($-9 > 3x \\implies -3 > x \\iff x < -3$, mirroring at the end). Both paths land on the exact same truth ($x < -3$)! Whichever side you collect $x$ on, keep your eyes on the final step: if you divide by a negative, flip the sign; if $x$ ends up on the right, mirror it to the left before graphing.",
+    "whyItMatters": "Multi-step inequalities bring together three skills you have practiced: distributing a negative number (Unit 3), solving with $x$ on both sides (Unit 4) and deciding when to flip the sign (Lesson 5.2). One short checklist covers them all. Simplify each side, collect $x$ on one side, then look at the number you divide by.",
+    "intuition": "Start with $-2x < 8$. Divide both sides by $-2$ and flip the sign:$$x > -4$$\n\nCheck with $x = 0$. The left side is $-2(0) = 0$, and $0 < 8$ is true. Also, $0 > -4$ is true, so the two agree.\n\nYou solve an inequality the same way you solve an equation, with one extra rule. When you multiply or divide both sides by a negative number, flip the inequality sign.\n\nA longer problem uses the same rule. Take $7 - 3(x + 1) > 10$. Distribute the $-3$, then combine like terms:$$7 - 3x - 3 > 10$$$$4 - 3x > 10$$\n\nSubtract 4 from both sides. Then divide by $-3$ and flip:$$-3x > 6$$$$x < -2$$\n\nSometimes $x$ is on both sides, as in $5x - 3 > 8x + 6$. You can collect $x$ on either side. To collect it on the left, subtract $8x$ and add 3. Then divide by $-3$ and flip:$$-3x > 9$$$$x < -3$$\n\nTo collect it on the right, subtract $5x$ and subtract 6. Then divide by 3. Since 3 is positive, do not flip:$$-9 > 3x$$$$-3 > x$$\n\nThis says $-3$ is greater than $x$, which means $x$ is less than $-3$. Write it with $x$ first before you graph it: $x < -3$. This is called **mirroring**: the two sides trade places, and the sign turns so that it still opens toward the larger number. Both ways give the same answer.",
     "keyRule": {
       "label": "Multi-Step Inequality Playbook",
       "latex": "\\text{Distribute} \\;\\to\\; \\text{Combine} \\;\\to\\; \\text{Collect } x \\;\\to\\; \\text{Divide (Flip iff } < 0\\text{)}",
-      "summary": "Simplify both sides cleanly first, collect variable terms on one side, watch the sign of your final divisor, and verify with a quick test point."
+      "summary": "Simplify both sides. Collect the $x$ terms on one side. Divide by the **coefficient**, the number multiplied by $x$. Flip the sign if, and only if, you divide by a negative (\"iff\" in the rule means \"if and only if\"). Then check with a test point."
     },
     "steps": [
       {
-        "title": "Distribute and combine like terms on each side separately",
-        "body": "Watch STOP walls like $4 - 2(x - 3) \\le 12$: distribute $-2$ first ($4 - 2x + 6 \\le 12$) and combine ($-2x + 10 \\le 12$)."
+        "title": "Distribute, then combine like terms on each side",
+        "body": "In $4 - 2(x - 3) \\le 12$, do not start with $4 - 2$. The 2 is multiplied by the parentheses. Distribute $-2$ first: $4 - 2x + 6 \\le 12$. Then combine: $-2x + 10 \\le 12$."
       },
       {
-        "title": "Collect variable terms onto one side (no flip for adding/subtracting)",
-        "body": "Move all $x$ terms to one side and all constants to the other. Adding or subtracting variable terms NEVER flips the sign."
+        "title": "Collect the $x$ terms on one side",
+        "body": "Get the $x$ terms on one side and the **constants** (the plain numbers) on the other. Adding or subtracting never flips the sign, even when the term contains $x$. Here, subtract 10: $-2x \\le 2$."
       },
       {
-        "title": "Divide by the final coefficient—flip ONLY if negative",
-        "body": "If your final coefficient is negative (like $-2x \\le 2$), divide by $-2$ and flip to $x \\ge -1$. Leave non-integers as reduced improper fractions."
+        "title": "Divide by the coefficient, and flip only if it is negative",
+        "body": "In $-2x \\le 2$ the coefficient is $-2$, so divide and flip: $x \\ge -1$. If the answer is not an integer (a whole number or the negative of one), leave it as a reduced improper fraction."
       },
       {
-        "title": "Check one easy number (like x = 0) in the ORIGINAL inequality",
-        "body": "Plugging $x = 0$ into $4 - 2(0 - 3) \\le 12$ gives $4 + 6 = 10 \\le 12$ (TRUE), matching $0 \\ge -1$ ✓!"
+        "title": "Check an easy number in the original inequality",
+        "body": "Try $x = 0$. The left side is $4 - 2(0 - 3) = 4 + 6 = 10$, and $10 \\le 12$ is true. The answer $x \\ge -1$ also includes 0, so the two agree."
       }
     ],
     "microLabId": null,
@@ -323,12 +323,12 @@ export const U5_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Collect x on Left (Flip on ÷ −3)",
         "latex": "5x - 3 > 8x + 6",
-        "summary": "Both paths produce the exact same solution x < −3!"
+        "summary": "You divide by $-3$, so the sign flips."
       },
       "right": {
         "title": "Collect x on Right (Mirror at End)",
         "latex": "5x - 3 > 8x + 6",
-        "summary": "Both paths produce the exact same solution x < −3!"
+        "summary": "You divide by 3, so the sign stays. Then write $x$ first."
       },
       "steps": [
         {
@@ -344,7 +344,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
         {
           "leftLatex": "x < -3 \\;(\\text{flipped } > \\text{ on } \\div -3)",
           "rightLatex": "-3 > x \\iff x < -3 \\;(\\text{mirrored})",
-          "note": "Both paths produce the exact same solution x < −3!"
+          "note": "Both ways give x < −3."
         }
       ]
     },
@@ -357,7 +357,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
         "steps": [
           {
             "latex": "4 - 2x + 6 \\le 12",
-            "annotation": "Distribute −2 across (x − 3), leaving 4 waiting behind the STOP wall."
+            "annotation": "Distribute −2 across (x − 3), and leave the 4 as it is. Do not subtract 2 from 4 first."
           },
           {
             "latex": "-2x + 10 \\le 12 \\implies -2x \\le 2",
@@ -365,7 +365,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
           },
           {
             "latex": "x \\ge -1",
-            "annotation": "Divide both sides by NEGATIVE −2 and flip ≤ to ≥! Check x = 0: 4 − 2(−3) = 10 ≤ 12 ✓."
+            "annotation": "Divide both sides by negative −2 and flip ≤ to ≥. Check x = 0: 4 − 2(−3) = 10 ≤ 12 ✓."
           }
         ]
       },
@@ -376,24 +376,36 @@ export const U5_LESSONS: Record<string, Lesson> = {
         "promptLatex": "3(x - 1) > 7x + 4",
         "steps": [
           {
-            "latex": "-4x > 7 \\implies x < -\\frac{7}{4}",
-            "annotation": "Divide by −4 and flip > to <. Check x = −2: 3(−3) = −9 > −10 ✓."
+            "latex": "3x - 3 > 7x + 4",
+            "annotation": "Distribute the 3."
+          },
+          {
+            "latex": "-4x - 3 > 4",
+            "annotation": "Subtract 7x from both sides."
+          },
+          {
+            "latex": "-4x > 7",
+            "annotation": "Add 3 to both sides."
+          },
+          {
+            "latex": "x < -\\frac{7}{4}",
+            "annotation": "Divide by −4 and flip the sign. Check x = −2: the left side is 3(−3) = −9, the right side is 7(−2) + 4 = −10, and −9 > −10 is true."
           }
         ]
       }
     ],
     "traps": [
       {
-        "title": "Forgetting to flip on the final negative division after a long multi-step solve",
-        "text": "It is easy to focus on the algebra steps and forget the mirror flip on the very last line when dividing by $-3$. Test $x = 0$: $5 - 3(0) = 5 \\le 17$ is TRUE, so $0$ belongs in the solution ($0 \\ge -4\\;\\checkmark$, NOT $0 \\le -4$!).",
+        "title": "Forgetting to flip at the end of a long problem",
+        "text": "After several steps, it is easy to miss that the last one divides by $-3$. Test $x = 0$ in $5 - 3x \\le 17$: $5 - 3(0) = 5$, and $5 \\le 17$ is true. So 0 must be in the solution. It is in $x \\ge -4$, but it is not in $x \\le -4$.",
         "wrongLatex": "5 - 3x \\le 17 \\implies -3x \\le 12 \\implies x \\le -4",
         "rightLatex": "5 - 3x \\le 17 \\implies -3x \\le 12 \\implies x \\ge -4"
       },
       {
-        "title": "Flipping the sign during negative distribution",
-        "text": "Distributing only REWRITES the left side in an equal form—it does NOT multiply both sides by a negative, so the sign does NOT flip until you actually divide both sides by $-2$! Test $x = 0$: $-2(0 - 3) = +6 < 8$ is TRUE ✓, matching $0 > -1$.",
+        "title": "Flipping the sign when you distribute a negative",
+        "text": "Distributing rewrites one side in an equal form. It does not multiply both sides, so the sign stays. Flip only later, when you divide both sides by $-2$. Test $x = 0$: $-2(0 - 3) = 6$, and $6 < 8$ is true. The answer $x > -1$ also includes 0.",
         "wrongLatex": "-2(x - 3) < 8 \\implies -2x + 6 > 8",
-        "rightLatex": "-2(x - 3) < 8 \\implies -2x + 6 < 8 \\implies x > -1"
+        "rightLatex": "\\begin{gathered}-2(x - 3) < 8 \\implies -2x + 6 < 8 \\\\ \\implies x > -1\\end{gathered}"
       }
     ],
     "errorDebugger": {
@@ -430,7 +442,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
           "correct": false
         }
       ],
-      "counterexample": "At x = 0: 5 - 2(1) = 3 < 11 is TRUE, so x = 0 MUST be a solution (x > -4, not x < -4).",
+      "counterexample": "At x = 0: 5 - 2(1) = 3 < 11 is true, so x = 0 must be a solution (x > -4, not x < -4).",
       "fixedLatex": "x > -4"
     },
     "widgets": [],

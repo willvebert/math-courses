@@ -739,29 +739,29 @@ export const U4_LESSONS: Record<string, Lesson> = {
       "U4.S2",
       "U4.S3"
     ],
-    "whyItMatters": "Word problems feel hard only when you try to jump straight from a paragraph to a final number in your head. Breaking every problem into four calm boxes—Define the unknown, Write the equation, Solve it, and Check back into the story—turns gym-plan comparisons, perimeter puzzles, and consecutive-integer riddles into routine Unit 4 equations.",
-    "intuition": "Almost every Prealgebra equation word problem belongs to one of four simple blueprints. A **flat fee + per-unit rate** story (like \"45-dollar signup plus 12 dollars per month equals 117 dollars\") always builds `Start + Rate × x = Total` ($45 + 12m = 117$). A **break-even comparison** sets two plans equal ($45 + 12m = 20 + 17m$). An **algebraic perimeter** adds ALL FOUR sides of a rectangle ($2l + 2w = P$, not just $l + w$!). And **consecutive integers** step by $+1$ ($n, n+1, n+2$), while consecutive *even* or *odd* integers step by $+2$ ($n, n+2, n+4$). Separating the setup from the solving keeps your head completely clear.",
+    "whyItMatters": "Word problems feel hard when you try to go from the story to the answer in one jump. Four smaller steps make them manageable. Define the unknown, write the equation, solve it, then check the answer in the story. The same four steps work for gym plans, perimeters and puzzles about consecutive integers.",
+    "intuition": "A gym charges \\$45 to join and \\$12 per month. You have paid \\$117 in total. How many months is that? Let $m$ be the number of months:$$45 + 12m = 117$$$$12m = 72$$$$m = 6$$\n\nThe \\$45 is paid once, so it stands alone. The \\$12 is paid every month, so it is multiplied by $m$. This is a **flat fee plus a rate**: `Start + Rate × x = Total`.\n\nMost equation word problems in this course fit one of four patterns. That was the first. Here are the other three.\n\n**Break-even comparison.** Two plans cost the same amount, so set them equal. A second gym charges \\$20 to join and \\$17 per month:$$45 + 12m = 20 + 17m$$\n\n**Perimeter.** The perimeter is the distance all the way around a shape. A rectangle has four sides: two lengths and two widths. With length $l$ and width $w$:$$2l + 2w = P$$\n\nAdding only $l + w$ covers half of the way around.\n\n**Consecutive integers.** These are integers in a row, such as 5, 6, 7. Each is 1 more than the one before, so call them:$$n,\\ n + 1,\\ n + 2$$\n\nConsecutive even integers, such as 4, 6, 8, go up by 2. So do consecutive odd integers, such as 5, 7, 9. Both use:$$n,\\ n + 2,\\ n + 4$$",
     "keyRule": {
       "label": "The Four Word-Problem Blueprints",
       "latex": "\\text{Start} + \\text{Rate}\\cdot x = \\text{Total} \\qquad|\\qquad \\text{Plan A} = \\text{Plan B} \\qquad|\\qquad 2l + 2w = P",
-      "summary": "Always name your variable with units first, match the story to its structure, solve with Unit 4 steps, and verify your final answer back in the original English sentences."
+      "summary": "Name the variable first, with its units. Match the story to a pattern: one total, two equal plans, a perimeter or consecutive integers ($n,\\ n + 1,\\ n + 2$, or $n$, $n + 2$, $n + 4$ for even or odd). Solve with the Unit 4 steps. Then check your answer in the original story."
     },
     "steps": [
       {
-        "title": "Box 1 — Define the unknown with units",
-        "body": "Read the final question sentence and assign one clear letter (e.g., \"Let $m$ = number of months\")."
+        "title": "Box 1: Define the unknown, with units",
+        "body": "Read the final question first. Choose one letter for what it asks, and write down what it stands for: \"Let $m$ = number of months.\""
       },
       {
-        "title": "Box 2 — Write the math equation from clue words",
-        "body": "Pair every recurring word (*per, each, every*) with $x$, keep one-time fees constant, and translate *is / equals / same cost* as `=`."
+        "title": "Box 2: Write the equation from clue words",
+        "body": "Words such as *per*, *each* and *every* point to a rate, so that number is multiplied by the variable. A one-time fee stands alone. Words such as *is*, *equals* and *same cost* become =."
       },
       {
-        "title": "Box 3 — Solve the equation cleanly",
-        "body": "Ignore the story for a moment and solve your equation using Unit 4 inverse operations."
+        "title": "Box 3: Solve the equation",
+        "body": "Set the story aside for a moment. Solve with the inverse operations from Unit 4."
       },
       {
-        "title": "Box 4 — Sanity-check units and story",
-        "body": "Plug your answer back into the English story! Check that the sign, size, and units make sense—and verify whether the question asked for $x$ or for a larger piece like the rectangle's length ($2w + 3$)."
+        "title": "Box 4: Check the units and the story",
+        "body": "Put your answer back into the story. Do the sign, size and units make sense? Then read the question again. It may ask for $x$, or for something built from $x$, such as a rectangle's length, $2w + 3$."
       }
     ],
     "microLabId": null,
@@ -771,12 +771,12 @@ export const U4_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Single Plan (Total Given)",
         "latex": "\\text{\"\\$45 fee + \\$12/mo = \\$117\"}",
-        "summary": "Check both in the story: at 5 months both plans cost $105 ✓."
+        "summary": "One plan with a known total. At 6 months the cost is $45 + 12(6) = \\$117$."
       },
       "right": {
         "title": "Break-Even (Two Plans Equal)",
         "latex": "\\text{\"\\$45 + \\$12/mo vs. \\$20 + \\$17/mo\"}",
-        "summary": "Check both in the story: at 5 months both plans cost $105 ✓."
+        "summary": "Two plans set equal. At 5 months both cost \\$105: $45 + 12(5)$ and $20 + 17(5)$."
       },
       "steps": [
         {
@@ -792,7 +792,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
         {
           "leftLatex": "12m = 72 \\implies m = 6 \\text{ months}",
           "rightLatex": "25 = 5m \\implies m = 5 \\text{ months}",
-          "note": "Check both in the story: at 5 months both plans cost $105 ✓."
+          "note": "Check in the story. Left: at 6 months the plan costs $117 ✓. Right: at 5 months both plans cost $105 ✓."
         }
       ]
     },
@@ -836,25 +836,25 @@ export const U4_LESSONS: Record<string, Lesson> = {
     ],
     "traps": [
       {
-        "title": "Using only TWO sides instead of all FOUR sides for rectangle perimeter",
-        "text": "Perimeter walks all the way around all FOUR sides: two widths plus two lengths. If $w = 15.5$ and $l = 18.5$, all 4 sides add to $68 \\neq 34$! With $w = 7, l = 10$, $2(7) + 2(10) = 34\\;\\checkmark$.",
+        "title": "Adding only two sides for a rectangle's perimeter",
+        "text": "The perimeter goes around all four sides: two widths and two lengths. The wrong equation gives $w = 15.5$ and a length of 18.5, and those four sides add to 68, not 34. With $w = 7$ and length 10, $2(7) + 2(10) = 34$, which is correct.",
         "wrongLatex": "(w + 3) + w = 34 \\implies w = 15.5",
         "rightLatex": "2(w + 3) + 2w = 34 \\implies w = 7"
       },
       {
-        "title": "Stepping consecutive ODD integers by +1 instead of +2",
-        "text": "Odd integers skip every even number—from $11$ to $13$ to $15$ adds $+2$ each time, NOT $+1$! $11 + 13 + 15 = 39\\;\\checkmark$, whereas $n + (n+1) + (n+2) = 39$ gives $12, 13, 14$ (not all odd!).",
+        "title": "Adding 1 instead of 2 for consecutive odd integers",
+        "text": "Between two odd integers there is always an even one, so 11, 13, 15 go up by 2. Check: $11 + 13 + 15 = 39$. Using $n$, $n + 1$, $n + 2$ gives 12, 13, 14. They also add to 39, but they are not all odd.",
         "wrongLatex": "n + (n + 1) + (n + 2) = 39",
-        "rightLatex": "n + (n + 2) + (n + 4) = 39 \\implies n = 11 \\; (11, 13, 15)"
+        "rightLatex": "\\begin{gathered}n + (n + 2) + (n + 4) = 39 \\\\ \\implies n = 11 \\; (11, 13, 15)\\end{gathered}"
       }
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Using only TWO sides instead of all FOUR sides for rectangle perimeter",
+      "title": "Spot the Trap: Using only two sides instead of all four sides for rectangle perimeter",
       "prompt": "Look at the student work below and identify why Line 2 is wrong:",
       "lines": [
         {
-          "text": "Common trap to watch for: Using only TWO sides instead of all FOUR sides for rectangle perimeter"
+          "text": "Common trap to watch for: Using only two sides instead of all four sides for rectangle perimeter"
         },
         {
           "latex": "(w + 3) + w = 34 \\implies w = 15.5"
@@ -863,7 +863,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Perimeter walks all the way around all FOUR sides: two widths plus two lengths.",
+          "label": "Perimeter walks all the way around all four sides: two widths plus two lengths.",
           "correct": true
         },
         {
@@ -875,7 +875,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
           "correct": false
         }
       ],
-      "counterexample": "If $w = 15.5$ and $l = 18.5$, all 4 sides add to $68 \\neq 34$! With $w = 7, l = 10$, $2(7) + 2(10) = 34\\;\\checkmark$.",
+      "counterexample": "If $w = 15.5$ and $l = 18.5$, all 4 sides add to $68 \\neq 34$. With $w = 7, l = 10$, $2(7) + 2(10) = 34\\;\\checkmark$.",
       "fixedLatex": "2(w + 3) + 2w = 34 \\implies w = 7"
     },
     "widgets": [],

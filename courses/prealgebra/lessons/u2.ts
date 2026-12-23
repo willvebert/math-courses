@@ -12,29 +12,29 @@ export const U2_LESSONS: Record<string, Lesson> = {
       "U0.S4",
       "U1.S3"
     ],
-    "whyItMatters": "In Algebra I, mixed numbers like $2\\frac{3}{4}$ disappear because they look too much like multiplication ($2 \\cdot \\frac{3}{4}$) and stall equation solving. From Unit 2 onward, every fraction answer belongs in **reduced improper form** with one clean sign out front—a habit that keeps your work fast, readable, and consistent with every algebra formula ahead.",
-    "intuition": "A fraction is simply a division problem written vertically, so dividing both top and bottom by the same nonzero number (their GCF) scales the slice size without changing the value: $\\frac{18}{24} = \\frac{18 \\div 6}{24 \\div 6} = \\frac{3}{4}$. That same division rule explains negative signs! Because $(-3) \\div 4 = 3 \\div (-4) = -0.75$, a single negative sign can live in the numerator, in the denominator, or cleanly out front—all three mean the exact same number. Meanwhile, two negatives cancel to positive: $\\frac{-18}{-24} = +\\frac{3}{4}$. And converting a negative mixed number like $-2\\frac{3}{4}$ means holding the negative sign OUTSIDE while converting $2\\frac{3}{4} = \\frac{11}{4}$, giving $-\\frac{11}{4}$.",
+    "whyItMatters": "In algebra, a number written beside a fraction usually means multiply. The mixed number $2\\frac{3}{4}$ looks too much like $2 \\cdot \\frac{3}{4}$, so algebra uses $\\frac{11}{4}$ instead.\n\nFrom Unit 2 on, give every fraction answer in **reduced improper form**. Reduced means that no whole number larger than 1 divides both the top and the bottom. Improper means that the top may be larger than the bottom. If the answer is negative, write one negative sign in front.",
+    "intuition": "Look at $\\frac{18}{24}$. The number 6 divides both 18 and 24, so divide the top and the bottom by 6:$$\\frac{18}{24} = \\frac{18 \\div 6}{24 \\div 6} = \\frac{3}{4}$$\n\nThe value has not changed. There are fewer slices, but each slice is larger. Both fractions equal 0.75.\n\nThe top number is the **numerator**. The bottom number is the **denominator**. The largest number that divides both is their **greatest common factor**, or GCF. Here the GCF is 6. Dividing by the GCF reduces a fraction in one step.\n\nNow add a negative sign. A fraction is a division, so $-\\frac{3}{4}$ can be worked out by dividing:$$(-3) \\div 4 = -0.75\\text{ and }3 \\div (-4) = -0.75$$\n\nThe answers match. One negative sign can go in the numerator, in the denominator or in front, and the number is the same.\n\nTwo negative signs are different. A negative divided by a negative is positive:$$\\frac{-18}{-24} = \\frac{18}{24} = \\frac{3}{4}$$\n\nLast, change $-2\\frac{3}{4}$ to an improper fraction. Set the negative sign aside. Two wholes are 8 quarters, and 3 more quarters make 11 quarters, so $2\\frac{3}{4} = \\frac{11}{4}$. Put the sign back:$$-2\\frac{3}{4} = -\\frac{11}{4}$$",
     "keyRule": {
       "label": "Sign Equivalence & Reduced Improper Standard",
       "latex": "-\\frac{a}{b} = \\frac{-a}{b} = \\frac{a}{-b}, \\qquad \\frac{-a}{-b} = \\frac{a}{b}, \\qquad -w\\frac{n}{d} = -\\frac{w \\cdot d + n}{d}",
-      "summary": "Normalize the sign first, divide numerator and denominator by their GCF, and convert mixed numbers to reduced improper fractions."
+      "summary": "Settle the sign first. Change a mixed number to an improper fraction. Then divide the numerator and denominator by their GCF. In the formula, $w$ is the whole number, $n$ is the numerator and $d$ is the denominator. A denominator is never 0."
     },
     "steps": [
       {
-        "title": "Normalize the sign first",
-        "body": "Count the negative signs: two negatives ($\\frac{-a}{-b}$) cancel to positive; one negative moves cleanly to the front ($-\\frac{a}{b}$) or numerator ($\\frac{-a}{b}$)."
+        "title": "Settle the sign first",
+        "body": "Count the negative signs. Two negatives, as in $\\frac{-a}{-b}$, make $a$ positive. One negative can move to the front or to the numerator."
       },
       {
-        "title": "Convert any mixed number with the sign waiting outside",
-        "body": "For $-2\\frac{3}{4}$, hold the minus sign outside, compute $2 \\times 4 + 3 = 11$ over $4$, then reattach the minus sign to get $-\\frac{11}{4}$."
+        "title": "Change a mixed number with the sign set aside",
+        "body": "For $-2\\frac{3}{4}$, set the negative sign aside. Work out $2 \\times 4 + 3 = 11$, and write 11 over 4. Put the sign back: $-\\frac{11}{4}$."
       },
       {
         "title": "Divide top and bottom by their GCF",
-        "body": "Use your Unit 0 divisibility rules ($2, 3, 5, 9$) to shrink the fraction until the numerator and denominator share no common factor other than $1$."
+        "body": "The Unit 0 divisibility rules for 2, 3, 5 and 9 help you find common factors. Keep dividing until the only common factor left is 1."
       },
       {
-        "title": "Leave answers as reduced improper fractions",
-        "body": "If the numerator is larger than the denominator (like $-\\frac{11}{4}$), stop once it is reduced—do NOT convert it back to a mixed number."
+        "title": "Leave the answer as a reduced improper fraction",
+        "body": "An answer such as $-\\frac{11}{4}$ is finished once it is reduced. Do not change it back to a mixed number."
       }
     ],
     "microLabId": null,
@@ -44,18 +44,18 @@ export const U2_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Single Negative vs. Double Negative",
         "latex": "\\frac{-18}{24} = \\frac{18}{-24} = -\\frac{18}{24}",
-        "summary": "Always divide by GCF = 6 and leave improper fractions reduced."
+        "summary": "One negative sign gives $-\\frac{3}{4}$. Two give $\\frac{3}{4}$. The GCF of 18 and 24 is 6."
       },
       "right": {
         "title": "Converting a Negative Mixed Number",
         "latex": "-2\\frac{3}{4} = -\\left(2 + \\frac{3}{4}\\right)",
-        "summary": "Always divide by GCF = 6 and leave improper fractions reduced."
+        "summary": "The negative sign belongs to the whole mixed number, so $-2\\frac{3}{4} = -\\frac{11}{4}$."
       },
       "steps": [
         {
           "leftLatex": "\\frac{-18}{24} = \\frac{18}{-24} = -\\frac{18}{24}",
           "rightLatex": "-2\\frac{3}{4} = -\\left(2 + \\frac{3}{4}\\right)",
-          "note": "Left: one negative moves freely; Right: the negative belongs to the WHOLE mixed number."
+          "note": "Left: one negative moves freely; Right: the negative belongs to the whole mixed number."
         },
         {
           "leftLatex": "\\frac{-18}{-24} = +\\frac{18}{24}",
@@ -64,8 +64,8 @@ export const U2_LESSONS: Record<string, Lesson> = {
         },
         {
           "leftLatex": "-\\frac{3}{4} \\quad \\text{vs.} \\quad +\\frac{3}{4}",
-          "rightLatex": "-\\frac{11}{4} \\;(\\text{NOT } \\frac{-2 \\cdot 4 + 3}{4} = -\\frac{5}{4})",
-          "note": "Always divide by GCF = 6 and leave improper fractions reduced."
+          "rightLatex": "-\\frac{11}{4} \\;(\\text{not } \\frac{-2 \\cdot 4 + 3}{4} = -\\frac{5}{4})",
+          "note": "Left: divide 18 and 24 by their GCF, 6. Right: −11/4 is already reduced."
         }
       ]
     },
@@ -101,25 +101,25 @@ export const U2_LESSONS: Record<string, Lesson> = {
     ],
     "traps": [
       {
-        "title": "Putting the negative sign on BOTH top and bottom",
-        "text": "Putting a negative on both numerator and denominator creates two negatives, which divide to POSITIVE $+\\frac{3}{4}$! Check with decimals: $\\frac{-3}{-4} = +0.75$, while $-\\frac{3}{4} = -0.75$ (opposite signs!).",
+        "title": "Putting the negative sign on both top and bottom",
+        "text": "Two negative signs make $a$ positive, so $\\frac{-3}{-4}$ is $\\frac{3}{4}$, not $-\\frac{3}{4}$. Check with decimals: $(-3) \\div (-4) = 0.75$, but $-\\frac{3}{4} = -0.75$.",
         "wrongLatex": "-\\frac{3}{4} = \\frac{-3}{-4}",
         "rightLatex": "-\\frac{3}{4} = \\frac{-3}{4} = \\frac{3}{-4}"
       },
       {
-        "title": "Adding instead of subtracting the fractional part on a negative mixed number",
-        "text": "$-2\\frac{3}{4}$ is two AND three-quarters below zero ($-2.75$), not $-1.25$. $-\\frac{11}{4} = -2.75$ matches $-2\\frac{3}{4}$, while $-\\frac{5}{4} = -1.25$ does not.",
+        "title": "Making only the whole number negative",
+        "text": "The sign in $-2\\frac{3}{4}$ covers both parts: 2 below zero, then another $\\frac{3}{4}$ below that. The value is $-2.75$. Check: $-\\frac{11}{4} = -2.75$, which matches. The wrong answer, $-\\frac{5}{4}$, is only $-1.25$.",
         "wrongLatex": "-2\\frac{3}{4} = \\frac{-2 \\cdot 4 + 3}{4} = -\\frac{5}{4}",
         "rightLatex": "-2\\frac{3}{4} = -\\frac{2 \\cdot 4 + 3}{4} = -\\frac{11}{4}"
       }
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Putting the negative sign on BOTH top and bottom",
+      "title": "Spot the Trap: Putting the negative sign on both top and bottom",
       "prompt": "Look at the student work below and identify why Line 2 is wrong:",
       "lines": [
         {
-          "text": "Common trap to watch for: Putting the negative sign on BOTH top and bottom"
+          "text": "Common trap to watch for: Putting the negative sign on both top and bottom"
         },
         {
           "latex": "-\\frac{3}{4} = \\frac{-3}{-4}"
@@ -128,7 +128,7 @@ export const U2_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Putting a negative on both numerator and denominator creates two negatives, which divide to POSITIVE $+\\frac{3}{4}$!",
+          "label": "Putting a negative on both numerator and denominator creates two negatives, which divide to positive $+\\frac{3}{4}$.",
           "correct": true
         },
         {
@@ -140,7 +140,7 @@ export const U2_LESSONS: Record<string, Lesson> = {
           "correct": false
         }
       ],
-      "counterexample": "Check with decimals: $\\frac{-3}{-4} = +0.75$, while $-\\frac{3}{4} = -0.75$ (opposite signs!).",
+      "counterexample": "Check with decimals: $\\frac{-3}{-4} = +0.75$, while $-\\frac{3}{4} = -0.75$ (opposite signs).",
       "fixedLatex": "-\\frac{3}{4} = \\frac{-3}{4} = \\frac{3}{-4}"
     },
     "widgets": [],
@@ -596,29 +596,29 @@ export const U2_LESSONS: Record<string, Lesson> = {
       "U1.S3",
       "U2.S1"
     ],
-    "whyItMatters": "Switching effortlessly between fractions, decimals, and percents (FDP) lets you spot shortcuts everywhere—especially in Unit 6 percent multipliers (turning $0.75$ into $\\frac{3}{4}$ or $1.25$ into $\\frac{5}{4}$ for instant mental division) and checking whether a signed decimal answer makes sense without a calculator.",
-    "intuition": "You do not need long division to recognize the ten workhorse benchmarks of math. Start with quarters ($\\frac{1}{4} = 0.25 = 25\\%$, $\\frac{3}{4} = 0.75 = 75\\%$) and split them in half to get ALL the eighths: half of $0.25$ is $\\frac{1}{8} = 0.125 = 12.5\\%$, so $\\frac{3}{8} = 0.375$, $\\frac{5}{8} = 0.625$, and $\\frac{7}{8} = 0.875$. Fifths are just multiples of $0.20$ ($\\frac{1}{5} = 0.20, \\frac{2}{5} = 0.40, \\frac{3}{5} = 0.60, \\frac{4}{5} = 0.80$), and thirds repeat cleanly ($\\frac{1}{3} = 0.\\overline{3}, \\frac{2}{3} = 0.\\overline{6}$). For signed decimal operations, align decimal points for adding/subtracting and count total decimal places for multiplying.",
+    "whyItMatters": "FDP is short for fractions, decimals and percents. They are three ways to write the same number: $\\frac{3}{4}$, 0.75 and 75%. Being able to switch between them helps in two ways.\n\nIn Unit 6 you will find percents by multiplying by numbers such as 0.75 and 1.25, called **percent multipliers**. In your head, $\\frac{3}{4}$ and $\\frac{5}{4}$ are often easier to use. You can also use a fraction you know to check whether a decimal answer makes sense, even when it is negative.",
+    "intuition": "Start with one quarter, which is 25 cents out of a dollar:$$\\frac{1}{4} = 0.25 = 25\\%$$\n\nThree quarters is three times as much: $\\frac{3}{4} = 0.75 = 75\\%$. Two quarters is one half: $\\frac{1}{2} = 0.5 = 50\\%$.\n\nHalf of a quarter is an eighth. Half of 0.25 is 0.125, so:$$\\frac{1}{8} = 0.125 = 12.5\\%$$\n\nCount up by eighths. Each step adds 0.125, and $\\frac{2}{8}$, $\\frac{4}{8}$ and $\\frac{6}{8}$ are the quarters and half you already know. The new ones are:$$\\frac{3}{8} = 0.375$$$$\\frac{5}{8} = 0.625$$$$\\frac{7}{8} = 0.875$$\n\nFifths go up by 0.20:$$\\frac{1}{5} = 0.20,\\ \\frac{2}{5} = 0.40,\\ \\frac{3}{5} = 0.60,\\ \\frac{4}{5} = 0.80$$\n\nThirds never end. Divide 1 by 3 and you get 0.333…, with the 3 repeating forever. A bar over a digit means that it repeats:$$\\frac{1}{3} = 0.\\overline{3}\\text{ and }\\frac{2}{3} = 0.\\overline{6}$$\n\nThese well-known values are called **benchmarks**. You can compare other numbers with them.\n\nYou will also calculate with **signed decimals**, which are decimals that can be positive or negative. To add or subtract, line up the decimal points:$$1.50 - 3.75 = -2.25$$\n\nTo multiply, count the decimal places in both numbers. In $(-0.5)(0.3)$, there is one place in each, so the answer has two:$$(-0.5)(0.3) = -0.15$$",
     "keyRule": {
       "label": "Core FDP Benchmark Families",
       "latex": "\\frac{1}{8}=0.125,\\quad \\frac{1}{5}=0.2,\\quad \\frac{1}{4}=0.25,\\quad \\frac{1}{3}=0.\\overline{3},\\quad \\frac{3}{8}=0.375,\\quad \\frac{5}{8}=0.625,\\quad \\frac{7}{8}=0.875",
-      "summary": "Memorize halves, quarters, fifths, thirds, and eighths cold—and convert messy decimals to clean fractions whenever dividing mentally."
+      "summary": "Learn the halves, quarters, fifths, thirds and eighths by heart. When a decimal is awkward to work with in your head, change it to its fraction."
     },
     "steps": [
       {
-        "title": "Build eighths by stepping by 0.125",
-        "body": "Half of $\\frac{1}{4}$ ($0.25$) is $\\frac{1}{8} = 0.125$. Add $0.25$ each step to get $\\frac{3}{8} = 0.375$, $\\frac{5}{8} = 0.625$, and $\\frac{7}{8} = 0.875$."
+        "title": "Build the eighths from 0.125",
+        "body": "Half of $\\frac{1}{4}$ is $\\frac{1}{8}$, and half of 0.25 is 0.125. Then add $\\frac{2}{8}$, which is 0.25, each time: $\\frac{3}{8} = 0.375$, $\\frac{5}{8} = 0.625$ and $\\frac{7}{8} = 0.875$."
       },
       {
-        "title": "Line up decimal points for signed addition & subtraction",
-        "body": "Pad trailing zeros so lengths match (write $4.2 - 6.75$ as $4.20 - 6.75$), then apply Unit 1 sign rules: $-(6.75 - 4.20) = -2.55$."
+        "title": "Line up the decimal points to add or subtract",
+        "body": "Add zeros at the end so both numbers have the same number of decimal places. Write $4.2 - 6.75$ as $4.20 - 6.75$. Then use the Unit 1 sign rules: $-(6.75 - 4.20) = -2.55$."
       },
       {
-        "title": "Count total decimal places when multiplying",
-        "body": "Ignore decimals to multiply the integers, then place the decimal point using the TOTAL number of digits after the decimal in both factors: $(-0.4)(0.15) \\to -(4 \\cdot 15) = -60 \\to -0.060 = -0.06$."
+        "title": "Count the decimal places to multiply",
+        "body": "For $(-0.4)(0.15)$, first multiply without the decimal points: $4 \\cdot 15 = 60$. The two numbers have $1 + 2 = 3$ decimal places in total, so the answer needs 3: 0.060. One negative makes it negative: $-0.060 = -0.06$."
       },
       {
-        "title": "Shift the decimal point equally when dividing by a decimal",
-        "body": "Multiply top and bottom by $10$ or $100$ to make the divisor a whole number: $\\frac{-3.6}{0.4} = \\frac{-36}{4} = -9$."
+        "title": "Move both decimal points to divide",
+        "body": "The number you divide by is the **divisor**. Multiply top and bottom by 10 or 100 until the divisor is a whole number. The value does not change: $-\\frac{3.6}{0.4} = -\\frac{36}{4} = -9$."
       }
     ],
     "microLabId": null,
@@ -628,18 +628,18 @@ export const U2_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Quarters & Eighths (Halving Pattern)",
         "latex": "\\frac{1}{4} = 0.25 = 25\\%, \\quad \\frac{1}{8} = 0.125 = 12.5\\%",
-        "summary": "7/8 is just 0.125 below 1 whole."
+        "summary": "Eighths are half of quarters. $\\frac{7}{8}$ is 0.125 less than 1."
       },
       "right": {
         "title": "Fifths & Thirds",
         "latex": "\\frac{1}{5} = 0.20 = 20\\%, \\quad \\frac{2}{5} = 0.40 = 40\\%",
-        "summary": "7/8 is just 0.125 below 1 whole."
+        "summary": "Fifths go up by 0.20. The decimals for thirds repeat forever."
       },
       "steps": [
         {
           "leftLatex": "\\frac{1}{4} = 0.25 = 25\\%, \\quad \\frac{1}{8} = 0.125 = 12.5\\%",
           "rightLatex": "\\frac{1}{5} = 0.20 = 20\\%, \\quad \\frac{2}{5} = 0.40 = 40\\%",
-          "note": "Eighths are simply half of quarters; fifths count by 0.20."
+          "note": "Eighths are half of quarters; fifths count by 0.20."
         },
         {
           "leftLatex": "\\frac{3}{8} = 0.375 = 37.5\\%, \\quad \\frac{5}{8} = 0.625 = 62.5\\%",
@@ -649,7 +649,7 @@ export const U2_LESSONS: Record<string, Lesson> = {
         {
           "leftLatex": "\\frac{3}{4} = 0.75 = 75\\%, \\quad \\frac{7}{8} = 0.875 = 87.5\\%",
           "rightLatex": "\\frac{1}{3} = 0.\\overline{3} \\approx 33.3\\%, \\quad \\frac{2}{3} = 0.\\overline{6} \\approx 66.7\\%",
-          "note": "7/8 is just 0.125 below 1 whole."
+          "note": "Left: 7/8 is 0.125 less than 1. Right: the decimals for thirds repeat forever."
         }
       ]
     },
@@ -666,7 +666,7 @@ export const U2_LESSONS: Record<string, Lesson> = {
           },
           {
             "latex": "-80",
-            "annotation": "Divide integers cleanly: -480 ÷ 6 = -80."
+            "annotation": "Divide the integers: -480 ÷ 6 = -80."
           }
         ]
       },
@@ -685,14 +685,14 @@ export const U2_LESSONS: Record<string, Lesson> = {
     ],
     "traps": [
       {
-        "title": "Misplacing the decimal in products like (0.3)(0.2)",
-        "text": "Multiplying tenths by tenths produces HUNDREDTHS—always add the decimal places of both factors ($1 + 1 = 2$). Rewrite as fractions: $\\frac{3}{10} \\cdot \\frac{2}{10} = \\frac{6}{100} = 0.06$ (definitely not $\\frac{6}{10} = 0.6$!).",
+        "title": "Misplacing the decimal point in products like $(0.3)(0.2)$",
+        "text": "Tenths times tenths makes hundredths. Each number has 1 decimal place, so the answer has $1 + 1 = 2$. Fractions show why: $\\frac{3}{10} \\cdot \\frac{2}{10} = \\frac{6}{100} = 0.06$. The wrong answer, 0.6, is $\\frac{6}{10}$.",
         "wrongLatex": "(0.3)(0.2) = 0.6",
         "rightLatex": "(0.3)(0.2) = 0.06"
       },
       {
-        "title": "Rounding 1/3 or 2/3 carelessly when exact fractions are cleaner",
-        "text": "Never mash numerator and denominator digits together into a decimal! Eighths step by $0.125$. $\\frac{5}{8} = \\frac{4}{8} + \\frac{1}{8} = 0.5 + 0.125 = 0.625$.",
+        "title": "Turning the digits of a fraction into a decimal",
+        "text": "The digits 5 and 8 do not make $\\frac{5}{8}$ equal to 0.58. A fraction is a division, so build it from benchmarks: $\\frac{5}{8} = \\frac{4}{8} + \\frac{1}{8} = 0.5 + 0.125 = 0.625$.",
         "wrongLatex": "\\frac{5}{8} = 0.58 \\quad \\text{or} \\quad \\frac{1}{8} = 0.18",
         "rightLatex": "\\frac{5}{8} = 0.625 \\quad \\text{and} \\quad \\frac{1}{8} = 0.125"
       }
@@ -712,11 +712,11 @@ export const U2_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Multiplying tenths by tenths produces HUNDREDTHS—always add the decimal places of both factors ($1 + 1 = 2$).",
+          "label": "Multiplying tenths by tenths produces hundredths—always add the decimal places of both factors ($1 + 1 = 2$).",
           "correct": true
         },
         {
-          "label": "The mistake is actually: rounding 1/3 or 2/3 carelessly when exact fractions are cleaner.",
+          "label": "The mistake is actually: turning the digits of a fraction into a decimal.",
           "correct": false
         },
         {
@@ -724,7 +724,7 @@ export const U2_LESSONS: Record<string, Lesson> = {
           "correct": false
         }
       ],
-      "counterexample": "Rewrite as fractions: $\\frac{3}{10} \\cdot \\frac{2}{10} = \\frac{6}{100} = 0.06$ (definitely not $\\frac{6}{10} = 0.6$!).",
+      "counterexample": "Rewrite as fractions: $\\frac{3}{10} \\cdot \\frac{2}{10} = \\frac{6}{100} = 0.06$ (not $\\frac{6}{10} = 0.6$).",
       "fixedLatex": "(0.3)(0.2) = 0.06"
     },
     "widgets": [],
