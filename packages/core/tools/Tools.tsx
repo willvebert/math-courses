@@ -112,27 +112,66 @@ export function ToolBar(props: { resolved: ResolvedTools }) {
   );
 }
 
+function parseSyntaxLines(syntax: string): Array<{ label?: string; code: string }> {
+  return syntax
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const idx = line.indexOf(": ");
+      if (idx > 0 && idx <= 32 && !/[=~<>()[\]^]/.test(line.slice(0, idx))) {
+        return { label: line.slice(0, idx).trim(), code: line.slice(idx + 2).trim() };
+      }
+      return { code: line };
+    });
+}
+
 function TipsPane(props: { guides: readonly DesmosGuide[] }) {
   const [q, setQ] = useState("");
   const term = q.trim().toLowerCase();
   const matched = props.guides.filter((g) => !term || [g.category, g.title, g.trigger, g.syntax, g.verify, g.trap].some((f) => f.toLowerCase().includes(term)));
   return (
     <div class="desmos-tips-pane" data-testid="tips-pane">
-      <input type="text" placeholder="Filter Desmos Tips & Tricks…" aria-label="Filter tips" value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />
+      <input type="text" placeholder="Search Desmos tips (e.g. table, slider, circle)…" aria-label="Filter tips" value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />
       <div class="stack-sm">
         {matched.length === 0 ? <p class="muted">No matching Desmos guides.</p> : null}
-        {matched.map((g) => (
-          <div key={g.id} class="desmos-tip-card stack-xs">
-            <div class="row-between">
-              <strong>{g.title}</strong>
-              <span class="pill pill-indigo">{g.category}</span>
-            </div>
-            <RichText as="div" text={`Trigger: ${g.trigger}`} />
-            <pre class="desmos-syntax">{g.syntax}</pre>
-            {g.verify ? <RichText as="div" class="muted" text={`Verify: ${g.verify}`} /> : null}
-            {g.trap ? <RichText as="div" class="alert alert-warn" text={`Watch-out: ${g.trap}`} /> : null}
-          </div>
-        ))}
+        {matched.map((g) => {
+          const rows = parseSyntaxLines(g.syntax);
+          return (
+            <article key={g.id} class="desmos-tip-card">
+              <header class="desmos-tip-head">
+                <span class="pill pill-indigo">{g.category}</span>
+                <h4 class="desmos-tip-title">{g.title}</h4>
+              </header>
+              <div class="desmos-tip-section">
+                <span class="desmos-tip-label">Use this when</span>
+                <RichText as="div" text={g.trigger} />
+              </div>
+              <div class="desmos-tip-section">
+                <span class="desmos-tip-label">What to type in Desmos</span>
+                <ul class="desmos-recipe-list">
+                  {rows.map((r, i) => (
+                    <li key={i} class="desmos-recipe-row">
+                      {r.label ? <span class="desmos-recipe-name">{r.label}</span> : null}
+                      <code class="desmos-recipe-code">{r.code}</code>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              {g.verify ? (
+                <div class="desmos-tip-check">
+                  <span class="desmos-tip-label">Check your answer</span>
+                  <RichText as="div" text={g.verify} />
+                </div>
+              ) : null}
+              {g.trap ? (
+                <div class="alert alert-warn desmos-tip-warn">
+                  <strong>Watch out:</strong> <RichText text={g.trap} />
+                </div>
+              ) : null}
+            </article>
+          );
+        })}
       </div>
     </div>
   );

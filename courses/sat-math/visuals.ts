@@ -409,37 +409,91 @@ function sampleCurve(c: Data, w: Win): Array<Array<[number, number]>> {
   }
   return out;
 }
+function niceStep(span: number, targetTicks: number): number {
+  const raw = Math.max(1e-6, span / Math.max(1, targetTicks));
+  const pow = 10 ** Math.floor(Math.log10(raw));
+  const norm = raw / pow;
+  const mult = norm <= 1.2 ? 1 : norm <= 2.5 ? 2 : norm <= 5.5 ? 5 : 10;
+  return mult * pow;
+}
+
 const desmosSim: CustomVisualRenderer = (d) => {
   const wd = rec(d.window);
   const w: Win = { x0: num(arr(wd.x)[0], -10), x1: num(arr(wd.x)[1], 10), y0: num(arr(wd.y)[0], -6), y1: num(arr(wd.y)[1], 6) };
-  const PX = 262;
-  const PW = 410;
-  const PH = 300;
+  const PX = 266;
+  const PW = 408;
+  const PY = 8;
+  const PH = 304;
   const X = (x: number) => PX + ((x - w.x0) / (w.x1 - w.x0)) * PW;
-  const Y = (y: number) => 10 + PH - 10 - ((y - w.y0) / (w.y1 - w.y0)) * (PH - 10);
-  const clipY = (y: number) => Math.max(10, Math.min(PH, Y(y)));
+  const Y = (y: number) => PY + PH - ((y - w.y0) / (w.y1 - w.y0)) * PH;
+  const clipY = (y: number) => Math.max(PY, Math.min(PY + PH, Y(y)));
   const nodes: SvgNode[] = [];
-  // Expression list.
-  nodes.push({ tag: "rect", tone: "grid", attrs: { x: 4, y: 4, width: 250, height: 312, rx: 6, fill: PAPER, "stroke-width": 1.5 } });
+  // Expression list panel.
+  nodes.push({ tag: "rect", tone: "grid", attrs: { x: 4, y: 4, width: 254, height: 312, rx: 6, fill: PAPER, "stroke-width": 1.5 } });
+  nodes.push({ tag: "rect", tone: "grid", attrs: { x: 4, y: 4, width: 254, height: 26, rx: 6, fill: "var(--svg-grid)", "fill-opacity": 0.28, "stroke-width": 1 } });
+  nodes.push(text(16, 21, "Desmos · Expressions", { size: 11, anchor: "start", fill: MUTED, weight: 700 }));
   const lines = arr(d.lines).map(rec);
-  lines.slice(0, 8).forEach((ln, i) => {
-    const y = 30 + i * 36;
+  const visibleLines = lines.slice(0, 6);
+  visibleLines.forEach((ln, i) => {
+    const rowTop = 30 + i * 44;
+    const y = rowTop + 20;
     const t = tone(ln.tone, "primary");
-    nodes.push(line(4, y + 14, 254, y + 14, "grid", { "stroke-width": 1 }));
-    nodes.push(text(16, y + 4, String(i + 1), { size: 11, fill: MUTED }));
-    nodes.push(dot(34, y, ln.flag === "error" ? "error" : t, 4.5));
+    const isErr = ln.flag === "error";
+    nodes.push(line(4, rowTop + 44, 258, rowTop + 44, "grid", { "stroke-width": 1 }));
+    nodes.push(text(16, y + 3, String(i + 1), { size: 11, fill: MUTED, weight: 700 }));
     const body = str(ln.text);
-    nodes.push(text(46, y + 4, body.length > 27 ? `${body.slice(0, 26)}…` : body, { size: 12, anchor: "start" }));
-    if (ln.flag === "error") nodes.push(text(240, y + 4, "!", { size: 14, weight: 700, anchor: "end", fill: TONE_FILL.error }));
+    if (body) {
+      nodes.push(dot(34, y - 1, isErr ? "error" : t, 5));
+      nodes.push(text(46, y + 3, body.length > 26 ? `${body.slice(0, 25)}…` : body, { size: 13, anchor: "start", weight: 600 }));
+    } else {
+      nodes.push(text(34, y + 3, i === 0 ? "Expression appears here…" : "", { size: 11.5, anchor: "start", fill: MUTED, italic: true }));
+    }
+    if (isErr) {
+      nodes.push(text(246, y + 4, "!", { size: 15, weight: 700, anchor: "end", fill: TONE_FILL.error }));
+      const hint = str(ln.hint, "Can't graph — use x and y");
+      nodes.push(text(46, y + 18, hint.length > 31 ? `${hint.slice(0, 30)}…` : hint, { size: 10.5, anchor: "start", fill: TONE_FILL.error, weight: 600 }));
+    } else if (ln.hint !== undefined) {
+      const hint = str(ln.hint);
+      nodes.push(text(46, y + 18, hint.length > 31 ? `${hint.slice(0, 30)}…` : hint, { size: 10.5, anchor: "start", fill: MUTED }));
+    }
   });
   // Graph pane.
-  nodes.push({ tag: "rect", tone: "grid", attrs: { x: PX, y: 10, width: PW, height: PH - 10, fill: PAPER, "stroke-width": 1.5 } });
-  const gx = Math.max(1, Math.round((w.x1 - w.x0) / 10));
-  const gy = Math.max(1, Math.round((w.y1 - w.y0) / 8));
-  for (let x = Math.ceil(w.x0 / gx) * gx; x <= w.x1; x += gx) nodes.push(line(X(x), 10, X(x), PH, "grid", { "stroke-width": 1 }));
-  for (let y = Math.ceil(w.y0 / gy) * gy; y <= w.y1; y += gy) nodes.push(line(PX, clipY(y), PX + PW, clipY(y), "grid", { "stroke-width": 1 }));
-  if (w.y0 <= 0 && w.y1 >= 0) nodes.push(line(PX, Y(0), PX + PW, Y(0), "axis"));
-  if (w.x0 <= 0 && w.x1 >= 0) nodes.push(line(X(0), 10, X(0), PH, "axis"));
+  nodes.push({ tag: "rect", tone: "grid", attrs: { x: PX, y: PY, width: PW, height: PH, rx: 4, fill: PAPER, "stroke-width": 1.5 } });
+  const gx = niceStep(w.x1 - w.x0, 8);
+  const gy = niceStep(w.y1 - w.y0, 6);
+  const lx = niceStep(w.x1 - w.x0, 5);
+  const ly = niceStep(w.y1 - w.y0, 4);
+  for (let x = Math.ceil(w.x0 / gx) * gx; x <= w.x1 + 1e-9; x += gx) {
+    const rx = Math.round(x * 1e6) / 1e6;
+    if (rx > w.x0 && rx < w.x1) nodes.push(line(X(rx), PY, X(rx), PY + PH, "grid", { "stroke-width": 1 }));
+  }
+  for (let y = Math.ceil(w.y0 / gy) * gy; y <= w.y1 + 1e-9; y += gy) {
+    const ry = Math.round(y * 1e6) / 1e6;
+    if (ry > w.y0 && ry < w.y1) nodes.push(line(PX, clipY(ry), PX + PW, clipY(ry), "grid", { "stroke-width": 1 }));
+  }
+  const hasXAxis = w.y0 <= 0 && w.y1 >= 0;
+  const hasYAxis = w.x0 <= 0 && w.x1 >= 0;
+  if (hasXAxis) nodes.push(line(PX, Y(0), PX + PW, Y(0), "axis", { "stroke-width": 2 }));
+  if (hasYAxis) nodes.push(line(X(0), PY, X(0), PY + PH, "axis", { "stroke-width": 2 }));
+  // Axis tick labels.
+  const xLabelY = hasXAxis ? Math.min(PY + PH - 6, Math.max(PY + 16, Y(0) + 14)) : PY + PH - 6;
+  const yLabelX = hasYAxis ? Math.max(PX + 24, Math.min(PX + PW - 8, X(0) - 6)) : PX + 24;
+  for (let x = Math.ceil(w.x0 / lx) * lx; x <= w.x1 + 1e-9; x += lx) {
+    const rx = Math.round(x * 1e6) / 1e6;
+    if (rx === 0) continue;
+    const sx = X(rx);
+    if (sx < PX + 16 || sx > PX + PW - 16) continue;
+    nodes.push(text(sx, xLabelY, String(rx), { size: 10.5, fill: MUTED }));
+  }
+  for (let y = Math.ceil(w.y0 / ly) * ly; y <= w.y1 + 1e-9; y += ly) {
+    const ry = Math.round(y * 1e6) / 1e6;
+    if (ry === 0) continue;
+    const sy = clipY(ry);
+    if (sy < PY + 14 || sy > PY + PH - 14) continue;
+    nodes.push(text(yLabelX, sy + 3.5, String(ry), { size: 10.5, anchor: "end", fill: MUTED }));
+  }
+  if (hasXAxis) nodes.push(text(PX + PW - 10, Math.max(PY + 14, Y(0) - 6), "x", { size: 11.5, fill: MUTED, weight: 700, italic: true }));
+  if (hasYAxis) nodes.push(text(Math.min(PX + PW - 14, X(0) + 10), PY + 14, "y", { size: 11.5, fill: MUTED, weight: 700, italic: true }));
   arr(d.curves).map(rec).forEach((c, ci) => {
     const t = tone(c.tone, ci % 2 === 0 ? "primary" : "secondary");
     for (const seg of sampleCurve(c, w)) {
@@ -461,14 +515,23 @@ const desmosSim: CustomVisualRenderer = (d) => {
     const py = num(p.y, 0);
     if (px < w.x0 || px > w.x1 || py < w.y0 || py > w.y1) continue;
     nodes.push(circle(X(px), clipY(py), 6, p.gray === true ? "axis" : "error", p.open === true ? PAPER : p.gray === true ? "var(--svg-grid)" : TONE_FILL.error));
-    if (p.label !== undefined) nodes.push(text(X(px) + 9, clipY(py) - 9, str(p.label), { size: 11, anchor: "start", weight: 700 }));
+    if (p.label !== undefined && str(p.label) !== "") {
+      const lxPos = X(px) + 10 > PX + PW - 64 ? X(px) - 10 : X(px) + 10;
+      const anchor = lxPos < X(px) ? "end" : "start";
+      nodes.push(text(lxPos, Math.max(PY + 16, clipY(py) - 9), str(p.label), { size: 11.5, anchor, weight: 700 }));
+    }
   }
   const readout = arr(d.readout).map((r) => str(r));
   if (readout.length) {
-    nodes.push({ tag: "rect", tone: "axis", attrs: { x: PX + 8, y: 18, width: 142, height: 12 + readout.length * 16, rx: 5, fill: PAPER, "stroke-width": 1.2 } });
-    readout.forEach((r, i) => nodes.push(text(PX + 16, 36 + i * 16, r, { size: 11, anchor: "start" })));
+    const maxLen = Math.max(...readout.map((r) => r.length));
+    const boxW = Math.min(200, Math.max(146, maxLen * 7.2 + 22));
+    nodes.push({ tag: "rect", tone: "axis", attrs: { x: PX + 8, y: PY + 8, width: r1(boxW), height: 14 + readout.length * 17, rx: 6, fill: PAPER, "stroke-width": 1.4 } });
+    readout.forEach((r, i) => nodes.push(text(PX + 17, PY + 26 + i * 17, r, { size: 11.5, anchor: "start", weight: i === 0 ? 700 : 500 })));
   }
-  if (d.fractionToggle === true) nodes.push(text(PX + PW - 12, 30, "≈ ⇄ ½", { size: 12, anchor: "end", weight: 700, fill: TONE_FILL.secondary }));
+  if (d.fractionToggle === true) {
+    nodes.push({ tag: "rect", tone: "secondary", attrs: { x: PX + PW - 76, y: PY + 8, width: 68, height: 24, rx: 12, fill: PAPER, "stroke-width": 1.4 } });
+    nodes.push(text(PX + PW - 42, PY + 24, "≈ ⇄ a/b", { size: 11.5, anchor: "middle", weight: 700, fill: TONE_FILL.secondary }));
+  }
   return frame("0 0 680 320", str(d.ariaLabel, "Offline Desmos-style graphing viewport with an expression list"), nodes);
 };
 

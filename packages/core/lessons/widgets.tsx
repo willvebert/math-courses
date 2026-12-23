@@ -137,7 +137,7 @@ function Reveal(props: { label: string; children: ComponentChildren }) {
   return open ? (
     <>{props.children}</>
   ) : (
-    <button type="button" class="btn btn-ghost btn-sm" onClick={() => setOpen(true)}>
+    <button type="button" class="btn btn-sm" onClick={() => setOpen(true)}>
       {props.label}
     </button>
   );

@@ -58,8 +58,8 @@ function genU5S1(rng: Rng): RawDraft {
       "Keep exponents unchanged when adding or subtracting like terms."
     ],
     steps: [
-      { latex: isSub ? `${p1} ${fmtCoeffVar(-a2, "x^2")} ${fmtCoeffVar(-b2, "x")} ${fmtSigned(-c2)}` : `${p1} + ${p2}`, annotation: isSub ? "Flip the sign of every term in the second polynomial." : "Remove parentheses." },
-      { latex: `(${a1} ${isSub ? "-" : "+"} ${a2})x^2 + (${b1} ${isSub ? "-" : "+"} (${b2}))x + (${c1} ${isSub ? "-" : "+"} (${c2}))`, annotation: "Group like terms by degree." },
+      { latex: isSub ? `${p1} ${fmtCoeffVar(-a2, "x^2")} ${fmtCoeffVar(-b2, "x")} ${fmtSigned(-c2)}` : `${p1} ${fmtCoeffVar(a2, "x^2")} ${fmtCoeffVar(b2, "x")} ${fmtSigned(c2)}`, annotation: isSub ? "Flip the sign of every term in the second polynomial." : "Remove parentheses." },
+      { latex: `(${a1} ${isSub ? "-" : "+"} ${a2 < 0 ? `(${a2})` : a2})x^2 + (${b1} ${isSub ? "-" : "+"} (${b2}))x + (${c1} ${isSub ? "-" : "+"} (${c2}))`, annotation: "Group like terms by degree." },
       { latex: ansLat, annotation: "Simplify into descending standard form." }
     ],
     misconceptions: isSub
@@ -85,7 +85,7 @@ function genU5S2(rng: Rng): RawDraft {
       promptText: `Expand and simplify the special product:`,
       promptLatex: `${binom}^2`,
       hints: [
-        `Write ${binom}^2 as ${binom}${binom} — never square each term separately!`,
+        `Write $${binom}^2$ as $${binom}${binom}$ — never square each term separately!`,
         `The middle term is $2(${a === 1 ? "" : a}x)(${b}) = ${2 * a * b}x$.`
       ],
       steps: [
@@ -487,7 +487,7 @@ function genU6S3(rng: Rng): RawDraft {
       ],
       steps: [
         { latex: `r = ${r1}, \\quad s = ${r2}`, annotation: "Set each factor equal to $0$ to find the $x$-intercepts." },
-        { latex: `h = \\frac{${r1} + ${r2}}{2} = ${h}`, annotation: "Average the two zeros to locate the axis of symmetry." }
+        { latex: `h = \\frac{${r1} + ${r2 < 0 ? `(${r2})` : r2}}{2} = ${h}`, annotation: "Average the two zeros to locate the axis of symmetry." }
       ]
     };
   }
@@ -502,7 +502,7 @@ function genU6S3(rng: Rng): RawDraft {
       `Plug $x = ${h}$ into $f(x)$ to find $k$.`
     ],
     steps: [
-      { latex: `h = \\frac{${r1} + ${r2}}{2} = ${h}`, annotation: "Find the midpoint of the zeros." },
+      { latex: `h = \\frac{${r1} + ${r2 < 0 ? `(${r2})` : r2}}{2} = ${h}`, annotation: "Find the midpoint of the zeros." },
       { latex: `k = ${a}(${h - r1})(${h - r2}) = ${k} \\Rightarrow (${h}, ${k})`, annotation: "Evaluate $f(h)$ to get the vertex." }
     ]
   };

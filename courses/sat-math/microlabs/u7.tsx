@@ -25,7 +25,7 @@ export const u7m1 = defineLab<Rep>({
   viewBox: "0 0 680 340",
   missions: [
     { prompt: "Build $D=\\text{repeat}(V,F)$ for the data set 2, 2, 3, 3, 3, 5 by clicking values to raise their frequency.", init: rpInit, done: (s) => s.f.every((c, i) => c === TARGET[i]), solve: { f: TARGET } },
-    { prompt: "Four values average 6: 4, 6, 7 and a missing one. Type `mean([4,6,7,x1]) ~ 6` to find it.", init: rpInit, done: (s) => s.tilde, solve: { tilde: true } },
+    { prompt: "Four values average 6: 4, 6, 7 and a missing one. Click **Run mean tilde** below to solve `mean([4,6,7,x1]) ~ 6`.", init: rpInit, done: (s) => s.tilde, solve: { tilde: true } },
     { prompt: "Slide a seventh value far to the right. Watch the mean and SD jump while the median holds steady.", init: rpInit, done: (s) => s.o >= 30, solve: { o: 30 } }
   ],
   view: ({ s, set, m }) => {
@@ -50,7 +50,7 @@ export const u7m1 = defineLab<Rep>({
             <Btn active={false} on={() => set({ f: [0, 0, 0, 0, 0] })}>Clear</Btn>
           </>
         ) : m === 1 ? (
-          <Btn active={s.tilde} on={() => set({ tilde: true })}>Type the tilde</Btn>
+          <Btn active={s.tilde} on={() => set({ tilde: true })}>Run mean tilde</Btn>
         ) : (
           <Slider label="Seventh value" min={7} max={40} value={s.o} on={(o) => set({ o })} />
         ),

@@ -101,7 +101,7 @@ const U9_M3 = defineLab<{ outlier: number; targetMean: number }>({
   skillId: "U9.S5",
   title: "Mean vs. Median Seesaw",
   missions: [
-    { prompt: r`Drag the 5th data value up to $25$ to watch the MEAN jump while the MEDIAN stays locked at $6$!`, init: { outlier: 10, targetMean: 10 }, done: (s) => s.outlier === 25, solve: { outlier: 25 } },
+    { prompt: r`Move the 5th value slider up to $25$ to watch the MEAN jump while the MEDIAN stays locked at $6$!`, init: { outlier: 10, targetMean: 10 }, done: (s) => s.outlier === 25, solve: { outlier: 25 } },
     { prompt: r`Balance the 5-value dataset $[2, 4, 6, 8, x]$ to hit a target mean of $8$ (requires $x = 20$).`, init: { outlier: 10, targetMean: 8 }, done: (s) => s.outlier === 20 && s.targetMean === 8, solve: { outlier: 20, targetMean: 8 } },
     { prompt: r`Pull the 5th value down to $5$ so the dataset $[2, 4, 5, 6, 8]$ has mean $= 5$ and median $= 5$.`, init: { outlier: 20, targetMean: 5 }, done: (s) => s.outlier === 5, solve: { outlier: 5 } }
   ],

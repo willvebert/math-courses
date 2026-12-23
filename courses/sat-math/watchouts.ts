@@ -11,7 +11,7 @@ export const WATCHOUT_LABELS = {
   desmos_non_x_slider_trap: "When graphing a one-variable equation in Desmos, replace letters like $p$, $t$, or $n$ with $x$ so Desmos solves it instead of asking for a slider.",
   desmos_tilde_x_not_x1: "For a Desmos tilde regression (`~`), never use plain `x` or `y` — add a subscript (`x1`, `y1`) or another parameter letter so Desmos solves for it.",
   desmos_bracket_mismatch: "In a bracket multi-equation regression (`[L1, L2] ~ [R1, R2]`), both lists must have the exact same number of entries in matching order.",
-  desmos_regression_nonzero_residual: "After running a Desmos identity regression (`x1=[1...10]`), verify `LHS - RHS = 0` for every entry so you know the fit is exact.",
+  desmos_regression_nonzero_residual: "After running a Desmos identity regression (`x1=[1...10]`), verify `left side - right side = 0` for every entry so you know the fit is exact.",
   word_at_least_vs_at_most: "'At least' means $\\ge$ (minimum floor) and 'at most / no more than' means $\\le$ (maximum ceiling).",
   word_unit_scale_missed: "Check the axis or story unit scale (e.g., 'in thousands', 'minutes vs. hours') before translating or interpreting a slope.",
   word_rate_vs_fixed_swap: "Separate the one-time starting value ($b$, no variable attached) from the repeating per-unit rate ($m$, multiplied by the variable).",

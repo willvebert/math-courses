@@ -35,7 +35,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
     steps: [
       ["Overlay", "Type the stem and each choice as y = lines and look for exact overlap."],
       ["Test more than one point", "Pan across several quadrants, or use the list x1=[1...10]."],
-      ["Check the residuals", "For constants, type LHS - RHS and confirm every entry is 0."]
+      ["Check the residuals", "For constants, subtract left side minus right side and confirm every entry is 0."]
     ],
     ex: [
       ["Overlap", r`Which expression is equivalent to $(x + 3)^2 - (x - 3)^2$?`, [["Expand each square.", r`x^2 + 6x + 9 - (x^2 - 6x + 9)`], ["Combine.", r`12x`], ["Desmos path: graph the stem and `y=12x`; they overlap (Hack Card H4 and H7)."]]],

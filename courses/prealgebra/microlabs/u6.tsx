@@ -94,7 +94,7 @@ const U6_M2 = defineLab<{ flipped: boolean; canceled: boolean; mph: number }>({
       controls: (
         <div class="row-wrap">
           <Btn on={() => set({ flipped: !s.flipped, canceled: false })}>Flip Conversion Factor</Btn>
-          <Btn active={canCancel && s.canceled} on={() => set({ canceled: canCancel })}>Cancel Matching Units</Btn>
+          <Btn active={canCancel && s.canceled} disabled={!canCancel} on={() => set({ canceled: canCancel })}>Cancel Matching Units</Btn>
         </div>
       ),
       takeaway: canCancel

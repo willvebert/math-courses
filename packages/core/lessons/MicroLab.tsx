@@ -53,14 +53,19 @@ export function MicroLabShell(p: MicroLabShellProps) {
       </div>
       <div class="lab-mission-box">
         <RichText as="div" class="lab-mission-text" text={p.mission} />
-        <div class="lab-dots">
-          {Array.from({ length: p.missionCount }, (_, i) => (
-            <span
-              key={i}
-              class={`lab-dot${i < p.missionIndex ? " done" : i === p.missionIndex ? " current" : ""}`}
-              aria-label={`Mission ${i + 1} of ${p.missionCount}`}
-            />
-          ))}
+        <div class="lab-progress">
+          <span class="lab-step-label">
+            {p.missionIndex >= p.missionCount ? "Done" : `Step ${p.missionIndex + 1} of ${p.missionCount}`}
+          </span>
+          <div class="lab-dots">
+            {Array.from({ length: p.missionCount }, (_, i) => (
+              <span
+                key={i}
+                class={`lab-dot${i < p.missionIndex ? " done" : i === p.missionIndex ? " current" : ""}`}
+                aria-label={`Mission ${i + 1} of ${p.missionCount}`}
+              />
+            ))}
+          </div>
         </div>
       </div>
       <div class="lab-stage">

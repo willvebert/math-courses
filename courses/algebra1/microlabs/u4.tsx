@@ -1,14 +1,30 @@
 /** Algebra 1 Unit 4 Micro-Labs: U4.M1 (Exponential Growth & Decay Explorer) & U4.M2 (Linear vs. Exponential Race). */
-import { Btn, Dot, Stepper, TONE, Try, Txt, defineLab, fmt, plane, type DefinedLab } from "./kit.tsx";
+import {
+  Btn,
+  ControlRows,
+  Dot,
+  Panel,
+  Stepper,
+  TONE,
+  Try,
+  Txt,
+  defineLab,
+  fmt,
+  plane,
+  rat,
+  ratLatex,
+  ratText,
+  type DefinedLab
+} from "./kit.tsx";
 
 const r = String.raw;
 
 const BASE_CHIPS = [
-  { label: "1/4", val: 0.25 },
-  { label: "1/2", val: 0.5 },
-  { label: "1", val: 1 },
-  { label: "2", val: 2 },
-  { label: "3", val: 3 }
+  { label: "1/4", num: 1, den: 4 },
+  { label: "1/2", num: 1, den: 2 },
+  { label: "1", num: 1, den: 1 },
+  { label: "2", num: 2, den: 1 },
+  { label: "3", num: 3, den: 1 }
 ] as const;
 
 const U4_M1 = defineLab<{ a: number; bIdx: number }>({
@@ -27,39 +43,73 @@ const U4_M1 = defineLab<{ a: number; bIdx: number }>({
     />
   ),
   view: ({ s, set }) => {
-    const p = plane(-3, 4, -1, 14, { x: 20, w: 360, h: 300, gx: 1, gy: 2, labels: true });
+    const p = plane(-3, 4, -1, 14, { x: 10, w: 374, h: 304, gx: 1, gy: 2, labels: true });
     const chip = BASE_CHIPS[s.bIdx]!;
-    const b = chip.val;
+    const bRat = rat(chip.num, chip.den);
+    const bVal = bRat.toNumber();
+    const y0 = rat(s.a);
+    const y1 = y0.mul(bRat);
+    const y2 = y1.mul(bRat);
+
     const pts: string[] = [];
-    for (let i = 0; i <= 40; i++) {
-      const x = -3 + (7 * i) / 40;
-      const y = s.a * Math.pow(b, x);
-      if (y <= 14.2) pts.push(`${p.X(x)},${p.Y(y)}`);
+    for (let i = 0; i <= 56; i++) {
+      const x = -3 + (7 * i) / 56;
+      const y = s.a * Math.pow(bVal, x);
+      pts.push(`${p.X(x)},${p.Y(Math.min(18, y))}`);
     }
-    const kind = b > 1 ? "Exponential Growth (b > 1)" : b < 1 ? "Exponential Decay (0 < b < 1)" : "Constant Line (b = 1)";
+    const kind = bVal > 1 ? "Exponential Growth (b > 1)" : bVal < 1 ? "Exponential Decay (0 < b < 1)" : "Constant Line (b = 1)";
+    const bLat = bRat.isInteger() ? ratLatex(bRat) : `\\left(${ratLatex(bRat)}\\right)`;
+
     return {
       stage: (
         <g>
           {p.el}
-          <line x1={p.X(-3)} y1={p.Y(0)} x2={p.X(4)} y2={p.Y(0)} stroke={TONE.error} stroke-width={2} stroke-dasharray="6 4" />
-          <polyline points={pts.join(" ")} fill="none" stroke={TONE.primary} stroke-width={3} />
-          <Dot x={p.X(0)} y={p.Y(s.a)} tone={TONE.secondary} label={`(0, ${s.a})`} />
-          <Txt x={530} y={76} size={16} weight={700} tone={TONE.primary}>{`f(x) = ${s.a} · (${chip.label})^x`}</Txt>
-          <Txt x={530} y={108} size={13} weight={700} tone={TONE.secondary}>{kind}</Txt>
-          <Txt x={530} y={148} size={12} tone="var(--text-muted)">{`x = 0 → ${fmt(s.a)}   |   x = 1 → ${fmt(s.a * b)}`}</Txt>
-          <Txt x={530} y={174} size={12} tone="var(--text-muted)">{`x = 2 → ${fmt(s.a * b * b)}   (× ${chip.label} each step)`}</Txt>
-          <Txt x={530} y={214} size={12} weight={700} tone={TONE.error}>Asymptote: y = 0 (dashed)</Txt>
+          <g clip-path={`url(#${p.clipId})`}>
+            <line x1={p.X(-3)} y1={p.Y(0)} x2={p.X(4)} y2={p.Y(0)} stroke={TONE.error} stroke-width={2} stroke-dasharray="6 4" />
+            <polyline points={pts.join(" ")} fill="none" stroke={TONE.primary} stroke-width={3} />
+          </g>
+          <Dot x={p.X(0)} y={p.Y(s.a)} tone={TONE.secondary} r={6} label={`(0, ${s.a})`} dx={10} dy={-10} />
+
+          <Panel x={398} y={24} w={270} h={256}>
+            <Txt x={533} y={54} size={16} weight={700} tone={TONE.primary}>{`f(x) = ${s.a} · (${chip.label})ˣ`}</Txt>
+            <Txt x={533} y={80} size={12.5} weight={700} tone={TONE.secondary}>{kind}</Txt>
+            <line x1={420} y1={98} x2={646} y2={98} stroke={TONE.grid} />
+
+            {/* Clean exact ratio table */}
+            <Txt x={465} y={124} size={12} weight={700} tone="var(--text-muted)">x</Txt>
+            <Txt x={545} y={124} size={12} weight={700} tone="var(--text-muted)">f(x)</Txt>
+            <Txt x={615} y={124} size={12} weight={700} tone={TONE.secondary}>Step</Txt>
+            <line x1={428} y1={134} x2={642} y2={134} stroke={TONE.grid} />
+            <Txt x={465} y={158} size={13}>0</Txt>
+            <Txt x={545} y={158} size={13} weight={700}>{ratText(y0)}</Txt>
+            <Txt x={615} y={158} size={12} tone="var(--text-muted)">start</Txt>
+
+            <Txt x={465} y={184} size={13}>1</Txt>
+            <Txt x={545} y={184} size={13} weight={700}>{ratText(y1)}</Txt>
+            <Txt x={615} y={184} size={12} weight={700} tone={TONE.secondary}>{`× ${chip.label}`}</Txt>
+
+            <Txt x={465} y={210} size={13}>2</Txt>
+            <Txt x={545} y={210} size={13} weight={700}>{ratText(y2)}</Txt>
+            <Txt x={615} y={210} size={12} weight={700} tone={TONE.secondary}>{`× ${chip.label}`}</Txt>
+
+            <line x1={420} y1={228} x2={646} y2={228} stroke={TONE.grid} />
+            <Txt x={533} y={254} size={12} weight={700} tone={TONE.error}>Horizontal asymptote: y = 0</Txt>
+          </Panel>
         </g>
       ),
       controls: (
-        <div class="row-wrap">
-          <Stepper label="Start a" value={s.a} min={1} max={6} on={(a) => set({ a })} />
-          {BASE_CHIPS.map((c, idx) => (
-            <Btn key={c.label} active={s.bIdx === idx} on={() => set({ bIdx: idx })}>{`b = ${c.label}`}</Btn>
-          ))}
-        </div>
+        <ControlRows>
+          <div class="row-wrap">
+            <Stepper label="Start a" value={s.a} min={1} max={6} on={(a) => set({ a })} />
+          </div>
+          <div class="row-wrap">
+            {BASE_CHIPS.map((c, idx) => (
+              <Btn key={c.label} active={s.bIdx === idx} on={() => set({ bIdx: idx })}>{`b = ${c.label}`}</Btn>
+            ))}
+          </div>
+        </ControlRows>
       ),
-      takeaway: `f(x) = ${s.a} · (${chip.label})^x starts at (0, ${s.a}) and multiplies by ${chip.label} every +1 step in x.`
+      takeaway: r`$f(x) = ${s.a} \cdot ${bLat}^x$ starts at $(0, ${s.a})$ and multiplies by $${ratLatex(bRat)}$ for every $+1$ step in $x$.`
     };
   }
 });
@@ -69,9 +119,9 @@ const U4_M2 = defineLab<{ x: number }>({
   skillId: "U4.S5",
   title: "Linear vs. Exponential Race",
   missions: [
-    { prompt: "Step to $x = 3$ and notice Linear $L(x) = 20x + 100$ is way ahead of Exponential $E(x) = 5 \\cdot 1.5^x$.", init: { x: 0 }, done: (s) => s.x === 3, solve: { x: 3 } },
-    { prompt: "Advance to $x = 10$ — watch Exponential $E(x)$ close in and overtake Linear $L(x)$!", init: { x: 3 }, done: (s) => s.x === 10, solve: { x: 10 } },
-    { prompt: "Step to $x = 14$ to see Exponential dwarf Linear once its constant $\\times 1.5$ multiplier compounds.", init: { x: 10 }, done: (s) => s.x === 14, solve: { x: 14 } }
+    { prompt: r`Step to $x = 3$ and notice Linear $L(x) = 20x + 100$ is way ahead of Exponential $E(x) = 5 \cdot 1.5^x$.`, init: { x: 0 }, done: (s) => s.x === 3, solve: { x: 3 } },
+    { prompt: r`Advance to $x = 10$ — watch Exponential $E(x)$ close in and overtake Linear $L(x)$!`, init: { x: 3 }, done: (s) => s.x === 10, solve: { x: 10 } },
+    { prompt: r`Step to $x = 14$ to see Exponential dwarf Linear once its constant $\times 1.5$ multiplier compounds.`, init: { x: 10 }, done: (s) => s.x === 14, solve: { x: 14 } }
   ],
   custom: (
     <Try
@@ -80,11 +130,14 @@ const U4_M2 = defineLab<{ x: number }>({
     />
   ),
   view: ({ s, set }) => {
-    const p = plane(0, 15, 0, 1600, { x: 20, w: 380, h: 290, gx: 3, gy: 400, labels: true });
+    const p = plane(0, 15, 0, 1600, { x: 14, w: 374, h: 300, px: 44, gx: 3, gy: 400, labels: true });
     const L = (x: number) => 20 * x + 100;
     const E = (x: number) => 5 * Math.pow(1.5, x);
     const lPts = Array.from({ length: 16 }, (_, i) => `${p.X(i)},${p.Y(L(i))}`).join(" ");
-    const ePts = Array.from({ length: 16 }, (_, i) => `${p.X(i)},${p.Y(Math.min(1600, E(i)))}`).join(" ");
+    const ePts = Array.from({ length: 31 }, (_, i) => {
+      const x = i * 0.5;
+      return `${p.X(x)},${p.Y(Math.min(1800, E(x)))}`;
+    }).join(" ");
     const lv = L(s.x);
     const ev = E(s.x);
     const leader = ev > lv ? "Exponential leads!" : "Linear leads (for now)";
@@ -92,24 +145,36 @@ const U4_M2 = defineLab<{ x: number }>({
       stage: (
         <g>
           {p.el}
-          <polyline points={lPts} fill="none" stroke={TONE.secondary} stroke-width={2.8} stroke-dasharray="6 3" />
-          <polyline points={ePts} fill="none" stroke={TONE.primary} stroke-width={3} />
-          <Dot x={p.X(s.x)} y={p.Y(lv)} tone={TONE.secondary} />
-          <Dot x={p.X(s.x)} y={p.Y(Math.min(1600, ev))} tone={TONE.primary} />
-          <Txt x={540} y={80} size={14} weight={700} tone={TONE.secondary}>{`L(${s.x}) = ${fmt(lv)} (+20/step)`}</Txt>
-          <Txt x={540} y={118} size={14} weight={700} tone={TONE.primary}>{`E(${s.x}) = ${fmt(ev)} (×1.5/step)`}</Txt>
-          <Txt x={540} y={170} size={15} weight={700} tone={ev > lv ? TONE.primary : TONE.secondary}>{leader}</Txt>
+          <g clip-path={`url(#${p.clipId})`}>
+            <polyline points={lPts} fill="none" stroke={TONE.secondary} stroke-width={2.8} stroke-dasharray="6 3" />
+            <polyline points={ePts} fill="none" stroke={TONE.primary} stroke-width={3} />
+          </g>
+          <Dot x={p.X(s.x)} y={p.Y(lv)} tone={TONE.secondary} r={5.5} />
+          {ev <= 1600 ? <Dot x={p.X(s.x)} y={p.Y(ev)} tone={TONE.primary} r={5.5} /> : null}
+
+          <Panel x={400} y={24} w={268} h={252}>
+            <Txt x={534} y={54} size={12} weight={700} tone="var(--text-muted)">{`SNAPSHOT AT x = ${s.x}`}</Txt>
+            <Txt x={534} y={88} size={15} weight={700} tone={TONE.secondary}>{`Linear: L(${s.x}) = ${fmt(lv)}`}</Txt>
+            <Txt x={534} y={110} size={12} tone="var(--text-muted)">Constant difference: +20 per step</Txt>
+            <line x1={422} y1={130} x2={646} y2={130} stroke={TONE.grid} />
+
+            <Txt x={534} y={160} size={15} weight={700} tone={TONE.primary}>{`Exp: E(${s.x}) = ${fmt(ev)}`}</Txt>
+            <Txt x={534} y={182} size={12} tone="var(--text-muted)">Constant ratio: ×1.5 per step</Txt>
+            <line x1={422} y1={202} x2={646} y2={202} stroke={TONE.grid} />
+
+            <Txt x={534} y={236} size={15} weight={700} tone={ev > lv ? TONE.primary : TONE.secondary}>{leader}</Txt>
+          </Panel>
         </g>
       ),
       controls: (
         <div class="row-wrap">
           <Stepper label="Time x" value={s.x} min={0} max={15} on={(x) => set({ x })} />
-          <Btn on={() => set({ x: 3 })}>x = 3</Btn>
-          <Btn on={() => set({ x: 10 })}>x = 10</Btn>
-          <Btn on={() => set({ x: 14 })}>x = 14</Btn>
+          <Btn active={s.x === 3} on={() => set({ x: 3 })}>x = 3</Btn>
+          <Btn active={s.x === 10} on={() => set({ x: 10 })}>x = 10</Btn>
+          <Btn active={s.x === 14} on={() => set({ x: 14 })}>x = 14</Btn>
         </div>
       ),
-      takeaway: `At x = ${s.x}: Linear = ${fmt(lv)} (constant +20) vs. Exponential = ${fmt(ev)} (constant ×1.5). ${leader}`
+      takeaway: r`At $x = ${s.x}$: Linear $L(${s.x}) = ${fmt(lv)}$ ($+20$/step) vs. Exponential $E(${s.x}) = ${fmt(ev)}$ ($\times 1.5$/step). ${leader}`
     };
   }
 });

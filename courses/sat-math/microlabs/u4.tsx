@@ -73,11 +73,11 @@ export const u4m2 = defineLab<Reg>({
       }),
       controls:
         m === 0 ? (
-          <Btn active={s.n >= 3} on={() => set({ n: Math.min(3, s.n + 1) })}>{`Add row ${Math.min(3, s.n + 1)}`}</Btn>
+          <Btn active={s.n >= 3} on={() => set({ n: Math.min(3, s.n + 1) })}>{s.n >= 3 ? "All 3 rows added" : `Add row ${s.n + 1} of 3`}</Btn>
         ) : m === 1 ? (
           <>
-            <Btn active={s.fit} on={() => set({ fit: true })}>Auto-regression</Btn>
-            <Btn active={s.vertex} on={() => set({ vertex: s.fit })}>Vertex form</Btn>
+            <Btn active={s.fit} on={() => set({ fit: true })}>1. Auto-regression</Btn>
+            <Btn active={s.vertex} disabled={!s.fit} on={() => set({ vertex: s.fit })}>2. Vertex form</Btn>
           </>
         ) : (
           [30, f(5), 40].map((v) => (

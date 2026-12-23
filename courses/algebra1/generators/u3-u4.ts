@@ -151,7 +151,7 @@ function genU3S2(rng: Rng, surface: Surface): RawDraft {
       answerType: "choice",
       canonical: choices.find((c) => c.isCorrect)!.id,
       choices,
-      promptText: `A function segment connects $${leftOpen ? "open" : "closed"}$ endpoint $(${x1}, ${y1})$ to $${rightOpen ? "open" : "closed"}$ endpoint $(${x2}, ${y2})$. What is its **${askDomain ? "domain" : "range"}** in interval notation?`,
+      promptText: `A function segment connects ${leftOpen ? "an open" : "a closed"} endpoint at $(${x1}, ${y1})$ to ${rightOpen ? "an open" : "a closed"} endpoint at $(${x2}, ${y2})$. What is its **${askDomain ? "domain" : "range"}** in interval notation?`,
       visual,
       hints: [askDomain ? "Project the graph straight down onto the $x$-axis." : "Project the graph horizontally onto the $y$-axis."],
       steps: [
@@ -412,7 +412,7 @@ function genU3S6(rng: Rng, surface: Surface): RawDraft {
     ],
     steps: [
       { latex: `a_1 = ${a1}, \\quad d = ${a1 + d} - (${a1}) = ${d}`, annotation: "Identify the first term and common difference." },
-      { latex: `a_{${n}} = ${a1} + (${n} - 1)(${d}) = ${a1} + ${(n - 1) * d} = ${an}`, annotation: `Substitute $n = ${n}$ into $a_n = a_1 + (n - 1)d$.` }
+      { latex: `a_{${n}} = ${a1} + (${n} - 1)(${d}) = ${a1} ${fmtSigned((n - 1) * d)} = ${an}`, annotation: `Substitute $n = ${n}$ into $a_n = a_1 + (n - 1)d$.` }
     ],
     misconceptions: [
       { tag: "sign_flip_point_slope", match: String(a1 + n * d), feedback: `Use $(n - 1) = ${n - 1}$ steps from $a_1$, not $n = ${n}$.` }
@@ -452,7 +452,7 @@ function genU4S1(rng: Rng): RawDraft {
       p.neg ? `A negative exponent takes the reciprocal: $a^{-k} = \\frac{1}{a^k}$.` : `Take the ${p.den}-th root of ${p.base} first to keep numbers small.`
     ],
     steps: [
-      { latex: `\\sqrt[${p.den}]{${p.base}} = ${p.root}`, annotation: `Take the denominator root first: ${p.root}^{${p.den}} = ${p.base}.` },
+      { latex: `\\sqrt[${p.den}]{${p.base}} = ${p.root}`, annotation: `Take the denominator root first: $${p.root}^{${p.den}} = ${p.base}$.` },
       { latex: `${p.root}^{${p.num}} = ${Math.pow(p.root, p.num)}`, annotation: `Raise the root to the numerator power ${p.num}.` },
       { latex: p.ansLat, annotation: p.neg ? "Apply the negative exponent by taking the reciprocal." : "Simplify to the final exact value." }
     ]

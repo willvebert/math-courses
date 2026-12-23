@@ -602,6 +602,7 @@ function genU9S4(rng: Rng, surface: Surface): RawDraft {
     y: x === xVal ? yActual : m * x + b + (idx % 2 === 0 ? 1 : -1)
   }));
 
+  const yHatSub = yHat < 0 ? `(${yHat})` : String(yHat);
   const scaffold: WordScaffold = {
     targetPrompt: `Compute the residual $e = y - \\hat{y}$ at $x = ${xVal}$.`,
     targetQuantity: "residual $e$",
@@ -617,7 +618,7 @@ function genU9S4(rng: Rng, surface: Surface): RawDraft {
       { label: "Predicted minus Actual ($\\hat{y} - y$)", correct: false }
     ],
     concreteCheck: { prompt: `What is the predicted value $\\hat{y}$ at $x = ${xVal}$?`, answer: String(yHat) },
-    translationSteps: [{ english: "Subtract predicted from actual", mathLatex: `e = ${yActual} - ${yHat} = ${resid}` }],
+    translationSteps: [{ english: "Subtract predicted from actual", mathLatex: `e = ${yActual} - ${yHatSub} = ${resid}` }],
     modelCanonical: String(resid),
     modelLatex: String(resid),
     unitLabel: "",
@@ -638,14 +639,14 @@ function genU9S4(rng: Rng, surface: Surface): RawDraft {
     },
     hints: [
       `First find the predicted value $\\hat{y}$ by plugging $x = ${xVal}$ into $${lineLat}$.`,
-      `Then compute Residual = Actual $-$ Predicted ($${yActual} - ${yHat}$).`
+      `Then compute Residual = Actual $-$ Predicted ($${yActual} - ${yHatSub}$).`
     ],
     steps: [
       { latex: `\\hat{y} = ${m}(${xVal}) + ${b} = ${yHat}`, annotation: "Compute the predicted value on the line of best fit." },
-      { latex: `e = y - \\hat{y} = ${yActual} - ${yHat} = ${resid}`, annotation: "Subtract Predicted from Actual." }
+      { latex: `e = y - \\hat{y} = ${yActual} - ${yHatSub} = ${resid}`, annotation: "Subtract Predicted from Actual." }
     ],
     misconceptions: [
-      { tag: "residual_sign_flipped", match: String(-resid), feedback: `Check the subtraction order: Residual is ALWAYS Actual $-$ Predicted ($${yActual} - ${yHat} = ${resid}$), not Predicted $-$ Actual.` }
+      { tag: "residual_sign_flipped", match: String(-resid), feedback: `Check the subtraction order: Residual is ALWAYS Actual $-$ Predicted ($${yActual} - ${yHatSub} = ${resid}$), not Predicted $-$ Actual.` }
     ],
     wordScaffold: surface === "study" ? scaffold : null
   };
