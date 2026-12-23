@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Surface } from "@vdm/contracts";
 import { SATGridVal } from "../../courses/sat-math/sat-grid-val.ts";
 import { SAT_SKILLS } from "../../courses/sat-math/curriculum.ts";
+import { ownUnitSeed } from "../../courses/sat-math/generators/index.ts";
 import { WATCHOUT_LABELS } from "../../courses/sat-math/watchouts.ts";
 import { config, UNIT_CHECK_DIST } from "../../courses/sat-math/config.ts";
 import { engine, scorer, IMPLEMENTED_SKILLS, generateSkill, verifyItem } from "../../courses/sat-math/engine.ts";
@@ -25,7 +26,8 @@ for (const skill of SKILLS) {
     it("passes the schema, verify() and quality rules on 100 seeds × every surface", () => {
       for (const seed of SEEDS) {
         for (const surface of SURFACES) {
-          const p = generateSkill(skill.id, seed, { surface });
+          // Pacing questions appear on the exam surface only in their own unit check; elsewhere U0.S3 stands in.
+          const p = generateSkill(skill.id, skill.id === "U0.S1" && surface === "exam" ? ownUnitSeed(seed) : seed, { surface });
           const where = `${skill.id} seed ${seed} ${surface} (${p.variant})`;
           expect(verifyItem(p), `verify ${where}\n${p.promptText}`).toBe(true);
           expect(p.skillId).toBe(skill.id);
