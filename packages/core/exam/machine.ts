@@ -21,6 +21,8 @@ export interface ExamItem {
   spiral: boolean;
   /** Field-test item on a linear mock: served and recorded like the rest, never counted in `score` or `total`. */
   unscored?: boolean;
+  /** Tools for this one question, on top of its section's (Desmos scientific on a rounded-decimal question). */
+  tools?: Tool[];
 }
 
 export interface ExamSection {

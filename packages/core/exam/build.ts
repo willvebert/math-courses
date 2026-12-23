@@ -9,6 +9,7 @@
 import type { AssessmentConfig, AttemptMode, CourseModule, Role, SyncStateV2, UnitAccess } from "@vdm/contracts";
 import { buildUnitSpiralTail, formSeed, retakeForm } from "@vdm/math-kernel";
 import type { BootstrapCache } from "../sync/client.ts";
+import { asksForRoundedAnswer, assessmentTools, isCalculator } from "../tools/resolve.ts";
 import type { ExamItem, ExamSection, ExamSpec } from "./machine.ts";
 
 export const TEST_OUT_FORM = "T";
@@ -90,6 +91,14 @@ export function resolveForm(access: Extract<ExamAccess, { ok: true }>, state: Sy
   return cl && cl.assessmentId === access.assessment.id ? cl.nextForm : access.form;
 }
 
+export type CalculatorUse = "all" | "some" | "none";
+
+/** Whether a calculator is allowed on every question of a section, on some of them, or on none. */
+export function calculatorUse(spec: Pick<ExamSpec, "items">, section: Pick<ExamSection, "allowedTools" | "items">): CalculatorUse {
+  if (section.allowedTools.some(isCalculator)) return "all";
+  return section.items.some((i) => spec.items[i]?.tools?.some(isCalculator)) ? "some" : "none";
+}
+
 export function buildExam(input: {
   module: CourseModule;
   assessment: AssessmentConfig;
@@ -122,12 +131,12 @@ export function buildExam(input: {
     for (const t of tail) items.push({ index: items.length, problem: module.engine.generate(t.skillId, t.seed, { surface: "exam" }), sectionId: "", spiral: true });
   }
 
-  // Sections: the config's (1-based tiles over the first itemCount items), else one default section.
-  const cfgSections = a.sections.length > 0 ? a.sections : [{ id: DEFAULT_SECTION_ID, title: a.title, itemStart: 1, itemEnd: Math.min(a.itemCount, items.length), allowedTools: [], timeLimitMinutes: null, lockOnAdvance: false, instructions: "" }];
+  // Sections: the config's (1-based tiles over the first itemCount items), else one default section with the course's tools.
+  const cfgSections = a.sections.length > 0 ? a.sections : [{ id: DEFAULT_SECTION_ID, title: a.title, itemStart: 1, itemEnd: Math.min(a.itemCount, items.length), allowedTools: config.defaultTools, timeLimitMinutes: null, lockOnAdvance: false, instructions: "" }];
   const sections: ExamSection[] = cfgSections.map((s) => ({
     id: s.id,
     title: s.title,
-    allowedTools: [...s.allowedTools],
+    allowedTools: assessmentTools(s.allowedTools),
     timeLimitMs: s.timeLimitMinutes ? Math.round(s.timeLimitMinutes * 60_000) : null,
     lockOnAdvance: s.lockOnAdvance,
     instructions: s.instructions,
@@ -142,6 +151,7 @@ export function buildExam(input: {
     }
     it.sectionId = sec.id;
     sec.items.push(it.index);
+    if (config.testCalculator === "rounded-items" && !sec.allowedTools.some(isCalculator) && asksForRoundedAnswer(it.problem)) it.tools = ["desmos-scientific"];
   }
 
   return {

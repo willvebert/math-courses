@@ -28,10 +28,10 @@ import {
   type ExamSpec,
   type ExamState
 } from "../../exam/machine.ts";
-import { BLOCK_TEXT, buildExam, examAccess, resolveForm, type ExamAccess } from "../../exam/build.ts";
+import { BLOCK_TEXT, buildExam, calculatorUse, examAccess, resolveForm, type CalculatorUse, type ExamAccess } from "../../exam/build.ts";
 import { applyExamResult } from "../../exam/outcome.ts";
 import type { TestRecord } from "../../exam/records.ts";
-import { resolveTools } from "../../tools/resolve.ts";
+import { isCalculator, resolveTools } from "../../tools/resolve.ts";
 import { ToolBar } from "../../tools/Tools.tsx";
 import { newClientId, type CourseSync } from "../../sync/client.ts";
 import { useCourseData } from "../course-data.ts";
@@ -192,7 +192,8 @@ function ExamRunner(props: ExamAppProps & { spec: ExamSpec; back: preact.Compone
   const posInSec = sec.items.indexOf(st.cursor);
   const left = timeLeftMs(st, clock);
   const last = isLastSection(spec, st, scorer);
-  const tools = resolveTools({ problem: p, config, assessment: { section: { allowedTools: sec.allowedTools } } });
+  const tools = resolveTools({ problem: p, config, assessment: { section: { allowedTools: sec.allowedTools }, itemTools: item.tools } });
+  const mixedCalc = calculatorUse(spec, sec) === "some" ? " on this question" : "";
   const reachable = new Set(reachableItems(spec, st));
   const served = st.served.flatMap((id) => sectionOf(spec, id)?.items ?? []);
   const progress = sectionProgress(spec, st, sec.id);
@@ -220,7 +221,8 @@ function ExamRunner(props: ExamAppProps & { spec: ExamSpec; back: preact.Compone
             {spec.title} · {sec.title}
           </strong>
           <span class="muted" style={{ fontSize: "0.85rem" }}>
-            Question {posInSec + 1} of {sec.items.length} · {sec.allowedTools.some((t) => t === "desmos" || t === "scientific" || t === "stats") ? "Calculator allowed" : "No calculator"}
+            Question {posInSec + 1} of {sec.items.length} · {tools.tools.some(isCalculator) ? "Calculator allowed" : "No calculator"}
+            {mixedCalc}
           </span>
         </div>
         <div class="row-wrap">
@@ -343,6 +345,21 @@ function ExamRunner(props: ExamAppProps & { spec: ExamSpec; back: preact.Compone
   );
 }
 
+const CALCULATOR_SHORT: Record<CalculatorUse, string> = {
+  all: "calculator allowed",
+  some: "calculator on some questions",
+  none: "no calculator"
+};
+
+/** The start screen's one-line calculator rule for a test that has the same rule throughout. */
+function calculatorRule(spec: ExamSpec): string {
+  const first = spec.sections[0]!;
+  const use = calculatorUse(spec, first);
+  if (use === "none") return "No calculator";
+  if (use === "some") return "Calculator only on questions that ask for a rounded decimal";
+  return `Desmos calculator${first.allowedTools.includes("reference-sheet") ? " and reference sheet" : ""} on every question`;
+}
+
 function Intro(props: { spec: ExamSpec; onStart: () => void; back: preact.ComponentChildren }) {
   const { spec } = props;
   const total = spec.sections.reduce((n, s) => n + s.items.length, 0);
@@ -369,13 +386,14 @@ function Intro(props: { spec: ExamSpec; onStart: () => void; back: preact.Compon
         {spec.sections.length > 1 && !adaptive
           ? spec.sections.map((s) => (
               <li key={s.id}>
-                {s.title}: {s.items.length} questions, {s.allowedTools.length > 0 ? "calculator allowed" : "no calculator"}
+                {s.title}: {s.items.length} questions, {CALCULATOR_SHORT[calculatorUse(spec, s)]}
                 {s.timeLimitMs ? `, ${Math.round(s.timeLimitMs / 60_000)} min` : ""}
                 {s.lockOnAdvance ? " (locks when you continue)" : ""}
               </li>
             ))
           : null}
         {spec.sections.some((s) => s.timeLimitMs) && adaptive ? <li>{Math.round((spec.sections[0]!.timeLimitMs ?? 0) / 60_000)} minutes per module</li> : null}
+        {spec.sections.length === 1 || adaptive ? <li data-testid="exam-calculator-rule">{calculatorRule(spec)}</li> : null}
         {spec.totalTimeMs ? <li>Time limit: {Math.round(spec.totalTimeMs / 60_000)} minutes</li> : null}
         <li>Skip around and mark questions for review; you get a Check-Your-Work screen before each section ends.</li>
       </ul>

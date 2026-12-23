@@ -5,19 +5,21 @@
  */
 import { hashSeed, buildUnitSpiralTail } from "@vdm/math-kernel";
 import type { AssessmentConfig, CourseModule, Lesson, ProblemObject, SyncStateV2, UnitAccess } from "@vdm/contracts";
-import { buildExam } from "../exam/build.ts";
+import { buildExam, calculatorUse, type CalculatorUse } from "../exam/build.ts";
 
 export interface PacketItem {
   number: number;
   problem: ProblemObject;
   spiral: boolean;
+  /** Set when this question allows a calculator in a section that otherwise does not. */
+  calculator?: boolean;
 }
 
 export interface PacketSection {
   id: string;
   title: string;
   instructions: string;
-  calculator: boolean;
+  calculator: CalculatorUse;
   timeLimitMinutes: number | null;
   items: PacketItem[];
 }
@@ -71,12 +73,12 @@ export function buildFormPacket(input: {
   now: number;
 }): FormPacket {
   const spec = buildExam({ ...input, mode: "standard" });
-  const items: PacketItem[] = spec.items.map((it) => ({ number: it.index + 1, problem: it.problem, spiral: it.spiral }));
+  const items: PacketItem[] = spec.items.map((it) => ({ number: it.index + 1, problem: it.problem, spiral: it.spiral, ...(it.tools ? { calculator: true } : {}) }));
   const sections: PacketSection[] = spec.sections.map((s) => ({
     id: s.id,
     title: s.title,
     instructions: s.instructions,
-    calculator: s.allowedTools.includes("desmos") || s.allowedTools.includes("scientific"),
+    calculator: calculatorUse(spec, s),
     timeLimitMinutes: s.timeLimitMs ? Math.round(s.timeLimitMs / 60_000) : null,
     items: s.items.map((i) => items[i]!)
   }));

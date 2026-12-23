@@ -109,6 +109,7 @@ export const config: CourseConfig = CourseConfigSchema.parse({
   version: "2.0.0",
   desmosUrl: "https://www.desmos.com/testing/collegeboard/graphing",
   defaultTools: [],
+  testCalculator: "rounded-items",
   unitGating: {
     defaultPassPct: 0.8,
     challengePassPct: 0.9,

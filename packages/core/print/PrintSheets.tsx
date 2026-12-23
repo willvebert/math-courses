@@ -9,6 +9,7 @@ import { ItemPrint } from "../items/renderers.tsx";
 import { AnswerKey } from "../items/parts.tsx";
 import { RichText, TeX } from "../render/RichMath.tsx";
 import { Visual } from "../visuals/Visual.tsx";
+import type { CalculatorUse } from "../exam/build.ts";
 import type { FormPacket, GuidedNotes, PacketItem, PracticeSheet } from "./packets.ts";
 
 export function PrintHeader(props: { title: string; subtitle?: string; nameLine?: boolean }) {
@@ -32,11 +33,18 @@ export function PrintSheet(props: { children: ComponentChildren; testid?: string
   );
 }
 
+const CALCULATOR_LABEL: Record<CalculatorUse, string> = {
+  all: "Calculator allowed",
+  some: "Calculator only on questions marked “Calculator allowed”",
+  none: "No calculator"
+};
+
 function ItemsList(props: { items: readonly PacketItem[]; showAnswer?: boolean }) {
   return (
     <>
       {props.items.map((it) => (
         <div key={it.number} class="print-item" data-skill={it.problem.skillId}>
+          {it.calculator ? <div class="print-calculator-note">Calculator allowed</div> : null}
           <ItemPrint problem={it.problem} number={it.number} showAnswer={!!props.showAnswer} workSpace />
         </div>
       ))}
@@ -73,10 +81,12 @@ export function FormPacketView(props: { packet: FormPacket; staff: boolean; show
           {multi ? (
             <div class="print-section-banner">
               {s.title}
-              {/calculator/i.test(s.title) ? "" : s.calculator ? " · Calculator allowed" : " · No calculator"}
+              {/calculator/i.test(s.title) ? "" : ` · ${CALCULATOR_LABEL[s.calculator]}`}
               {s.timeLimitMinutes ? ` · ${s.timeLimitMinutes} min` : ""}
             </div>
-          ) : null}
+          ) : (
+            <p class="print-instructions">{CALCULATOR_LABEL[s.calculator]}.</p>
+          )}
           {s.instructions ? <p class="print-instructions">{s.instructions}</p> : null}
           {s.items.map((it) => {
             const banner = it.spiral && !tailShown;
