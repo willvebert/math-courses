@@ -91,9 +91,9 @@ export const U9_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 11,
     prereqs: ["U9.S1"],
     whyItMatters:
-      "Two datasets can share the exact same average yet behave completely differently in consistency. Choosing the right center-and-spread pair for symmetric vs. skewed data and comparing standard deviation visually is core data literacy tested across Algebra 1, SAT, ACT, and AP Statistics.",
+      "Two datasets can have the same average and very different consistency. In this lesson you will choose the right measures of center and spread for symmetric or skewed data, and compare standard deviations from a graph. Algebra 1, the SAT, the ACT and AP Statistics all test this.",
     intuition:
-      "Standard deviation (SD) measures the typical distance of data points away from the mean: tightly clustered dots near the center have a SMALL standard deviation, while dots pushed out toward the edges have a LARGE standard deviation. Think of the mean and SD as a team built for SYMMETRIC, outlier-free data—because they use every single value's distance, one billionaire walking into a room rockets the mean and SD skyward! Whenever data is strongly SKEWED or contains extreme OUTLIERS, switch to the resistant pair: MEDIAN and IQR.",
+      "**Standard deviation** (SD) measures the typical distance of data points from the mean. Dots clustered near the center have a small SD. Dots spread toward the edges have a large SD.\n\nThe mean and SD work together for **symmetric** data without outliers. Both use every value, so one extreme value changes them a lot. If a billionaire walks into a room, the mean income and the SD both jump.\n\nWhen data is strongly **skewed** (one side has a long tail) or has extreme outliers, use the median and IQR instead. This pair is **resistant**: extreme values barely change it.",
     keyRule: {
       label: "Shape Determines Your Summary Pair",
       latex: r`\text{Symmetric (no outliers)} \to \text{Mean \& SD}; \qquad \text{Skewed / Outliers} \to \text{Median \& IQR}`,
@@ -132,7 +132,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
     traps: [
       {
         title: "Thinking a taller center stack of dots means a larger standard deviation",
-        text: "A tall narrow stack at the mean has almost ZERO distance from the mean, so its standard deviation is SMALL!",
+        text: "The dots in a tall, narrow stack at the mean are almost no distance from the mean, so the standard deviation is small.",
         wrongLatex: r`\text{Tall center pile} \Rightarrow \text{large SD}`,
         rightLatex: r`\text{Tall center pile} \Rightarrow \text{small SD}`
       }
@@ -247,9 +247,9 @@ export const U9_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 13,
     prereqs: ["U1.S4", "U9.S1"],
     whyItMatters:
-      "Fitting a linear trend line to real data lets you make predictions and measure how closely each observation matches the model. Computing residuals accurately—and using Desmos in Study Mode to inspect regression fits—prepares you directly for SAT Data Analysis and AP Statistics.",
+      "A line fitted to real data lets you make predictions and measure how closely each observation matches the model. In this lesson you will compute residuals and use Desmos in Study Mode to look at regression fits. Both lead into SAT data questions and AP Statistics.",
     intuition:
-      "A line of best fit $\\hat{y} = mx + b$ predicts the average output $\\hat{y}$ for any input $x$: the slope $m$ tells how much $\\hat{y}$ is predicted to change per $+1$ unit of $x$, and $b$ is the predicted value at $x = 0$. Real data points rarely sit directly on the line, so each point has a vertical error called a RESIDUAL: $e = y - \\hat{y}$ (remember A before P: **A**ctual minus **P**redicted!). A positive residual means the actual point sits ABOVE the line (the model underpredicted); a negative residual means the actual point sits BELOW the line (the model overpredicted).",
+      "A **line of best fit** $\\hat{y} = mx + b$ predicts the average output $\\hat{y}$ for an input $x$. The slope $m$ tells how much $\\hat{y}$ is predicted to change when $x$ goes up by 1. The number $b$ is the predicted value at $x = 0$.\n\nReal data points rarely sit exactly on the line. The vertical error for each point is its **residual**: $e = y - \\hat{y}$. Remember the order alphabetically: **A**ctual minus **P**redicted.\n\nA positive residual means the actual point is above the line, so the model predicted too low. A negative residual means the point is below the line, so the model predicted too high.",
     keyRule: {
       label: "Residual Formula (Actual − Predicted)",
       latex: r`e = y - \hat{y} \qquad (\text{Positive} \Rightarrow \text{above line}; \quad \text{Negative} \Rightarrow \text{below line})`,
@@ -284,7 +284,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
     traps: [
       {
         title: "Reversing the residual subtraction to Predicted minus Actual",
-        text: "Remember alphabetical order: **A**ctual minus **P**redicted ($y - \\hat{y}$). Flipping the order flips the sign!",
+        text: "Remember alphabetical order: **A**ctual minus **P**redicted ($y - \\hat{y}$). Flipping the order flips the sign.",
         wrongLatex: r`e = \hat{y} - y = 24 - 21 = +3`,
         rightLatex: r`e = y - \hat{y} = 21 - 24 = -3`
       }

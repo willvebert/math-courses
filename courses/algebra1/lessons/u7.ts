@@ -252,9 +252,9 @@ export const U7_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 11,
     prereqs: ["U7.S3"],
     whyItMatters:
-      "You do not need to solve a quadratic completely just to know how many times its parabola crosses the $x$-axis. The discriminant $\\Delta = b^2 - 4ac$ answers solution-count and tangency questions in one 5-second calculation and is a favorite on the SAT and ACT.",
+      "You can find how many times a parabola crosses the $x$-axis without solving the quadratic. The **discriminant**, $\\Delta = b^2 - 4ac$, tells you the number of real solutions in one calculation. It also answers questions about tangency, and it appears often on the SAT and ACT.",
     intuition:
-      "Inside the Quadratic Formula sits $\\pm\\sqrt{b^2 - 4ac}$. Everything about the NUMBER of real solutions comes down to the sign of that single expression $\\Delta = b^2 - 4ac$ under the square root! If $\\Delta > 0$, $\\pm\\sqrt{\\Delta}$ produces TWO distinct real roots (parabola crosses the $x$-axis twice). If $\\Delta = 0$, $\\pm\\sqrt{0} = 0$ collapses both branches onto ONE repeated root (vertex sits tangent right on the $x$-axis). If $\\Delta < 0$, the square root of a negative has ZERO real solutions (parabola floats completely above or below the $x$-axis).",
+      "The Quadratic Formula contains $\\pm\\sqrt{b^2 - 4ac}$. The number of real solutions depends on the sign of the expression under the square root, $\\Delta = b^2 - 4ac$.\n\nIf $\\Delta > 0$, then $\\pm\\sqrt{\\Delta}$ gives two distinct real roots. The parabola crosses the $x$-axis twice.\n\nIf $\\Delta = 0$, then $\\pm\\sqrt{0} = 0$, so both branches give the same root. There is one repeated root, and the vertex sits on the $x$-axis. The parabola is **tangent** to the axis: it touches without crossing.\n\nIf $\\Delta < 0$, the square root of a negative number is not real, so there are no real solutions. The parabola is completely above or below the $x$-axis.",
     keyRule: {
       label: "Discriminant Classification",
       latex: r`\Delta = b^2 - 4ac: \quad \Delta > 0 \Rightarrow 2 \text{ real}; \quad \Delta = 0 \Rightarrow 1 \text{ real (tangent)}; \quad \Delta < 0 \Rightarrow 0 \text{ real}`,
@@ -282,14 +282,14 @@ export const U7_LESSONS: Record<string, Lesson> = {
         title: "Example 2 — Opposite Signs on a and c",
         prompt: "Classify the real solutions of $-2x^2 + 3x + 5 = 0$.",
         steps: [
-          { latex: r`\Delta = 3^2 - 4(-2)(5) = 9 + 40 = 49 > 0`, annotation: "Whenever $a$ and $c$ have opposite signs, $-4ac > 0$ guarantees 2 real roots!" }
+          { latex: r`\Delta = 3^2 - 4(-2)(5) = 9 + 40 = 49 > 0`, annotation: "Whenever $a$ and $c$ have opposite signs, $-4ac > 0$, so there are always 2 real roots." }
         ]
       }
     ],
     traps: [
       {
         title: "Treating Delta = 0 as zero real solutions",
-        text: "When $\\Delta = 0$, the Quadratic Formula yields $x = \\frac{-b \\pm 0}{2a} = -\\frac{b}{2a}$ — that is ONE real solution, not zero!",
+        text: "When $\\Delta = 0$, the Quadratic Formula gives $x = \\frac{-b \\pm 0}{2a} = -\\frac{b}{2a}$. That is one real solution, not zero.",
         wrongLatex: r`\Delta = 0 \Rightarrow 0 \text{ real solutions}`,
         rightLatex: r`\Delta = 0 \Rightarrow 1 \text{ repeated real solution}`
       }
@@ -326,24 +326,24 @@ export const U7_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 9,
     prereqs: ["U7.S1", "U7.S2", "U7.S3", "U7.S4"],
     whyItMatters:
-      "You now own four complete ways to solve any quadratic equation: Square-Root Property, Factoring, Completing the Square, and the Quadratic Formula. Pausing for three seconds to inspect structure and pick the smartest strategy prevents messy arithmetic, saves minutes on exams, and deepens algebraic fluency.",
+      "You now have four ways to solve a quadratic equation: the Square-Root Property, Factoring, Completing the Square and the Quadratic Formula. Look at the structure of the equation before you choose one. A good choice means less arithmetic and fewer mistakes.",
     intuition:
-      "Run the 4-step Quadratic Triage Ladder from fastest to most general. Step 1: Is there NO lone linear $x$-term (like $3(x - 4)^2 = 27$)? Use the Square-Root Property immediately. Step 2: Does it factor cleanly in under 5 seconds (like $x^2 - 5x - 14 = 0$)? Use Factoring + Zero-Product Property. Step 3: Is $a = 1$ with an EVEN $b$ and non-factorable integers (like $x^2 + 6x = 5$)? Completing the Square takes two clean lines. Step 4: For everything else ($a > 1$, odd $b$, ugly decimals), deploy the Quadratic Formula!",
+      "Ask these questions in order.\n\n1. Is there no separate $x$-term, as in $3(x - 4)^2 = 27$? Use the Square-Root Property.\n\n2. Can you see the integer factors, as in $x^2 - 5x - 14 = 0$? Use Factoring and the Zero-Product Property.\n\n3. Is $a = 1$ and $b$ even, and does the quadratic not factor with integers, as in $x^2 + 6x = 5$? Completing the Square is short here.\n\n4. For everything else ($a > 1$, odd $b$ or decimals), use the Quadratic Formula. It works on every quadratic.",
     keyRule: {
       label: "4-Step Quadratic Triage Ladder",
       latex: r`\text{1. Lone square} \to \pm\sqrt{} \;\mid\; \text{2. Clean factors} \to \text{ZPP} \;\mid\; \text{3. } a=1,\text{ even }b \to \text{CTS} \;\mid\; \text{4. Else} \to \text{QF}`,
-      summary: "Match the solver to the structure of the quadratic instead of grinding the Quadratic Formula on every problem."
+      summary: "Match the method to the structure of the quadratic. You do not need the Quadratic Formula on every problem. In the rule, ZPP is the zero-product property, CTS is completing the square and QF is the Quadratic Formula."
     },
     steps: [
-      { title: "Look for an isolated square first", body: "Equations like $a(x - h)^2 + k = c$ solve fastest with $\\pm\\sqrt{}$." },
-      { title: "Test quick integer factoring second", body: "Especially when $a = 1$ and $c$ has obvious factor pairs." },
+      { title: "Look for an isolated square first", body: "Solve equations like $a(x - h)^2 + k = c$ by isolating the square and using $\\pm\\sqrt{}$." },
+      { title: "Test integer factoring second", body: "Especially when $a = 1$ and $c$ has obvious factor pairs." },
       { title: "Use Completing the Square or Quadratic Formula when non-factorable", body: "Pick Completing the Square for $a = 1$ with even $b$; pick Quadratic Formula for general $a, b, c$." }
     ],
     microLabId: null,
     contrastCard: {
       type: "contrast-card",
       title: "Square-Root vs. Quadratic Formula",
-      left: { title: "Pick Square-Root Property", latex: r`2(x - 5)^2 = 18 \Rightarrow x = 5 \pm 3`, summary: "Takes 2 lines — never expand!" },
+      left: { title: "Pick Square-Root Property", latex: r`2(x - 5)^2 = 18 \Rightarrow x = 5 \pm 3`, summary: "Takes 2 lines. Do not expand." },
       right: { title: "Pick Quadratic Formula", latex: r`3x^2 - 5x - 4 = 0`, summary: "$a=3$, odd $b$, non-square $\\Delta = 73$." }
     },
     examples: [
@@ -352,15 +352,15 @@ export const U7_LESSONS: Record<string, Lesson> = {
         title: "Example 1 — Don't Expand a Ready Square",
         prompt: "Pick the smartest method for $(x + 3)^2 = 20$.",
         steps: [
-          { latex: r`\text{Square-Root Property} \Rightarrow x = -3 \pm 2\sqrt{5}`, annotation: "Expanding $(x+3)^2$ just creates extra work." }
+          { latex: r`\text{Square-Root Property} \Rightarrow x = -3 \pm 2\sqrt{5}`, annotation: "Expanding $(x+3)^2$ creates extra work." }
         ]
       },
       {
         type: "worked-example",
-        title: "Example 2 — Clean Completing the Square",
+        title: "Example 2 — Completing the Square",
         prompt: "Pick the smartest method for $x^2 - 8x = 3$.",
         steps: [
-          { latex: r`\text{Completing the Square} \Rightarrow (x - 4)^2 = 19 \Rightarrow x = 4 \pm \sqrt{19}`, annotation: "$a = 1$ and even $b = -8$ makes $(b/2)^2 = 16$ effortless." }
+          { latex: r`\text{Completing the Square} \Rightarrow (x - 4)^2 = 19 \Rightarrow x = 4 \pm \sqrt{19}`, annotation: "$a = 1$ and $b = -8$ is even, so $(b/2)^2 = 16$ is a whole number." }
         ]
       }
     ],
@@ -405,17 +405,17 @@ export const U7_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U2.S2", "U7.S1"],
     whyItMatters:
-      "When a straight line meets a parabola, it can slice through at two points, kiss the curve at one tangent point, or miss completely. Solving linear–quadratic systems unifies Unit 2 substitution with Unit 7 quadratic solving and discriminants.",
+      "A straight line can cross a parabola at two points, touch it at one tangent point, or miss it completely. To solve these linear-quadratic systems, you will combine substitution from Unit 2 with the quadratic methods and the discriminant from Unit 7.",
     intuition:
-      "Because both equations describe $y$ in terms of $x$, set the parabola equal to the line: $ax^2 + bx + c = mx + k$. Move the linear terms across so the right side equals $0$, turning the system into ONE familiar quadratic equation! The number of solutions of that quadratic tells you the exact geometry: 2 roots = 2 intersections, 1 repeated root ($\\Delta = 0$) = tangent line touching at 1 point, and 0 real roots ($\\Delta < 0$) = the line misses the parabola completely (`NO_SOLUTION`).",
+      "Both equations describe $y$ in terms of $x$, so set the parabola equal to the line: $ax^2 + bx + c = mx + k$. Move the linear terms across so that one side equals $0$. The system is now one quadratic equation.\n\nThe number of real solutions tells you what the graph looks like.\n\n2 roots: the line crosses the parabola at 2 points.\n\n1 repeated root ($\\Delta = 0$): the line is tangent and touches at 1 point.\n\n0 real roots ($\\Delta < 0$): the line misses the parabola (`NO_SOLUTION`).",
     keyRule: {
       label: "Equate, Set to Zero, Solve, Back-Substitute",
       latex: r`ax^2 + bx + c = mx + k \;\Rightarrow\; ax^2 + (b - m)x + (c - k) = 0`,
-      summary: "Substitute the linear rule into the quadratic, move all terms to one side ($= 0$), solve for $x$, and plug into the LINEAR equation for $y$."
+      summary: "Substitute the linear rule into the quadratic, move all terms to one side ($= 0$), solve for $x$, and plug into the linear equation for $y$."
     },
     steps: [
       { title: "Substitute to eliminate y", body: "Set the quadratic expression equal to the linear expression." },
-      { title: "Collect everything on one side = 0", body: "Combine $x$-terms and constants cleanly to form a single quadratic $= 0$." },
+      { title: "Collect everything on one side = 0", body: "Combine the $x$-terms and the constants to form a single quadratic equal to $0$." },
       { title: "Solve for x (watch 2, 1, or 0 roots)", body: "Factor or use the discriminant/Quadratic Formula to find all real $x$-coordinates." },
       { title: "Use the linear equation to get y", body: "Plug each $x$-value into the simpler linear equation if full ordered pairs $(x, y)$ are requested." }
     ],
@@ -448,8 +448,8 @@ export const U7_LESSONS: Record<string, Lesson> = {
     ],
     traps: [
       {
-        title: "Forgetting to subtract BOTH mx and k when moving the line across",
-        text: "Moving $y = 2x + 3$ to the left side subtracts $2x$ AND subtracts $3$.",
+        title: "Forgetting to subtract both mx and k when moving the line across",
+        text: "Moving $y = 2x + 3$ to the left side subtracts both $2x$ and $3$.",
         wrongLatex: r`x^2 + 5x + 1 = 2x + 3 \Rightarrow x^2 + 3x + 4 = 0`,
         rightLatex: r`x^2 + 5x + 1 = 2x + 3 \Rightarrow x^2 + 3x - 2 = 0`
       }

@@ -11,13 +11,13 @@ export const U8_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U4.S1"],
     whyItMatters:
-      "Exact simplified radicals appear throughout the Quadratic Formula, the Distance Formula, Pythagorean geometry, and right-triangle trigonometry. Pulling out the largest perfect square—including even variable powers—keeps exact answers crisp and comparable without losing accuracy to rounded calculator decimals.",
+      "Simplified radicals appear in the Quadratic Formula, the Distance Formula, the Pythagorean theorem and right-triangle trigonometry. When you take out the largest perfect square, including even powers of variables, your answer stays exact. It is also easier to compare than a rounded decimal.",
     intuition:
-      "By the product property $\\sqrt{ab} = \\sqrt{a}\\cdot\\sqrt{b}$ (for $a, b \\ge 0$), any perfect square factor inside a radical escapes cleanly outside as its square root! Watch out for 'double-square traps' like $\\sqrt{72}$: if you split it as $\\sqrt{4 \\cdot 18} = 2\\sqrt{18}$, you are NOT done because $18$ still hides $9$—splitting with the LARGEST square gives $\\sqrt{36 \\cdot 2} = 6\\sqrt{2}$ in one shot. For variables ($x \\ge 0$), every PAIR of $x$'s escapes: $\\sqrt{x^5} = \\sqrt{x^4 \\cdot x} = x^2\\sqrt{x}$ (divide the even part of the exponent by 2, and leave at most one $x$ inside if the exponent was odd).",
+      "The product property says $\\sqrt{ab} = \\sqrt{a}\\cdot\\sqrt{b}$ for $a, b \\ge 0$. So a perfect square factor inside a radical can move outside as its square root.\n\nUse the largest perfect square. If you split $\\sqrt{72}$ as $\\sqrt{4 \\cdot 18} = 2\\sqrt{18}$, you are not done, because $18$ still contains the square $9$. The largest square gives $\\sqrt{36 \\cdot 2} = 6\\sqrt{2}$ in one step.\n\nFor variables ($x \\ge 0$), every pair of $x$'s moves outside as one $x$: $\\sqrt{x^5} = \\sqrt{x^4 \\cdot x} = x^2\\sqrt{x}$. Divide the even part of the exponent by 2. If the exponent was odd, one $x$ stays inside.",
     keyRule: {
       label: "Largest Perfect Square + Variable Power Split",
       latex: r`\sqrt{a^2 b} = a\sqrt{b}, \qquad \sqrt{x^{2k}} = x^k, \qquad \sqrt{x^{2k+1}} = x^k\sqrt{x} \quad (a, x \ge 0)`,
-      summary: "Extract the largest perfect square numeric factor AND the largest even variable power so no square remains inside."
+      summary: "Extract the largest perfect square numeric factor and the largest even variable power so no square remains inside."
     },
     steps: [
       { title: "Test perfect squares from largest down", body: "Check $100, 81, 64, 49, 36, 25, 16, 9, 4$ to catch double-square traps like $72 = 36 \\cdot 2$." },
@@ -49,7 +49,7 @@ export const U8_LESSONS: Record<string, Lesson> = {
     traps: [
       {
         title: "Stopping before all perfect squares are extracted",
-        text: "Always scan the leftover radicand: if $4, 9, 16$, or $x^2$ still divides it, keep simplifying!",
+        text: "Always check the number left inside, the **radicand**. If $4, 9, 16$ or $x^2$ still divides it, keep simplifying.",
         wrongLatex: r`\sqrt{72} = 2\sqrt{18}`,
         rightLatex: r`\sqrt{72} = 6\sqrt{2}`
       }
@@ -86,9 +86,9 @@ export const U8_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 11,
     prereqs: ["U8.S1"],
     whyItMatters:
-      "Radical expressions frequently disguise matching terms behind unsimplified square roots—just like $\\sqrt{50} + \\sqrt{18}$ secretly hides two multiples of $\\sqrt{2}$. Mastering how to simplify first and combine like radicands lets you clean up exact perimeter, distance, and quadratic answers accurately.",
+      "Radicals that look different can turn out to match once you simplify them. For example, $\\sqrt{50}$ and $\\sqrt{18}$ are both multiples of $\\sqrt{2}$. Simplify first, then combine. You will use this for exact answers to perimeter, distance and quadratic problems.",
     intuition:
-      "Treat square roots with matching radicands exactly like algebraic variables: $5\\sqrt{2} + 3\\sqrt{2} = 8\\sqrt{2}$ (just like $5x + 3x = 8x$), while $5\\sqrt{3} + 2\\sqrt{2}$ cannot combine at all (just like $5x + 2y$ must stay separate!). Never add numbers directly inside two separate square roots—check with perfect squares: $\\sqrt{9} + \\sqrt{16} = 3 + 4 = 7$, which is definitely NOT $\\sqrt{25} = 5$! Always simplify EVERY individual radical completely first, multiply any waiting outside coefficients, and then combine only the terms sharing the exact same radicand.",
+      "Treat square roots with the same **radicand** (the number inside) like matching variable terms. $5\\sqrt{2} + 3\\sqrt{2} = 8\\sqrt{2}$, just as $5x + 3x = 8x$. But $5\\sqrt{3} + 2\\sqrt{2}$ cannot combine, just as $5x + 2y$ cannot.\n\nNever add the numbers inside two separate square roots. Check with perfect squares: $\\sqrt{9} + \\sqrt{16} = 3 + 4 = 7$, but $\\sqrt{25} = 5$.\n\nWork in this order. Simplify every radical completely. Multiply any outside coefficients. Then combine only the terms with the same radicand.",
     keyRule: {
       label: "Simplify First, Combine Only Like Radicands",
       latex: r`a\sqrt{d} \pm b\sqrt{d} = (a \pm b)\sqrt{d}, \qquad \sqrt{a} + \sqrt{b} \neq \sqrt{a + b}`,
@@ -103,8 +103,8 @@ export const U8_LESSONS: Record<string, Lesson> = {
     contrastCard: {
       type: "contrast-card",
       title: "Like vs. Unlike Radicals",
-      left: { title: "Disguised Like Radicals", latex: r`\sqrt{50} + \sqrt{18} = 5\sqrt{2} + 3\sqrt{2} = 8\sqrt{2}`, summary: "Both reduce to $\\sqrt{2}$ and combine!" },
-      right: { title: "Unlike Radicals (Stop!)", latex: r`5\sqrt{3} + 2\sqrt{2}`, summary: "Different radicands cannot be merged." }
+      left: { title: "Disguised Like Radicals", latex: r`\sqrt{50} + \sqrt{18} = 5\sqrt{2} + 3\sqrt{2} = 8\sqrt{2}`, summary: "Both reduce to multiples of $\\sqrt{2}$, so they combine." },
+      right: { title: "Unlike Radicals (Stop)", latex: r`5\sqrt{3} + 2\sqrt{2}`, summary: "Different radicands cannot be merged." }
     },
     examples: [
       {
@@ -129,7 +129,7 @@ export const U8_LESSONS: Record<string, Lesson> = {
     traps: [
       {
         title: "Adding radicands directly inside the square root",
-        text: "You can multiply inside radicals ($\\sqrt{a}\\sqrt{b} = \\sqrt{ab}$), NEVER add inside radicals!",
+        text: "You can multiply inside radicals ($\\sqrt{a}\\sqrt{b} = \\sqrt{ab}$), but you can never add inside them.",
         wrongLatex: r`\sqrt{8} + \sqrt{18} = \sqrt{26}`,
         rightLatex: r`\sqrt{8} + \sqrt{18} = 2\sqrt{2} + 3\sqrt{2} = 5\sqrt{2}`
       }
@@ -246,26 +246,26 @@ export const U8_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 13,
     prereqs: ["U7.S1", "U8.S3"],
     whyItMatters:
-      "Squaring both sides of an equation is a non-reversible move that can manufacture 'ghost' answers called extraneous solutions. Checking every candidate in the original equation is mandatory here and is one of the top trap skills on both the SAT and ACT.",
+      "Squaring both sides of an equation cannot always be undone. It can create answers that do not work in the original equation, called **extraneous solutions**. You must check every candidate in the original equation. The SAT and ACT both test this often.",
     intuition:
-      "The square-root symbol $\\sqrt{\\phantom{x}}$ ALWAYS means the non-negative PRINCIPAL root (so $\\sqrt{9} = +3$, never $-3$). Look at what happens if you square both sides of $\\sqrt{x + 2} = -3$: squaring erases the minus sign and turns a false equation into $x + 2 = 9 \\Rightarrow x = 7$! Similarly, when solving $\\sqrt{ax + b} = x - c$, squaring creates a quadratic with two roots, and often ONE of those roots makes $x - c < 0$ so it fails in the original equation. Always isolate the radical FIRST, square both sides, and plug EVERY candidate back into the original equation!",
+      "The symbol $\\sqrt{\\phantom{x}}$ always means the **principal root**, which is never negative. So $\\sqrt{9} = 3$, never $-3$.\n\nThat means $\\sqrt{x + 2} = -3$ is false for every $x$. But if you square both sides, the minus sign disappears: $x + 2 = 9$, so $x = 7$. That answer is extraneous.\n\nThe same thing happens with $\\sqrt{ax + b} = x - c$. Squaring creates a quadratic that can have two roots. Often one of them makes $x - c < 0$, so it fails in the original equation.\n\nAlways isolate the radical first, square both sides, and put every candidate back into the original equation.",
     keyRule: {
       label: "Isolate -> Square -> Mandatory Check",
-      latex: r`\sqrt{u} = v \;\Rightarrow\; u = v^2 \quad \text{AND must verify } v \ge 0 \text{ in original equation}`,
-      summary: "Isolate the radical before squaring, expand binomials cleanly, and reject any candidate that fails the original equation."
+      latex: r`\sqrt{u} = v \;\Rightarrow\; u = v^2 \quad \text{and must verify } v \ge 0 \text{ in original equation}`,
+      summary: "Isolate the radical before squaring. Expand binomials fully. Reject any candidate that fails the original equation."
     },
     steps: [
-      { title: "Isolate the square root first", body: "Move outside constants to the other side; if $\\sqrt{\\dots} = \\text{negative}$, stop immediately (`NO_SOLUTION`)." },
-      { title: "Square both sides cleanly", body: "Remember to expand binomials like $(x - 3)^2 = x^2 - 6x + 9$ (no Freshman's Dream!)." },
+      { title: "Isolate the square root first", body: "Move outside constants to the other side. If $\\sqrt{\\dots} = \\text{negative}$, stop (`NO_SOLUTION`)." },
+      { title: "Square both sides", body: "Expand binomials fully: $(x - 3)^2 = x^2 - 6x + 9$, not $x^2 + 9$." },
       { title: "Solve the linear or quadratic equation", body: "Find all candidate values of $x$." },
-      { title: "MANDATORY check in the ORIGINAL equation", body: "Reject any extraneous root; if all candidates fail, report `NO_SOLUTION`." }
+      { title: "Check in the original equation (required)", body: "Reject any extraneous root; if all candidates fail, report `NO_SOLUTION`." }
     ],
     microLabId: null,
     contrastCard: {
       type: "contrast-card",
       title: "Valid Root vs. Extraneous Root",
       left: { title: "Passes Check (Keep)", latex: r`x = 6 \text{ in } \sqrt{3x - 2} = x - 2 \Rightarrow \sqrt{16} = 4 \;\checkmark`, summary: "Both sides equal $+4$." },
-      right: { title: "Fails Check (Reject!)", latex: r`x = 1 \text{ in } \sqrt{3x - 2} = x - 2 \Rightarrow \sqrt{1} = 1 \neq -1`, summary: "RHS is negative — extraneous!" }
+      right: { title: "Fails Check (Reject)", latex: r`x = 1 \text{ in } \sqrt{3x - 2} = x - 2 \Rightarrow \sqrt{1} = 1 \neq -1`, summary: "The right side is negative, so this root is extraneous." }
     },
     examples: [
       {
@@ -291,7 +291,7 @@ export const U8_LESSONS: Record<string, Lesson> = {
     traps: [
       {
         title: "Submitting both quadratic roots without checking for extraneous solutions",
-        text: "Nearly half of radical-quadratic equations produce an extraneous root — skipping the check loses the problem every time.",
+        text: "Many of these equations produce an extraneous root. If you skip the check, you will report a wrong answer.",
         wrongLatex: r`x = 1,\; 6`,
         rightLatex: r`x = 6 \text{ (only valid solution)}`
       }
