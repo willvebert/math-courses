@@ -1,6 +1,7 @@
 /** Unit 2 generators: systems, word models, constants, feasible regions, strategy triage. */
 import { Rational } from "@vdm/math-kernel";
-import { R, choiceIntegrity, co, faded, fits, gcd, metaOf, numeric, rs, sample, scaffold, type Draft, type SkillGen } from "./kit.ts";
+import { R, choiceIntegrity, co, faded, fits, gcd, metaOf, numeric, par, rs, sample, scaffold, tex, type Draft, type Step, type SkillGen } from "./kit.ts";
+import { div, pairAt, st } from "./kit2.ts";
 
 /** `a x + b y` with clean signs. */
 function eq2(a: number, b: number, x = "x", y = "y"): string {
@@ -14,6 +15,29 @@ function eq2(a: number, b: number, x = "x", y = "y"): string {
 }
 
 /* ---------- U2.S1 · solving systems ---------- */
+
+/** Elimination, written out: finds `x` (cancels `y`) or `y` (cancels `x`). Every coefficient is nonzero. */
+export function eliminate(a1: number, b1: number, c1: number, a2: number, b2: number, c2: number, find: "x" | "y"): { hint: string; steps: Step[] } {
+  const [p, q] = find === "x" ? [b1, b2] : [a1, a2];
+  const [keep1, keep2] = find === "x" ? [a1, a2] : [b1, b2];
+  const g = gcd(p, q);
+  const [m1, m2] = [Math.abs(q) / g, Math.abs(p) / g];
+  const s = p * q < 0 ? 1 : -1;
+  const gone = find === "x" ? "y" : "x";
+  const by = (m: number, which: string) => `multiply the ${which} equation by ${m}`;
+  const scale = [...(m1 > 1 ? [by(m1, "first")] : []), ...(m2 > 1 ? [by(m2, "second")] : [])].join(" and ");
+  const matched = s > 0 ? `the $${gone}$ terms are opposites` : `the $${gone}$ terms are the same`;
+  const combine = s > 0 ? "add the equations" : "subtract the second equation from the first";
+  const k = keep1 * m1 + s * keep2 * m2;
+  return {
+    hint: scale ? `${scale}. Then ${combine}.` : `${matched}, so ${combine}.`,
+    steps: [
+      ...(scale ? [st(`To cancel $${gone}$, ${scale}.`, `${eq2(a1 * m1, b1 * m1)} = ${c1 * m1},\\quad ${eq2(a2 * m2, b2 * m2)} = ${c2 * m2}`)] : []),
+      st(`${combine[0]!.toUpperCase()}${combine.slice(1)}. The $${gone}$ terms cancel.`, `${co(k, find)} = ${c1 * m1} ${s > 0 ? "+" : "-"} ${par(c2 * m2)} = ${c1 * m1 + s * c2 * m2}`),
+      ...div(k, c1 * m1 + s * c2 * m2, find)
+    ]
+  };
+}
 
 export const u2s1: SkillGen = {
   make(rng) {
@@ -31,20 +55,25 @@ export const u2s1: SkillGen = {
         const value = ask === "x" ? x0 : ask === "y" ? y0 : comboVal;
         if (ask === "combo" && (q === 0 || !fits(String(value)))) return null;
         const label = ask === "combo" ? `$${eq2(p, q)}$` : `$${ask}$`;
+        const E = eliminate(a1, b1, c1, a2, b2, c2, ask === "y" ? "y" : "x");
         return {
           stem: `$$\\begin{aligned} ${eq2(a1, b1)} &= ${c1} \\\\ ${eq2(a2, b2)} &= ${c2} \\end{aligned}$$ The system of equations above has solution $(x, y)$. What is the value of ${label}?`,
           variant: ask,
           band: ask === "combo" ? 3 : 2,
           spr: true,
           answer: String(value),
-          steps: [{ latex: `(x, y) = (${x0}, ${y0})`, annotation: "Solve by elimination, or graph both lines in Desmos and click the gray dot." }, ...(ask === "combo" ? [{ latex: `${eq2(p, q)} = ${value}`, annotation: "Then evaluate the asked combination." }] : [])],
-          hints: ["Which quantity does the question ask for: $x$, $y$ or a combination?"],
+          steps: [
+            ...E.steps,
+            ...(ask === "combo" ? [st(`Substitute $x = ${x0}$ into the first equation to find $y$.`, `${pairAt(a1, x0, b1, "y")} = ${c1} \\Rightarrow y = ${y0}`), st("Substitute both values into the expression the question asks for.", `${pairAt(p, x0, q, y0)} = ${value}`)] : []),
+            st("To check, graph both lines in Desmos and click the gray dot.", `(x, y) = (${x0}, ${y0})`)
+          ],
+          hints: ["Which quantity does the question ask for: $x$, $y$ or a combination?", `To find $${ask === "y" ? "y" : "x"}$, cancel $${ask === "y" ? "x" : "y"}$: ${E.hint}`],
           traps: ask === "combo" ? [{ tag: "wrong_coordinate_reported", match: String(x0), feedback: "That is $x$; the question asks for the combination." }].filter((t) => String(value) !== t.match) : [{ tag: "wrong_coordinate_reported", match: String(ask === "x" ? y0 : x0), feedback: ask === "x" ? "That is $y$." : "That is $x$." }].filter((t) => String(value) !== t.match),
           params: { ask, a1, b1, c1, a2, b2, c2, p, q },
           refresherId: "REF.DESMOS_HACKS"
         };
       },
-      () => ({ stem: "$$\\begin{aligned} x + y &= 7 \\\\ x - y &= 1 \\end{aligned}$$ The system above has solution $(x, y)$. What is the value of $x$?", variant: "x", band: 1, spr: true, answer: "4", steps: [{ annotation: "Add: 2x = 8." }], hints: [], params: { ask: "x", a1: 1, b1: 1, c1: 7, a2: 1, b2: -1, c2: 1, p: 1, q: 1 } })
+      () => ({ stem: "$$\\begin{aligned} x + y &= 7 \\\\ x - y &= 1 \\end{aligned}$$ The system above has solution $(x, y)$. What is the value of $x$?", variant: "x", band: 1, spr: true, answer: "4", steps: [st("Add the equations. The $y$ terms cancel.", "2x = 7 + 1 = 8"), st("Divide both sides by 2.", "x = \\frac{8}{2} = 4")], hints: ["Which quantity does the question ask for: $x$, $y$ or a combination?", "The $y$ terms are opposites, so add the equations."], params: { ask: "x", a1: 1, b1: 1, c1: 7, a2: 1, b2: -1, c2: 1, p: 1, q: 1 } })
     );
   },
   verify(p) {
@@ -91,7 +120,10 @@ export const u2s2: SkillGen = {
         const steps = [
           { latex: `a + c = ${T}`, annotation: "Count equation." },
           { latex: `${pa}a + ${pc}c = ${Rv}`, annotation: "Value equation." },
-          { latex: `${askFirst ? "a" : "c"} = ${key}`, annotation: "Eliminate one variable, then solve." }
+          { latex: askFirst ? `${pa}a + ${pc}(${T} - a) = ${Rv}` : `${pa}(${T} - c) + ${pc}c = ${Rv}`, annotation: `Substitute $${askFirst ? "c" : "a"} = ${T} - ${askFirst ? "a" : "c"}$.` },
+          { latex: askFirst ? `${pa}a + ${pc * T} - ${pc}a = ${Rv}` : `${pa * T} - ${pa}c + ${pc}c = ${Rv}`, annotation: "Distribute." },
+        { latex: `${co(askFirst ? pa - pc : pc - pa, askFirst ? "a" : "c")} = ${Rv} - ${(askFirst ? pc : pa) * T} = ${Rv - (askFirst ? pc : pa) * T}`, annotation: "Collect like terms, and move the number to the other side." },
+          ...div(askFirst ? pa - pc : pc - pa, Rv - (askFirst ? pc : pa) * T, askFirst ? "a" : "c")
         ];
         return {
           stem: `${s.thing} sold $${T}$ items in all, ${s.a} and ${s.c}, earning $\\$${Rv}$. Each ${s.a1} cost $\\$${pa}$ and each ${s.c1} cost $\\$${pc}$. How many ${askFirst ? s.a : s.c} were sold?`,
@@ -107,7 +139,7 @@ export const u2s2: SkillGen = {
           ]),
           steps,
           fadedSteps: faded(steps),
-          hints: ["Write one equation for the count and one for the money."],
+          hints: ["Write one equation for the count and one for the money.", `The count gives $a + c = ${T}$, so $${askFirst ? "c" : "a"} = ${T} - ${askFirst ? "a" : "c"}$. Put that into $${pa}a + ${pc}c = ${Rv}$.`],
           wordScaffold: scaffold({
             target: `the number of ${askFirst ? s.a : s.c}`,
             units: askFirst ? s.a : s.c,
@@ -135,8 +167,12 @@ export const u2s2: SkillGen = {
         band: 3,
         answer: "24",
         choices: numeric(R(24), [[16, "wrong_target_quantity", "That is the child count."], [20, null, "The counts are not equal."], [31, null, "Check both equations."], [28, null, "Check both equations."]]),
-        steps: [{ annotation: "a + c = 40 and 12a + 5c = 368 give a = 24." }],
-        hints: ["Write one equation for the count and one for the money."],
+        steps: [
+          st("Let $a$ be the adult tickets and $c$ the child tickets.", "a + c = 40,\\quad 12a + 5c = 368"),
+          st("Multiply the first equation by 5, and subtract it from the second.", "12a - 5a = 368 - 5(40) \\Rightarrow 7a = 168"),
+          st("Divide both sides by 7.", "a = \\frac{168}{7} = 24")
+        ],
+        hints: ["Write one equation for the count and one for the money.", "The equations are $a + c = 40$ and $12a + 5c = 368$. Cancel $c$."],
         params: { T: 40, Rv: 368, pa: 12, pc: 5, askFirst: true, a0: 24, c0: 16 }
       })
     );
@@ -175,13 +211,18 @@ export const u2s3: SkillGen = {
             band: swap ? 6 : 5,
             spr: true,
             answer: String(k),
-            steps: [{ latex: `\\frac{k}{${m}} = \\frac{${b}}{${n}}`, annotation: "No solution needs equal coefficient ratios with different constants. Align $x$ and $y$ terms first." }, { latex: `k = ${k}`, annotation: "Solve for $k$." }],
-            hints: ["Line up both equations as $Ax + By = C$ before comparing ratios."],
+            steps: [
+              ...(swap ? [st("Put the second equation in the same order as the first.", `${eq2(m, n)} = ${c2}`)] : []),
+              st("No solution means the lines are parallel, so the ratios of the coefficients are equal.", `\\frac{k}{${m}} = \\frac{${b}}{${n}}`),
+              st(`Multiply both sides by ${m}.`, `k = \\frac{${b}\\cdot ${m}}{${n}} = ${k}`),
+              st("Check that the constants do not have the same ratio. If they did, the lines would be identical.", `\\frac{${c1}}{${c2}} \\ne \\frac{${b}}{${n}}`)
+            ],
+            hints: ["Line up both equations as $Ax + By = C$ before comparing ratios.", `Match $x$ with $x$ and $y$ with $y$: compare $\\frac{k}{${m}}$ with $\\frac{${b}}{${n}}$.`],
             traps: [{ tag: "system_ratio_order_flip", match: rs(Rational.of(n * b, m)), feedback: "Compare $x$-coefficient to $x$-coefficient, not across." }].filter((t) => fits(t.match) && t.match !== String(k)),
             params: { variant, m, n, b, k, c1, c2 }
           };
         },
-        () => ({ stem: "$$\\begin{aligned} kx + 2y &= 5 \\\\ 6x + 4y &= 7 \\end{aligned}$$ In the system of equations above, $k$ is a constant. The system has no solution. What is the value of $k$?", variant: "nosol", band: 5, spr: true, answer: "3", steps: [{ annotation: "k/6 = 2/4." }], hints: [], params: { variant: "nosol", m: 6, n: 4, b: 2, k: 3, c1: 5, c2: 7 } })
+        () => ({ stem: "$$\\begin{aligned} kx + 2y &= 5 \\\\ 6x + 4y &= 7 \\end{aligned}$$ In the system of equations above, $k$ is a constant. The system has no solution. What is the value of $k$?", variant: "nosol", band: 5, spr: true, answer: "3", steps: [st("No solution means parallel lines, so the coefficients have equal ratios.", "\\frac{k}{6} = \\frac{2}{4}"), st("Multiply both sides by 6.", "k = 6\\cdot\\frac{2}{4} = 3"), st("The constants have a different ratio, so the lines are not the same.", "\\frac{5}{7} \\ne \\frac{2}{4}")], hints: ["What is true of the slopes when two lines never meet?", "Set the ratios of the coefficients equal: $\\frac{k}{6} = \\frac{2}{4}$."], params: { variant: "nosol", m: 6, n: 4, b: 2, k: 3, c1: 5, c2: 7 } })
       );
     }
     const lam = rng.pick([2, 3, 4, -1, -2]);
@@ -194,8 +235,12 @@ export const u2s3: SkillGen = {
       band: 4,
       spr: true,
       answer: String(pv),
-      steps: [{ annotation: `The second equation must be ${lam} times the first, so $p = ${lam} \\cdot ${c} = ${pv}$.` }],
-      hints: ["Infinitely many solutions means the equations are multiples of each other."],
+      steps: [
+        st("Compare the $x$ terms to find the multiplier.", `${co(lam * a)} = ${par(lam)}\\cdot ${co(a)}`),
+        st("The $y$ terms use the same multiplier.", `${co(lam * b, "y")} = ${par(lam)}\\cdot ${co(b, "y")}`),
+        st("For infinitely many solutions, the constants must use it too.", `p = ${par(lam)}\\cdot ${par(c)} = ${pv}`)
+      ],
+      hints: ["Infinitely many solutions means the equations are multiples of each other.", `Compare the $x$ terms. What number times $${co(a)}$ gives $${co(lam * a)}$?`],
       traps: [{ tag: "inf_vs_no_sol_confusion", match: String(c), feedback: "Scale the constant by the same multiple as the coefficients." }].filter((t) => t.match !== String(pv)),
       params: { variant, a, b, c, lam, pv }
     };
@@ -242,9 +287,10 @@ export const u2s4: SkillGen = {
     const ob = rng.pick(overBudget);
     const tf = rng.pick(tooFew);
     const steps = [
-      { latex: `${pa}x + ${pc}y \\le ${B}`, annotation: "\"No more than\" is a non-strict ceiling." },
-      { latex: `x + y > ${N}`, annotation: "\"More than\" is strict: a point with exactly the boundary count is excluded." },
-      { annotation: `Only ${pt(key)} satisfies both.` }
+      st("\"No more than\" allows the limit itself.", `${pa}x + ${pc}y \\le ${B}`),
+      st("\"More than\" does not allow the limit itself.", `x + y > ${N}`),
+      st(`Rule out $${pt(bd)}$. It has exactly ${N} items, not more than ${N}.`, `${bd.x} + ${bd.y} = ${N}`),
+      st(`Test $${pt(key)}$. It passes both, and no other choice does.`, `${pa}(${key.x}) + ${pc}(${key.y}) = ${pa * key.x + pc * key.y} \\le ${B},\\quad ${key.x} + ${key.y} = ${key.x + key.y} > ${N}`)
     ];
     return {
       stem: `A school buys $x$ ${th.a} at $\\$${pa}$ each and $y$ ${th.c} at $\\$${pc}$ each. It spends no more than $\\$${B}$ and buys more than $${N}$ items in all. Which $(x, y)$ is a possible purchase?`,
@@ -262,7 +308,7 @@ export const u2s4: SkillGen = {
       },
       steps,
       fadedSteps: faded(steps),
-      hints: ["Test every point in both inequalities; mind strict versus non-strict."],
+      hints: ["Test every point in both inequalities; mind strict versus non-strict.", `For each choice, $${pa}x + ${pc}y$ must be ${B} or less, and $x + y$ must be greater than ${N}.`],
       wordScaffold: scaffold({
         target: "a point that satisfies both conditions",
         clues: [
@@ -316,6 +362,8 @@ export const u2s5: SkillGen = {
     const kind = rng.pick(["add", "ugly", "const", "clean"] as const);
     let stem: string;
     let f: { askSum: boolean; sumsMatch: boolean; unknownConstant: boolean; ugly: boolean };
+    let look: string;
+    let why: Step[];
     if (kind === "add") {
       const s = rng.int(2, 7);
       const [a, b] = [rng.int(1, 5), rng.int(1, 5)];
@@ -325,19 +373,41 @@ export const u2s5: SkillGen = {
       stem = `$$\\begin{aligned} ${eq2(a, b)} &= ${a * x0 + b * y0} \\\\ ${eq2(b, a)} &= ${b * x0 + a * y0} \\end{aligned}$$ What is the value of $x + y$? Which approach is fastest?`.replace("x + y", `x + y`);
       f = { askSum: true, sumsMatch: a + b === b + a, unknownConstant: false, ugly: false };
       void s;
+      look = `Compare the numbers in front of $x$ (${a} and ${b}) with the numbers in front of $y$ (${b} and ${a}). What happens if you add the equations?`;
+      why = [
+        st("Add the two equations. Both letters get the same number in front.", `${a + b}x + ${a + b}y = ${(a + b) * (x0 + y0)}`),
+        st(`Divide by ${a + b}. This gives $x + y$ without finding $x$ or $y$.`, `x + y = ${x0 + y0}`)
+      ];
     } else if (kind === "ugly") {
       const [a, b] = [rng.pick([0.37, 0.42, 1.25]), rng.pick([1.42, 2.15, 0.84])];
       stem = `$$\\begin{aligned} ${a}m + ${b}n &= 5.1 \\\\ ${b}m - ${a}n &= 2.3 \\end{aligned}$$ What is the value of $m$ to the nearest hundredth? Which approach is fastest?`;
       f = { askSum: false, sumsMatch: false, unknownConstant: false, ugly: true };
+      const value = (a * 5.1 + b * 2.3) / (a * a + b * b);
+      look = `The numbers in front of $m$ and $n$ are ${a} and ${b}, and the answer must be rounded. How much work would that be by hand?`;
+      why = [
+        st("By hand, canceling $n$ means multiplying and adding several decimals.", `m = \\frac{${a}(5.1) + ${b}(2.3)}{${a}^2 + ${b}^2} \\approx ${value.toFixed(2)}`),
+        st("In Desmos, one line does the same work and shows $m$.", `[${a}m + ${b}n,\\ ${b}m - ${a}n] \\sim [5.1,\\ 2.3]`)
+      ];
     } else if (kind === "const") {
       const [m, n, b] = [rng.pick([6, 8, 9]), rng.pick([2, 3, 4]), rng.pick([2, 4, 6])];
       stem = `$$\\begin{aligned} kx + ${b}y &= 12 \\\\ ${m}x + ${n}y &= 15 \\end{aligned}$$ For which value of $k$ does the system have no solution? Which approach is fastest?`;
       f = { askSum: false, sumsMatch: false, unknownConstant: true, ugly: false };
+      look = `No solution means the lines are parallel. Look at $k$ and ${m} in front of $x$, and ${b} and ${n} in front of $y$. What must be true of them?`;
+      why = [
+        st("Parallel lines have matching ratios of coefficients.", `\\frac{k}{${m}} = \\frac{${b}}{${n}}`),
+        st(`Multiply by ${m}. One short equation gives $k$.`, `k = \\frac{${b}\\cdot ${m}}{${n}} = ${tex(R(b * m, n))}`)
+      ];
     } else {
       const [x0, y0] = [rng.int(-5, 8), rng.int(-5, 8)];
       const [a1, b1, a2, b2] = [3, 2, 2, -5];
       stem = `$$\\begin{aligned} ${eq2(a1, b1)} &= ${a1 * x0 + b1 * y0} \\\\ ${eq2(a2, b2)} &= ${a2 * x0 + b2 * y0} \\end{aligned}$$ What is the value of $x$? Which approach is fastest?`;
       f = { askSum: false, sumsMatch: false, unknownConstant: false, ugly: false };
+      const [r1, r2] = [a1 * x0 + b1 * y0, a2 * x0 + b2 * y0];
+      look = `The question asks for $x$ alone, and every other number is given. Compare the steps you would need to cancel $${co(b1, "y")}$ and $${co(b2, "y")}$ with the other choices.`;
+      why = [
+        st("By hand, canceling $y$ takes several steps: multiply the first equation by 5 and the second by 2, add, and divide.", `19x = ${5 * r1 + 2 * r2} \\Rightarrow x = ${x0}`),
+        st("On a graph, the lines cross at one point, and its $x$-coordinate is the answer. You can type both equations as they are.", `(${x0}, ${y0})`)
+      ];
     }
     const key = bestPath(f);
     const pool = [ADD, GRAPH, BRACKET, RATIO, HAND].filter((s) => s !== key);
@@ -350,8 +420,11 @@ export const u2s5: SkillGen = {
         key: { label: key },
         wrong: pool.map((label) => ({ label, tag: label === GRAPH && kind === "add" ? "desmos_time_sink_m1" : null, fb: "A faster guaranteed path exists for this system." }))
       },
-      steps: [{ annotation: `Triage: ${key}` }],
-      hints: ["What is asked, and how ugly are the numbers?"],
+      steps: [
+        ...why,
+        st(`Fastest approach: ${key}`)
+      ],
+      hints: ["What is asked, and how ugly are the numbers?", look],
       params: { kind, ...f },
       refresherId: "REF.DESMOS_HACKS"
     };

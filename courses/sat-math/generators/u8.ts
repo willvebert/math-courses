@@ -1,7 +1,7 @@
 /** Unit 8 generators: angles, similarity, right triangles, trigonometry and radians. */
 import { Rational } from "@vdm/math-kernel";
 import { co, R, choiceIntegrity, faded, fits, gcd, metaOf, numeric, rs, sample, type Draft, type SkillGen } from "./kit.ts";
-import { sg, st } from "./kit2.ts";
+import { div, sg, st, undo, worked } from "./kit2.ts";
 
 /* ---------- U8.S1 · angles ---------- */
 
@@ -14,13 +14,19 @@ export const u8s1: SkillGen = {
           const [a, b] = [rng.int(20, 90), rng.int(20, 90)];
           const ans = 180 - a - b;
           if (ans < 15) return null;
-          return { stem: `In triangle $ABC$, the measure of angle $A$ is $${a}^\\circ$ and the measure of angle $B$ is $${b}^\\circ$. What is the measure, in degrees, of angle $C$?`, variant, band: 1, spr: true, answer: String(ans), steps: [st("The angles of a triangle sum to $180^\\circ$.", `180 - ${a} - ${b} = ${ans}`)], hints: ["A triangle's angles add to 180."], traps: [], params: { variant, a, b } };
+          return { stem: `In triangle $ABC$, the measure of angle $A$ is $${a}^\\circ$ and the measure of angle $B$ is $${b}^\\circ$. What is the measure, in degrees, of angle $C$?`, variant, band: 1, spr: true, answer: String(ans), steps: [
+            st("Add the two known angles.", `${a} + ${b} = ${a + b}`),
+            st("The angles of a triangle add to $180^\\circ$, so subtract.", `180 - ${a + b} = ${ans}`)
+          ], hints: ["A triangle's angles add to 180.", `Add the two angles you know: $${a} + ${b}$. How many degrees are left out of 180?`], traps: [], params: { variant, a, b } };
         }
         if (variant === "polygon") {
           const n = rng.int(5, 12);
           const ans = (180 * (n - 2)) / n;
           if (!Number.isInteger(ans)) return null;
-          return { stem: `Each interior angle of a regular polygon with ${n} sides has the same measure. What is the measure, in degrees, of one interior angle?`, variant, band: 3, spr: true, answer: String(ans), steps: [st("Sum of interior angles: $180(n - 2)$.", `180(${n} - 2) = ${180 * (n - 2)}`), st("Divide by the number of angles.", `${180 * (n - 2)} \\div ${n} = ${ans}`)], hints: ["First find the total of the interior angles."], traps: [{ tag: "wrong_target_quantity", match: String(180 * (n - 2)), feedback: "That is the sum of all interior angles; divide by $n$." }], params: { variant, n } };
+          return { stem: `Each interior angle of a regular polygon with ${n} sides has the same measure. What is the measure, in degrees, of one interior angle?`, variant, band: 3, spr: true, answer: String(ans), steps: [
+            st(`Diagonals from one corner split the polygon into $${n} - 2 = ${n - 2}$ triangles. Multiply to find the total of the angles.`, `180(${n} - 2) = 180(${n - 2}) = ${180 * (n - 2)}`),
+            st(`The ${n} angles are equal, so divide.`, `${180 * (n - 2)} \\div ${n} = ${ans}`)
+          ], hints: ["First find the total of the interior angles.", `Diagonals from one corner split this polygon into $${n} - 2$ triangles, and each triangle has $180^\\circ$.`], traps: [{ tag: "wrong_target_quantity", match: String(180 * (n - 2)), feedback: "That is the sum of all interior angles; divide by $n$." }], params: { variant, n } };
         }
         const ca = rng.int(2, 5);
         const cb = rng.int(1, 4);
@@ -40,8 +46,13 @@ export const u8s1: SkillGen = {
             band: 3,
             spr: true,
             answer: String(ang),
-            steps: [st("Alternate interior angles are equal.", `${ca}x ${sg(k1)} = ${co(cc)} ${sg(k2)}`), st("Solve for $x$, then evaluate an angle.", `x = ${x},\\ ${ang}^\\circ`)],
-            hints: ["Set the two expressions equal, then substitute back."],
+            steps: [
+              st("Alternate interior angles are equal.", `${ca}x ${sg(k1)} = ${co(cc)} ${sg(k2)}`),
+              st("Collect the $x$ terms on one side and the numbers on the other.", `${co(ca - cc)} = ${k2 - k1}`),
+              ...div(ca - cc, k2 - k1),
+              st("Substitute into one expression to find the angle. The other one checks.", `${ca}(${x}) ${sg(k1)} = ${ang},\\quad ${cc === 1 ? x : `${cc}(${x})`} ${sg(k2)} = ${ang}`)
+            ],
+            hints: ["Set the two expressions equal, then substitute back.", `Alternate interior angles are equal, so write $${ca}x ${sg(k1)} = ${co(cc)} ${sg(k2)}$ and solve for $x$.`],
             traps: [{ tag: "wrong_target_quantity", match: String(x), feedback: "That is $x$; the question asks for the angle measure." }].filter((t) => fits(t.match) && Number(t.match) !== ang),
             params: { variant, ca, k1, cc, k2 }
           };
@@ -58,13 +69,19 @@ export const u8s1: SkillGen = {
           band: 3,
           spr: true,
           answer: String(ang),
-          steps: [st("A linear pair sums to $180^\\circ$.", `(${ca}x ${sg(k1)}) + (${co(cc)} ${sg(k2)}) = 180`), st("Solve for $x$ and evaluate.", `x = ${x},\\ ${ang}^\\circ`)],
-          hints: ["Supplementary angles add to 180."],
+          steps: [
+            st("The angles in a linear pair add to $180^\\circ$.", `(${ca}x ${sg(k1)}) + (${co(cc)} ${sg(k2)}) = 180`),
+            st("Combine like terms.", `${ca + cc}x${k1 + k2 === 0 ? "" : ` ${sg(k1 + k2)}`} = 180`),
+            ...(k1 + k2 === 0 ? [] : [st(`${undo(k1 + k2)}.`, `${ca + cc}x = ${180 - k1 - k2}`)]),
+            ...div(ca + cc, 180 - k1 - k2),
+            st("Substitute to find the first angle.", `${ca}(${x}) ${sg(k1)} = ${ang}`)
+          ],
+          hints: ["Supplementary angles add to 180.", `Write $(${ca}x ${sg(k1)}) + (${co(cc)} ${sg(k2)}) = 180$. Then combine like terms.`],
           traps: [{ tag: "wrong_target_quantity", match: String(x), feedback: "That is $x$; the question asks for the angle." }].filter((t) => fits(t.match) && Number(t.match) !== ang),
           params: { variant, ca, k1, cc, k2 }
         };
       },
-      () => ({ stem: "In triangle $ABC$, the measure of angle $A$ is $50^\\circ$ and the measure of angle $B$ is $60^\\circ$. What is the measure, in degrees, of angle $C$?", variant: "triangle", band: 1, spr: true, answer: "70", steps: [{ annotation: "180 - 110." }], hints: [], params: { variant: "triangle", a: 50, b: 60 } })
+      () => ({ stem: "In triangle $ABC$, the measure of angle $A$ is $50^\\circ$ and the measure of angle $B$ is $60^\\circ$. What is the measure, in degrees, of angle $C$?", variant: "triangle", band: 1, spr: true, answer: "70", steps: [st("Add the known angles.", "50 + 60 = 110"), st("Subtract from 180.", "180 - 110 = 70")], hints: ["What do the angles of a triangle add to?", "Add the two angles you know: $50 + 60$. Then subtract from 180."], params: { variant: "triangle", a: 50, b: 60 } })
     );
   },
   verify(p) {
@@ -96,8 +113,12 @@ export const u8s2: SkillGen = {
           const ans = (rng.int(2, 9) * k * q) / p;
           const known = (ans * p) / q;
           if (!Number.isInteger(ans) || !Number.isInteger(known)) return null;
-          const steps = [st("Corresponding sides of similar triangles are proportional.", `\\frac{${p}}{${q}} = \\frac{${known}}{x}`), st("Solve.", `x = ${ans}`)];
-          return { stem: `Triangle $ABC$ is similar to triangle $DEF$, where $AB$ corresponds to $DE$ and $AC$ corresponds to $DF$. $AB = ${p}$, $DE = ${q}$ and $AC = ${known}$. What is the length of $DF$?`, variant, band: 3, spr: true, answer: String(ans), steps, fadedSteps: faded(steps), hints: ["Match corresponding sides in the same order."], traps: [{ tag: "scale_area_forgot_square", match: String(known + (q - p)), feedback: "Similar figures scale by a ratio, not by adding a constant." }].filter((t) => fits(t.match) && Number(t.match) !== ans), params: { variant, p, q, known } };
+          const steps = [
+            st("Corresponding sides of similar triangles are proportional.", `\\frac{AB}{DE} = \\frac{AC}{DF} \\Rightarrow \\frac{${p}}{${q}} = \\frac{${known}}{x}`),
+            st("Cross-multiply.", `${p}x = ${q}\\cdot ${known} = ${q * known}`),
+            ...div(p, q * known)
+          ];
+          return { stem: `Triangle $ABC$ is similar to triangle $DEF$, where $AB$ corresponds to $DE$ and $AC$ corresponds to $DF$. $AB = ${p}$, $DE = ${q}$ and $AC = ${known}$. What is the length of $DF$?`, variant, band: 3, spr: true, answer: String(ans), steps, fadedSteps: faded(steps), hints: ["Match corresponding sides in the same order.", `$AB$ matches $DE$, and $AC$ matches $DF$, so write $\\frac{${p}}{${q}} = \\frac{${known}}{x}$.`], traps: [{ tag: "scale_area_forgot_square", match: String(known + (q - p)), feedback: "Similar figures scale by a ratio, not by adding a constant." }].filter((t) => fits(t.match) && Number(t.match) !== ans), params: { variant, p, q, known } };
         }
         if (variant === "area") {
           const a1 = rng.pick([2, 3, 4, 5]);
@@ -105,16 +126,24 @@ export const u8s2: SkillGen = {
           const A = rng.int(2, 15);
           const ans = A * k * k;
           if (!fits(String(ans))) return null;
-          const steps = [st(`Side lengths scale by ${k}, so areas scale by $${k}^2 = ${k * k}$.`), st("Multiply.", `${A}\\cdot ${k * k} = ${ans}`)];
-          return { stem: `Two similar triangles have corresponding sides of lengths ${a1} and ${a1 * k}. The smaller triangle has an area of ${A} square units. What is the area, in square units, of the larger triangle?`, variant, band: 4, spr: true, answer: String(ans), steps, fadedSteps: faded(steps), hints: ["Areas scale by the square of the side ratio."], traps: [{ tag: "scale_area_forgot_square", match: String(A * k), feedback: "Area scales by the square of the side ratio." }], params: { variant, A, k } };
+          const steps = [
+            st("Divide the matching sides to find the side ratio.", `${a1 * k} \\div ${a1} = ${k}`),
+            st("Areas scale by the square of that ratio.", `${k}^2 = ${k * k}`),
+            st("Multiply the smaller area by it.", `${A}\\cdot ${k * k} = ${ans}`)
+          ];
+          return { stem: `Two similar triangles have corresponding sides of lengths ${a1} and ${a1 * k}. The smaller triangle has an area of ${A} square units. What is the area, in square units, of the larger triangle?`, variant, band: 4, spr: true, answer: String(ans), steps, fadedSteps: faded(steps), hints: ["Areas scale by the square of the side ratio.", `First find the side ratio: $${a1 * k} \\div ${a1}$. Then square it.`], traps: [{ tag: "scale_area_forgot_square", match: String(A * k), feedback: "Area scales by the square of the side ratio." }], params: { variant, A, k } };
         }
         const [s, t] = pickPair(rng);
         const h = Math.round(Math.sqrt(s * t));
         if (h * h !== s * t) return null;
-        const steps = [st("The altitude to the hypotenuse is the geometric mean of the two segments.", `h^2 = ${s}\\cdot ${t}`), st("Take the square root.", `h = ${h}`)];
-        return { stem: `In right triangle $ABC$, with the right angle at $C$, the altitude from $C$ meets hypotenuse $AB$ at $D$. $AD = ${s}$ and $DB = ${t}$. What is the length of $CD$?`, variant, band: 6, spr: true, answer: String(h), steps, fadedSteps: faded(steps), hints: ["Triangles $ACD$ and $CBD$ are similar."], traps: [{ tag: "scale_area_forgot_square", match: String(s * t), feedback: "That is $CD^2$; take the square root." }].filter((x) => fits(x.match)), params: { variant, s, t } };
+        const steps = [
+          st("Triangles $ACD$ and $CBD$ are similar, so matching sides are proportional.", `\\frac{AD}{CD} = \\frac{CD}{DB} \\Rightarrow \\frac{${s}}{h} = \\frac{h}{${t}}`),
+          st("Cross-multiply.", `h^2 = ${s}\\cdot ${t} = ${s * t}`),
+          st("Take the square root.", `h = \\sqrt{${s * t}} = ${h}`)
+        ];
+        return { stem: `In right triangle $ABC$, with the right angle at $C$, the altitude from $C$ meets hypotenuse $AB$ at $D$. $AD = ${s}$ and $DB = ${t}$. What is the length of $CD$?`, variant, band: 6, spr: true, answer: String(h), steps, fadedSteps: faded(steps), hints: ["Triangles $ACD$ and $CBD$ are similar.", `Matching sides give $\\frac{AD}{CD} = \\frac{CD}{DB}$. With $CD = h$, that is $\\frac{${s}}{h} = \\frac{h}{${t}}$.`], traps: [{ tag: "scale_area_forgot_square", match: String(s * t), feedback: "That is $CD^2$; take the square root." }].filter((x) => fits(x.match)), params: { variant, s, t } };
       },
-      () => ({ stem: "Two similar triangles have corresponding sides of lengths 3 and 6. The smaller triangle has an area of 5 square units. What is the area, in square units, of the larger triangle?", variant: "area", band: 4, spr: true, answer: "20", steps: [{ annotation: "k = 2, area x 4." }, { annotation: "20." }], fadedSteps: faded([{ annotation: "k = 2." }, { annotation: "20." }]), hints: [], params: { variant: "area", A: 5, k: 2 } })
+      () => ({ stem: "Two similar triangles have corresponding sides of lengths 3 and 6. The smaller triangle has an area of 5 square units. What is the area, in square units, of the larger triangle?", variant: "area", band: 4, spr: true, answer: "20", ...worked([st("Find the scale factor of the sides.", "\\frac{6}{3} = 2"), st("Square it for the areas.", "2^2 = 4"), st("Multiply the smaller area.", "5(4) = 20")]), hints: ["Areas do not scale by the same factor as lengths.", "The side lengths have a scale factor of $\\frac{6}{3}$. Square it for the areas."], params: { variant: "area", A: 5, k: 2 } })
     );
   },
   verify(p) {
@@ -139,20 +168,36 @@ export const u8s3: SkillGen = {
       const [a, b, c] = rng.pick([[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [20, 21, 29]]) as [number, number, number];
       const k = rng.int(1, 4);
       const hyp = c * k;
-      return { stem: `A right triangle has legs of length ${a * k} and ${b * k}. What is the length of its hypotenuse?`, variant, band: 2, answer: String(hyp), choices: numeric(R(hyp), [[a * k + b * k, null, "The hypotenuse is not the sum of the legs."], [Math.round(Math.sqrt(a * a * k * k + b * b * k * k) + 1), null, "Use $a^2 + b^2 = c^2$."], [hyp - k, null, "Check with the Pythagorean theorem."], [hyp + k, null, "Check with the Pythagorean theorem."], [b * k, null, "The hypotenuse is the longest side."]]), steps: [st("Recognize the triple, or use $a^2 + b^2 = c^2$.", `${a * k}^2 + ${b * k}^2 = ${hyp}^2`)], hints: ["Look for a Pythagorean triple scaled by a constant."], params: { variant, a: a * k, b: b * k } };
+      return { stem: `A right triangle has legs of length ${a * k} and ${b * k}. What is the length of its hypotenuse?`, variant, band: 2, answer: String(hyp), choices: numeric(R(hyp), [[a * k + b * k, null, "The hypotenuse is not the sum of the legs."], [Math.round(Math.sqrt(a * a * k * k + b * b * k * k) + 1), null, "Use $a^2 + b^2 = c^2$."], [hyp - k, null, "Check with the Pythagorean theorem."], [hyp + k, null, "Check with the Pythagorean theorem."], [b * k, null, "The hypotenuse is the longest side."]]), steps: [
+        st("Substitute the legs into $a^2 + b^2 = c^2$.", `c^2 = ${a * k}^2 + ${b * k}^2`),
+        st("Square and add.", `c^2 = ${a * a * k * k} + ${b * b * k * k} = ${hyp * hyp}`),
+        st("Take the square root.", `c = \\sqrt{${hyp * hyp}} = ${hyp}`),
+        st(k === 1 ? "This is a Pythagorean triple worth remembering." : `Or notice that the sides are ${k} times a Pythagorean triple.`, k === 1 ? `${a},\\ ${b},\\ ${c}` : `${k}\\cdot ${a} = ${a * k},\\quad ${k}\\cdot ${b} = ${b * k},\\quad ${k}\\cdot ${c} = ${hyp}`)
+      ], hints: ["Look for a Pythagorean triple scaled by a constant.", `The legs are ${a * k} and ${b * k}, so start with $c^2 = ${a * k}^2 + ${b * k}^2$.`], params: { variant, a: a * k, b: b * k } };
     }
     if (variant === "diag") {
       const [a, b, c] = rng.pick([[3, 4, 5], [5, 12, 13], [8, 15, 17]]) as [number, number, number];
       const k = rng.int(1, 5);
-      return { stem: `A rectangle has a length of ${b * k} and a width of ${a * k}. What is the length of a diagonal of the rectangle?`, variant, band: 3, answer: String(c * k), choices: numeric(R(c * k), [[a * k + b * k, null, "A diagonal is the hypotenuse of a right triangle."], [c * k + 1, null, "Use the Pythagorean theorem."], [c * k - 1, null, "Use the Pythagorean theorem."], [(b - a) * k, null, "Use the Pythagorean theorem."], [2 * c * k, null, "Use the Pythagorean theorem."]]), steps: [st("The diagonal is the hypotenuse of a right triangle with the sides as legs.")], hints: ["Draw the diagonal to make a right triangle."], params: { variant, a: a * k, b: b * k } };
+      return { stem: `A rectangle has a length of ${b * k} and a width of ${a * k}. What is the length of a diagonal of the rectangle?`, variant, band: 3, answer: String(c * k), choices: numeric(R(c * k), [[a * k + b * k, null, "A diagonal is the hypotenuse of a right triangle."], [c * k + 1, null, "Use the Pythagorean theorem."], [c * k - 1, null, "Use the Pythagorean theorem."], [(b - a) * k, null, "Use the Pythagorean theorem."], [2 * c * k, null, "Use the Pythagorean theorem."]]), steps: [
+        st("The diagonal is the hypotenuse of a right triangle, and the sides of the rectangle are the legs.", `d^2 = ${b * k}^2 + ${a * k}^2`),
+        st("Square and add.", `d^2 = ${b * b * k * k} + ${a * a * k * k} = ${c * c * k * k}`),
+        st("Take the square root.", `d = \\sqrt{${c * c * k * k}} = ${c * k}`)
+      ], hints: ["Draw the diagonal to make a right triangle.", `The legs are ${b * k} and ${a * k}, so start with $d^2 = ${b * k}^2 + ${a * k}^2$.`], params: { variant, a: a * k, b: b * k } };
     }
     const s = rng.int(2, 12);
     if (variant === "special45") {
       const key = `${s}\\sqrt{2}`;
-      return { stem: `A right triangle has two angles that each measure $45^\\circ$ and legs of length ${s}. What is the length of its hypotenuse?`, variant, band: 3, answer: key, choices: { key: { latex: key }, wrong: [{ latex: `${s}\\sqrt{3}`, tag: null, fb: "$\\sqrt{3}$ appears in a $30^\\circ$-$60^\\circ$-$90^\\circ$ triangle." }, { latex: `${2 * s}`, tag: null, fb: "The hypotenuse is $\\sqrt{2}$ times a leg." }, { latex: `${s}`, tag: null, fb: "The hypotenuse is longer than a leg." }, { latex: `${2 * s}\\sqrt{2}`, tag: null, fb: "Multiply a leg by $\\sqrt{2}$ once." }, { latex: `\\frac{${s}\\sqrt{2}}{2}`, tag: null, fb: "That divides instead of multiplying." }] }, steps: [st("In a $45^\\circ$-$45^\\circ$-$90^\\circ$ triangle the hypotenuse is a leg times $\\sqrt{2}$.", key)], hints: ["The reference sheet gives the side ratios."], params: { variant, s, factor: 2 } };
+      return { stem: `A right triangle has two angles that each measure $45^\\circ$ and legs of length ${s}. What is the length of its hypotenuse?`, variant, band: 3, answer: key, choices: { key: { latex: key }, wrong: [{ latex: `${s}\\sqrt{3}`, tag: null, fb: "$\\sqrt{3}$ appears in a $30^\\circ$-$60^\\circ$-$90^\\circ$ triangle." }, { latex: `${2 * s}`, tag: null, fb: "The hypotenuse is $\\sqrt{2}$ times a leg." }, { latex: `${s}`, tag: null, fb: "The hypotenuse is longer than a leg." }, { latex: `${2 * s}\\sqrt{2}`, tag: null, fb: "Multiply a leg by $\\sqrt{2}$ once." }, { latex: `\\frac{${s}\\sqrt{2}}{2}`, tag: null, fb: "That divides instead of multiplying." }] }, steps: [
+        st("The legs are equal. Substitute them into $a^2 + b^2 = c^2$.", `c^2 = ${s}^2 + ${s}^2 = 2\\cdot ${s}^2`),
+        st("Take the square root.", `c = \\sqrt{2\\cdot ${s}^2} = ${key}`),
+        st("The reference sheet gives the same result: the hypotenuse is a leg times $\\sqrt{2}$.")
+      ], hints: ["The reference sheet gives the side ratios.", `Two equal angles mean two equal legs. Both are ${s}, so you can also start with $c^2 = ${s}^2 + ${s}^2$.`], params: { variant, s, factor: 2 } };
     }
     const key = `${2 * s}`;
-    return { stem: `A $30^\\circ$-$60^\\circ$-$90^\\circ$ triangle has a shortest side of length ${s}. What is the length of its hypotenuse?`, variant, band: 3, answer: key, choices: numeric(R(2 * s), [[s, null, "The hypotenuse is longer than the shortest side."], [3 * s, null, "The hypotenuse is twice the shortest side."], [2 * s + 1, null, "The hypotenuse is twice the shortest side."], [4 * s, null, "The hypotenuse is twice the shortest side."], [s + 2, null, "The hypotenuse is twice the shortest side."]]), steps: [st("Sides are in the ratio $1 : \\sqrt{3} : 2$; the hypotenuse is twice the shortest side.")], hints: ["The shortest side is opposite the $30^\\circ$ angle."], params: { variant, s } };
+    return { stem: `A $30^\\circ$-$60^\\circ$-$90^\\circ$ triangle has a shortest side of length ${s}. What is the length of its hypotenuse?`, variant, band: 3, answer: key, choices: numeric(R(2 * s), [[s, null, "The hypotenuse is longer than the shortest side."], [3 * s, null, "The hypotenuse is twice the shortest side."], [2 * s + 1, null, "The hypotenuse is twice the shortest side."], [4 * s, null, "The hypotenuse is twice the shortest side."], [s + 2, null, "The hypotenuse is twice the shortest side."]]), steps: [
+      st("On the reference sheet, the sides of a $30^\\circ$-$60^\\circ$-$90^\\circ$ triangle are $x$, $x\\sqrt{3}$ and $2x$. The shortest side is $x$.", `x = ${s}`),
+      st("The hypotenuse is the longest side, $2x$.", `2x = 2(${s}) = ${2 * s}`)
+    ], hints: ["The shortest side is opposite the $30^\\circ$ angle.", `The sides are $x$, $x\\sqrt{3}$ and $2x$. The shortest side is $x = ${s}$. Which of the three is the hypotenuse?`], params: { variant, s } };
   },
   verify(p) {
     const m = metaOf(p);
@@ -195,19 +240,28 @@ export const u8s4: SkillGen = {
           const wrongNum = fn === "cos" ? a : b;
           const ans = Rational.of(num, den);
           const swapped = Rational.of(fn === "tan" ? b : c, num);
-          return { stem: `In right triangle $ABC$, the right angle is at $C$, $AC = ${b}$, $BC = ${a}$ and $AB = ${c}$. What is the value of $\\${fn} A$? (Enter a fraction in lowest terms.)`, variant, band: 3, spr: true, answer: rs(ans), steps: [st(`$\\${fn} A$ is ${fn === "sin" ? "opposite over hypotenuse" : fn === "cos" ? "adjacent over hypotenuse" : "opposite over adjacent"}; side $BC$ is opposite $A$ and side $AC$ is adjacent.`, `${rs(ans)}`)], hints: ["Which side is opposite angle $A$, and which is adjacent?"], traps: [{ tag: "trig_opp_adj_swap", match: rs(Rational.of(wrongNum, den)), feedback: "Opposite and adjacent are measured from angle $A$." }, ...(fits(rs(swapped)) ? [{ tag: "trig_opp_adj_swap", match: rs(swapped), feedback: "That is the reciprocal; check which side goes on top." }] : [])].filter((t) => t.match !== rs(ans) && fits(t.match)), params: { variant, fn, a, b, c } };
+          return { stem: `In right triangle $ABC$, the right angle is at $C$, $AC = ${b}$, $BC = ${a}$ and $AB = ${c}$. What is the value of $\\${fn} A$? (Enter a fraction in lowest terms.)`, variant, band: 3, spr: true, answer: rs(ans), steps: [
+            st(`$\\${fn} A$ is ${fn === "sin" ? "opposite over hypotenuse" : fn === "cos" ? "adjacent over hypotenuse" : "opposite over adjacent"}. Side $BC$ is opposite $A$, and side $AC$ is adjacent.`, `\\${fn} A = \\frac{${fn === "cos" ? "AC" : "BC"}}{${fn === "tan" ? "AC" : "AB"}}`),
+            st("Substitute the lengths.", `\\${fn} A = \\frac{${num}}{${den}}`)
+          ], hints: ["Which side is opposite angle $A$, and which is adjacent?", `$BC = ${a}$ is across from angle $A$, $AC = ${b}$ is next to it, and $AB = ${c}$ is the hypotenuse. Which two does $\\${fn}$ use?`], traps: [{ tag: "trig_opp_adj_swap", match: rs(Rational.of(wrongNum, den)), feedback: "Opposite and adjacent are measured from angle $A$." }, ...(fits(rs(swapped)) ? [{ tag: "trig_opp_adj_swap", match: rs(swapped), feedback: "That is the reciprocal; check which side goes on top." }] : [])].filter((t) => t.match !== rs(ans) && fits(t.match)), params: { variant, fn, a, b, c } };
         }
         if (variant === "side") {
           const k = rng.int(2, 9);
           const hyp = c * k;
           const opp = a * k;
-          return { stem: `In right triangle $ABC$, the right angle is at $C$, $\\sin A = \\frac{${a}}{${c}}$ and $AB = ${hyp}$. What is the length of $BC$?`, variant, band: 4, spr: true, answer: String(opp), steps: [st("$\\sin A$ is the side opposite $A$ over the hypotenuse.", `\\frac{BC}{${hyp}} = \\frac{${a}}{${c}}`), st("Solve.", `BC = ${opp}`)], hints: ["Side $BC$ is opposite angle $A$."], traps: [{ tag: "trig_opp_adj_swap", match: String(b * k), feedback: "Opposite $A$ is $BC$; do not use the adjacent side." }].filter((t) => fits(t.match)), params: { variant, a, c, hyp } };
+          return { stem: `In right triangle $ABC$, the right angle is at $C$, $\\sin A = \\frac{${a}}{${c}}$ and $AB = ${hyp}$. What is the length of $BC$?`, variant, band: 4, spr: true, answer: String(opp), steps: [
+            st("$\\sin A$ is the side opposite $A$ over the hypotenuse.", `\\frac{BC}{${hyp}} = \\frac{${a}}{${c}}`),
+            st(`Multiply both sides by ${hyp}.`, `BC = \\frac{${a}\\cdot ${hyp}}{${c}} = \\frac{${a * hyp}}{${c}} = ${opp}`)
+          ], hints: ["Side $BC$ is opposite angle $A$.", `Write $\\sin A$ with the sides of this triangle: $\\frac{BC}{${hyp}} = \\frac{${a}}{${c}}$.`], traps: [{ tag: "trig_opp_adj_swap", match: String(b * k), feedback: "Opposite $A$ is $BC$; do not use the adjacent side." }].filter((t) => fits(t.match)), params: { variant, a, c, hyp } };
         }
         const x = rng.int(5, 80);
         const ans = 90 - x;
-        return { stem: `In the $xy$-plane, $\\sin(${x}^\\circ) = \\cos(y^\\circ)$ for an acute angle $y$. What is the value of $y$?`, variant, band: 4, spr: true, answer: String(ans), steps: [st("Sine and cosine of complementary angles are equal.", `x + y = 90`)], hints: ["Cofunctions: $\\sin\\theta = \\cos(90^\\circ - \\theta)$."], traps: [{ tag: "trig_opp_adj_swap", match: String(x), feedback: "$\\sin x = \\cos x$ only at $45^\\circ$; the complement is $90 - x$." }].filter((t) => Number(t.match) !== ans), params: { variant, x } };
+        return { stem: `In the $xy$-plane, $\\sin(${x}^\\circ) = \\cos(y^\\circ)$ for an acute angle $y$. What is the value of $y$?`, variant, band: 4, spr: true, answer: String(ans), steps: [
+          st("If the sine of one acute angle equals the cosine of another, the two angles add to $90^\\circ$.", `${x} + y = 90`),
+          st(`Subtract ${x} from both sides.`, `y = 90 - ${x} = ${ans}`)
+        ], hints: ["Cofunctions: $\\sin\\theta = \\cos(90^\\circ - \\theta)$.", `The sine of one angle equals the cosine of the other, so the angles add to $90^\\circ$. Write $${x} + y = 90$.`], traps: [{ tag: "trig_opp_adj_swap", match: String(x), feedback: "$\\sin x = \\cos x$ only at $45^\\circ$; the complement is $90 - x$." }].filter((t) => Number(t.match) !== ans), params: { variant, x } };
       },
-      () => ({ stem: "In right triangle $ABC$, the right angle is at $C$, $\\sin A = \\frac{3}{5}$ and $AB = 10$. What is the length of $BC$?", variant: "side", band: 4, spr: true, answer: "6", steps: [{ annotation: "BC/10 = 3/5." }], hints: [], params: { variant: "side", a: 3, c: 5, hyp: 10 } })
+      () => ({ stem: "In right triangle $ABC$, the right angle is at $C$, $\\sin A = \\frac{3}{5}$ and $AB = 10$. What is the length of $BC$?", variant: "side", band: 4, spr: true, answer: "6", steps: [st("Sine is opposite over hypotenuse.", "\\frac{BC}{10} = \\frac{3}{5}"), st("Multiply both sides by 10.", "BC = 10\\cdot\\frac{3}{5} = 6")], hints: ["Which side is opposite angle $A$?", "Sine is opposite over hypotenuse: $\\frac{BC}{10} = \\frac{3}{5}$."], params: { variant: "side", a: 3, c: 5, hyp: 10 } })
     );
   },
   verify(p) {
@@ -251,23 +305,42 @@ export const u8s5: SkillGen = {
       const deg = rng.pick([30, 45, 60, 90, 120, 135, 150, 210, 225, 240, 270, 300]);
       const key = Rational.of(deg, 180);
       const mk = (r: Rational, tag: string | null, fb: string) => ({ latex: piLatex(r), tag, fb });
-      return { stem: `What is the radian measure of an angle of $${deg}^\\circ$?`, variant, band: 4, answer: piLatex(key), choices: { key: mk(key, null, ""), wrong: [mk(Rational.of(180, deg), "desmos_deg_rad_mismatch", "Multiply degrees by $\\pi/180$, not the reciprocal."), mk(Rational.of(deg, 360), null, "A full turn is $2\\pi$, so use $\\pi/180$."), mk(Rational.of(deg, 90), null, "Use $\\pi/180$ per degree."), mk(key.add(Rational.of(1, 6)), null, "Use $\\pi/180$ per degree."), mk(Rational.of(deg, 120), null, "Use $\\pi/180$ per degree.")] }, steps: [st("Multiply by $\\pi/180$.", `${deg}\\cdot\\frac{\\pi}{180} = ${piLatex(key)}`)], hints: ["$180^\\circ = \\pi$ radians."], params: { variant, deg } };
+      return { stem: `What is the radian measure of an angle of $${deg}^\\circ$?`, variant, band: 4, answer: piLatex(key), choices: { key: mk(key, null, ""), wrong: [mk(Rational.of(180, deg), "desmos_deg_rad_mismatch", "Multiply degrees by $\\pi/180$, not the reciprocal."), mk(Rational.of(deg, 360), null, "A full turn is $2\\pi$, so use $\\pi/180$."), mk(Rational.of(deg, 90), null, "Use $\\pi/180$ per degree."), mk(key.add(Rational.of(1, 6)), null, "Use $\\pi/180$ per degree."), mk(Rational.of(deg, 120), null, "Use $\\pi/180$ per degree.")] }, steps: [
+        st("There are $\\pi$ radians in $180^\\circ$, so multiply by $\\frac{\\pi}{180}$.", `${deg}\\cdot\\frac{\\pi}{180} = \\frac{${deg}\\pi}{180}`),
+        st(`Divide the top and bottom by ${gcd(deg, 180)}.`, `\\frac{${deg}\\pi}{180} = ${piLatex(key)}`)
+      ], hints: ["$180^\\circ = \\pi$ radians.", `Multiply by $\\frac{\\pi}{180}$: $${deg}\\cdot\\frac{\\pi}{180}$. Then reduce $\\frac{${deg}}{180}$.`], params: { variant, deg } };
     }
     if (variant === "rad2deg") {
       const [n, d] = rng.pick([[1, 6], [1, 4], [1, 3], [1, 2], [2, 3], [3, 4], [5, 6], [3, 2]]) as [number, number];
       const deg = (180 * n) / d;
-      return { stem: `What is the degree measure of an angle of $${piLatex(Rational.of(n, d))}$ radians?`, variant, band: 4, answer: String(deg), choices: numeric(R(deg), [[Math.round(deg / 3), "desmos_deg_rad_mismatch", "Multiply by $180/\\pi$."], [deg + 30, null, "Multiply by $180/\\pi$."], [deg - 30, null, "Multiply by $180/\\pi$."], [deg * 2, null, "Multiply by $180/\\pi$."], [deg + 60, null, "Multiply by $180/\\pi$."]]), steps: [st("Multiply by $180/\\pi$.", `${deg}`)], hints: ["$\\pi$ radians $= 180^\\circ$."], params: { variant, n, d } };
+      return { stem: `What is the degree measure of an angle of $${piLatex(Rational.of(n, d))}$ radians?`, variant, band: 4, answer: String(deg), choices: numeric(R(deg), [[Math.round(deg / 3), "desmos_deg_rad_mismatch", "Multiply by $180/\\pi$."], [deg + 30, null, "Multiply by $180/\\pi$."], [deg - 30, null, "Multiply by $180/\\pi$."], [deg * 2, null, "Multiply by $180/\\pi$."], [deg + 60, null, "Multiply by $180/\\pi$."]]), steps: [
+        st("$\\pi$ radians is $180^\\circ$, so replace $\\pi$ with 180.", `${piLatex(Rational.of(n, d))} \\to ${n === 1 ? `\\frac{180}{${d}}` : `\\frac{${n}\\cdot 180}{${d}}`}`),
+        st("Work it out.", n === 1 ? `\\frac{180}{${d}} = ${deg}` : `\\frac{${n * 180}}{${d}} = ${deg}`)
+      ], hints: ["$\\pi$ radians $= 180^\\circ$.", `Put 180 in place of $\\pi$ in $${piLatex(Rational.of(n, d))}$.`], params: { variant, n, d } };
     }
     if (variant === "special") {
       const it = rng.pick(SPECIAL);
       const key = it.val;
+      const turn = 180 / it.rad[1];
       const wrong = VALS.filter(([v]) => v !== key).map(([v]) => ({ latex: v, tag: null as string | null, fb: "Use the unit circle or the special right triangles." }));
-      return { stem: `What is the value of $\\${it.fn}\\left(${piLatex(Rational.of(it.rad[0], it.rad[1]))}\\right)$, with the angle in radians?`, variant, band: 5, answer: key, choices: { key: { latex: key }, wrong }, steps: [st("Convert to degrees if helpful, then use the special triangles.")], hints: ["The angle is in radians; make sure your calculator is too."], params: { variant, fn: it.fn, rad: it.rad } };
+      return { stem: `What is the value of $\\${it.fn}\\left(${piLatex(Rational.of(it.rad[0], it.rad[1]))}\\right)$, with the angle in radians?`, variant, band: 5, answer: key, choices: { key: { latex: key }, wrong }, steps: [
+        st("Change the angle to degrees.", `\\frac{\\pi}{${it.rad[1]}} \\to \\frac{180}{${it.rad[1]}} = ${turn}`),
+        ...(turn === 90
+        ? [st("At $90^\\circ$ the point on the unit circle is $(0, 1)$. Cosine is its $x$-coordinate, and sine is its $y$-coordinate.", `\\${it.fn} 90^\\circ = ${key}`)]
+        : turn === 45
+        ? [st("A $45^\\circ$-$45^\\circ$-$90^\\circ$ triangle has sides 1, 1 and $\\sqrt{2}$. Both legs are 1, so sine and cosine are the same.", `\\${it.fn} 45^\\circ = \\frac{1}{\\sqrt{2}} = ${key}`)]
+        : [st(`A $30^\\circ$-$60^\\circ$-$90^\\circ$ triangle has sides 1, $\\sqrt{3}$ and 2. The side 1 is opposite $30^\\circ$, and 2 is the hypotenuse. ${it.fn === "sin" ? "Sine is opposite over hypotenuse." : "Cosine is adjacent over hypotenuse."}`, `\\${it.fn} ${turn}^\\circ = ${key}`)])
+      ], hints: ["The angle is in radians; make sure your calculator is too.", `Put 180 in place of $\\pi$: $180 \\div ${it.rad[1]}$ gives the angle in degrees. ${it.rad[1] === 2 ? "Which point on the unit circle is at that angle?" : "Which special right triangle has that angle?"}`], params: { variant, fn: it.fn, rad: it.rad } };
     }
     const useRad = rng.next() < 0.5;
     const key = useRad ? "Radian mode" : "Degree mode";
-    const stem = useRad ? `A student needs to evaluate $\\sin\\left(\\frac{\\pi}{${rng.pick([6, 4, 3])}}\\right)$ in Desmos. Which angle mode should the calculator be set to?` : `A student needs to evaluate $\\cos(${rng.pick([30, 45, 60, 120])}^\\circ)$ in Desmos. Which angle mode should the calculator be set to?`;
-    return { stem, variant, band: 4, answer: key, choices: { key: { label: key }, wrong: [{ label: useRad ? "Degree mode" : "Radian mode", tag: "desmos_deg_rad_mismatch", fb: "The mode must match the unit of the angle." }, { label: "Either mode gives the same result", tag: "desmos_deg_rad_mismatch", fb: "The same number means a very different angle in each mode." }, { label: "Gradian mode", tag: null, fb: "Use the unit that matches the angle." }] }, steps: [st("The calculator mode must match the angle's unit.")], hints: ["Is the angle written with a degree sign or with $\\pi$?"], params: { variant, useRad }, refresherId: "REF.DESMOS_HACKS" };
+    const size = useRad ? rng.pick([6, 4, 3]) : rng.pick([30, 45, 60, 120]);
+    const stem = useRad ? `A student needs to evaluate $\\sin\\left(\\frac{\\pi}{${size}}\\right)$ in Desmos. Which angle mode should the calculator be set to?` : `A student needs to evaluate $\\cos(${size}^\\circ)$ in Desmos. Which angle mode should the calculator be set to?`;
+    return { stem, variant, band: 4, answer: key, choices: { key: { label: key }, wrong: [{ label: useRad ? "Degree mode" : "Radian mode", tag: "desmos_deg_rad_mismatch", fb: "The mode must match the unit of the angle." }, { label: "Either mode gives the same result", tag: "desmos_deg_rad_mismatch", fb: "The same number means a very different angle in each mode." }, { label: "Gradian mode", tag: null, fb: "Use the unit that matches the angle." }] }, steps: [
+      ...(useRad
+      ? [st("The angle has $\\pi$ in it and no degree sign, so it is in radians.", `\\frac{\\pi}{${size}}\\text{ radians} = ${180 / size}^\\circ`), st(`In degree mode, Desmos would read $\\frac{\\pi}{${size}}$ as about ${(Math.PI / size).toFixed(2)} degrees. That is a much smaller angle, so the value would be wrong. Use radian mode.`)]
+      : [st(`The degree sign means the angle is in degrees. It is ${size} out of the 360 degrees in a full turn.`, `${size}^\\circ`), st(`In radian mode, Desmos would read ${size} as ${size} radians. That is several full turns, so the value would be wrong. Use degree mode.`)])
+    ], hints: ["Is the angle written with a degree sign or with $\\pi$?", useRad ? `The angle is $\\frac{\\pi}{${size}}$, and it has no degree sign. What unit is it in?` : `The angle is $${size}^\\circ$. What does the small circle tell you?`], params: { variant, useRad }, refresherId: "REF.DESMOS_HACKS" };
   },
   verify(p) {
     const m = metaOf(p);

@@ -1,7 +1,7 @@
 /** Unit 5 generators: functions, transformations, exponentials, periods, shifted exponentials, nonlinear word problems. */
 import { Rational } from "@vdm/math-kernel";
-import { R, agreeAt, choiceIntegrity, faded, fits, lin, metaOf, numeric, polyLatex, rs, sample, valueAt, visualTable, type Draft, type SkillGen } from "./kit.ts";
-import { polyAt, sg, st, ws } from "./kit2.ts";
+import { R, agreeAt, choiceIntegrity, co, faded, fits, lin, metaOf, numeric, par, polyLatex, rs, sample, valueAt, visualTable, type Draft, type SkillGen } from "./kit.ts";
+import { chain, factored, negate, plus, polyAt, sg, st, subAt, termsAt, ws } from "./kit2.ts";
 
 /* ---------- U5.S1 · function notation, composition & tables ---------- */
 
@@ -15,7 +15,10 @@ export const u5s1: SkillGen = {
           const t = rng.nonZeroInt(-5, 5);
           const v = polyAt(f, t);
           if (!fits(String(v))) return null;
-          return { stem: `The function $f$ is defined by $f(x) = ${polyLatex(f)}$. What is the value of $f(${t})$?`, variant, band: 1, spr: true, answer: String(v), steps: [st(`Substitute $x = ${t}$.`, `f(${t}) = ${v}`)], hints: ["Replace every $x$ with the input, using parentheses for negatives."], traps: [], params: { variant, f, t } };
+          return { stem: `The function $f$ is defined by $f(x) = ${polyLatex(f)}$. What is the value of $f(${t})$?`, variant, band: 1, spr: true, answer: String(v), steps: [
+            st(`Substitute $x = ${t}$.`, `f(${t}) = ${subAt(f, t)}`),
+            st("Work out each term, and combine.", `f(${t}) = ${chain(termsAt(f, t), v)}`)
+          ], hints: ["Replace every $x$ with the input, using parentheses for negatives.", `Write $f(${t}) = ${subAt(f, t)}$. Then work out each term.`], traps: [], params: { variant, f, t } };
         }
         if (variant === "comp") {
           const [fa, fb] = [rng.int(1, 5), rng.int(-6, 6)];
@@ -30,8 +33,11 @@ export const u5s1: SkillGen = {
             band: 3,
             spr: true,
             answer: String(v),
-            steps: [st(`Work inside out: $g(${t}) = ${gv}$.`), st(`Then $f(${gv}) = ${v}$.`)],
-            hints: ["Evaluate the inner function first."],
+            steps: [
+              st("Work inside out, so find the inner value first.", `g(${t}) = ${chain(subAt([ga, gb, gc], t), termsAt([ga, gb, gc], t), gv)}`),
+              st(`Use that result, ${gv}, as the input for $f$.`, `f(${gv}) = ${chain(subAt([fa, fb], gv), termsAt([fa, fb], gv), v)}`)
+            ],
+            hints: ["Evaluate the inner function first.", `Start inside: $g(${t}) = ${subAt([ga, gb, gc], t)}$. Then put that result into $f$.`],
             traps: [{ tag: "wrong_coordinate_reported", match: String(polyAt([ga, gb, gc], fa * t + fb)), feedback: "That is $g(f(x))$: the inner function is evaluated first." }].filter((x) => fits(x.match) && Number(x.match) !== v),
             params: { variant, fa, fb, g: [ga, gb, gc], t }
           };
@@ -50,13 +56,16 @@ export const u5s1: SkillGen = {
           band: 2,
           spr: true,
           answer: String(answer),
-          steps: [st(`$g(${target}) = ${gx}$.`), st(`$f(${gx}) = ${answer}$.`)],
-          hints: ["Look up $g$ first, then use that output as the input for $f$."],
+          steps: [
+            st(`Find the row where $x = ${target}$, and read the $g(x)$ column.`, `g(${target}) = ${gx}`),
+            st(`Now find the row where $x = ${gx}$, and read the $f(x)$ column.`, `f(g(${target})) = f(${gx}) = ${answer}`)
+          ],
+          hints: ["Look up $g$ first, then use that output as the input for $f$.", `Find the row where $x = ${target}$, and read across to the $g(x)$ column. That number is your next $x$.`],
           traps: [{ tag: "wrong_coordinate_reported", match: String(fvals[k]), feedback: "That is $f(" + target + ")$; apply $g$ first." }].filter((x) => fits(x.match) && Number(x.match) !== answer),
           params: { variant, xs, f: fvals, g: gmap, target }
         };
       },
-      () => ({ stem: "The function $f$ is defined by $f(x) = x^2 + 3x - 1$. What is the value of $f(2)$?", variant: "eval", band: 1, spr: true, answer: "9", steps: [{ annotation: "4 + 6 - 1." }], hints: [], params: { variant: "eval", f: [1, 3, -1], t: 2 } })
+      () => ({ stem: "The function $f$ is defined by $f(x) = x^2 + 3x - 1$. What is the value of $f(2)$?", variant: "eval", band: 1, spr: true, answer: "9", steps: [st("Substitute 2 for $x$.", "f(2) = 2^2 + 3(2) - 1"), st("Work out each term, and combine.", "4 + 6 - 1 = 9")], hints: ["Put the input in place of every $x$.", "Write $f(2) = 2^2 + 3(2) - 1$. Then work out each term."], params: { variant: "eval", f: [1, 3, -1], t: 2 } })
     );
   },
   verify(p) {
@@ -79,6 +88,7 @@ export const u5s2: SkillGen = {
     const k = rng.nonZeroInt(-6, 6);
     if (variant === "expr") {
       const f = [rng.int(1, 3), rng.int(-4, 4), rng.int(-5, 5)];
+      const [fa, fb, fc] = f as [number, number, number];
       const g = (hh: number, kk: number) => {
         // f(x - hh) + kk expanded
         const [a, b, c] = f as [number, number, number];
@@ -99,8 +109,14 @@ export const u5s2: SkillGen = {
             { latex: g(h + 1, k), tag: null, fb: "Evaluate $f(x - h) + k$ carefully." }
           ]
         },
-        steps: [st("A shift right by $h$ and up by $k$ gives $g(x) = f(x - h) + k$; expand.", `g(x) = ${g(h, k)}`)],
-        hints: ["Test a value: $g$ at the shifted input should equal $f$ at the original plus $k$."],
+        steps: [
+          st(`Moving ${h > 0 ? "right" : "left"} ${Math.abs(h)} replaces $x$ with $x ${sg(-h)}$. Moving ${k > 0 ? "up" : "down"} ${Math.abs(k)} ${k > 0 ? "adds" : "subtracts"} ${Math.abs(k)} at the end.`, `g(x) = f(x ${sg(-h)}) ${sg(k)}`),
+          st(`Put $x ${sg(-h)}$ in place of $x$ in $f$.`, `g(x) = ${co(fa, `(x ${sg(-h)})^2`)}${fb === 0 ? "" : ` ${plus(fb, `(x ${sg(-h)})`)}`}${fc === 0 ? "" : ` ${sg(fc)}`} ${sg(k)}`),
+          st("Expand the square.", `(x ${sg(-h)})^2 = ${polyLatex([1, -2 * h, h * h])}`),
+          st("Multiply out.", `g(x) = ${polyLatex([fa, -2 * fa * h, fa * h * h])}${fb === 0 ? "" : ` ${plus(fb, "x")} ${sg(-fb * h)}`}${fc === 0 ? "" : ` ${sg(fc)}`} ${sg(k)}`),
+          st("Combine like terms.", `g(x) = ${g(h, k)}`)
+        ],
+        hints: ["Test a value: $g$ at the shifted input should equal $f$ at the original plus $k$.", `The shifts give $g(x) = f(x ${sg(-h)}) ${sg(k)}$. Try $x = ${h}$: $g(${h}) = f(0) ${sg(k)}$.`],
         params: { variant, f, h, k }
       };
     }
@@ -123,8 +139,12 @@ export const u5s2: SkillGen = {
             { label: `$(${px + h + k}, ${py})$`, tag: null, fb: "The vertical shift changes $y$ only." }
           ]
         },
-        steps: [st(`Horizontal: $x$ moves from $${px}$ to $${px + h}$; vertical: $y$ moves to $${py + k}$.`)],
-        hints: ["Which coordinate does each part of the transformation change?"],
+        steps: [
+          st(`You know $f(${px}) = ${py}$, so make the input equal to ${px}.`, `x ${sg(-h)} = ${px} \\Rightarrow x = ${px + h}`),
+          st("Substitute that $x$ to find $y$.", `y = f(${px}) ${sg(k)} = ${py} ${sg(k)} = ${py + k}`),
+          st(`The graph moved ${h > 0 ? "right" : "left"} ${Math.abs(h)} and ${k > 0 ? "up" : "down"} ${Math.abs(k)}.`, `(${px}, ${py}) \\to (${px + h}, ${py + k})`)
+        ],
+        hints: ["Which coordinate does each part of the transformation change?", `You only know $f(${px}) = ${py}$, so the input of $f$ must be ${px}. What $x$ makes $x ${sg(-h)} = ${px}$?`],
         params: { variant, px, py, h, k }
       };
     }
@@ -145,8 +165,12 @@ export const u5s2: SkillGen = {
           { label: `$(${px}, ${py})$`, tag: null, fb: "The graph changes." }
         ]
       },
-      steps: [st(kind === "x-axis" ? "$-f(x)$ negates every output: reflect over the $x$-axis." : "$f(-x)$ negates every input: reflect over the $y$-axis.")],
-      hints: ["Is the minus sign applied to the input or the output?"],
+      steps: [
+        ...(kind === "x-axis"
+        ? [st("The minus sign is outside $f$, so the input stays the same and the output changes sign.", `y = ${chain(`-f(${px})`, negate(py), -py)}`), st("Every output changes sign, so the graph reflects over the $x$-axis.", `(${px}, ${py}) \\to (${px}, ${-py})`)]
+        : [st(`The minus sign is inside $f$. You know $f(${px}) = ${py}$, so make the input equal to ${px}.`, `-x = ${px} \\Rightarrow x = ${-px}`), st(`The output is still ${py}. Every input changes sign, so the graph reflects over the $y$-axis.`, `(${px}, ${py}) \\to (${-px}, ${py})`)])
+      ],
+      hints: ["Is the minus sign applied to the input or the output?", kind === "x-axis" ? `The point tells you $f(${px}) = ${py}$. What is $-f(${px})$?` : `The point tells you $f(${px}) = ${py}$. What $x$ makes $-x = ${px}$?`],
       params: { variant, px, py, kind }
     };
   },
@@ -192,7 +216,11 @@ export const u5s3: SkillGen = {
       const up = variant === "growth";
       const fac = (up ? 100 + r : 100 - r) / 100;
       const key = expLatex(a, String(fac));
-      const steps = [st(`Each ${cx.unit} multiplies by $${up ? "1 +" : "1 -"} ${r / 100} = ${fac}$.`), st("Write initial value times growth factor to the power $t$.", key)];
+      const steps = [
+        st(`Write the percent as a decimal. Each ${cx.unit} the amount is multiplied by the same factor.`, `1 ${up ? "+" : "-"} ${r / 100} = ${fac}`),
+        st("Write the starting value times that factor to the power $t$.", `f(t) = ${key}`),
+        st(`Check one ${cx.unit}: ${r}% of ${a} is ${(a * r) / 100}.`, `${a}(${fac}) = ${Math.round(a * fac * 1e6) / 1e6} = ${a} ${up ? "+" : "-"} ${(a * r) / 100}`)
+      ];
       return {
         stem: `${cx.who} is ${a} ${cx.thing} at the start and ${up ? "increases" : "decreases"} by ${r}% each ${cx.unit}. Which function models the amount $f(t)$ after $t$ ${cx.units}?`,
         variant,
@@ -210,7 +238,7 @@ export const u5s3: SkillGen = {
         },
         steps,
         fadedSteps: faded(steps),
-        hints: ["Is the change a fixed amount or a fixed percent each period?"],
+        hints: ["Is the change a fixed amount or a fixed percent each period?", `Each ${cx.unit} the amount is multiplied by $1 ${up ? "+" : "-"} ${r / 100}$. The amount starts at ${a}.`],
         wordScaffold: ws({
           target: `a function for the amount after $t$ ${cx.units}`,
           units: cx.thing,
@@ -229,7 +257,11 @@ export const u5s3: SkillGen = {
     if (variant === "linear") {
       const d = rng.pick([20, 25, 30, 40, 50]);
       const key = `${a} + ${d}t`;
-      const steps = [st("A fixed amount added each period is linear."), st("Initial value plus change times time.", key)];
+      const steps = [
+        st(`The same amount, ${d}, is added every ${cx.unit}, so the function is linear. After $t$ ${cx.units}, this much has been added.`, `${d}t`),
+        st("Add it to the starting amount.", `f(t) = ${key}`),
+        st(`Check 2 ${cx.units}.`, `${a} + ${d}(2) = ${a + 2 * d} = ${a} + ${d} + ${d}`)
+      ];
       return {
         stem: `${cx.who} is ${a} ${cx.thing} at the start and increases by ${d} ${cx.thing} each ${cx.unit}. Which function models the amount $f(t)$ after $t$ ${cx.units}?`,
         variant,
@@ -246,7 +278,7 @@ export const u5s3: SkillGen = {
         },
         steps,
         fadedSteps: faded(steps),
-        hints: ["Fixed amount per period: linear. Fixed percent: exponential."],
+        hints: ["Fixed amount per period: linear. Fixed percent: exponential.", `The amount goes up by ${d} every ${cx.unit}. How much has been added after $t$ ${cx.units}?`],
         wordScaffold: ws({
           target: `a function for the amount after $t$ ${cx.units}`,
           units: cx.thing,
@@ -267,7 +299,12 @@ export const u5s3: SkillGen = {
     const ts = [0, stepSize, 2 * stepSize];
     const vals = ts.map((t) => a * b ** t);
     const key = expLatex(a, String(b));
-    const steps = [st(`Between rows the amount multiplies by $${b ** stepSize}$ over ${stepSize} ${cx.units}.`), st(`Per ${cx.unit} that is the ${stepSize === 2 ? "square" : "cube"} root: $${b}$.`, key)];
+    const steps = [
+      st("Divide the second value by the first.", `${vals[1]} \\div ${vals[0]} = ${b ** stepSize}`),
+      st(`The rows are ${stepSize} ${cx.units} apart, so the factor $b$ for one ${cx.unit} is used ${stepSize} times.`, `b^${stepSize} = ${b ** stepSize} \\Rightarrow b = ${b}`),
+      st(`At $t = 0$ the amount is ${a}, so that is the starting value.`, `f(t) = ${key}`),
+      st("Check the last row.", `f(${ts[2]}) = ${a}(${b})^{${ts[2]}} = ${vals[2]}`)
+    ];
     return {
       stem: `The table shows the amount $f(t)$ of ${cx.thing} after $t$ ${cx.units}. Which function models the data?`,
       visual: visualTable(["t", "f(t)"], ts.map((t, i) => [String(t), String(vals[i])])),
@@ -286,7 +323,7 @@ export const u5s3: SkillGen = {
       },
       steps,
       fadedSteps: faded(steps),
-      hints: ["Test each function at the table's rows."],
+      hints: ["Test each function at the table's rows.", `Divide the first two values: $${vals[1]} \\div ${vals[0]}$. How many ${cx.units} apart are those rows?`],
       wordScaffold: ws({
         target: `a function matching the table`,
         units: cx.thing,
@@ -339,7 +376,10 @@ export const u5s4: SkillGen = {
       const mult = rng.pick([2, 3]);
       const span = n * mult;
       const key = b ** mult;
-      const steps = [st(`In $${a}\\cdot ${b}^{t/${n}}$ the amount multiplies by $${b}$ every ${n} units of $t$.`), st(`${span} units is ${mult} such periods: $${b}^{${mult}} = ${key}$.`)];
+      const steps = [
+        st(`The exponent $t/${n}$ grows by 1 every ${n} days, so the amount multiplies by ${b} every ${n} days.`, `${span} \\div ${n} = ${mult}\\text{ times in ${span} days}`),
+        st(`Multiply by ${b} that many times.`, `${b}^{${mult}} = ${Array(mult).fill(b).join("\\cdot ")} = ${key}`)
+      ];
       return {
         stem: `The function $f(t) = ${a}\\cdot ${b}^{t/${n}}$ models an amount after $t$ days. By what factor does the amount multiply every ${span} days?`,
         variant,
@@ -357,7 +397,7 @@ export const u5s4: SkillGen = {
         ]),
         steps,
         fadedSteps: faded(steps),
-        hints: ["How many periods of the exponent's denominator fit in the span?"],
+        hints: ["How many periods of the exponent's denominator fit in the span?", `The exponent is $t/${n}$, so the amount multiplies by ${b} every ${n} days. How many times does that happen in ${span} days?`],
         params: { variant, a, b, n, span }
       };
     }
@@ -366,7 +406,11 @@ export const u5s4: SkillGen = {
     const k = rng.pick([2, 3]);
     const key = `${a}(${b ** k})^t`;
     const stem = `${a}\\cdot ${b}^{${k}t}`;
-    const steps = [st(`Use $b^{kt} = (b^k)^t$.`), st("Evaluate the power.", key)];
+    const steps = [
+      st("Use $b^{kt} = (b^k)^t$.", `${stem} = ${a}(${b}^{${k}})^t`),
+      st("Work out the power.", `${b}^{${k}} = ${Array(k).fill(b).join("\\cdot ")} = ${b ** k}`),
+      st("Write the result.", key)
+    ];
     return {
       stem: `Which expression is equivalent to $${stem}$ for all $t$?`,
       variant,
@@ -384,7 +428,7 @@ export const u5s4: SkillGen = {
       },
       steps,
       fadedSteps: faded(steps),
-      hints: ["Test a value of $t$ in each choice."],
+      hints: ["Test a value of $t$ in each choice.", `Try $t = 1$. The given expression becomes $${a}\\cdot ${b}^{${k}(1)} = ${a}\\cdot ${b}^{${k}}$.`],
       params: { variant, a, b, k, stem: `${a}*${b}^(${k}*t)` }
     };
   },
@@ -428,8 +472,11 @@ export const u5s5: SkillGen = {
           [key + 1, null, "Substitute $x = 0$."],
           [key - 1, null, "Substitute $x = 0$."]
         ]),
-        steps: [st(`At $x = 0$: $${a}\\cdot 1 ${sg(c)} = ${key}$.`)],
-        hints: ["What is $b^0$?"],
+        steps: [
+          st("The $y$-intercept is where $x = 0$.", `f(0) = ${a}\\cdot ${b}^0 ${sg(c)}`),
+          st(`Any nonzero number to the power 0 is 1, so $${b}^0 = 1$.`, `f(0) = ${a}\\cdot 1 ${sg(c)} = ${a} ${sg(c)} = ${key}`)
+        ],
+        hints: ["What is $b^0$?", `Substitute $x = 0$: $f(0) = ${a}\\cdot ${b}^0 ${sg(c)}$.`],
         params: { variant, a, b, c }
       };
     }
@@ -446,8 +493,12 @@ export const u5s5: SkillGen = {
           [0, null, "The shift moves the asymptote off zero."],
           [c + 1, null, "As the exponential term approaches 0, $f$ approaches $c$."]
         ]),
-        steps: [st(`As $x \\to -\\infty$, $${a}\\cdot ${b}^x \\to 0$, so $f(x) \\to ${c}$.`)],
-        hints: ["What happens to $b^x$ as $x$ becomes very negative?"],
+        steps: [
+          st("Try a very negative input. The first term is a tiny number.", `${a}\\cdot ${b}^{-10} = \\frac{${a}}{${b}^{10}} = \\frac{${a}}{${b ** 10}}`),
+          st("As $x$ decreases without bound, that term gets closer and closer to 0.", `${a}\\cdot ${b}^x \\to 0`),
+          st("Only the added constant is left.", `f(x) \\to 0 ${sg(c)} = ${c}`)
+        ],
+        hints: ["What happens to $b^x$ as $x$ becomes very negative?", `Try $x = -5$: $${a}\\cdot ${b}^{-5} = \\frac{${a}}{${b ** 5}}$. What happens to that number at $x = -10$?`],
         params: { variant, a, b, c }
       };
     }
@@ -467,8 +518,13 @@ export const u5s5: SkillGen = {
         [c + a, null, "That is the $y$-intercept."],
         [c - 1, null, "Use the three rows to solve for $a$ and $c$."]
       ]),
-      steps: [st("Differences: $f(1) - f(0) = a(b - 1)$ and $f(2) - f(1) = ab(b - 1)$. Their ratio is $b$.", `b = ${b}`), st("Then solve for $a$ and subtract from $f(0)$.", `c = ${f0} - ${a} = ${c}`)],
-      hints: ["The shift $c$ cancels in differences of table values."],
+      steps: [
+        st("Subtract neighboring rows. The constant $c$ cancels.", `${f1} - ${par(f0)} = ${f1 - f0},\\quad ${f2} - ${par(f1)} = ${f2 - f1}`),
+        st("Those differences are $a(b - 1)$ and $ab(b - 1)$, so their ratio is $b$.", `b = \\frac{${f2 - f1}}{${f1 - f0}} = ${b}`),
+        st("Use the first difference to find $a$.", `a(${b} - 1) = ${f1 - f0} \\Rightarrow a = ${a}`),
+        st("Use $f(0) = a + c$ to find $c$.", `${a} + c = ${f0} \\Rightarrow c = ${f0} - ${a} = ${c}`)
+      ],
+      hints: ["The shift $c$ cancels in differences of table values.", `Subtract the rows: $${f1} - ${par(f0)}$ and $${f2} - ${par(f1)}$. How many times the first difference is the second?`],
       params: { variant, f0, f1, f2 }
     };
   },
@@ -499,7 +555,11 @@ export const u5s6: SkillGen = {
       const price = rng.pick(["a food truck", "a small bakery", "a print shop"]);
       // P(n) = -(n - n0)^2 + peak = -n^2 + 2 n0 n + (peak - n0^2)
       const poly = [-1, 2 * n0, peak - n0 * n0];
-      const steps = [st("A downward-opening parabola peaks at its vertex, $n = -b/2a$.", `n = \\frac{-${2 * n0}}{2(-1)} = ${n0}`), st("The question asks for the number of items, not the profit.")];
+      const steps = [
+        st("The parabola opens down, so the greatest profit is at its vertex, $n = -\\frac{b}{2a}$.", `n = \\frac{-${2 * n0}}{2(-1)} = ${n0}`),
+        st("Check the profit there.", `P(${n0}) = ${chain(subAt(poly, n0), termsAt(poly, n0), peak)}`),
+        st(`The question asks for the number of items, ${n0}. The profit, $\\$${peak}$, is a different quantity.`)
+      ];
       return {
         stem: `The weekly profit, in dollars, of ${price} that makes $n$ items is modeled by $P(n) = ${polyLatex(poly, "n")}$. For which number of items $n$ is the profit greatest?`,
         variant,
@@ -514,7 +574,7 @@ export const u5s6: SkillGen = {
         ]),
         steps,
         fadedSteps: faded(steps),
-        hints: ["Which quantity does the question ask for?"],
+        hints: ["Which quantity does the question ask for?", `The question asks for $n$, not the profit. The graph opens down, so it is highest at $n = -\\frac{b}{2a}$, with $a = -1$ and $b = ${2 * n0}$.`],
         wordScaffold: ws({
           target: "the number of items that gives the greatest profit",
           units: "items",
@@ -535,7 +595,12 @@ export const u5s6: SkillGen = {
     const a = rng.pick([1, 2, 5]);
     // h(t) = -a (t - r)(t + s) = -a t^2 + a(r - s) t + a r s
     const poly = [-a, a * (r - s), a * r * s];
-    const steps = [st("The object lands when the height is zero.", `${polyLatex(poly, "t")} = 0`), st("Factor and keep the positive time only.", `t = ${r}`)];
+    const steps = [
+      st("The ball is on the ground when the height is 0.", `${polyLatex(poly, "t")} = 0`),
+      st(`Divide every term by $-${a}$.`, `${polyLatex([1, s - r, -r * s], "t")} = 0`),
+      st("Factor.", `${factored(r, -s, "t")} = 0 \\Rightarrow t = ${r}\\ \\text{or}\\ t = -${s}`),
+      st("Time after the throw can't be negative, so keep the positive time.", `t = ${r}`)
+    ];
     return {
       stem: `A ball's height, in feet, $t$ seconds after it is thrown is modeled by $h(t) = ${polyLatex(poly, "t")}$. After how many seconds does the ball hit the ground?`,
       variant,
@@ -550,7 +615,7 @@ export const u5s6: SkillGen = {
       ]),
       steps,
       fadedSteps: faded(steps),
-      hints: ["What is the height when the ball is on the ground?"],
+      hints: ["What is the height when the ball is on the ground?", `Set the height equal to 0: $${polyLatex(poly, "t")} = 0$. Then divide every term by $-${a}$.`],
       wordScaffold: ws({
         target: "the time when the ball hits the ground",
         units: "seconds",

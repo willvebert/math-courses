@@ -1,6 +1,7 @@
 /** Unit 1 generators: linear equations, slope, models, constant solutions, inequalities, absolute value. */
 import { Rational } from "@vdm/math-kernel";
 import { R, choiceIntegrity, co, faded, finish, fits, gcd, lin, metaOf, numeric, par, pickDistinct, rs, sample, scaffold, tex, visualTable, type Draft, type SkillGen } from "./kit.ts";
+import { div, fracEq, sg, st, subAt, undo } from "./kit2.ts";
 
 const evalLin = (a: number, b: number, x: Rational): Rational => x.mul(a).add(b);
 
@@ -16,8 +17,8 @@ export const u1s1: SkillGen = {
       const total = fee + rate * n;
       const steps = [
         { latex: `${fee} + ${rate}n = ${total}`, annotation: "Fixed fee plus the repeating rate equals the total." },
-        { latex: `${rate}n = ${total - fee}`, annotation: "Subtract the fixed fee." },
-        { latex: `n = ${n}`, annotation: `Divide by ${rate}.` }
+        { latex: `${rate}n = ${total} - ${fee} = ${total - fee}`, annotation: "Subtract the fixed fee." },
+        { latex: `n = \\frac{${total - fee}}{${rate}} = ${n}`, annotation: `Divide by ${rate}.` }
       ];
       return {
         stem: `A tutor charges a one-time registration fee of $\\$${fee}$ plus $\\$${rate}$ per session. A family paid $\\$${total}$ in all. How many sessions did they book?`,
@@ -27,7 +28,7 @@ export const u1s1: SkillGen = {
         answer: String(n),
         steps,
         fadedSteps: faded(steps),
-        hints: ["Take out the one-time fee before dividing by the rate."],
+        hints: ["Take out the one-time fee before dividing by the rate.", `Subtract the $\\$${fee}$ fee from $\\$${total}$. The rest was charged at $\\$${rate}$ per session.`],
         traps: [{ tag: "wrong_target_quantity", match: String(total), feedback: "That is the total cost; the question asks for sessions." }],
         wordScaffold: scaffold({
           target: "the number of sessions",
@@ -62,10 +63,14 @@ export const u1s1: SkillGen = {
     const eq = `${a}(${b === 1 ? "" : b}p ${c < 0 ? "+" : "-"} ${Math.abs(c)}) ${d < 0 ? "-" : "+"} ${Math.abs(d)} = ${e}`.replace("+ 0 ", "");
     const answer = askTarget ? k : p0;
     const pVal = Rational.of(k + c, b);
+    const inner = `${co(b, "p")} - ${c}`;
+    const start = d === 0 ? `Divide both sides by ${a} first.` : `${undo(d)}: $${a}(${inner}) = ${e} ${sg(-d)}$. Then divide by ${a}.`;
     const steps = [
-      { latex: `${a}(${b === 1 ? "" : b}p - ${c}) = ${e - d}`, annotation: `Move the constant: subtract ${d}.` },
-      { latex: `${b === 1 ? "" : b}p - ${c} = ${k}`, annotation: `Divide by ${a}. This is the expression the question may ask for.` },
-      ...(askTarget ? [] : [{ latex: `p = ${rs(pVal)}`, annotation: "Solve the remaining one-step equation for $p$." }])
+      ...(d === 0 ? [] : [st(`${undo(d)}.`, `${a}(${inner}) = ${e} ${sg(-d)} = ${e - d}`)]),
+      st(`Divide both sides by ${a}.`, `${inner} = ${fracEq(e - d, a)}`),
+      ...(askTarget
+        ? [st("This is the expression the question asks for, so you don't need to find $p$.", `${inner} = ${k}`)]
+        : [st(`Add ${c} to both sides.`, `${co(b, "p")} = ${k} + ${c} = ${k + c}`), ...div(b, k + c, "p")])
     ];
     const bad = askTarget ? rs(pVal) : String(k);
     return {
@@ -78,7 +83,7 @@ export const u1s1: SkillGen = {
       answer: String(answer),
       steps,
       fadedSteps: faded(steps.length >= 2 ? steps : [...steps, { annotation: "Check by substituting." }]),
-      hints: askTarget ? ["Divide first; you may not need $p$ at all."] : ["Undo the constant, divide, then solve for $p$."],
+      hints: askTarget ? ["Divide first; you may not need $p$ at all.", start] : ["Undo the constant, divide, then solve for $p$.", start],
       traps: fits(bad) && bad !== String(answer) ? [{ tag: "wrong_target_quantity", match: bad, feedback: askTarget ? "That is $p$; the question asks for the expression." : "That is the value of the parentheses, not $p$." }] : [],
       params: { variant, a, b, c, d, e, k, p0 },
       refresherId: "REF.FRAC_PCT"
@@ -125,16 +130,17 @@ export const u1s2: SkillGen = {
             spr: true,
             answer: s,
             steps: [
-              { latex: `m = \\frac{${y1 + dy} - ${par(y1)}}{${x1 + dx} - ${par(x1)}} = ${rs(m)}`, annotation: "Rise over run." },
-              ...(variant === "perp" ? [{ latex: `-\\frac{1}{m} = ${s}`, annotation: "Perpendicular slopes are negative reciprocals." }] : [])
+              { latex: `\\frac{${y1 + dy} - ${par(y1)}}{${x1 + dx} - ${par(x1)}}`, annotation: `Write ${variant === "perp" ? "the slope of line $k$" : "the slope"} as rise over run.` },
+              { latex: `m = ${fracEq(dy, dx)}`, annotation: "Subtract, and reduce if you can." },
+              ...(variant === "perp" ? [{ latex: `-1 \\div ${m.d === 1n && m.n > 0n ? tex(m) : `\\left(${tex(m)}\\right)`} = ${tex(ans)}`, annotation: "Perpendicular slopes are negative reciprocals: flip the slope and change its sign." }] : [])
             ],
-            hints: ["Subtract $y$ over subtract $x$ in the same order."],
+            hints: ["Subtract $y$ over subtract $x$ in the same order.", `Put the two points in the slope formula: $\\frac{${y1 + dy} - ${par(y1)}}{${x1 + dx} - ${par(x1)}}$.${variant === "perp" ? " Then use that slope to find the perpendicular one." : ""}`],
             traps: fits(wrong) && wrong !== s ? [{ tag: variant === "perp" ? "perp_missing_neg_recip" : "slope_vs_intercept_swap", match: wrong, feedback: variant === "perp" ? "Flip the fraction AND change the sign." : "Rise goes on top." }] : [],
             params: { variant, x1, y1, dx, dy },
             refresherId: "REF.FRAC_PCT"
           };
         },
-        () => ({ stem: "In the $xy$-plane, line $k$ passes through $(0, 0)$ and $(2, 4)$. What is the slope of line $k$?", variant: "points", band: 1, spr: true, answer: "2", steps: [{ annotation: "4/2 = 2." }], hints: [], params: { variant: "points", x1: 0, y1: 0, dx: 2, dy: 4 } })
+        () => ({ stem: "In the $xy$-plane, line $k$ passes through $(0, 0)$ and $(2, 4)$. What is the slope of line $k$?", variant: "points", band: 1, spr: true, answer: "2", steps: [st("Write the slope as rise over run.", "\\frac{4 - 0}{2 - 0}"), st("Subtract, and reduce.", "m = \\frac{4}{2} = 2")], hints: ["Subtract $y$ over subtract $x$ in the same order.", "Put the two points in the slope formula: $\\frac{4 - 0}{2 - 0}$."], params: { variant: "points", x1: 0, y1: 0, dx: 2, dy: 4 } })
       );
     }
     if (variant === "standard") {
@@ -151,13 +157,17 @@ export const u1s2: SkillGen = {
             band: 2,
             spr: true,
             answer: rs(m),
-            steps: [{ latex: `y = ${m.eq(1) ? "" : m.eq(-1) ? "-" : tex(m)}x${C === 0 ? "" : ` ${C < 0 ? "-" : "+"} ${tex(Rational.of(Math.abs(C), B))}`}`, annotation: "Solve for $y$; the slope is $-A/B$." }],
-            hints: ["Solve for $y$ and read the coefficient of $x$."],
+            steps: [
+              st("Move the $x$ term to the other side.", `${co(B, "y")} = ${lin(-A, C)}`),
+              ...(B === 1 ? [] : [st(`Divide every term by ${B}.`, `y = ${m.eq(1) ? "" : m.eq(-1) ? "-" : tex(m)}x${C === 0 ? "" : ` ${C < 0 ? "-" : "+"} ${tex(Rational.of(Math.abs(C), B))}`}`)]),
+              st("The slope is the number in front of $x$.", `m = ${tex(m)}`)
+            ],
+            hints: ["Solve for $y$ and read the coefficient of $x$.", `${A > 0 ? "Subtract" : "Add"} $${co(Math.abs(A))}$ ${A > 0 ? "from" : "to"} both sides so that $${co(B, "y")}$ is alone.${B === 1 ? "" : ` Then divide every term by ${B}.`}`],
             traps: fits(rs(Rational.of(A, B))) && !m.eq(Rational.of(A, B)) ? [{ tag: "slope_vs_intercept_swap", match: rs(Rational.of(A, B)), feedback: "Moving $Ax$ across flips its sign." }] : [],
             params: { variant, A, B, C }
           };
         },
-        () => ({ stem: "In the $xy$-plane, a line has the equation $2x + y = 5$. What is the slope of the line?", variant: "standard", band: 2, spr: true, answer: "-2", steps: [{ annotation: "y = -2x + 5." }], hints: [], params: { variant: "standard", A: 2, B: 1, C: 5 } })
+        () => ({ stem: "In the $xy$-plane, a line has the equation $2x + y = 5$. What is the slope of the line?", variant: "standard", band: 2, spr: true, answer: "-2", steps: [st("Subtract $2x$ from both sides.", "y = -2x + 5"), st("The slope is the number in front of $x$.", "m = -2")], hints: ["Solve for $y$ and read the coefficient of $x$.", "Subtract $2x$ from both sides so that $y$ is alone."], params: { variant: "standard", A: 2, B: 1, C: 5 } })
       );
     }
     const step = rng.pick([2, 3, 4, 5]);
@@ -176,8 +186,12 @@ export const u1s2: SkillGen = {
       band: 3,
       spr: true,
       answer: String(mm),
-      steps: [{ latex: `\\frac{${ys2[1]} - ${par(ys2[0] as number)}}{${xs[1]} - ${xs[0]}} = ${mm}`, annotation: `The rows are ${step} apart in $x$, so divide the change in $y$ by ${step}.` }],
-      hints: ["How far apart are the $x$-values?"],
+      steps: [
+        st("Find the change in $y$ between the first two rows.", `${ys2[1]} - ${par(ys2[0] as number)} = ${(ys2[1] as number) - (ys2[0] as number)}`),
+        st("Find the change in $x$ between the same rows.", `${xs[1]} - ${xs[0]} = ${step}`),
+        st("Divide the change in $y$ by the change in $x$.", `m = ${fracEq((ys2[1] as number) - (ys2[0] as number), step)}`)
+      ],
+      hints: ["How far apart are the $x$-values?", `Use the first two rows, $(${xs[0]}, ${ys2[0]})$ and $(${xs[1]}, ${ys2[1]})$. Divide the change in $y$ by the change in $x$.`],
       traps: [{ tag: "non_consecutive_table_step", match: String((ys2[1] as number) - (ys2[0] as number)), feedback: "Divide by the change in $x$ (it is not $1$)." }].filter((t) => Number(t.match) !== mm),
       params: { variant, xs, ys: ys2, slope: mm }
     };
@@ -217,8 +231,10 @@ export const u1s3: SkillGen = {
     const wrongRate = `${ctx.y.charAt(0).toUpperCase()}${ctx.y.slice(1)} is about ${m} ${ctx.yu} when the number of ${ctx.x} is 0.`;
     const wrongStart = `Each additional ${ctx.xu} adds about ${b} ${ctx.yu} to ${ctx.y}.`;
     const steps = [
-      { latex: `y = ${m}x + ${b}`, annotation: "The coefficient of $x$ is the rate per unit; the constant is the starting amount." },
-      { annotation: askSlope ? `So ${m} is the change in $y$ for each ${ctx.xu}.` : `So ${b} is the value of $y$ when $x = 0$.` }
+      ...(askSlope
+      ? [st("Find $y$ when $x = 0$ and when $x = 1$.", `${m}(0) + ${b} = ${b},\\quad ${m}(1) + ${b} = ${m + b}`), st(`Subtract to see what one more ${ctx.xu} does.`, `${m + b} - ${b} = ${m}`)]
+      : [st("Find $y$ when $x = 0$.", `y = ${m}(0) + ${b} = ${b}`)]),
+      st(`Say it with the units in the question. ${key}`)
     ];
     return {
       stem: `The equation $y = ${m}x + ${b}$ models ${ctx.y}, in ${ctx.yu}, where $x$ is the number of ${ctx.x}. Which statement best interprets the number $${askSlope ? m : b}$ in this context?`,
@@ -237,7 +253,7 @@ export const u1s3: SkillGen = {
       },
       steps,
       fadedSteps: faded(steps),
-      hints: ["Which number multiplies $x$, and which stands alone?"],
+      hints: ["Which number multiplies $x$, and which stands alone?", askSlope ? `Substitute $x = 0$ and then $x = 1$ into $y = ${m}x + ${b}$. How much does $y$ change?` : `Substitute $x = 0$ into $y = ${m}x + ${b}$. What does $x = 0$ mean in this story?`],
       wordScaffold: scaffold({
         target: askSlope ? "the meaning of the rate" : "the meaning of the starting amount",
         units: ctx.yu,
@@ -293,13 +309,17 @@ export const u1s4: SkillGen = {
             band: 5,
             spr: true,
             answer: rs(k),
-            steps: [{ latex: `${c}(x + k) = ${c}x + ${c}k`, annotation: `Distribute, then match constants: ${c}k = ${B}.` }],
-            hints: ["Infinitely many solutions means both sides are identical."],
+            steps: [
+              st("Distribute on the right side.", `${lin(c, B)} = ${c}x + ${c}k`),
+              st("The $x$ terms already match. For infinitely many solutions, the constants must match too.", `${c}k = ${B}`),
+              ...div(c, B, "k")
+            ],
+            hints: ["Infinitely many solutions means both sides are identical.", `Distribute on the right side: $${c}(x + k) = ${c}x + ${c}k$. Compare it with $${lin(c, B)}$.`],
             traps: [{ tag: "inf_vs_no_sol_confusion", match: String(B), feedback: "Divide the constant by the coefficient $" + c + "$." }].filter((t) => fits(t.match) && t.match !== rs(k)),
             params: { variant, c, B }
           };
         },
-        () => ({ stem: "In the equation $2x + 6 = 2(x + k)$, $k$ is a constant. The equation has infinitely many solutions. What is the value of $k$?", variant, band: 5, spr: true, answer: "3", steps: [{ annotation: "2k = 6." }], hints: [], params: { variant, c: 2, B: 6 } })
+        () => ({ stem: "In the equation $2x + 6 = 2(x + k)$, $k$ is a constant. The equation has infinitely many solutions. What is the value of $k$?", variant, band: 5, spr: true, answer: "3", steps: [st("Distribute on the right side.", "2x + 6 = 2x + 2k"), st("Infinitely many solutions means the constants match too.", "6 = 2k"), st("Divide both sides by 2.", "k = \\frac{6}{2} = 3")], hints: ["What must be true of both sides if every $x$ is a solution?", "Distribute: $2x + 6 = 2x + 2k$. The two sides must be the same for every $x$."], params: { variant, c: 2, B: 6 } })
       );
     }
     const c = rng.int(2, 9);
@@ -311,8 +331,12 @@ export const u1s4: SkillGen = {
       band: 4,
       spr: true,
       answer: String(c),
-      steps: [{ annotation: `No solution needs the same $x$-coefficient but different constants: $a = ${c}$ (constants ${b} and ${d} differ).` }],
-      hints: ["Same slope, different constants."],
+      steps: [
+        st(`Subtract $${c}x$ from both sides to put the $x$ terms together.`, `(a - ${c})x + ${b} = ${d}`),
+        st(`If $a - ${c}$ is not 0, you can divide by it and get one solution. No solution means it is 0.`, `a - ${c} = 0 \\Rightarrow a = ${c}`),
+        st("Check: with that value the $x$ terms cancel and leave a false statement.", `${b} = ${d}\\quad\\text{(false)}`)
+      ],
+      hints: ["Same slope, different constants.", `Compare $ax + ${b}$ with $${lin(c, d)}$. The constants, ${b} and ${d}, are already different. What must be true of the numbers in front of $x$?`],
       traps: [{ tag: "inf_vs_no_sol_confusion", match: String(b), feedback: "Match the coefficients of $x$, not the constants." }].filter((t) => t.match !== String(c)),
       params: { variant, c, b, d }
     };
@@ -359,8 +383,12 @@ export const u1s5: SkillGen = {
             { latex: `x ${sense} ${r + 1}`, tag: null, fb: "Check the arithmetic." }
           ]
         },
-        steps: [{ latex: `-${a}x ${op} ${c - b}`, annotation: b < 0 ? `Add ${-b}.` : `Subtract ${b}.` }, { latex: `x ${sense} ${r}`, annotation: `Divide by $-${a}$ and flip the sign.` }],
-        hints: ["What happens to the inequality when you divide by a negative?"],
+        steps: [
+          st(`${undo(b)}.`, `-${a}x ${op} ${c - b}`),
+          st(`Divide by $-${a}$ and flip the sign.`, `x ${sense} \\frac{${c - b}}{-${a}} \\Rightarrow x ${sense} ${r}`),
+          st(`Check a number that should work, such as $x = ${r + 1}$.`, `${subAt([-a, b], r + 1)} = ${-a * (r + 1) + b} ${op} ${c}`)
+        ],
+        hints: ["What happens to the inequality when you divide by a negative?", `${undo(b)}: $-${a}x ${op} ${c} ${sg(-b)}$. Your next step divides by a negative number.`],
         params: { variant, a, b, c, r, op: op === "\\le" ? "le" : "lt" }
       };
     }
@@ -387,8 +415,12 @@ export const u1s5: SkillGen = {
             { latex: pt({ x: inside.x, y: m * inside.x + b - 1 }), tag: null, fb: "That point lies below the line." }
           ]
         },
-        steps: [{ annotation: `A solution has $y$ strictly greater than ${lin(m, b, "x")} at its $x$. Only ${pt(inside)} qualifies.` }],
-        hints: ["Substitute each point, and remember a dashed line is not included."],
+        steps: [
+          st(`Test $${pt(on)}$. The two sides are equal, so the point is on the dashed line and is not a solution.`, `${subAt([m, b], on.x)} = ${on.y}`),
+          st(`Test $${pt(inside)}$. Its $y$-value is greater than the line's, so it is a solution.`, `${subAt([m, b], inside.x)} = ${m * inside.x + b},\\quad ${inside.y} > ${m * inside.x + b}`),
+          st("At each of the other points, $y$ is less than the line's value, so those points are below the line.")
+        ],
+        hints: ["Substitute each point, and remember a dashed line is not included.", `Try $${pt(on)}$ first. Is ${on.y} greater than $${subAt([m, b], on.x)}$?`],
         params: { variant, m, b, pts: [on, inside, out1, out2], key: inside }
       };
     }
@@ -399,9 +431,10 @@ export const u1s5: SkillGen = {
     // A test number that is never the answer (the answer can be as small as 2).
     const probe = minN === 2 ? 1 : 2;
     const steps = [
-      { latex: `${q}n + ${bonus} \\ge ${need}`, annotation: "\"At least\" means $\\ge$." },
-      { latex: `n \\ge ${rs(Rational.of(need - bonus, q))}`, annotation: "Subtract the bonus, then divide." },
-      { latex: `n = ${minN}`, annotation: "Round up: you need a whole number of quizzes." }
+      st("\"At least\" means $\\ge$.", `${q}n + ${bonus} \\ge ${need}`),
+      st("Subtract the bonus points.", `${q}n \\ge ${need} - ${bonus} = ${need - bonus}`),
+      st(`Divide by ${q}.`, `n \\ge ${fracEq(need - bonus, q)}`),
+      st("The number of quizzes must be whole, so take the first whole number that is large enough, and check it.", `n = ${minN}:\\ ${q}(${minN}) + ${bonus} = ${q * minN + bonus} \\ge ${need}`)
     ];
     return {
       stem: `A student starts with $${bonus}$ bonus points and earns $${q}$ points on each quiz. The student needs at least $${need}$ points to qualify. What is the least number of quizzes the student must take?`,
@@ -416,7 +449,7 @@ export const u1s5: SkillGen = {
         [minN - 2, null, "That total is below the requirement."]
       ]),
       steps,
-      hints: ["Does \"at least\" set a floor or a ceiling?"],
+      hints: ["Does \"at least\" set a floor or a ceiling?", `Write $${q}n + ${bonus} \\ge ${need}$. Then take the bonus points out of the ${need} points needed.`],
       wordScaffold: scaffold({
         target: "the least whole number of quizzes",
         units: "quizzes",
@@ -499,6 +532,7 @@ export const u1s6: SkillGen = {
         const none = variant === "none";
         const e = none ? d - a * rng.int(1, 6) : a * k + d;
         const eq = `${a}\\left|${lin(b, c)}\\right| ${d < 0 ? "-" : "+"} ${Math.abs(d)} = ${e}`;
+        const abs = `\\left|${lin(b, c)}\\right|`;
         const hi = Math.max(s1, s2);
         const ans = none ? 0 : variant === "sum" ? s1 + s2 : hi;
         if (!none && k === 0) return null;
@@ -508,15 +542,23 @@ export const u1s6: SkillGen = {
           band: none ? 3 : 4,
           spr: true,
           answer: String(ans),
-          steps: none
-            ? [{ annotation: "Isolate the absolute value: it equals a negative number, which is impossible." }]
-            : [{ latex: `\\left|${lin(b, c)}\\right| = ${k}`, annotation: "Isolate the absolute value." }, { latex: `${lin(b, c)} = \\pm ${k}`, annotation: "Split into two branches and solve both." }],
-          hints: ["Isolate the absolute value first; it splits into two branches."],
+          steps: [
+            st(`${undo(d)}.`, `${a}${abs} = ${e} ${sg(-d)} = ${e - d}`),
+            st(`Divide both sides by ${a}.`, `${abs} = ${fracEq(e - d, a)}`),
+            ...(none
+              ? [st("An absolute value is never negative, so no value of $x$ works. The number of solutions is 0.", `${abs} \\ge 0`)]
+              : [
+                  st("Split into two branches.", `${lin(b, c)} = ${k}\\quad\\text{or}\\quad ${lin(b, c)} = -${k}`),
+                  ...(b === 1 && c === 0 ? [] : [st("Solve each branch.", `x = ${hi}\\quad\\text{or}\\quad x = ${Math.min(s1, s2)}`)]),
+                  variant === "sum" ? st("Add the two solutions.", `${hi} + ${par(Math.min(s1, s2))} = ${ans}`) : st("Choose the greater solution.", `${hi} > ${Math.min(s1, s2)}`)
+                ])
+          ],
+          hints: ["Isolate the absolute value first; it splits into two branches.", `${undo(d)}: $${a}${abs} = ${e} ${sg(-d)}$. Then divide by ${a}, and look at the sign of the result.`],
           traps: none ? [{ tag: "abs_single_branch_only", match: "1", feedback: "Check whether the isolated absolute value is negative before solving." }] : [{ tag: "abs_single_branch_only", match: String(variant === "sum" ? hi : Math.min(s1, s2)), feedback: "Solve both branches, $+$ and $-$." }].filter((t) => t.match !== String(ans)),
           params: { variant, a, b, c, d, e, none }
         };
       },
-      () => ({ stem: "What is the sum of the solutions of the equation $2\\left|x - 3\\right| + 1 = 9$?", variant: "sum", band: 4, spr: true, answer: "6", steps: [{ annotation: "|x-3|=4 gives 7 and -1; sum 6." }], hints: [], params: { variant: "sum", a: 2, b: 1, c: -3, d: 1, e: 9, none: false } })
+      () => ({ stem: "What is the sum of the solutions of the equation $2\\left|x - 3\\right| + 1 = 9$?", variant: "sum", band: 4, spr: true, answer: "6", steps: [st("Subtract 1 from both sides, and then divide by 2.", "2\\left|x - 3\\right| = 8 \\Rightarrow \\left|x - 3\\right| = 4"), st("Write and solve both cases.", "x - 3 = 4 \\Rightarrow x = 7,\\quad x - 3 = -4 \\Rightarrow x = -1"), st("Add the solutions.", "7 + (-1) = 6")], hints: ["Get the absolute value alone first.", "Subtract 1 and divide by 2 to get $|x - 3|$ alone. Then write two equations."], params: { variant: "sum", a: 2, b: 1, c: -3, d: 1, e: 9, none: false } })
     );
   },
   verify(p) {

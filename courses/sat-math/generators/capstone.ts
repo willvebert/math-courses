@@ -6,7 +6,7 @@ import type { ProblemObject } from "@vdm/contracts";
 import { createRng, type Rational, type Rng } from "@vdm/math-kernel";
 import { mcq } from "./hard.ts";
 import { R, choiceIntegrity, co, gcd, metaOf, par, polyLatex, sample, type Draft, type SkillGen } from "./kit.ts";
-import { sg, st } from "./kit2.ts";
+import { chain, sg, st } from "./kit2.ts";
 import { u9s4Math } from "./test-math.ts";
 
 interface FullType {
@@ -16,7 +16,8 @@ interface FullType {
   check(q: Record<string, any>): number;
 }
 type Wrong = Array<[Rational | number, string | null, string]>;
-const two = (d: Draft | null, second: string): Draft | null => d && { ...d, hints: [...d.hints, second] };
+/** `c / a` with the sign in front, for a fraction in lowest terms. */
+const fracOf = (c: number, a: number): string => `${c < 0 ? "-" : ""}\\frac{${Math.abs(c)}}{${a}}`;
 const money = (n: number): string => `\\$${n}`;
 
 const PLACES = [
@@ -43,10 +44,19 @@ export const FULL_TYPES: readonly FullType[] = [
       if (mid > 0) wrong.push([mid, null, "This line passes through the center of the circle, so it crosses the circle twice."]);
       const [a, b1, b0] = [m * m + 1, 2 * m, -2 * h - 2 * m * k];
       const q0 = h * h + k * k - r2;
-      return two(mcq(rng, 7, `In the $xy$-plane, the graph of $y = ${co(m)} + c$, where $c$ is a positive constant, is tangent to the circle with equation $(x ${sg(-h)})^2 + (y ${sg(-k)})^2 = ${r2}$. What is the value of $c$?`, R(hi), wrong.filter(([v]) => Number(v) > 0),
-        [st("Put the line's expression in place of $y$.", `(x ${sg(-h)})^2 + (${co(m)} + c ${sg(-k)})^2 = ${r2}`), st("Expand and collect terms in $x$.", `${a}x^2 + (${co(b1, "c")} ${sg(b0)})x + (${polyLatex([1, -2 * k, q0], "c")}) = 0`), st("A tangent line meets the circle once, so the discriminant is 0.", `(${co(b1, "c")} ${sg(b0)})^2 - 4(${a})(${polyLatex([1, -2 * k, q0], "c")}) = 0`), st("Simplify and factor.", `${polyLatex([1, -2 * mid, hi * lo], "c")} = 0 \\Rightarrow (c ${sg(-hi)})(c ${sg(-lo)}) = 0`), st("The question says $c$ is positive.", `c = ${hi}`)],
-        "Use substitution: put the line into the circle's equation to get a quadratic in $x$.", { m, h, k, r2 }),
-        "A tangent line gives exactly one solution. What must the discriminant equal?");
+      const mid1 = polyLatex([b1, b0], "c");
+      return mcq(rng, 7, `In the $xy$-plane, the graph of $y = ${co(m)} + c$, where $c$ is a positive constant, is tangent to the circle with equation $(x ${sg(-h)})^2 + (y ${sg(-k)})^2 = ${r2}$. What is the value of $c$?`, R(hi), wrong.filter(([v]) => Number(v) > 0),
+        [
+          st("Put the line's expression in place of $y$.", `(x ${sg(-h)})^2 + (${co(m)} + c ${sg(-k)})^2 = ${r2}`),
+          st("Expand each square, keeping $c$ and the number beside it together.", `${polyLatex([1, -2 * h, h * h])} + ${m * m}x^2 ${sg(2 * m)}(c ${sg(-k)})x + (c ${sg(-k)})^2 = ${r2}`),
+          st("Collect terms in $x$.", `${a}x^2 + (${mid1})x + (${polyLatex([1, -2 * k, q0], "c")}) = 0`),
+          st("A tangent line meets the circle once, so the discriminant is 0.", `(${mid1})^2 - 4(${a})(${polyLatex([1, -2 * k, q0], "c")}) = 0`),
+          st("Expand both products.", `(${polyLatex([b1 * b1, 2 * b1 * b0, b0 * b0], "c")}) - (${polyLatex([4 * a, -8 * a * k, 4 * a * q0], "c")}) = 0`),
+          st("Combine like terms.", `${polyLatex([-4, 8 * mid, -4 * hi * lo], "c")} = 0`),
+          st("Divide both sides by $-4$ and factor.", `${polyLatex([1, -2 * mid, hi * lo], "c")} = 0 \\Rightarrow (c ${sg(-hi)})(c ${sg(-lo)}) = 0`),
+          st(`The solutions are ${hi} and $${lo}$. The question says $c$ is positive.`, `c = ${hi}`)
+        ],
+        ["Use substitution: put the line into the circle's equation to get a quadratic in $x$.", `Replacing $y$ gives $(x ${sg(-h)})^2 + (${co(m)} + c ${sg(-k)})^2 = ${r2}$. A tangent line gives exactly one solution. What must the discriminant equal?`], { m, h, k, r2 });
     },
     // The distance from the center to the line must equal the radius.
     check: (q) => q.k - q.m * q.h + Math.sqrt(q.r2 * (q.m * q.m + 1))
@@ -65,10 +75,16 @@ export const FULL_TYPES: readonly FullType[] = [
         [h * h - area, null, "This uses the area as the height of the triangle."],
         [h * h - 4 * w * w, null, "The distance from the axis of symmetry to an $x$-intercept is half the base, not the whole base."]
       ];
-      return two(mcq(rng, 7, `The graph of $y = ${polyLatex([1, -2 * h, 0])} + k$, where $k$ is a constant, intersects the $x$-axis at points $A$ and $B$ and has its vertex at point $V$. The area of triangle $ABV$ is $${area}$ square units. What is the value of $k$?`, R(key), wrong.filter(([v]) => Number(v) > 0),
-        [st("Complete the square to find the vertex.", `y = (x ${sg(-h)})^2 + k - ${h * h} \\Rightarrow V(${h}, k - ${h * h})`), st("Let $w$ be the distance from the axis of symmetry to each $x$-intercept. At an intercept, $y = 0$.", `w^2 = ${h * h} - k`), st("The base is $2w$. The height is the distance from $V$ to the $x$-axis, which is also $w^2$.", `\\frac{1}{2}(2w)(w^2) = w^3 = ${area} \\Rightarrow w = ${w}`), st("Solve for $k$.", `${h * h} - k = ${w * w} \\Rightarrow k = ${key}`)],
-        "Complete the square to find the vertex, then write the triangle's base and height in terms of $k$.", { h, area }),
-        "Call half the base $w$. How is the height related to $w$?");
+      return mcq(rng, 7, `The graph of $y = ${polyLatex([1, -2 * h, 0])} + k$, where $k$ is a constant, intersects the $x$-axis at points $A$ and $B$ and has its vertex at point $V$. The area of triangle $ABV$ is $${area}$ square units. What is the value of $k$?`, R(key), wrong.filter(([v]) => Number(v) > 0),
+        [
+          st("Complete the square to find the vertex.", `y = (x ${sg(-h)})^2 + k - ${h * h} \\Rightarrow V(${h}, k - ${h * h})`),
+          st("Let $w$ be the distance from the axis of symmetry to each $x$-intercept. At an intercept, $y = 0$.", `(x ${sg(-h)})^2 = ${h * h} - k \\Rightarrow w^2 = ${h * h} - k`),
+          st("The base is $2w$. The height is the distance from $V$ to the $x$-axis, which is also $w^2$.", `\\frac{1}{2}(2w)(w^2) = w^3 = ${area}`),
+          st("Take the cube root.", `w = \\sqrt[3]{${area}} = ${w}`),
+          st("Put that value into the equation for $w^2$.", `${h * h} - k = ${w}^2 = ${w * w}`),
+          st("Solve for $k$.", `k = ${h * h} - ${w * w} = ${key}`)
+        ],
+        ["Complete the square to find the vertex, then write the triangle's base and height in terms of $k$.", `The vertex is at $x = ${h}$. Call half the base $w$, so $\\frac{1}{2}(2w)(\\text{height}) = ${area}$. How is the height related to $w$?`], { h, area });
     },
     // Search every whole-number k for a triangle with the given area.
     check: (q) => { for (let k = -400; k < q.h * q.h; k++) { const root = Math.sqrt(q.h * q.h - k); if (Math.abs((2 * root * Math.abs(q.h * q.h - 2 * q.h * q.h + k)) / 2 - q.area) < 1e-9) return k; } return NaN; }
@@ -90,10 +106,16 @@ export const FULL_TYPES: readonly FullType[] = [
         [(N + d * n) * (P + u * n), null, `The number of ${p.unit}s goes down when the price goes up, so subtract.`],
         [(N - n) * (P + u * n), null, `Each increase lowers the number of ${p.unit}s by $${d}$, not by 1.`]
       ];
-      return two(mcq(rng, 7, `${p.who} ${p.does} $${N}$ ${p.unit}s ${p.when} when the price is $${money(P)}$ per ${p.unit}. For each $${money(u)}$ increase in the price, $${d}$ fewer ${p.unit}s are ${p.past}. What is the greatest possible revenue, in dollars, ${p.what}?`, R(key), wrong,
-        [st(`Let $n$ be the number of $${money(u)}$ increases. Revenue is the number of ${p.unit}s times the price.`, `R = (${N} - ${d}n)(${P} + ${co(u, "n")})`), st("Find where the revenue is 0.", `n = ${N / d} \\text{ or } n = ${-P / u}`), st("The graph opens down, so the greatest value is halfway between the zeros.", `n = \\frac{${N / d} + (${-P / u})}{2} = ${n}`), st("Use that $n$ to find the revenue.", `(${N - d * n})(${P + u * n}) = ${key}`)],
-        `Write the revenue as a quadratic: (number of ${p.unit}s)(price), both in terms of the number of increases.`, { N, P, d, u }),
-        "The greatest value of a quadratic that opens down is at its vertex, halfway between the zeros.");
+      return mcq(rng, 7, `${p.who} ${p.does} $${N}$ ${p.unit}s ${p.when} when the price is $${money(P)}$ per ${p.unit}. For each $${money(u)}$ increase in the price, $${d}$ fewer ${p.unit}s are ${p.past}. What is the greatest possible revenue, in dollars, ${p.what}?`, R(key), wrong,
+        [
+          st(`Let $n$ be the number of $${money(u)}$ increases. Revenue is the number of ${p.unit}s times the price.`, `R = (${N} - ${d}n)(${P} + ${co(u, "n")})`),
+          st("Find where the first factor is 0.", `${N} - ${d}n = 0 \\Rightarrow n = \\frac{${N}}{${d}} = ${N / d}`),
+          st("Find where the second factor is 0.", `${P} + ${co(u, "n")} = 0 \\Rightarrow n = ${chain(...(u === 1 ? [] : [`\\frac{${-P}}{${u}}`]), -P / u)}`),
+          st("The graph opens down, so the greatest value is halfway between the zeros.", `n = \\frac{${N / d} + (${-P / u})}{2} = \\frac{${2 * n}}{2} = ${n}`),
+          st(`Find the number of ${p.unit}s and the price after ${n} increases.`, `${N} - ${d}(${n}) = ${N - d * n},\\quad ${P} + ${u === 1 ? n : `${u}(${n})`} = ${P + u * n}`),
+          st("Multiply to find the revenue.", `(${N - d * n})(${P + u * n}) = ${key}`)
+        ],
+        [`Write the revenue as a quadratic: (number of ${p.unit}s)(price), both in terms of the number of increases.`, `After $n$ increases, the price is $${P} + ${co(u, "n")}$ and the number of ${p.unit}s is $${N} - ${d}n$. Find the two values of $n$ that make the revenue 0. The greatest revenue is halfway between them.`], { N, P, d, u });
     },
     check: (q) => { let best = 0; for (let n = 0; n * q.d <= q.N; n++) best = Math.max(best, (q.N - q.d * n) * (q.P + q.u * n)); return best; }
   },
@@ -113,10 +135,14 @@ export const FULL_TYPES: readonly FullType[] = [
         [a * (e + p * q), null, `Only the first product includes $${a}$. The second is $${par(p)} \\cdot qx$.`],
         [a * e + p * s, "wrong_target_quantity", `Use the value of $q$, not $${s}$, the number in front of $x^2$.`]
       ];
-      return two(mcq(rng, 6, `The equation $$(${co(a)} ${sg(p)})(x^2 + qx + ${e}) = ${polyLatex([a, s, 0, 0])} + rx ${sg(p * e)}$$ is true for all values of $x$, where $q$ and $r$ are constants. What is the value of $r$?`, R(key), wrong,
-        [st("Match the $x^2$ terms to find $q$.", `${co(a, "q")} ${sg(p)} = ${s} \\Rightarrow q = ${q}`), st("Match the $x$ terms.", `r = ${a} \\cdot ${e} + ${par(p)}q`), st("Use the value of $q$.", `r = ${a * e} + ${par(p)}(${q}) = ${key}`)],
-        "Expand the left side and match coefficients: the two sides must have the same number in front of each power of $x$.", { a, p, e, s }),
-        "Which two products on the left side give an $x^2$ term? Use them to find $q$ first.");
+      return mcq(rng, 6, `The equation $$(${co(a)} ${sg(p)})(x^2 + qx + ${e}) = ${polyLatex([a, s, 0, 0])} + rx ${sg(p * e)}$$ is true for all values of $x$, where $q$ and $r$ are constants. What is the value of $r$?`, R(key), wrong,
+        [
+          st("Match the $x^2$ terms.", `${co(a, "q")} ${sg(p)} = ${s}`),
+          st("Solve for $q$.", `${co(a, "q")} = ${s} ${sg(-p)} = ${a * q} \\Rightarrow q = ${q}`),
+          st(`Match the $x$ terms. They come from $${co(a)} \\cdot ${e}$ and $${par(p)} \\cdot qx$.`, `r = ${a} \\cdot ${e} + ${par(p)}q`),
+          st("Use the value of $q$.", `r = ${a * e} + ${par(p)}(${q}) = ${a * e} ${sg(p * q)} = ${key}`)
+        ],
+        ["Expand the left side and match coefficients: the two sides must have the same number in front of each power of $x$.", `On the left side, $${co(a)} \\cdot qx$ and $${par(p)} \\cdot x^2$ are the products that give $x^2$ terms. Set $${co(a, "q")} ${sg(p)}$ equal to $${s}$ to find $q$ first.`], { a, p, e, s });
     },
     // Two values of x are enough to solve for q and r.
     check: (q) => { const at = (x: number) => ({ l: (q.a * x + q.p) * (x * x + q.e), m: (q.a * x + q.p) * x, r: q.a * x ** 3 + q.s * x * x + q.p * q.e }); const [A, B] = [at(1), at(2)]; const Q = (2 * (A.r - A.l) - (B.r - B.l)) / (2 * A.m - B.m); return A.l + Q * A.m - A.r; }
@@ -137,10 +163,15 @@ export const FULL_TYPES: readonly FullType[] = [
         [S * S + 2 * c, "vieta_forgot_divide_a", "Divide $c$ by the leading coefficient to get the product, and then subtract $2pq$."],
         [S * S - (4 * c) / a, "wrong_target_quantity", "This is $(p - q)^2$, not $p^2 + q^2$."]
       ];
-      return two(mcq(rng, 6, `The solutions to $${polyLatex([a, -a * S, c])} = 0$ are $p$ and $q$. What is the value of $p^2 + q^2$?`, R(key), wrong.filter(([v]) => Number(v) > 0),
-        [st("The sum of the solutions is $-\\frac{b}{a}$, and the product is $\\frac{c}{a}$.", `p + q = ${S},\\quad pq = ${c < 0 ? "-" : ""}\\frac{${Math.abs(c)}}{${a}}`), st("Expand the square of the sum.", `(p + q)^2 = p^2 + 2pq + q^2`), st("Subtract $2pq$.", `p^2 + q^2 = ${par(S)}^2 - ${par((2 * c) / a)} = ${key}`)],
-        "Use the sum and product of the solutions. You don't need to find $p$ and $q$.", { a, S, c }),
-        "Expand $(p + q)^2$. What must you subtract to leave $p^2 + q^2$?");
+      return mcq(rng, 6, `The solutions to $${polyLatex([a, -a * S, c])} = 0$ are $p$ and $q$. What is the value of $p^2 + q^2$?`, R(key), wrong.filter(([v]) => Number(v) > 0),
+        [
+          st("The sum of the solutions is $-\\frac{b}{a}$, and the product is $\\frac{c}{a}$.", `p + q = -\\frac{${-a * S}}{${a}} = ${S},\\quad pq = ${fracOf(c, a)}`),
+          st("Expand the square of the sum.", `(p + q)^2 = p^2 + 2pq + q^2`),
+          st("Subtract $2pq$ from both sides.", `p^2 + q^2 = (p + q)^2 - 2pq`),
+          st("Find $2pq$.", `2pq = 2\\left(${fracOf(c, a)}\\right) = ${(2 * c) / a}`),
+          st("Put in the numbers.", `p^2 + q^2 = ${par(S)}^2 - ${par((2 * c) / a)} = ${S * S} ${sg((-2 * c) / a)} = ${key}`)
+        ],
+        ["Use the sum and product of the solutions. You don't need to find $p$ and $q$.", `Here $p + q = -\\frac{${-a * S}}{${a}}$ and $pq = ${fracOf(c, a)}$. Expand $(p + q)^2$. What must you subtract to leave $p^2 + q^2$?`], { a, S, c });
     },
     check: (q) => { const r = Math.sqrt(q.a * q.a * q.S * q.S - 4 * q.a * q.c); return ((q.a * q.S + r) / (2 * q.a)) ** 2 + ((q.a * q.S - r) / (2 * q.a)) ** 2; }
   }
