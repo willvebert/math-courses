@@ -88,9 +88,13 @@ describe("where long types appear", () => {
 
 const ASSETS = path.resolve(import.meta.dirname, "../../dist/assets");
 describe.skipIf(!fs.existsSync(ASSETS))("built question files", () => {
-  it("load on their own: the late file never imports the main question file back", () => {
+  it("load on their own: the late and figure files never import the main question file back", () => {
     const files = fs.readdirSync(ASSETS), late = files.find((f) => /^act-math-questions-late-.*\.js$/.test(f))!, main = files.find((f) => /^act-math-questions-(?!late-).*\.js$/.test(f))!;
     expect(fs.readFileSync(path.join(ASSETS, main), "utf8")).toContain(late);
     expect(fs.readFileSync(path.join(ASSETS, late), "utf8")).not.toContain(main);
+    const figures = files.find((f) => /^act-math-figures-.*\.js$/.test(f))!;
+    expect(fs.readFileSync(path.join(ASSETS, main), "utf8")).toContain(figures);
+    expect(fs.readFileSync(path.join(ASSETS, figures), "utf8")).not.toContain(main);
+    expect(fs.readFileSync(path.join(ASSETS, late), "utf8")).not.toContain(figures);
   });
 });

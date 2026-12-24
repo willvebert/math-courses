@@ -96,7 +96,8 @@ for (const skill of SKILLS) {
         const a = generateSkill(skill.id, seed, { surface: "study" });
         expect(generateSkill(skill.id, seed, { surface: "study" })).toEqual(a);
         const t = engine.generateTwin(a);
-        expect(t.promptText + (t.promptLatex ?? "")).not.toBe(a.promptText + (a.promptLatex ?? ""));
+        // Two figure questions can share their words; then the figure must differ.
+        expect(t.promptText + (t.promptLatex ?? "") + JSON.stringify(t.visual)).not.toBe(a.promptText + (a.promptLatex ?? "") + JSON.stringify(a.visual));
         expect(verifyItem(t)).toBe(true);
       }
     });

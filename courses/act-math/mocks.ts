@@ -8,6 +8,7 @@ import { ACT_SKILLS, ACT_UNITS } from "./curriculum.ts";
 import { config } from "./config.ts";
 import { HARD } from "./generators/hard.ts";
 import { generateSkill } from "./generators/index.ts";
+import { figureTypesFor, isFigure } from "./generators/figures.ts";
 import { isLong, longTypesFor } from "./generators/long.ts";
 import { metaOf } from "./generators/kit.ts";
 
@@ -150,11 +151,13 @@ function expectedPosition(p: ProblemObject): number {
   return (1 - w) * byLevel + w * mean;
 }
 
-/** Long types enter a mock only through `lengthenLate()`, so they never change its levels, skills or categories. */
-const longItem = (p: ProblemObject): boolean => isLong(metaOf(p).variant);
+/** Long types and figure types enter a mock only through `lengthenLate()` and `addFigures()`, so they never change its levels, skills or categories. */
+const placedLater = (p: ProblemObject): boolean => isLong(p.variant) || isFigure(p.variant);
 /** Long types take places after this question number, and this share of the places they could fill. The rest stay short, as on the real test. */
 export const LONG_AFTER = 28;
 export const LONG_SHARE = 0.85;
+/** Fewest and most questions with a figure, graph, number line or table that a 45-question mock aims for. */
+export const MOCK_FIGURES = [13, 16] as const;
 
 const isHard = (p: ProblemObject): boolean => (p.band ?? 0) >= HARD_LEVEL;
 
@@ -255,7 +258,7 @@ export function buildMock(assessmentId: string, form: string, seed: number, surf
       on,
       (p) => newHard(p) && (reserved ? isHard(p) : wantModeling ? metaOf(p).modeling : avoidModeling ? !metaOf(p).modeling : true),
       reserved ? 100 : TRIES,
-      longItem
+      placedLater
     );
     if (metaOf(pick).modeling) modeling++;
     on.push(pick);
@@ -267,7 +270,7 @@ export function buildMock(assessmentId: string, form: string, seed: number, surf
     if (!metaOf(p).modeling || hardSlots.has(i)) continue;
     for (let t = TRIES; t < TRIES + 60; t++) {
       const alt = generateSkill(p.skillId, deriveSeed(seed, form, assessmentId, "item", i, t), { surface });
-      if (metaOf(alt).modeling || on.some((q) => signature(q) === signature(alt)) || !newHard(alt) || longItem(alt)) continue;
+      if (metaOf(alt).modeling || on.some((q) => signature(q) === signature(alt)) || !newHard(alt) || placedLater(alt)) continue;
       on[on.indexOf(p)] = alt;
       made.set(i, alt);
       modeling--;
@@ -295,11 +298,12 @@ export function buildMock(assessmentId: string, form: string, seed: number, surf
       continue;
     }
     const x = xi++;
-    const problem = freshItem(extras[x] as string, (t) => (t === 0 ? deriveSeed(seed, form, assessmentId, "unscored", x) : deriveSeed(seed, form, assessmentId, "unscored", x, t)), surface, on, newHard, TRIES, longItem);
+    const problem = freshItem(extras[x] as string, (t) => (t === 0 ? deriveSeed(seed, form, assessmentId, "unscored", x) : deriveSeed(seed, form, assessmentId, "unscored", x, t)), surface, on, newHard, TRIES, placedLater);
     on.push(problem);
     items.push({ index: pos, problem, sectionId: "M", unscored: true });
   }
-  return lengthenLate(items, (...salt) => deriveSeed(seed, form, assessmentId, "long", ...salt), surface, modHi);
+  const long = lengthenLate(items, (...salt) => deriveSeed(seed, form, assessmentId, "long", ...salt), surface, modHi);
+  return addFigures(long, (...salt) => deriveSeed(seed, form, assessmentId, "figure", ...salt), surface, [bp.minModeling, modHi]);
 }
 
 /**
@@ -324,6 +328,44 @@ function lengthenLate(items: GeneratedAssessmentItem[], seedFor: (...salt: Array
       break;
     }
   }
+  return out;
+}
+
+/**
+ * Swap questions for figure questions of the same skill and level until the mock has its share of figures (the real test has about a
+ * third). A swap never takes fewer steps than the question it replaces, no figure type appears twice, and the scored
+ * modeling count stays inside `range`.
+ */
+function addFigures(items: GeneratedAssessmentItem[], seedFor: (...salt: Array<string | number>) => number, surface: Surface, [low, high]: readonly [number, number]): GeneratedAssessmentItem[] {
+  const rng = createRng(seedFor("order"));
+  const target = rng.int(...MOCK_FIGURES);
+  const out = [...items];
+  const templates = new Set(items.map((it) => templateOf(it.problem)));
+  const signatures = new Set(items.map((it) => signature(it.problem)));
+  let shown = items.filter((it) => it.problem.visual).length;
+  let modeling = items.filter((it) => !it.unscored && metaOf(it.problem).modeling).length;
+  const places = rng.shuffle(items.map((_, k) => k).filter((k) => { const p = (items[k] as GeneratedAssessmentItem).problem; return !p.visual && !isLong(p.variant) && !isHard(p); }));
+  const swap = (i: number, tries: number, fits: (p: ProblemObject) => boolean): void => {
+    const it = out[i] as GeneratedAssessmentItem, old = metaOf(it.problem);
+    for (let t = 0; t < tries; t++) {
+      const p = generateSkill(it.problem.skillId, seedFor(it.index, t), { surface });
+      if (!p.visual || p.band !== it.problem.band || metaOf(p).steps < old.steps || !fits(p) || signatures.has(signature(p))) continue;
+      const after = modeling + (it.unscored ? 0 : Number(metaOf(p).modeling) - Number(old.modeling));
+      if (after > high || (after < low && after < modeling)) continue;
+      out[i] = { ...it, problem: p };
+      templates.add(templateOf(p));
+      signatures.add(signature(p));
+      modeling = after;
+      shown++;
+      return;
+    }
+  };
+  for (const i of places) {
+    const { skillId, band } = (out[i] as GeneratedAssessmentItem).problem;
+    if (shown < target && figureTypesFor(skillId).some((t) => t.level === band && !templates.has(`${skillId}|${t.variant}`))) swap(i, 60, (p) => isFigure(p.variant) && !templates.has(templateOf(p)));
+  }
+  // Still short: show the drawing on a question whose type sometimes has one.
+  for (const i of places) if (shown < MOCK_FIGURES[0] && !(out[i] as GeneratedAssessmentItem).problem.visual) { const same = templateOf((out[i] as GeneratedAssessmentItem).problem); swap(i, 60, (p) => templateOf(p) === same); }
   return out;
 }
 

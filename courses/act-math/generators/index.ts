@@ -2,6 +2,7 @@
 import type { GenerateOptions, ProblemObject, Surface } from "@vdm/contracts";
 import { createRng, deriveSeed } from "@vdm/math-kernel";
 import { finish, metaOf, type SkillGen } from "./kit.ts";
+import { figureGen, figureTypesFor, withFigure } from "./figures.ts";
 import { HARD, HARD_ONE_IN } from "./hard.ts";
 import { LATE_ONE_IN, isLate, late } from "./late.ts";
 import { LONG_ONE_IN, longTypesFor } from "./long.ts";
@@ -46,7 +47,8 @@ export function generateSkill(skillId: string, seed: number, options: GenerateOp
   // The choice uses its own stream, so a skill's other seeds keep the questions they had. Drill stays short and mental.
   const special = skillId === "U8.S2" ? { gen: late, oneIn: LATE_ONE_IN } : HARD[skillId] ? { gen: HARD[skillId].gen, oneIn: HARD_ONE_IN } : null;
   const hard = surface !== "drill" && special && createRng(deriveSeed("act-hard", skillId, seed)).int(1, special.oneIn) === 1 ? special.gen : null;
-  return finish(skillId, seed, surface, rng, (hard ?? longGen(skillId, seed, surface) ?? gen).make(rng, surface));
+  const draft = (hard ?? longGen(skillId, seed, surface) ?? figureGen(skillId, seed, surface) ?? gen).make(rng, surface);
+  return finish(skillId, seed, surface, rng, withFigure(skillId, seed, surface, draft));
 }
 
 /** Independent answer check for a generated item. */
@@ -57,5 +59,7 @@ export function verifyItem(p: ProblemObject): boolean {
   if (hard && metaOf(p).variant === hard.variant) return hard.gen.verify(p);
   const long = longTypesFor(p.skillId).find((t) => t.variant === metaOf(p).variant);
   if (long) return long.gen.verify(p);
+  const drawn = figureTypesFor(p.skillId).find((t) => t.variant === metaOf(p).variant);
+  if (drawn) return drawn.gen.verify(p);
   return gen ? gen.verify(p) : false;
 }
