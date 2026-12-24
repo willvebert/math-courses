@@ -25,6 +25,7 @@ const REASON_TEXT: Record<UnitAccess["reason"], string> = {
   "entry-unit": "Open",
   "prereqs-passed": "Open",
   "test-out-passed": "Opened by Test-Out",
+  "placement-opened": "Opened by placement",
   "prereqs-pending": "Locked",
   advisory: "Open, but finish the earlier check first if you can"
 };

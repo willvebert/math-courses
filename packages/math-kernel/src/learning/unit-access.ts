@@ -220,11 +220,14 @@ export function resolveUnitAccess(input: ResolveUnitAccessInput): UnitAccess[] {
         const pu = byId.get(id);
         return !pu || !ev.satisfied(pu);
       });
-      if (blockedBy.length === 0 || placed.has(u.id)) {
+      if (blockedBy.length === 0) {
         return { ...base, unlocked: true, reason: "prereqs-passed", blockedBy: [], testOut: testOutFor(false, false) };
       }
       if (s.testOutPassed) {
         return { ...base, unlocked: true, reason: "test-out-passed", blockedBy: [], testOut: testOutFor(false, false) };
+      }
+      if (placed.has(u.id)) {
+        return { ...base, unlocked: true, reason: "placement-opened", blockedBy: [], testOut: testOutFor(false, false) };
       }
       if (advisory) {
         return { ...base, unlocked: true, reason: "advisory", advisory: true, blockedBy, testOut: testOutFor(false, false) };

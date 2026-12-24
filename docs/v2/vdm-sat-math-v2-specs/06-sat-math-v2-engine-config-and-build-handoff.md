@@ -63,7 +63,7 @@ export const satMathConfig: CourseConfig = {
     recoveryRepsPerMissedSkill: 2,
     testOutColdCheckSessions: 3,
     tutorAlertAfterFailedRetakes: 2,
-    diagnosticTestOutSuggestPct: 0.80,   // DIAG no longer unlocks units; it only suggests Test-Out
+    diagnosticTestOutSuggestPct: 0.80,   // superseded 2026-12-24: DIAG opens units through diagnostic.placement at 80%
     diagnosticMinClusterItems: 3,
     conceptGraphUnlockPct: 0.80,
     gatePctBasis: "core-base-items",     // spiral-tail and stretch items never count toward the gate
@@ -71,7 +71,7 @@ export const satMathConfig: CourseConfig = {
   },
 
   features: {
-    diagnostic: { enabled: true, mode: "placement", adaptive: true, stages: 2, seedsMastery: "provisional", unlocksUnits: false },
+    diagnostic: { enabled: true, mode: "placement", adaptive: true, stages: 2, seedsMastery: "provisional", unlocksUnits: true /* by area, see `03` §4 */ },
     fsrs: {
       enabled: true,
       warmUpCount: 5,
@@ -206,7 +206,7 @@ export const satMathConfig: CourseConfig = {
    * `hacks.ts` Zod schema: 20 stages, each with steps, worked example, guard-rail trap id, 2 check items, `firstSkill`, `verifiedOn` (<= 180 days) and `verifiedBuild`.
    * `sat-hacks.test.ts`: every `requiresHacks` id resolves; each stage's `firstSkill` precedes or equals every skill that requires it along every DAG path *or* the stage is delivered by an auto-inserted card; `U9.S4` requires all stages.
    * `sat-plan.test.ts`: `buildTestDatePlan()` honors `targetScore` (stretch threshold), early-access overrides, the `U9.S4` skill gate, advisory gates below 6 weeks, minute-based scheduling, hack-card insertion, student-visible cuts, and the replan diff.
-   * Gate math test: spiral-tail and stretch items never affect the 80% gate; `DIAG` never unlocks a unit.
+   * Gate math test: spiral-tail and stretch items never affect the 80% gate; `DIAG` opens units only by area and only from the harder half (`03` §4).
 
 ---
 
@@ -248,7 +248,7 @@ STRICT CHECKS:
 - `MOCK1`, `MOCK2`, and `FINAL` assemble deterministic 66-item 3-pool adaptive exams (`M1` 22 + `M2E` 22 + `M2H` 22, `lockOnAdvance: true`, EAP `510` routing cut, pooled `15 ALG / 15 ADV / 7 PSDA / 7 GEO` and `33 MCQ / 11 SPR`).
 - `MOD1A` enforces L1–L3 Module 1 discipline with >75s Pacing Radar thresholds; `MOD2H` emits pure Band 6–7 items.
 - Fuzz 100 seeds × `study` / `drill` / `sprint` / `print` across ALL 56 skills (with `verify()` passing on every seed) + all 45 assessment forms + FSRS spiral tails via Vitest.
-- `DIAG` is a 24-item two-stage adaptive assessment (12 + 12, route at >= 7/12) that never unlocks a unit; unit gates use core base items only (`U3`/`U4`/`U9` stretch items excluded; `U9` check replaces locked `U9.S4` items with spiral items); all timed assessments honor `accommodations.timeMultiplier`.
+- `DIAG` is a 28-item two-stage adaptive assessment (12 + 16, route at >= 7/12) that opens units by area only from the harder half (`03` §4); unit gates use core base items only (`U3`/`U4`/`U9` stretch items excluded; `U9` check replaces locked `U9.S4` items with spiral items); all timed assessments honor `accommodations.timeMultiplier`.
 ```
 
 ### Phase S3 — Declarative SAT Visuals (`visuals.ts`) & All 22 Lazy-Loaded Micro-Labs (`microlabs/u0.ts..u9.ts`)

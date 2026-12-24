@@ -24,11 +24,11 @@ export const actMathConfig: CourseConfig = {
   unitGating: {
     defaultPassPct: 0.80, challengePassPct: 0.90, challengeMaxAttempts: 1,
     recoveryRepsPerMissedSkill: 2, testOutColdCheckSessions: 3,
-    tutorAlertAfterFailedRetakes: 2, diagnosticUnlockPct: 0.90, conceptGraphUnlockPct: 0.90
+    tutorAlertAfterFailedRetakes: 2, diagnosticUnlockPct: 0.80, conceptGraphUnlockPct: 0.90
   },
 
   features: {
-    diagnostic: { kind: "skill-frontier", items: 30, maxMinutes: 35 },
+    diagnostic: { kind: "skill-frontier", items: 32, maxMinutes: 37 },
     fsrs: { warmUpCount: 4, practiceInterleaveEvery: 3, blindBadge: true, unitTestSpiralCount: 5 },
     attemptPlan: true,
     timingLadder: true,
@@ -185,10 +185,12 @@ Each generator returns `{ stem, choices[4], correctIndex, explanation, misconcep
 1. Start at four anchor skills spread over the graph (`U1.S1`, `U2.S1`, `U5.S1`, `U7.S1`), 2 items each.
 2. If a skill is answered correctly (both items), mark `known` and infer its prerequisites known. If missed, mark `unknown` and infer its dependents unknown.
 3. Branch to the next skill with the greatest uncertainty (most undecided dependents plus prerequisites), preferring Core skills.
-4. Stop at 30 items or when all Core skills are classified.
+4. Stop at 32 items or when all Core skills are classified.
 5. Seeds `seedsMastery` in `learning_concept_mastery` at Stage 2 for `known` skills at 90%+ confidence.
 6. Also records seconds per item for the pace baseline.
 7. Output: frontier list, path suggestion (Rescue, Build, Sharpen), estimated starting raw range.
+
+**Opening units (owner decision, 2026-12-24):** an area is strong at 80% on at least five questions. Unit 1 at 8/10 opens Units 2 and 7. Unit 2 at 5/6, with a strong Unit 1, opens Units 3 and 4. Unit 5 at 5/6 opens Unit 6. Placement never opens Unit 8, and an opened unit still has to be passed.
 
 The diagnostic is not a mock and does not produce a scale score. Students with a recent official ACT score may skip it; the score sets the path and the diagnostic is offered as optional.
 
@@ -234,7 +236,7 @@ STRICT CHECKS: required parts present per tier; 25 contrast cards populated; cal
 
 **Phase D: Diagnostic, attempt plan, timing ladder**
 `/plan` Implement §5, the attempt-plan calculator (`04` §2) and the ladder (`04` §4).
-STRICT CHECKS: attempt-plan unit tests include the worked example (target raw 25, accuracy 0.85: attempt 25, guess 16); diagnostic converges within 30 items on synthetic students.
+STRICT CHECKS: attempt-plan unit tests include the worked example (target raw 25, accuracy 0.85: attempt 25, guess 16); diagnostic converges within 32 items on synthetic students.
 
 **Phase E: Assessments and mocks**
 `/plan` Build the 36 assessments: gate forms, Test-Outs, cumulative tests, mock builder.

@@ -81,7 +81,7 @@ async function student(server: FakeServer) {
     sync,
     setClock: (t: number) => (clock = t),
     exam: () => wrap(<ExamApp module={gated} sync={sync} assessmentId="MOCK1" requestedMode="standard" mathLoader={noMath} now={() => clock} />),
-    study: () => wrap(<StudyDesk module={gated} sync={sync} mathLoader={noMath} now={() => clock} origin="https://learning.test" />)
+    study: (module = gated) => wrap(<StudyDesk module={module} sync={sync} mathLoader={noMath} now={() => clock} origin="https://learning.test" />)
   };
 }
 
@@ -155,6 +155,19 @@ describe("extra time", () => {
     s.setClock(NOW + 3 * HOUR);
     await waitFor(() => expect(submitted).toHaveLength(1), { timeout: 3000 });
     expect(submitted[0]!.timeMult).toBe(1.5);
+  });
+
+  it("the Study Desk lists the student's own time", async () => {
+    const server = new FakeServer();
+    server.extraBootstrap = opened;
+    const s = await student(server);
+    // The mock's limits are per section; this check needs one for the whole test.
+    s.study({ ...gated, config: { ...gated.config, assessments: gated.config.assessments.map((a) => (a.id === "MOCK1" ? { ...a, timeLimitMinutes: 8 } : a)) } });
+    const row = () => screen.getByTestId("practice-tests").querySelector(".row-between")!.textContent;
+    expect(row()).toMatch(/ · 8 min(?! with)/);
+    server.extraBootstrap = { ...opened, accommodations: { timeMultiplier: 1.5 } };
+    await s.sync.bootstrap();
+    await waitFor(() => expect(row()).toContain("12 min with your 1.5× time"));
   });
 
   it("a test in progress keeps the time it started with", async () => {

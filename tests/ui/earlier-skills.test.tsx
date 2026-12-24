@@ -147,7 +147,7 @@ describe("Look back after three misses", () => {
     await open([{ skill: "M1.S1" }], { lessons: () => lessonFor("M1.S1") });
     await miss(3);
     fireEvent.click(within(offer()).getByRole("button", { name: /Look back at/ }));
-    fireEvent.click(await screen.findByRole("button", { name: /Mark Lesson Complete/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Mark Lesson Complete & Return to M1.S2 practice" }));
     await waitFor(() => expect(screen.getByTestId("skill-badge").textContent).toContain("M1.S2"));
     expect(sync.state().skills["M1.S1"]?.lessonDone).toBe(true);
     expect(sync.state().skills["M1.S2"]?.lessonDone ?? false).toBe(false);
@@ -161,7 +161,9 @@ describe("Look back after three misses", () => {
     const look = await screen.findByTestId("look-back");
     expect(look.dataset.saves).toBe("false");
     expect(look.textContent).toContain("not saved");
-    fireEvent.click(await screen.findByRole("button", { name: /Mark Lesson Complete/ }));
+    const finish = await screen.findByRole("button", { name: "Return to M1.S2 practice" });
+    expect(screen.queryByRole("button", { name: /Mark Lesson Complete/ })).toBeNull();
+    fireEvent.click(finish);
     await waitFor(() => expect(screen.getByTestId("skill-badge").textContent).toContain("M1.S2"));
     expect(sync.state().skills["M2.S1"]).toBeUndefined();
     expect(sync.pendingEvents().some((e) => e.eventType === "Lesson")).toBe(false);

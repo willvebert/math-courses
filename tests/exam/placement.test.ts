@@ -69,6 +69,10 @@ describe("ACT placement", () => {
     expect(act({ U1: 8 })).toEqual(["U2", "U7"]);
     expect(act({ U1: 7 })).toEqual([]);
   });
+  it("the unit list says placement opened the unit, and never that the check before it was passed", () => {
+    const reasons = Object.fromEntries(computeAccess(actCourse.config, "student", boot, take(actCourse, [], { U1: 8 })).map((a) => [a.unitId, a.reason]));
+    expect(reasons).toMatchObject({ U1: "entry-unit", U2: "placement-opened", U7: "placement-opened", U3: "prereqs-pending" });
+  });
   it("Unit 2 opens Units 3 and 4 at 5 of 6, only with a strong Unit 1", () => {
     expect(act({ U1: 8, U2: 5 })).toEqual(["U2", "U3", "U4", "U7"]);
     expect(act({ U1: 8, U2: 4 })).toEqual(["U2", "U7"]);

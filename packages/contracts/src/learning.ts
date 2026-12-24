@@ -93,6 +93,8 @@ export const UnitAccessReasonSchema = z.enum([
   "entry-unit",
   "prereqs-passed",
   "test-out-passed",
+  /** Opened by a course's placement rule: open, but its prerequisites are not passed. */
+  "placement-opened",
   "prereqs-pending",
   /** v2.0.4 §4.J: unmet prerequisite gate, but the runway is short so the unit stays open with a warning. */
   "advisory"

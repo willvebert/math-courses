@@ -111,6 +111,7 @@ export function PrintMenu(props: { module: CourseModule; data: CourseData; unitI
             <input type="checkbox" checked={withKey} onChange={() => setWithKey(!withKey)} />
             <span>Include answer key / rubric</span>
           </label>
+          <span class="muted">Printed times are standard. For a student with extra time, write the longer time on the paper.</span>
         </div>
       ) : null}
       {doc ? (

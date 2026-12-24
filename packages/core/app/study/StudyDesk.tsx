@@ -383,7 +383,7 @@ function TodayTab(
           <div class="alert alert-info row-between">
             <div class="stack-xs">
               <strong>Start with the Placement Diagnostic</strong>
-              <span>Already know some of this course? A quick baseline check opens the units you have mastered.</span>
+              <span>Already know some of this course? A short placement test can open later units in the areas where you score well. You still take each unit's check.</span>
             </div>
             <a class="btn btn-primary btn-sm" href={examHref(config.id, diag.assessmentId)} onClick={onLinkClick}>
               Start Placement Diagnostic →
@@ -473,7 +473,7 @@ function TodayTab(
           {practiceTests.map((a) => (
             <div key={a.id} class="row-between">
               <span>
-                {a.title} · {servedCount(a)} questions{a.timeLimitMinutes ? ` · ${a.timeLimitMinutes} min` : ""}
+                {a.title} · {servedCount(a)} questions{a.timeLimitMinutes ? ` · ${timeText(a.timeLimitMinutes, data.boot.accommodations.timeMultiplier)}` : ""}
                 {a.staffGated ? " · Opened by your tutor, one attempt" : ""}
               </span>
               <a class="btn btn-ghost btn-sm" href={examHref(config.id, a.id)} onClick={onLinkClick}>
@@ -766,6 +766,9 @@ function CallPenItem(props: { module: CourseModule; skillId: string; seed: numbe
   if (!problem) return <div class="alert alert-warn">This problem could not be rebuilt.</div>;
   return <ReviewItem problem={problem} {...(props.mathLoader ? { mathLoader: props.mathLoader } : {})} />;
 }
+
+/** The minutes this student gets, with any extra time a tutor approved. */
+const timeText = (minutes: number, timeMult: number): string => (timeMult === 1 ? `${minutes} min` : `${minutes * timeMult} min with your ${timeMult}× time`);
 
 /** Questions a student actually sees: adaptive alternatives share a title (Module 2 easy / hard), so count one. */
 export function servedCount(a: CourseModule["config"]["assessments"][number]): number {

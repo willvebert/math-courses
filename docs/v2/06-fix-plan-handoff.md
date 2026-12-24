@@ -6,11 +6,11 @@
 
 ## 0. Where things stand (updated 2026-12-24)
 
-**Start here in a new session.** Rounds 1, 2 and 3 are finished. All finished work is combined and committed on the local branch `fix-plan`. Nothing is pushed, `main` is unchanged, and the live site does not have any of this yet.
+**Start here in a new session.** Rounds 1 to 4 are finished. All finished work is combined and committed on the local branch `fix-plan`. Nothing is pushed, `main` is unchanged, and the live site does not have any of this yet.
 
-- **Checks on the combined version:** `npm run typecheck` and `npm run build` pass, and 1,930 tests pass with 1 skipped (2026-12-24). A made-up student, working offline on the development version, also tried the Back button, a Prealgebra lab, SAT hints and a worked solution, an ACT Untimed Set and all 45 questions of ACT Mock 1 (13 figures or tables). That is not the same as the signed-in app.
-- **Old branches:** every `claude/…` branch from rounds 1 to 3, and `lab-predictions`, is fully merged into `fix-plan`. Do not continue work on them. Cut new branches from `fix-plan`.
-- **Next task:** ACT second hints, wrong-choice explanations and worked solutions (items 17, 18 and 19). Show a short plan and samples, and get approval first.
+- **Checks on the combined version:** `npm run typecheck` and `npm run build` pass. 2,492 tests pass with 1 skipped (2026-12-24); one of them hit its 5-second limit in the full run and passed when rerun alone. A made-up student, working offline on the development version, also tried the ACT placement test, SAT and ACT start pages with 1.5× time, ACT hints and mistake notes, a look back after three misses, an ACT Quick Check and a long formula at phone width. The combined tutor page was not opened in a browser; its own session did that before the merge. None of this is the same as the signed-in app.
+- **Old branches:** every `claude/…` branch from rounds 1 to 4, and `lab-predictions`, is fully merged into `fix-plan`. Do not continue work on them. Cut new branches from `fix-plan`.
+- **Next tasks:** items 21 (lesson pictures), 26 (Algebra 1 readiness check) and 33 (accessibility). Show a short plan and samples, and get approval first.
 
 ### Status of every item
 
@@ -30,17 +30,21 @@
 | 14. Midterm and finals | Done | Tutors open the Prealgebra Final and the Algebra 1 Midterm and Final for one student, one attempt per opening. SAT and ACT have no Final (v2-handoff decision 20) |
 | 15. Wrong math | Done | `audit/act-fix-samples.md`, `audit/core-fix-samples.md`, `audit/sat-round2-samples.md` |
 | 16. Algebra 1 7.6 failure | Done | |
-| 17. Second hints (SAT, ACT) | SAT done, **ACT open** | `audit/sat-hint-samples.md` |
-| 18. Why each ACT wrong choice is wrong | **Open** | |
-| 19. Worked solutions with the actual numbers | SAT done, **other courses open** | `audit/sat-hint-samples.md` |
-| 20. Lesson rewrites and trims | **Partly done** | 16 of 23 rewrites done (`audit/lesson-rewrite-samples.md`). Left: 7 SAT and ACT rewrites and the 72 trims |
+| 17. Second hints (SAT, ACT) | Done | `audit/sat-hint-samples.md`, `audit/act-hint-samples.md` |
+| 18. Why each ACT wrong choice is wrong | Done | `audit/act-hint-samples.md` |
+| 19. Worked solutions with the actual numbers | Done | `audit/sat-hint-samples.md`, `audit/act-hint-samples.md`, `audit/core-solution-samples.md` |
+| 20. Lesson rewrites and trims | Done | All 23 rewrites and 72 trims. `audit/lesson-rewrite-samples.md`, `audit/lesson-trim-samples.md` |
 | 21. Lesson pictures | **Open** | |
-| 22. Links to earlier skills after three misses | **Open** | |
+| 22. Links to earlier skills after three misses | Done | 200 of 205 skills. Test: `tests/ui/earlier-skills.test.tsx` |
 | 23. Predictions in Prealgebra and Algebra 1 labs | Done | All 38 labs. `audit/lab-prediction-samples.md` |
 | 24. Lab repairs | Done | Prealgebra, Algebra 1, SAT and ACT |
-| 25, 26. Long math on phones; Algebra 1 readiness check | **Open** | |
+| 25. Long math on phones | Done | It wraps, or scrolls in a labeled box. Test: `tests/ui/wide-math.test.tsx` |
+| 26. Algebra 1 readiness check | **Open** | |
 | 27, 29, 31. Next step, Back button, drills | Done | Tests: `tests/ui/next-step.test.ts`, `tests/ui/study-drill.test.tsx` |
-| 28, 30, 32, 33. Other app items in Step 4 | **Open** | Item 30 also needs the owner to approve section 7 |
+| 28. One Quick Check per lesson | Done | Test: `tests/ui/one-quick-check.test.tsx` |
+| 30. Placement | Done | Approved rule in section 7. Test: `tests/exam/placement.test.ts` |
+| 32. Tutor page | Done | Failed checks, weekly goals, stuck alerts and extra time. Test: `tests/exam/extra-time.test.ts` |
+| 33. Accessibility | **Open** | |
 | 34. Desmos degrees or radians | Done | Course and spec both say to check the setting every time |
 
 The SAT spec gaps (Module 1 levels, typed answers, hard-module, placement and Gauntlet mixes) and SAT mock scoring by question level are also done.
@@ -51,9 +55,17 @@ I simulated 750 students at each of ten true levels, on 30 mocks. The average sc
 
 ### Suggested order for what is left
 
-1. ACT items 17, 18 and 19: second hints, wrong-choice explanations and worked solutions. Then the rest of 19, and item 22: links to earlier skills.
-2. The 7 SAT and ACT lesson rewrites, the 72 trims, then items 21, 25 and 26.
-3. The remaining app items: 28, 30, 32 and 33.
+1. Item 21: lesson pictures, starting with geometry, graphs and data.
+2. Item 26: the Algebra 1 readiness check.
+3. Item 33: accessibility. Do it last, because it touches most screens.
+
+### Changes in round 4 that students or tutors will notice
+
+- **"Proficient Today" on the SAT and ACT:** the duplicate Quick Check gave students up to four correct answers toward the five in a row. It now gives two, as in the other courses.
+- **Placement in progress:** a student partway through an old SAT or ACT placement test starts over, because the questions changed. Units already opened stay open.
+- **SAT placement, harder half:** 8 of its 16 questions are typed answers; before, it was 3 of 12.
+- **Extra time:** a tutor sets 1.5× or 2× on a student's page. It applies from the next test the student starts.
+- **Math statements corrected in lessons:** ACT 0.1, 4.2, 5.1 and 7.1, SAT 3.7 and 4.6, and Algebra 1 4.5. SAT 8.2 and 9.2 gained one short example each.
 
 ### "Spot the mistake" (done 2026-12-24)
 
@@ -67,11 +79,18 @@ All 52 Algebra 1 activities were then rewritten the same way, because their titl
 - **Word-problem help:** opening it is not recorded as using help.
 - **SAT Module 1 Accuracy Sprint (`MOD1A`):** about 12 typed answers; the spec says 6.
 - **SAT 9.4, similar solids:** the answer is C about 3 times in 4.
+- **Placement credit:** one correct placement answer marks a skill Proficient. The platform rules call for a lower, provisional level.
+- **ACT backup questions:** seven ACT question types (in 3.2, 3.4, 4.2, 4.5, 7.1, 8.1 and 8.2) have a backup set of numbers that would not load. The chance of needing one is tiny.
+- **Phones 320 px wide:** the two-way table in SAT 7.4 and one ACT 6.2 cross-out button run slightly past the edge.
+- **Tutor page tabs:** "Students" and "Problem Reports" show dark text on dark grey in the development version. Fix with item 33.
+- **Weekly goals:** students see theirs only on the printed call sheet.
+- **ACT size limit:** the largest ACT file is about 357 KB, against a limit of 380 KB.
 - **Size limit:** the SAT question file is about 103 KB compressed, against a limit of 110 KB. Large additions will need another split in `vite.config.ts`.
 
 ### Before this goes live
 
 - Look at the new work in the signed-in app, on a computer and a phone: SAT 9.4 and the SAT figures, ACT 8.2 and the ACT figures, the SAT hints and solutions, the 38 labs, the "spot the mistake" activities, the Back button, drills and skill progress (including the Recovery and Unit Check "next" buttons), and the new Prealgebra and Algebra 1 questions. These have passed tests but have not been seen there.
+- Also look at the round 4 work there: the placement result, the tutor page and extra time, look-back links, the Quick Checks, and the ACT, Prealgebra and Algebra 1 solutions. On a real iPhone, open ACT 5.5, Prealgebra 6.2, Algebra 1 3.3 and SAT 7.1 to check long math.
 - The SAT level changes and scoring by question level must go live together. On `fix-plan`, they are together.
 - Pushing to `main` updates the live site. Do it only when the owner explicitly asks.
 
@@ -94,7 +113,7 @@ No fix may make the math easier, shorten the reasoning, remove a proper math ter
 - **Strategy questions** ("Which approach is fastest?") stay for teaching: lessons, practice and the strategy skill's own unit check. They come off mocks, finals, module tests, placement and cumulative checks.
 - **Prealgebra formula sheet:** never on a test.
 - **Untimed unit checks (SAT and ACT):** allowed for a first pass and marked untimed. A timed pass is required before "test-ready." Mocks stay timed, with approved extra time.
-- **Placement:** a strong score in one area opens units in that area. The exact rule in section 7 still needs the owner's approval.
+- **Placement:** a strong score in one area opens units in that area. The owner approved the exact rule in section 7 on 2026-12-24.
 
 ## 4. How to work
 
@@ -116,8 +135,7 @@ The clean-start checks and the ACT re-rating, which used to be described here, a
 - **SAT hints and solutions (the model for ACT):** `tests/sat/sat-hints-solutions.test.ts`.
 - **SAT tests:** `courses/sat-math/assemble.ts`; hard types in `courses/sat-math/generators/hard.ts`.
 - **Tutor-opened tests:** `tests/ui/tutor-opened-tests.test.tsx` shows the expected behavior.
-- **Two Quick Checks (item 28):** `courses/sat-math/lessons/kit.ts` and `courses/act-math/lessons/kit.ts` each add an `inline-check`, and `packages/core/lessons/LessonView.tsx` adds another.
-- **Placement (item 30):** message in `packages/core/app/exam/ExamApp.tsx`; rules in `packages/math-kernel/src/learning/unit-access.ts`. `packages/contracts/src/course-config.ts` currently forbids an adaptive placement test from opening units.
+- **Placement (item 30):** the rule is `diagnostic.placement` in each course's `config.ts`; `placementOpens` in `packages/math-kernel/src/learning/unit-access.ts` applies it.
 - **Built files:** `vite.config.ts` splits the SAT and ACT question generators into their own files to stay inside the size limit. The ACT helpers must stay with the late questions, or the built course will not load.
 
 ## 6. The full plan
@@ -201,26 +219,25 @@ Most of Gemini’s main findings held up. The first four recommendations below w
 | Save progress made before signing in | The app requires sign-in first, so I found no way to lose it | Skip unless you add guest access |
 | Warn when “1 1/2” becomes 11/2 in an SAT answer box | The box does say “no mixed numbers” and previews 11/2, though the change is easy to miss | Add a clear warning in practice. Match the real test’s behavior on mocks. |
 
-## 7. Placement proposal
-
-Not yet approved. Confirm it with the owner before building.
-
-### Smarter placement
+## 7. Placement rule (approved 2026-12-24, built)
 
 A student who scores at least 80% in an area, on at least five questions, opens the next units in that area. Scores in one area never open units in another.
 
-| Strong area | Opens on the SAT | Opens on the ACT |
+| Test and area | Strong score | Opens |
 | --- | --- | --- |
-| Algebra | Unit 2 (Unit 1 is already open) | Strong on Unit 1: Units 2 and 7. Strong on Unit 2 as well: Units 3 and 4. |
-| Advanced math | Units 4 and 5 (Unit 3 is already open) | Covered by the Algebra row |
-| Data | Unit 7 (Unit 6 is already open) | Covered by the Algebra row |
-| Geometry | Unit 9 (Unit 8 is already open) | Unit 6 (Unit 5 is already open) |
+| SAT Algebra | 7 of 8 | Unit 2 |
+| SAT Advanced Math | 7 of 8 | Units 4 and 5 |
+| SAT Data | 5 of 6 | Unit 7 |
+| SAT Geometry | 5 of 6 | Unit 9 |
+| ACT Unit 1 | 8 of 10 | Units 2 and 7 |
+| ACT Unit 2, with a strong Unit 1 | 5 of 6 | Units 3 and 4 |
+| ACT Unit 5 (geometry) | 5 of 6 | Unit 6 |
 
-- **Opening isn’t passing:** The student must still pass each unit’s test, and skipped skills return in review.
-- **The easier path doesn’t open units:** SAT placement gives stronger students a harder second half. Only a strong score on that harder half counts.
-- **More geometry questions are needed:** Both placement tests ask only four, too few to judge. Add at least two to each.
-- **Strategy questions come out first,** so the score reflects math.
-- **ACT Unit 8 stays closed** until its earlier units are done, because it combines them all.
+- **Opening isn't passing:** the student must still pass each unit's test.
+- **SAT:** both halves count, but only for students who reach the harder half. The easier path opens nothing.
+- **Length:** SAT, 28 questions in 42 minutes. ACT, 32 in 37.
+- **ACT Unit 8:** placement never opens it. It opens after the checks for Units 3, 4, 5 and 7.
+- **Earlier placements** keep every unit they opened, including ACT Unit 8.
 
 ## 8. When all four steps are done
 

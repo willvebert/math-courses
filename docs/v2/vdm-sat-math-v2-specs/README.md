@@ -35,7 +35,7 @@
 * **Core vs. Stretch (v2.0.5):** `U3.S7`, `U4.S8` and `U9.S4` are `stretch`. Unit gates are computed on core base items only (spiral-tail and stretch items never fail a gate), and `U9.S4` is skill-gated on `U2`, `U5`, `U7`.
 * **Early Access (v2.0.5):** Easy Module-1-priority skills (`U5.S1`, `U5.S3`, `U7.S1`–`U7.S3`, `U7.S5`) open before their unit gate.
 * **Target-Score-Aware Plan (v2.0.5):** `targetScore` (default 700) drives readiness labels, stretch inclusion and plan ordering; below 6 weeks, gates become advisory and labs optional; cuts are visible to the student; weekly replans show a "what changed and why" diff.
-* **Diagnostic Is Advisory (v2.0.5):** `DIAG` is a 24-item two-stage adaptive placement that seeds plan priority and provisional FSRS state. It never unlocks a unit; strong clusters suggest Test-Out.
+* **Placement Opens Units by Area (2026-12-24, supersedes the advisory-only rule):** `DIAG` is a 28-item two-stage adaptive placement (12 + 16, 42 minutes). It seeds plan priority and provisional FSRS state. A student who reaches the harder half opens the next units in each area scored at 80% or more (`03` §4). Opening is not passing.
 * **Accommodations & Exam Fidelity (v2.0.5):** Staff-set time multipliers (1×/1.5×/2×) apply to every timed assessment; mocks follow a Bluebook UI-fidelity contract (`01` §5.D).
 
 ---
@@ -46,9 +46,9 @@
 | :--- | :--- | :--- |
 | Sequencing | Hack Cards + 20-stage dependency map replace "first taught in lesson X" as the only delivery path | `03` §1A, `05` §4, `06` §1–2 |
 | Sequencing | H4/T4, H6/T5 guard rails move to first use; braces (H10b) to `U1.S1`; H14 split (`U8.S4`/`U8.S5`); H15 first at `U2.S5` | `02` §3, `03`, `04` |
-| Gating | Core/stretch tiers; core-only gate math; `U9.S4` skill gate; early-access skills; DIAG no longer unlocks | `01` §6, `03` §1A/§4 |
+| Gating | Core/stretch tiers; core-only gate math; `U9.S4` skill gate; early-access skills; DIAG opens units by area, only from the harder half | `01` §6, `03` §1A/§4 |
 | Planning | `targetScore`, advisory gates, student-visible cuts, replan diff, error-type feedback, checkpoints | `01` §8, `06` §1 |
-| Diagnostic | 24-item two-stage adaptive DIAG | `03` §4 |
+| Diagnostic | 28-item two-stage adaptive DIAG | `03` §4 |
 | Practice | Desktop Desmos Sprint (`surface: "sprint"`) | `01` §1, `02` §2, `06` §2 |
 | Exam | Accommodation multipliers; Bluebook UI fidelity; phone-mock warning | `01` §5 |
 | UX | Daily time budget; Student Home lane map; contextual hack chip; Desmos verification gate | `01` §9–10, `04` |
@@ -62,7 +62,7 @@
 3. New surface value `"sprint"` (desktop/tablet, Desmos allowed, Tips & Tricks hidden).
 4. `accommodations.timeMultipliers` applied by the exam state machine and Pacing Radar.
 5. Exam UI fidelity: question navigator, Mark for Review, review screen, optional hide-timer.
-6. Two-stage adaptive `diagnostic` assessment type; `unlocksUnits: false`.
+6. Two-stage adaptive `diagnostic` assessment type; `unlocksUnits: true` with `diagnostic.placement` (`requiresSection: "S2H"`).
 7. `targetScore`, `unitGating.advisoryBelowWeeks`, plan diff and student-visible cut list.
 8. Self-reported official score entry as a `readinessSource`.
 

@@ -93,6 +93,7 @@ export function LookBack(props: LookBackProps) {
               {...(props.mathLoader ? { mathLoader: props.mathLoader } : {})}
               {...(saves ? lessonRecorder(found.module.config, props.sync, link.skillId, props.now ?? Date.now) : {})}
               onPractice={props.onBack}
+              finishLabel={saves ? `Mark Lesson Complete & Return to ${props.backTo}` : `Return to ${props.backTo}`}
             />
           </div>
         </CustomVisualsContext.Provider>
