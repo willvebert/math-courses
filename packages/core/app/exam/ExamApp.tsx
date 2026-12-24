@@ -40,6 +40,7 @@ import { useCourseData } from "../course-data.ts";
 import { ReviewScore, unitList } from "./ReviewScore.tsx";
 import { onLinkClick, routePath } from "../router.ts";
 import { useSessionUser } from "../services.tsx";
+import { focusLost, focusOn } from "../../a11y/focus.ts";
 
 export interface ExamAppProps {
   module: CourseModule;
@@ -216,13 +217,26 @@ function ExamRunner(props: ExamAppProps & { spec: ExamSpec; openedAt: number | n
 
   const act = (f: (s: ExamState) => ExamState) => setSt((s) => f(s));
 
+  // The keyboard follows the student: to the question they open, the Check-Your-Work panel, and the result.
+  const root = useRef<HTMLDivElement>(null);
+  const drawn = useRef(false);
+  useEffect(() => {
+    if (!drawn.current) return;
+    focusOn(root.current?.querySelector(".item") ?? root.current);
+  }, [st.phase, st.cursor, record]);
+  useEffect(() => {
+    if (!drawn.current) drawn.current = true;
+    else if (confirming) focusOn(root.current?.querySelector('[role="dialog"]'));
+    else if (focusLost()) focusOn(root.current?.querySelector(".item"));
+  }, [confirming]);
+
   if (st.phase === "intro") {
     // Read on every render, so extra time that syncs while this page is open still counts. Starting the test fixes it.
     const { timeMultiplier } = sync.boot().accommodations;
     return <Intro spec={withExtraTime(spec, timeMultiplier)} onStart={() => act((s) => start(spec, s, now(), timeMultiplier))} back={props.back} />;
   }
   if (st.phase === "submitted") {
-    return record ? <Results spec={spec} record={record} module={module} newUnits={unlockedIds(props.access).filter((id) => !openBefore.current.includes(id))} back={props.back} /> : <div class="card muted">Scoring…</div>;
+    return record ? <div ref={root}><Results spec={spec} record={record} module={module} newUnits={unlockedIds(props.access).filter((id) => !openBefore.current.includes(id))} back={props.back} /></div> : <div class="card muted">Scoring…</div>;
   }
 
   const sec = currentSection(spec, st)!;
@@ -249,7 +263,7 @@ function ExamRunner(props: ExamAppProps & { spec: ExamSpec; openedAt: number | n
   const canHideTimer = config.features?.exam ? config.features.exam.hideTimerToggle : true;
 
   return (
-    <div class="card stack-md exam-shell" data-testid="exam-runner" data-section={sec.id}>
+    <div ref={root} class="card stack-md exam-shell" data-testid="exam-runner" data-section={sec.id}>
       {resumed && st.served.length === 1 && posInSec === 0 && Object.keys(st.answers).length > 0 ? (
         <div class="alert alert-info" role="status">
           Welcome back. Your answers were saved; the timer kept running while you were away.
@@ -271,9 +285,13 @@ function ExamRunner(props: ExamAppProps & { spec: ExamSpec; openedAt: number | n
               {canHideTimer && hideTimer ? "Timer hidden" : formatClock(left)}
             </span>
           ) : null}
+          <span class="sr-only" aria-live="polite" data-testid="timer-notice">
+            {left === null || (canHideTimer && hideTimer) || left >= 5 * 60_000 ? "" : left < 60_000 ? "Less than 1 minute left" : "Less than 5 minutes left"}
+          </span>
           {left !== null && canHideTimer ? (
             <button type="button" class="btn btn-ghost btn-sm" onClick={() => setHideTimer(!hideTimer)}>
               {hideTimer ? "Show" : "Hide"}
+              <span class="sr-only"> timer</span>
             </button>
           ) : null}
           <ToolBar resolved={tools} />
@@ -336,7 +354,7 @@ function ExamRunner(props: ExamAppProps & { spec: ExamSpec; openedAt: number | n
       </div>
 
       {confirming ? (
-        <div class="card-subtle stack-sm" role="dialog" aria-label="Check your work" data-testid="exam-confirm">
+        <div class="card-subtle stack-sm" role="dialog" aria-label="Check your work" data-testid="exam-confirm" onKeyDown={(e) => e.key === "Escape" && setConfirming(false)}>
           <strong>Check Your Work · {sec.title}</strong>
           <span>
             Answered {progress.answered} of {progress.total} · Unanswered {progress.unanswered} · Marked for review {progress.marked}

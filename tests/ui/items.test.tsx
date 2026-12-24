@@ -111,7 +111,7 @@ describe("Item Renderer Registry", () => {
     fireEvent.input(input, { target: { value: "7/2" } });
     expect(document.querySelector(".spr-preview .katex")).not.toBeNull();
     fireEvent.keyDown(input, { key: "Enter" });
-    expect(screen.getByRole("status").getAttribute("data-status")).toBe("correct");
+    expect(document.querySelector(".item-live > [data-status]")?.getAttribute("data-status")).toBe("correct");
   });
 
   it("free response: falls back to a plain field when MathLive is unavailable and grades on Enter", async () => {
@@ -119,7 +119,7 @@ describe("Item Renderer Registry", () => {
     const input = await screen.findByTestId("answer-input");
     fireEvent.input(input, { target: { value: "6 + 2x" } });
     fireEvent.keyDown(input, { key: "Enter" });
-    expect(screen.getByRole("status").getAttribute("data-status")).toBe("correct");
+    expect(document.querySelector(".item-live > [data-status]")?.getAttribute("data-status")).toBe("correct");
   });
 
   it("shared stimulus shows the stimulus in a collapsible drawer above the response", () => {

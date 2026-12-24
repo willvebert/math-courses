@@ -17,8 +17,10 @@ import { drillPick, generateDistinct, type DrillScope } from "../../learn/queue.
 import type { CourseSync } from "../../sync/client.ts";
 import { currentUnitId, useCourseData } from "../course-data.ts";
 import { onLinkClick, routePath } from "../router.ts";
-import { useSessionUser } from "../services.tsx";
+import { useServices, useSessionUser } from "../services.tsx";
 import { ItemActions } from "../study/ItemActions.tsx";
+import { useKeepPlace } from "../../a11y/focus.ts";
+import { Shortcuts } from "../../a11y/Shortcuts.tsx";
 
 export const SPRINT_SECONDS = 60;
 const DRILL_EVENT_EVERY = 10;
@@ -199,9 +201,13 @@ export function DrillApp(props: DrillAppProps) {
   }
 
   const open = data.access.filter((a) => a.unlocked).map((a) => a.unitId);
+  const root = useRef<HTMLDivElement>(null);
+  const { store } = useServices();
+  useKeepPlace(root, [n, item, mode], [".item", ".drill-main .btn-primary"]);
+  useKeepPlace(root, [counted], ['[data-key="next"]', ".item"]);
 
   return (
-    <div class="drill-shell" data-testid="drill-app" data-mode={mode}>
+    <div ref={root} class="drill-shell" data-testid="drill-app" data-mode={mode}>
       <header class="drill-header">
         <strong>{config.title} · Drills</strong>
         <div class="row-wrap">
@@ -283,7 +289,7 @@ export function DrillApp(props: DrillAppProps) {
         )}
       </div>
 
-      <main class="drill-main stack-md">
+      <div class="drill-main stack-md">
         {mode === "summary" ? (
           <div class="card stack-md" data-testid="sprint-summary">
             <h2 style={{ margin: 0 }}>{untimed ? "Untimed Set Complete!" : `${SPRINT_SECONDS}s Sprint Complete!`}</h2>
@@ -331,7 +337,8 @@ export function DrillApp(props: DrillAppProps) {
             {...(props.mathLoader ? { mathLoader: props.mathLoader } : {})}
           />
         )}
-      </main>
+        {mode === "summary" ? null : <Shortcuts root={root} store={store} />}
+      </div>
     </div>
   );
 }
@@ -386,7 +393,7 @@ function DrillItem(props: {
       })}
       {missed && steps ? <SolutionPanel problem={p} /> : null}
       {!props.counted ? (
-        <button type="button" class="btn btn-primary btn-block" disabled={!renderer.autoGraded} onClick={props.onSubmit}>
+        <button type="button" class="btn btn-primary btn-block" data-key="check" disabled={!renderer.autoGraded} onClick={props.onSubmit}>
           Check
         </button>
       ) : missed || props.waits ? (
@@ -396,7 +403,7 @@ function DrillItem(props: {
               Show Worked Steps
             </button>
           ) : null}
-          <button type="button" class="btn btn-primary btn-block" onClick={props.onNext}>
+          <button type="button" class="btn btn-primary btn-block" data-key="next" onClick={props.onNext}>
             Next Problem →
           </button>
         </>

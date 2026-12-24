@@ -32,6 +32,7 @@ import { SkillProgressLine } from "./SkillProgress.tsx";
 import { UnitMap } from "./UnitMap.tsx";
 import { RichText } from "../../render/RichMath.tsx";
 import { isSkillOpen } from "../../learn/skill-lock.ts";
+import { onTabListKeys, useKeepPlace } from "../../a11y/focus.ts";
 
 export type { StudyTab } from "./screen.ts";
 
@@ -166,6 +167,9 @@ export function StudyDesk(props: StudyDeskProps) {
   };
   useEffect(() => onNavigation(() => restore.current()), []);
 
+  const panel = useRef<HTMLDivElement>(null);
+  useKeepPlace(panel, [tab, activeSkill, run, look]);
+
   const activeTitle = data.skills.get(activeSkill)?.title ?? "";
 
   return (
@@ -184,7 +188,7 @@ export function StudyDesk(props: StudyDeskProps) {
           onRecovery={(u) => startRun({ kind: "recovery", unitId: u })}
         />
       </aside>
-      <div class="stack-md">
+      <div ref={panel} class="stack-md">
         {callPen ? (
           <div class="card stack-sm call-pen" data-testid="call-pen">
             <div class="row-between">
@@ -205,7 +209,7 @@ export function StudyDesk(props: StudyDeskProps) {
             <CallPenItem module={module} skillId={callPen.skillId} seed={callPen.seed} {...(props.mathLoader ? { mathLoader: props.mathLoader } : {})} />
           </div>
         ) : null}
-        <div class="desk-nav-tabs no-print" role="tablist" aria-label="Study Desk">
+        <div class="desk-nav-tabs no-print" role="tablist" onKeyDown={onTabListKeys} aria-label="Study Desk">
           {((hasFormulaDeck ? ["today", "lesson", "practice", "formulas"] : ["today", "lesson", "practice"]) as readonly StudyTab[]).map((t) => (
             <button key={t} type="button" role="tab" aria-selected={tab === t} class={`desk-tab${tab === t ? " active" : ""}`} onClick={() => openTab(t)}>
               {t === "today" ? "Today's Session" : t === "lesson" ? "Lesson" : t === "practice" ? "Practice" : "Formulas"}

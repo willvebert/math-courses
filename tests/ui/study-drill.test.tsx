@@ -131,13 +131,13 @@ describe("Study Desk", () => {
     expect(runner.dataset.mode).toBe("skill");
     const ans = Number(answerOf(runner, "study"));
     type(runner, `${ans * 2}/2`);
-    expect(within(runner).getByRole("status").getAttribute("data-status")).toBe("needs_format");
+    expect(runner.querySelector(".item-live > [data-status]")?.getAttribute("data-status")).toBe("needs_format");
     expect(sync.state().skills["M1.S1"]?.reps ?? 0).toBe(0);
     type(runner, String(ans + 1));
-    expect(within(runner).getByRole("status").getAttribute("data-status")).toBe("incorrect");
+    expect(runner.querySelector(".item-live > [data-status]")?.getAttribute("data-status")).toBe("incorrect");
     expect(sync.state().skills["M1.S1"]).toMatchObject({ reps: 1, correct: 0 });
     type(runner, String(ans));
-    expect(within(runner).getByRole("status").getAttribute("data-status")).toBe("correct");
+    expect(runner.querySelector(".item-live > [data-status]")?.getAttribute("data-status")).toBe("correct");
     expect(sync.state().skills["M1.S1"]).toMatchObject({ reps: 1, correct: 0 });
     expect(sync.state().dailyLog[Object.keys(sync.state().dailyLog)[0]!]).toMatchObject({ reps: 1, correct: 0 });
   });

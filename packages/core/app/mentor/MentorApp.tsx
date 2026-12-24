@@ -17,6 +17,7 @@ import { useServices } from "../services.tsx";
 import { createStaffApi, errorText, safeCall, type RosterStudent, type SnapshotAttempt, type StaffApi, type StudentSnapshot, type UnitCheckStatus } from "./staff-api.ts";
 import { STAGE_LABEL, STAGE_PILL, activeDaysSince, goalAge, snapshotBoot, studentAccess, summarize, type MentorSummary } from "./summary.ts";
 import { RichText } from "../../render/RichMath.tsx";
+import { onTabListKeys } from "../../a11y/focus.ts";
 
 const MentorPrintDoc = lazy(() => import("../../print/MentorPrintDoc.tsx").then((m) => ({ default: m.MentorPrintDoc })));
 
@@ -74,7 +75,7 @@ export function MentorApp(props: { now?: () => number }) {
           <h1>Students</h1>
           <p class="muted">Review synced progress, clear pins, unlock units and answer problem reports. Nothing refreshes on its own: use Refresh.</p>
         </div>
-        <div class="desk-nav-tabs" role="tablist" aria-label="Mentor sections">
+        <div class="desk-nav-tabs" role="tablist" onKeyDown={onTabListKeys} aria-label="Mentor sections">
           {(["students", "reports"] as const).map((v) => (
             <button key={v} type="button" role="tab" aria-selected={view === v} class={`desk-nav-tab${view === v ? " active" : ""}`} onClick={() => setView(v)}>
               {v === "students" ? "Students" : "Problem Reports"}
@@ -326,7 +327,7 @@ function StudentDetail(props: {
         </p>
       ) : null}
 
-      <div class="student-detail-tabs" role="tablist">
+      <div class="student-detail-tabs" role="tablist" onKeyDown={onTabListKeys}>
         {TABS.filter(([t]) => module || t === "notes" || t === "activity").map(([t, label]) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} class={`student-tab-btn${tab === t ? " active" : ""}`} onClick={() => {
               setOpenAttempt(null);
@@ -1227,7 +1228,7 @@ function Reports(props: { api: StaffApi }) {
   return (
     <section class="card stack-md" data-testid="reports">
       <div class="row-between">
-        <div class="desk-nav-tabs" role="tablist" aria-label="Report status">
+        <div class="desk-nav-tabs" role="tablist" onKeyDown={onTabListKeys} aria-label="Report status">
           {(["open", "reviewed", "resolved"] as const).map((s) => (
             <button key={s} type="button" role="tab" aria-selected={status === s} class={`desk-nav-tab${status === s ? " active" : ""}`} onClick={() => setStatus(s)}>
               {s[0]!.toUpperCase() + s.slice(1)}

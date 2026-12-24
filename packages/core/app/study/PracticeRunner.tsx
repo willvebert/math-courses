@@ -24,6 +24,9 @@ import type { CourseData } from "../course-data.ts";
 import { ItemActions } from "./ItemActions.tsx";
 import { NextStepButton, SkillProgressLine, type NextHandlers } from "./SkillProgress.tsx";
 import { RichText } from "../../render/RichMath.tsx";
+import { useKeepPlace } from "../../a11y/focus.ts";
+import { Shortcuts } from "../../a11y/Shortcuts.tsx";
+import { useServices } from "../services.tsx";
 
 export type PracticeMode =
   | { kind: "skill"; skillId: string }
@@ -100,6 +103,11 @@ export function PracticeRunner(props: PracticeRunnerProps) {
   /** Set on the answer that makes the practiced skill Proficient Today, until the student moves on. */
   const [justDone, setJustDone] = useState(false);
   const gate = useHintGate(slot?.problem.id + ":" + n);
+  const root = useRef<HTMLDivElement>(null);
+  const { store } = useServices();
+  useKeepPlace(root, [n, slot, finished], [".item"]);
+  useKeepPlace(root, [result, solution, justDone], ['[data-key="next"]', ".btn-primary"]);
+  useKeepPlace(root, [hintsShown], ['[data-hint="new"]', '[data-key="check"]']);
 
   const queue = mode.kind === "warmup" || mode.kind === "review" ? mode.queue : null;
   const queueContext: RepContext = mode.kind === "warmup" ? "warmup" : "mixed_review";
@@ -192,7 +200,7 @@ export function PracticeRunner(props: PracticeRunnerProps) {
 
   if (finished) {
     return (
-      <div class="card stack-md" data-testid="practice-done">
+      <div ref={root} class="card stack-md" data-testid="practice-done">
         <h2>{mode.kind === "warmup" ? "Daily Warm-Up Complete!" : mode.kind === "recovery" ? "Recovery Checklist Complete!" : "Mixed Review Complete!"}</h2>
         <p class="muted">
           {mode.kind === "recovery"
@@ -300,7 +308,8 @@ export function PracticeRunner(props: PracticeRunnerProps) {
   const recoveryCl = mode.kind === "recovery" ? sync.state().recovery[mode.unitId] : null;
 
   return (
-    <div class="card stack-md" data-testid="practice-runner" data-mode={mode.kind}>
+    <div ref={root} class="card stack-md" data-testid="practice-runner" data-mode={mode.kind}>
+      <h2 class="sr-only">Practice</h2>
       <div class="row-between">
         <div class="row-wrap">
           {blind ? (
@@ -436,12 +445,12 @@ export function PracticeRunner(props: PracticeRunnerProps) {
 
       <div class="row-wrap">
         {justDone ? null : locked ? (
-          <button type="button" class="btn btn-primary" onClick={() => (solution && !counted ? load(n, { ...slot, problem: module.engine.generateTwin(p) }) : load(n + 1))}>
+          <button type="button" class="btn btn-primary" data-key="next" onClick={() => (solution && !counted ? load(n, { ...slot, problem: module.engine.generateTwin(p) }) : load(n + 1))}>
             {solution && !counted ? "Try a fresh twin →" : "Next Problem →"}
           </button>
         ) : (
           <>
-            <button type="button" class="btn btn-primary" disabled={!renderer.autoGraded} onClick={() => submit(false)}>
+            <button type="button" class="btn btn-primary" data-key="check" disabled={!renderer.autoGraded} onClick={() => submit(false)}>
               Check Answer
             </button>
             {!counted ? (
@@ -467,6 +476,7 @@ export function PracticeRunner(props: PracticeRunnerProps) {
         studentInput={value}
         expectedAnswer={counted || solution ? p.answer.canonical : ""}
       />
+      <Shortcuts root={root} store={store} hints />
     </div>
   );
 }

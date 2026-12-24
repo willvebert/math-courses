@@ -15,6 +15,7 @@ import { useSessionUser } from "../services.tsx";
 import { ReviewItem } from "./ReviewItem.tsx";
 import { ReviewScore } from "../exam/ReviewScore.tsx";
 import { RichText } from "../../render/RichMath.tsx";
+import { onTabListKeys } from "../../a11y/focus.ts";
 
 type Filter = "all" | "missed" | "marked";
 
@@ -133,7 +134,7 @@ function ReviewBody(props: { module: CourseModule; sync: CourseSync; record: Tes
 
       <div class="card stack-md">
         <div class="row-between">
-          <div class="desk-nav-tabs" role="tablist" aria-label="Which questions">
+          <div class="desk-nav-tabs" role="tablist" onKeyDown={onTabListKeys} aria-label="Which questions">
             {(["missed", "marked", "all"] as const).map((f) => (
               <button
                 key={f}

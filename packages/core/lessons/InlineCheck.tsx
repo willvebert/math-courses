@@ -2,7 +2,7 @@
  * Inline check: 2–3 live reps on a skill with consecutive-prompt deduplication, faded worked examples on the
  * first reps (§4E), hint guardrails (§4F), and a fresh deterministic twin after the full solution.
  */
-import { useMemo, useState } from "preact/hooks";
+import { useMemo, useRef, useState } from "preact/hooks";
 import type { CourseEngine, GradeResult, ProblemObject } from "@vdm/contracts";
 import { hashSeed } from "@vdm/math-kernel";
 import { gradeItem } from "../items/grade.ts";
@@ -10,6 +10,7 @@ import { ITEM_RENDERERS } from "../items/renderers.tsx";
 import { HelpButtons, HintList, SolutionPanel } from "./HelpControls.tsx";
 import { useHintGate } from "./hints.ts";
 import { WordScaffoldView } from "./widgets.tsx";
+import { useKeepPlace } from "../a11y/focus.ts";
 
 export interface RepOutcome {
   problem: ProblemObject;
@@ -62,6 +63,10 @@ export function InlineCheck(props: InlineCheckProps) {
   const [solution, setSolution] = useState(false);
   const [done, setDone] = useState(false);
   const gate = useHintGate(problem?.id ?? "none");
+  const root = useRef<HTMLDivElement>(null);
+  useKeepPlace(root, [n], [".item"]);
+  useKeepPlace(root, [result, solution, done], ['[data-key="next"]', ".item"]);
+  useKeepPlace(root, [hintsShown], ['[data-hint="new"]', ".item"]);
 
   const assisted = hintsShown >= 2 || solution;
   const correct = result?.status === "correct";
@@ -110,7 +115,7 @@ export function InlineCheck(props: InlineCheckProps) {
   const hints = problem.hints;
 
   return (
-    <div class="card stack-sm" data-widget="inline-check">
+    <div ref={root} class="card stack-sm" data-widget="inline-check">
       <div class="row-between">
         <strong>Quick Check</strong>
         <span class="pill pill-indigo" data-testid="inline-progress">
@@ -146,7 +151,7 @@ export function InlineCheck(props: InlineCheckProps) {
       ) : (
         <div class="row-wrap">
           {correct || solution ? (
-            <button type="button" class="btn btn-primary btn-sm" onClick={() => load(solution ? props.engine.generateTwin(problem) : null)}>
+            <button type="button" class="btn btn-primary btn-sm" data-key="next" onClick={() => load(solution ? props.engine.generateTwin(problem) : null)}>
               {solution ? "Try a fresh twin →" : "Next check →"}
             </button>
           ) : (
