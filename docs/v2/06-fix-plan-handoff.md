@@ -57,7 +57,7 @@ I simulated 750 students at each of ten true levels, on 30 mocks. The average sc
 ### Suggested order for what is left
 
 1. The checks under "Before this goes live".
-2. The list below, as the owner chooses.
+2. The list below, as the owner chooses. The proposed plan, with samples, is `audit/leftovers-plan.md`. It is not approved yet.
 
 ### Accessibility (done 2026-12-24)
 
