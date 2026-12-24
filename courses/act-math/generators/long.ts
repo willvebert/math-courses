@@ -1,6 +1,6 @@
 /**
  * Longer level 5 to 7 templates (fix plan item 7). Every added sentence carries a number or condition the student needs.
- * `generateSkill()` draws them from their own seeded stream, and mocks place them after question 28. Never used on Drill.
+ * `generateSkill()` draws them from their own seeded stream, and mocks place them after question 28. Never used on Drill or placement.
  */
 import { Rational } from "@vdm/math-kernel";
 import { gcd, tracesMatch, type SkillGen, type WrongSpec } from "./kit.ts";
@@ -600,14 +600,11 @@ export const LONG: readonly LongType[] = [
   { skill: "U3.S3", level: 6, variant: "twoHeights", gen: twoHeights },
   { skill: "U3.S4", level: 6, variant: "touchCross", gen: touchCross },
   { skill: "U3.S6", level: 5, variant: "cutBox", gen: cutBox },
+  { skill: "U3.S5", level: 5, variant: "rootChange", gen: rootChange },
+  { skill: "U3.S5", level: 5, variant: "rateSaves", gen: rateSaves },
   { skill: "U4.S4", level: 5, variant: "twoPaces", gen: twoPaces },
   { skill: "U5.S5", level: 5, variant: "wholeUnits", gen: wholeUnits },
   { skill: "U5.S5", level: 5, variant: "pens", gen: pens }
-];
-/** Approved but not drawn yet: placement asks U3.S5, and `probeItem()` in `engine.ts` must skip long types first. */
-export const LONG_HELD: readonly LongType[] = [
-  { skill: "U3.S5", level: 5, variant: "rootChange", gen: rootChange },
-  { skill: "U3.S5", level: 5, variant: "rateSaves", gen: rateSaves }
 ];
 export const longTypesFor = (skillId: string): readonly LongType[] => LONG.filter((t) => t.skill === skillId);
 export const isLong = (variant: string | null): boolean => LONG.some((t) => t.variant === variant);

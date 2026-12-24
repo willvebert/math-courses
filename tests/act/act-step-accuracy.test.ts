@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { ProblemObject } from "@vdm/contracts";
 import { createRng, deriveSeed } from "@vdm/math-kernel";
 import { generateSkill } from "../../courses/act-math/generators/index.ts";
-import { LONG, LONG_HELD } from "../../courses/act-math/generators/long.ts";
+import { LONG } from "../../courses/act-math/generators/long.ts";
 import { finish } from "../../courses/act-math/generators/kit.ts";
 import { HARD } from "../../courses/act-math/generators/hard.ts";
 import { ACT_SKILLS } from "../../courses/act-math/curriculum.ts";
@@ -180,7 +180,7 @@ describe("ACT questions, recalculated from their printed text", () => {
       expect(unsound((["study", "drill"] as const).flatMap((surface) => SEEDS.map((seed) => generateSkill(s.id, seed, { surface }))))).toEqual([]);
     });
   }
-  for (const l of [...LONG, ...LONG_HELD]) {
+  for (const l of LONG) {
     it(`${l.skill} ${l.variant} (long type): every numeric step is true and no math is unfinished`, () => {
       expect(unsound(SEEDS.map((seed) => { const rng = createRng(deriveSeed("long-steps", l.variant, seed)); return finish(l.skill, seed, "study", rng, l.gen.make(rng, "study")); }))).toEqual([]);
     });

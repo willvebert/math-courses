@@ -1,25 +1,24 @@
 # Longer late ACT questions: samples
 
-**Status:** all ten approved by the owner on 2026-12-23. Eight are built into the course, in `courses/act-math/generators/long.ts`. The two for 3.5 are built and tested but switched off until placement can skip them (see As built).
+**Status:** all ten approved by the owner and built into the course on 2026-12-23, in `courses/act-math/generators/long.ts`.
 **Date:** 2026-12-23. **Covers:** fix plan item 7. Ten new question types, with five samples of each.
 
 ## As built
 
 Questions 29 to 45, measured on real mocks (three forms, 120 mocks each):
 
-| | Before | Now, eight types | With all ten |
-|---|---|---|---|
-| Typical (median) length | 33 words | 36 to 38 words | 38 words |
-| Under 25 words | 24% | 19% to 20% | 15% to 16% |
-| 40 words or more | 20% | 42% to 43% | 45% to 47% |
-| Longer questions per mock | 0 | 3.7 to 3.9 | 4.3 to 4.5 |
-| Real-life questions per mock | 12.5 | 13.8 | 14.3 |
+| | Before | Now |
+|---|---|---|
+| Typical (median) length | 33 words | 38 words |
+| Under 25 words | 24% | 15% to 16% |
+| 40 words or more | 20% | 45% to 47% |
+| Longer questions per mock | 0 | 4.3 to 4.5 |
+| Real-life questions per mock | 12.5 | 14.3 |
 
 - Skills and topic mix are the same as before, and levels are nearly the same. No mock has more than 15 real-life questions.
 - On mocks, the longer types appear only after question 28, each at most once.
-- In practice and on unit and cumulative tests, about 1 question in 6 of these skills is a longer one. Phone drills never use them.
-- **Still to do, file size:** the ACT question file is 385 KB and the limit is 380 KB. Splitting it in two in `vite.config.ts` fixes this.
-- **Still to do, 3.5:** placement asks skill 3.5. One line in `courses/act-math/engine.ts` must make placement skip the two 3.5 types before they are switched on.
+- In practice and on unit and cumulative tests, about 1 question in 6 of these skills is a longer one. Phone drills and placement never use them.
+- The ACT question file went over its size limit, so `vite.config.ts` now splits it in two.
 
 The rest of this page is the approved proposal, with the simulated numbers from before the build.
 

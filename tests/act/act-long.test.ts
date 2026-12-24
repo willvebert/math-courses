@@ -1,4 +1,6 @@
 /** Longer level 5 to 7 types (fix plan item 7): each type on its own, then where they may and may not appear. */
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { ProblemObject } from "@vdm/contracts";
 import { createRng, deriveSeed } from "@vdm/math-kernel";
@@ -6,7 +8,7 @@ import { config } from "../../courses/act-math/config.ts";
 import { engine, generateSkill, verifyItem } from "../../courses/act-math/engine.ts";
 import { choiceIntegrity, finish, metaOf, stemWords } from "../../courses/act-math/generators/kit.ts";
 import { endsWithCloser, median } from "../../courses/act-math/generators/fidelity.ts";
-import { LONG, LONG_HELD, isLong, longTypesFor } from "../../courses/act-math/generators/long.ts";
+import { LONG, isLong, longTypesFor } from "../../courses/act-math/generators/long.ts";
 import { LONG_AFTER } from "../../courses/act-math/mocks.ts";
 import { WATCHOUT_LABELS } from "../../courses/act-math/watchouts.ts";
 
@@ -14,7 +16,7 @@ const byId = Object.fromEntries(config.assessments.map((a) => [a.id, a]));
 const SEEDS = Array.from({ length: 10 }, (_, i) => 100 + i * 7919);
 
 describe("each long type", () => {
-  for (const t of [...LONG, ...LONG_HELD]) {
+  for (const t of LONG) {
     it(`${t.skill} ${t.variant}: right level and length, at least 40 questions, sound choices, and verify() catches a wrong key`, () => {
       const stems = new Set<string>(), words: number[] = [], letters: Record<string, number> = { A: 0, B: 0, C: 0, D: 0 };
       for (let s = 0; s < 400; s++) {
@@ -52,7 +54,7 @@ describe("where long types appear", () => {
   });
   it("never appear on placement", () => {
     for (const form of ["A", "B"]) for (let s = 0; s < 40; s++) for (const it of engine.generateAssessment(byId.DIAG!, form, 9 + s * 31, "exam").items) {
-      expect([...LONG, ...LONG_HELD].some((t) => t.variant === it.problem.variant), it.problem.promptText).toBe(false);
+      expect(isLong(it.problem.variant), it.problem.promptText).toBe(false);
     }
   });
 
@@ -81,5 +83,14 @@ describe("where long types appear", () => {
     expect(median(w)).toBeGreaterThanOrEqual(35);
     expect(median(w)).toBeLessThanOrEqual(46);
     expect(w.filter((n) => n < 25).length / w.length).toBeGreaterThan(0.08);
+  });
+});
+
+const ASSETS = path.resolve(import.meta.dirname, "../../dist/assets");
+describe.skipIf(!fs.existsSync(ASSETS))("built question files", () => {
+  it("load on their own: the late file never imports the main question file back", () => {
+    const files = fs.readdirSync(ASSETS), late = files.find((f) => /^act-math-questions-late-.*\.js$/.test(f))!, main = files.find((f) => /^act-math-questions-(?!late-).*\.js$/.test(f))!;
+    expect(fs.readFileSync(path.join(ASSETS, main), "utf8")).toContain(late);
+    expect(fs.readFileSync(path.join(ASSETS, late), "utf8")).not.toContain(main);
   });
 });

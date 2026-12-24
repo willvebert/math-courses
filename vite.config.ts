@@ -229,7 +229,11 @@ export default defineConfig({
         // imports it statically, so it is loaded and cached with the course.
         codeSplitting: {
           includeDependenciesRecursively: false,
-          groups: [{ name: "act-math-questions", test: /[\\/]courses[\\/]act-math[\\/]generators[\\/]/ }]
+          // The shared helpers sit with the late questions so the two files never import each other, which would break loading.
+          groups: [
+            { name: "act-math-questions-late", test: /[\\/]courses[\\/]act-math[\\/]generators[\\/](kit|build|util|hard|late|long)\.ts$/, priority: 2 },
+            { name: "act-math-questions", test: /[\\/]courses[\\/]act-math[\\/]generators[\\/]/, priority: 1 }
+          ]
         }
       }
     }
