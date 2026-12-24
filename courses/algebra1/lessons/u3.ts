@@ -322,7 +322,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U1.S6", "U3.S1"],
     whyItMatters:
-      "The numbers $a$, $h$ and $k$ in $f(x) = a|x - h| + k$ do the same jobs for parabolas in Unit 6 and for most function families in Algebra 2. Piecewise functions describe tiered prices, tax brackets and shipping rates.",
+      "The transformation parameters $a$, $h$ and $k$ in $f(x) = a|x - h| + k$ do the same jobs for parabolas in Unit 6 and for most function families in Algebra 2. Piecewise functions describe tiered prices, tax brackets and shipping rates.",
     intuition:
       "The parent graph $f(x) = |x|$ is a V. Its corner, the **vertex**, is at $(0, 0)$, and its branches have slopes $1$ and $-1$.\n\nIn $f(x) = a|x - h| + k$, the vertex moves to $(h, k)$. The number $h$ makes the inside equal zero, so $(x + 3)$ shifts the graph left, to $h = -3$. The multiplier $a$ stretches or compresses the V, and turns it upside down when $a < 0$.\n\nA **piecewise function** has a condition beside each rule, such as $x \\le c$ or $x > c$. Check which condition your input meets. Then use only that one rule.",
     keyRule: {

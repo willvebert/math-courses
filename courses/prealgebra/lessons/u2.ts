@@ -305,12 +305,12 @@ export const U2_LESSONS: Record<string, Lesson> = {
       "U1.S3",
       "U2.S1"
     ],
-    "whyItMatters": "Multiplying and dividing fractions does NOT need a common denominator—and shrinking shared factors diagonally *before* multiplying saves you from huge numbers like $\\frac{252}{360}$. Mastering pre-cancellation now also guards you against the #1 illegal algebra move: trying to cancel across a $+$ or $-$ sign.",
-    "intuition": "Why are you allowed to shrink diagonally in $\\frac{8}{15} \\cdot \\frac{9}{16}$ before multiplying? Because multiplication order does not matter: $\\frac{8 \\cdot 9}{15 \\cdot 16}$ is the exact same fraction as $\\frac{8}{16} \\cdot \\frac{9}{15}$. Shrinking $8$ and $16$ by $8$ (to $1$ and $2$) and shrinking $9$ and $15$ by $3$ (to $3$ and $5$) immediately drops the product to $\\frac{1 \\cdot 3}{5 \\cdot 2} = \\frac{3}{10}$—already reduced! For **division**, dividing by $\\frac{2}{3}$ asks how many $\\frac{2}{3}$s fit inside, which is identical to multiplying by its reciprocal $\\frac{3}{2}$. Always flip the SECOND fraction (the divisor) BEFORE doing any diagonal cancellation.",
+    "whyItMatters": "You do not need a common denominator to multiply or divide fractions. If you divide out shared factors *before* you multiply, you avoid large numbers like $\\frac{252}{360}$. You will also learn where canceling is not allowed: across a $+$ or $-$ sign.",
+    "intuition": "Why can you cancel diagonally in $\\frac{8}{15} \\cdot \\frac{9}{16}$ before you multiply? The order of multiplication does not matter, so $\\frac{8 \\cdot 9}{15 \\cdot 16}$ is the same as $\\frac{8}{16} \\cdot \\frac{9}{15}$.\n\nDivide $8$ and $16$ by $8$ to get $1$ and $2$. Divide $9$ and $15$ by $3$ to get $3$ and $5$. The product is $\\frac{1 \\cdot 3}{5 \\cdot 2} = \\frac{3}{10}$, and it is already reduced.\n\nFor **division**, dividing by $\\frac{2}{3}$ asks how many $\\frac{2}{3}$s fit inside. That is the same as multiplying by its **reciprocal**, $\\frac{3}{2}$. Always flip the second fraction (the **divisor**) before you cancel anything.",
     "keyRule": {
       "label": "Multiply Straight Across (Shrink First) & Flip the Divisor",
       "latex": "\\frac{a}{b} \\cdot \\frac{c}{d} = \\frac{ac}{bd} \\qquad \\text{and} \\qquad \\frac{a}{b} \\div \\frac{c}{d} = \\frac{a}{b} \\cdot \\frac{d}{c}",
-      "summary": "For division, rewrite as multiplication by the reciprocal of the SECOND fraction first. Then shrink any top-bottom shared factor before multiplying straight across."
+      "summary": "For division, rewrite as multiplication by the reciprocal of the second fraction first. Then shrink any top-bottom shared factor before multiplying straight across."
     },
     "steps": [
       {
@@ -318,12 +318,12 @@ export const U2_LESSONS: Record<string, Lesson> = {
         "body": "Use Unit 1 rules: same signs $\\implies$ positive, different signs $\\implies$ negative. Rewrite any integer $k$ as $\\frac{k}{1}$."
       },
       {
-        "title": "If dividing, flip ONLY the second fraction (the divisor)",
-        "body": "Turn $\\frac{a}{b} \\div \\frac{c}{d}$ into $\\frac{a}{b} \\cdot \\frac{d}{c}$. Never pre-cancel while the $\\div$ symbol is still there!"
+        "title": "If dividing, flip only the second fraction (the divisor)",
+        "body": "Turn $\\frac{a}{b} \\div \\frac{c}{d}$ into $\\frac{a}{b} \\cdot \\frac{d}{c}$. Never pre-cancel while the $\\div$ symbol is still there."
       },
       {
         "title": "Pre-cancel any top-and-bottom common factor",
-        "body": "Divide any numerator and any denominator (straight up-and-down or diagonally) by their shared factor. Remember: this ONLY works across multiplication ($\\cdot$), NEVER across $+$ or $-$."
+        "body": "Divide any numerator and any denominator, straight up and down or diagonally, by their shared factor. This works only across multiplication ($\\cdot$), never across $+$ or $-$."
       },
       {
         "title": "Multiply straight across",
@@ -349,7 +349,7 @@ export const U2_LESSONS: Record<string, Lesson> = {
           },
           {
             "latex": "-\\frac{1 \\cdot 3}{5 \\cdot 2} = -\\frac{3}{10}",
-            "annotation": "Multiply straight across—already fully reduced!"
+            "annotation": "Multiply straight across—already fully reduced."
           }
         ]
       },
@@ -389,13 +389,13 @@ export const U2_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Trying to cancel diagonally across a + or − sign",
-        "text": "Diagonal cancellation ONLY works across multiplication ($\\cdot$). Across addition, you must use a common denominator. Both $\\frac{2}{3} \\approx 0.67$ and $\\frac{3}{5} = 0.60$ are over half, so their sum is $1.27 > 1$, NOT $\\frac{2}{5} = 0.40$!",
+        "text": "Diagonal cancellation works only across multiplication ($\\cdot$). For addition, you must use a common denominator. Both $\\frac{2}{3} \\approx 0.67$ and $\\frac{3}{5} = 0.60$ are more than half, so their sum is more than $1$ (about $1.27$). It cannot be $\\frac{2}{5} = 0.40$.",
         "wrongLatex": "\\frac{2}{3} + \\frac{3}{5} = \\frac{2}{\\cancel{3}} + \\frac{\\cancel{3}}{5} = \\frac{2}{5}",
         "rightLatex": "\\frac{2}{3} + \\frac{3}{5} = \\frac{10}{15} + \\frac{9}{15} = \\frac{19}{15}"
       },
       {
-        "title": "Pre-canceling BEFORE flipping the divisor in division",
-        "text": "Once you flip $\\frac{4}{5}$ to $\\frac{5}{4}$, both $4$s are on the BOTTOM—so they multiply to $16$ instead of canceling! $\\frac{3}{4} = 0.75$ and $\\frac{4}{5} = 0.80$; $0.75 \\div 0.80 = 0.9375 = \\frac{15}{16}$, not $\\frac{3}{5} = 0.60$.",
+        "title": "Pre-canceling before flipping the divisor in division",
+        "text": "Once you flip $\\frac{4}{5}$ to $\\frac{5}{4}$, both $4$s are on the bottom, so they multiply to $16$ and do not cancel. Check with decimals: $\\frac{3}{4} = 0.75$ and $\\frac{4}{5} = 0.80$, and $0.75 \\div 0.80 = 0.9375 = \\frac{15}{16}$, not $\\frac{3}{5} = 0.60$.",
         "wrongLatex": "\\frac{3}{4} \\div \\frac{4}{5} \\to \\frac{3}{\\cancel{4}} \\div \\frac{\\cancel{4}}{5}",
         "rightLatex": "\\frac{3}{4} \\div \\frac{4}{5} = \\frac{3}{4} \\cdot \\frac{5}{4} = \\frac{15}{16}"
       }

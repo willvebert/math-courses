@@ -446,7 +446,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
         prompt: "Factor $4x^2 + 25$ over the integers.",
         steps: [
           { latex: r`\gcd(4, 25) = 1`, annotation: "No common factor." },
-          { latex: r`\text{prime}`, annotation: "Sum of two squares with GCF 1 is irreducible over the reals." }
+          { latex: r`\text{prime}`, annotation: "Sum of two squares with GCF 1 is irreducible over the reals, which means it cannot be factored." }
         ]
       }
     ],

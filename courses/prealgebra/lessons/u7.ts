@@ -141,25 +141,25 @@ export const U7_LESSONS: Record<string, Lesson> = {
       "U1.S4",
       "U7.S1"
     ],
-    "whyItMatters": "Zero and negative exponents look bizarre if you only think of exponents as \"repeated multiplication\"—how can you multiply a number $-3$ times? Following a simple divide-down ladder proves in ten seconds why $x^0 = 1$ (NEVER $0$) and why $2^{-3} = \\frac{1}{8}$ (a tiny positive fraction, NEVER a negative number!).",
-    "intuition": "Walk down the powers of $2$, dividing by $2$ at every step: $2^3 = 8 \\xrightarrow{\\div 2} 2^2 = 4 \\xrightarrow{\\div 2} 2^1 = 2$. Keep dividing by $2$! One more step gives $2^0 = 2 \\div 2 = 1$—dividing any nonzero number by itself is ALWAYS $1$, never $0$! Keep going past zero: $2^{-1} = 1 \\div 2 = \\frac{1}{2}$, $2^{-2} = \\frac{1}{4}$, and $2^{-3} = \\frac{1}{8}$. Notice two huge truths: a negative exponent NEVER makes a positive base negative (it flips the base across the fraction bar to its reciprocal!), and in $5x^0$, the lazy exponent $0$ ONLY sees $x$, so $5x^0 = 5(1) = 5$, whereas $(5x)^0 = 1$!",
+    "whyItMatters": "\"Repeated multiplication\" does not explain zero and negative exponents. How can you multiply a number $-3$ times? Divide down a list of powers one step at a time, and you will see why $x^0 = 1$ (never $0$) and why $2^{-3} = \\frac{1}{8}$ (a small positive fraction, never a negative number).",
+    "intuition": "Go down the powers of $2$, dividing by $2$ at every step: $2^3 = 8 \\xrightarrow{\\div 2} 2^2 = 4 \\xrightarrow{\\div 2} 2^1 = 2$.\n\nOne more step gives $2^0 = 2 \\div 2 = 1$. A nonzero number divided by itself is always $1$, never $0$.\n\nKeep going past zero: $2^{-1} = 1 \\div 2 = \\frac{1}{2}$, $2^{-2} = \\frac{1}{4}$ and $2^{-3} = \\frac{1}{8}$. A negative exponent never makes a positive base negative. It turns the power into its **reciprocal**, on the other side of the fraction bar.\n\nAn exponent applies only to what it touches. In $5x^0$, the exponent $0$ applies only to $x$, so $5x^0 = 5(1) = 5$. In $(5x)^0$, it applies to everything in the parentheses, so $(5x)^0 = 1$. In both, $x$ is not $0$.",
     "keyRule": {
       "label": "Zero Exponent & Reciprocal Flip Rules",
       "latex": "b^0 = 1 \\; (b \\neq 0), \\qquad b^{-n} = \\frac{1}{b^n}, \\qquad \\frac{1}{b^{-n}} = b^n",
-      "summary": "Any nonzero base to the 0 power is 1 (watch parentheses: 5x⁰ = 5 vs. (5x)⁰ = 1). A negative exponent moves ONLY its own base across the fraction bar and turns the exponent positive."
+      "summary": "Any nonzero base to the 0 power is 1 (watch parentheses: 5x⁰ = 5 vs. (5x)⁰ = 1). A negative exponent moves only its own base across the fraction bar and turns the exponent positive."
     },
     "steps": [
       {
         "title": "Check what the zero exponent actually touches",
-        "body": "Just like Unit 1 sign-exponent traps, $0$ only hits what sits directly left of it: $5x^0 = 5 \\cdot 1 = 5$, while $(5x)^0 = 1$."
+        "body": "As with signs and exponents in Unit 1, the $0$ applies only to what is directly to its left: $5x^0 = 5 \\cdot 1 = 5$, while $(5x)^0 = 1$."
       },
       {
-        "title": "Turn negative exponents into reciprocals (never negative numbers!)",
+        "title": "Turn negative exponents into reciprocals (never negative numbers)",
         "body": "Move any negative-exponent factor across the fraction bar to make its exponent positive: $2^{-3} = \\frac{1}{2^3} = \\frac{1}{8}$ and $\\frac{1}{y^{-4}} = y^4$."
       },
       {
-        "title": "Keep negative BASES negative if the exponent is odd",
-        "body": "In $(-2)^{-3}$, the negative exponent flips the base to the bottom while the negative BASE stays negative: $\\frac{1}{(-2)^3} = -\\frac{1}{8}$."
+        "title": "Keep negative bases negative if the exponent is odd",
+        "body": "In $(-2)^{-3}$, the negative exponent flips the base to the bottom while the negative base stays negative: $\\frac{1}{(-2)^3} = -\\frac{1}{8}$."
       },
       {
         "title": "Simplify quotients with positive exponents only",
@@ -172,7 +172,7 @@ export const U7_LESSONS: Record<string, Lesson> = {
       {
         "type": "worked-example",
         "title": "Example 1 — Clean Walk-Through (Simplifying Negative-Exponent Quotient)",
-        "prompt": "Simplify using ONLY positive exponents:",
+        "prompt": "Simplify using only positive exponents:",
         "promptLatex": "\\frac{x^{-2}y^3}{x^4y^{-1}}",
         "steps": [
           {
@@ -213,7 +213,7 @@ export const U7_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Turning a negative exponent into a negative number",
-        "text": "A negative exponent means **reciprocal** (dividing by $2$ three times), NEVER multiplying by $-1$. Divide-down ladder: $2^1 = 2 \\to 2^0 = 1 \\to 2^{-1} = \\frac{1}{2} \\to 2^{-2} = \\frac{1}{4} \\to 2^{-3} = \\frac{1}{8}$ (stays positive!).",
+        "text": "A negative exponent means **reciprocal** (here, dividing by $2$ three times). It never means multiplying by $-1$. Divide down: $2^1 = 2 \\to 2^0 = 1 \\to 2^{-1} = \\frac{1}{2} \\to 2^{-2} = \\frac{1}{4} \\to 2^{-3} = \\frac{1}{8}$. The value stays positive.",
         "wrongLatex": "2^{-3} = -6 \\quad \\text{or} \\quad 2^{-3} = -8",
         "rightLatex": "2^{-3} = \\frac{1}{2^3} = \\frac{1}{8}"
       },
@@ -255,7 +255,7 @@ export const U7_LESSONS: Record<string, Lesson> = {
           "correct": false
         }
       ],
-      "counterexample": "Stepping down by ÷2: 2¹ = 2, 2⁰ = 1, 2⁻¹ = 1/2, 2⁻² = 1/4, 2⁻³ = 1/8 (positive fraction, not -6!).",
+      "counterexample": "Stepping down by ÷2: 2¹ = 2, 2⁰ = 1, 2⁻¹ = 1/2, 2⁻² = 1/4, 2⁻³ = 1/8. That is a positive fraction, not -6.",
       "fixedLatex": "2^{-3} = \\frac{1}{2^3} = \\frac{1}{8}"
     },
     "widgets": [],
@@ -272,17 +272,17 @@ export const U7_LESSONS: Record<string, Lesson> = {
       "U0.S1",
       "U1.S4"
     ],
-    "whyItMatters": "Recognizing perfect squares up to $15^2 = 225$ and perfect cubes up to $6^3 = 216$ on sight powers BOTH radical simplification (next lesson) and the Pythagorean Theorem in Unit 9. And when a square root is not a whole number (like $\\sqrt{54}$), trapping it between two consecutive integers lets you estimate its size instantly without a calculator.",
-    "intuition": "A square root $\\sqrt{n}$ simply asks: *\"What non-negative number multiplied by itself equals $n$?\"* So $\\sqrt{49} = 7$ because $7^2 = 49$ (NEVER divide $49$ by $2$!). What about $\\sqrt{54}$, where $54$ is NOT a perfect square? Trap $54$ between its two nearest perfect-square neighbors: $49 < 54 < 64$. Taking the square root of all three gives $7 < \\sqrt{54} < 8$—and because $54$ is much closer to $49$ than to $64$, $\\sqrt{54}$ is roughly $7.3$. Also watch one huge rule that bridges straight to Unit 9: square roots split across **multiplication** ($\\sqrt{9 \\cdot 16} = 3 \\cdot 4 = 12$), NEVER across **addition** ($\\sqrt{9 + 16} = \\sqrt{25} = 5$, NOT $3 + 4 = 7$)!",
+    "whyItMatters": "If you know the perfect squares up to $15^2 = 225$ and the perfect cubes up to $6^3 = 216$, the next lesson (simplifying radicals) and the Pythagorean Theorem in Unit 9 will be easier. When a square root is not a whole number, like $\\sqrt{54}$, you can place it between two consecutive integers to estimate its size.",
+    "intuition": "A square root $\\sqrt{n}$ asks: *\"What non-negative number multiplied by itself equals $n$?\"* So $\\sqrt{49} = 7$, because $7^2 = 49$. Do not divide $49$ by $2$.\n\nThe number $54$ is not a perfect square, so place it between the two nearest perfect squares: $49 < 54 < 64$. Take the square root of all three: $7 < \\sqrt{54} < 8$. Because $54$ is closer to $49$ than to $64$, $\\sqrt{54}$ is closer to $7$. It is about $7.3$.\n\nOne rule matters again in Unit 9. A square root splits across **multiplication**: $\\sqrt{9 \\cdot 16} = 3 \\cdot 4 = 12$. It never splits across **addition**: $\\sqrt{9 + 16} = \\sqrt{25} = 5$, not $3 + 4 = 7$.",
     "keyRule": {
       "label": "Consecutive-Integer Bounding & No-Addition-Split Rule",
       "latex": "k^2 < n < (k+1)^2 \\implies k < \\sqrt{n} < k + 1 \\qquad | \\qquad \\sqrt{a + b} \\neq \\sqrt{a} + \\sqrt{b}",
-      "summary": "Know squares 1²–15² and cubes 1³–6³ cold. Trap non-squares between neighboring perfect squares—and always add INSIDE a root before taking the square root."
+      "summary": "Memorize the squares 1²–15² and the cubes 1³–6³. Place non-squares between neighboring perfect squares. Always add inside a root before taking the square root."
     },
     "steps": [
       {
-        "title": "Lock in the high-value squares (11²–15²) and cubes (1³–6³)",
-        "body": "Squares: $11^2=121, 12^2=144, 13^2=169, 14^2=196, 15^2=225$. Cubes: $2^3=8, 3^3=27, 4^3=64, 5^3=125, 6^3=216$."
+        "title": "Memorize the squares (11²–15²) and cubes (1³–6³)",
+        "body": "Squares: $11^2=121, 12^2=144, 13^2=169, 14^2=196, 15^2=225$. Cubes: $1^3=1, 2^3=8, 3^3=27, 4^3=64, 5^3=125, 6^3=216$."
       },
       {
         "title": "Trap non-perfect squares between consecutive perfect squares",
@@ -290,10 +290,10 @@ export const U7_LESSONS: Record<string, Lesson> = {
       },
       {
         "title": "Watch cube roots of negative numbers",
-        "body": "Unlike square roots, cube roots CAN be negative because three negatives multiply to a negative: $\\sqrt[3]{-27} = -3$ since $(-3)^3 = -27$."
+        "body": "Unlike square roots, cube roots can be negative because three negatives multiply to a negative: $\\sqrt[3]{-27} = -3$ since $(-3)^3 = -27$."
       },
       {
-        "title": "Always combine addition INSIDE a square root first",
+        "title": "Always combine addition inside a square root first",
         "body": "A radical bar acts like a grouping symbol: evaluate $\\sqrt{9 + 16} = \\sqrt{25} = 5$ before taking the root."
       }
     ],
@@ -302,12 +302,12 @@ export const U7_LESSONS: Record<string, Lesson> = {
       "type": "contrast-card",
       "title": "Perfect-Square Bounding & √(9 + 16) vs. √(9 · 16)",
       "left": {
-        "title": "Root Splits Over × (Legal!)",
+        "title": "Root Splits Over × (Allowed)",
         "latex": "\\sqrt{9 \\cdot 16} = \\sqrt{144} = 12",
         "summary": "The root of a product splits: $\\sqrt{9} \\cdot \\sqrt{16} = 3 \\cdot 4 = 12$ ✓."
       },
       "right": {
-        "title": "Root NEVER Splits Over + (Illegal!)",
+        "title": "Root Never Splits Over + (Not Allowed)",
         "latex": "\\sqrt{9 + 16} = \\sqrt{25} = 5",
         "summary": "The root of a sum does not split: $3 + 4 = 7$, but $\\sqrt{25} = 5$. Add inside the root first."
       },
@@ -319,13 +319,13 @@ export const U7_LESSONS: Record<string, Lesson> = {
         },
         {
           "leftLatex": "\\sqrt{9} \\cdot \\sqrt{16} = 3 \\cdot 4 = 12 \\;\\checkmark",
-          "rightLatex": "\\sqrt{9} + \\sqrt{16} = 3 + 4 = 7 \\neq 5 \\;(\\text{FAIL!})",
-          "note": "Splitting over × matches (12 = 12); splitting over + breaks (7 ≠ 5)!"
+          "rightLatex": "\\sqrt{9} + \\sqrt{16} = 3 + 4 = 7 \\neq 5 \\;(\\text{does not match})",
+          "note": "Splitting over × matches (12 = 12). Splitting over + does not (7 ≠ 5)."
         },
         {
           "leftLatex": "\\text{Bounding } \\sqrt{54}: \\; 49 < 54 < 64",
           "rightLatex": "\\implies 7 < \\sqrt{54} < 8",
-          "note": "Use neighboring perfect squares to trap any non-square root cleanly."
+          "note": "Use neighboring perfect squares to bound any root that is not a whole number."
         }
       ]
     },
@@ -362,13 +362,13 @@ export const U7_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Splitting a square root across + or −",
-        "text": "Square roots NEVER distribute over addition or subtraction—always simplify the sum inside first. Square both sides to check: $7^2 = 49 \\neq 25$, while $5^2 = 25\\;\\checkmark$!",
+        "text": "Square roots never distribute over addition or subtraction. Simplify the sum inside first. Square both answers to check: $7^2 = 49 \\neq 25$, while $5^2 = 25\\;\\checkmark$.",
         "wrongLatex": "\\sqrt{9 + 16} = \\sqrt{9} + \\sqrt{16} = 3 + 4 = 7",
         "rightLatex": "\\sqrt{9 + 16} = \\sqrt{25} = 5"
       },
       {
         "title": "Dividing by 2 instead of taking a square root",
-        "text": "A square root asks what number times ITSELF gives $64$—NOT half of $64$! Check by squaring: $32 \\times 32 = 1024 \\neq 64$, while $8 \\times 8 = 64\\;\\checkmark$.",
+        "text": "A square root asks what number times itself gives $64$, not half of $64$. Check by squaring: $32 \\times 32 = 1024 \\neq 64$, while $8 \\times 8 = 64\\;\\checkmark$.",
         "wrongLatex": "\\sqrt{64} = 32 \\quad \\text{or} \\quad \\sqrt{50} = 25",
         "rightLatex": "\\sqrt{64} = 8 \\quad (\\text{since } 8 \\times 8 = 64)"
       }
@@ -424,29 +424,29 @@ export const U7_LESSONS: Record<string, Lesson> = {
       "U0.S3",
       "U7.S3"
     ],
-    "whyItMatters": "In Algebra I and Unit 9's Pythagorean Theorem, ugly rounded decimals like $8.48528...$ lose exactness. Writing $\\sqrt{72}$ cleanly as $6\\sqrt{2}$ keeps the answer 100% exact without a calculator—as long as you pull out the **LARGEST** perfect square factor so nothing square-divisible stays trapped inside.",
-    "intuition": "Because square roots DO split cleanly over multiplication ($\\sqrt{a \\cdot b} = \\sqrt{a}\\cdot\\sqrt{b}$), your job is to split the number inside into **(Biggest Perfect Square) × (Square-Free Leftover)**. Look at $\\sqrt{72}$: many students spot $4$ first and write $\\sqrt{72} = \\sqrt{4 \\cdot 18} = 2\\sqrt{18}$—and stop too early! Look closely at $18$: it STILL hides the perfect square $9$ inside it ($18 = 9 \\cdot 2$)! Testing perfect squares from the TOP down ($64, 49, 36, 25, 16, 9, 4$) catches $36$ immediately: $\\sqrt{72} = \\sqrt{36 \\cdot 2} = 6\\sqrt{2}$. And if a coefficient already sits out front, like $3\\sqrt{20}$, multiply the pulled-out root into it: $3\\sqrt{4 \\cdot 5} = 3 \\cdot 2\\sqrt{5} = 6\\sqrt{5}$.",
+    "whyItMatters": "In Algebra I and in Unit 9's Pythagorean Theorem, a rounded decimal like $8.48528...$ is not exact. Writing $\\sqrt{72}$ as $6\\sqrt{2}$ keeps the answer exact without a calculator. To finish, you must take out the **largest** perfect square factor, so that no perfect square is left inside.",
+    "intuition": "Square roots split over multiplication: $\\sqrt{a \\cdot b} = \\sqrt{a}\\cdot\\sqrt{b}$. So split the number inside into its **largest perfect square** times a **square-free** leftover. Square-free means that no perfect square greater than $1$ divides it.\n\nLook at $\\sqrt{72}$. If you notice $4$ first, you get $\\sqrt{72} = \\sqrt{4 \\cdot 18} = 2\\sqrt{18}$. You are not finished, because $18 = 9 \\cdot 2$ still contains the perfect square $9$.\n\nTest perfect squares from the top down ($64, 49, 36, 25, 16, 9, 4$) and you find $36$: $\\sqrt{72} = \\sqrt{36 \\cdot 2} = 6\\sqrt{2}$.\n\nIf a coefficient is already in front, as in $3\\sqrt{20}$, multiply the root you take out by it: $3\\sqrt{4 \\cdot 5} = 3 \\cdot 2\\sqrt{5} = 6\\sqrt{5}$.",
     "keyRule": {
       "label": "Extract the Largest Perfect Square Factor",
-      "latex": "\\sqrt{k^2 \\cdot m} = k\\sqrt{m} \\qquad (\\text{where } m \\text{ has NO perfect square factor } > 1)",
+      "latex": "\\sqrt{k^2 \\cdot m} = k\\sqrt{m} \\qquad (\\text{where } m \\text{ has no perfect square factor } > 1)",
       "summary": "Test perfect squares from largest to smallest (64, 49, 36, 25, 16, 9, 4), split into √(square) · √(leftover), and multiply any extracted integer into an existing front coefficient."
     },
     "steps": [
       {
-        "title": "Scan perfect squares from BIGGEST down to 4",
-        "body": "Test $100, 81, 64, 49, 36, 25, 16, 9, 4$ to find the LARGEST perfect square that divides evenly into the radicand."
+        "title": "Scan perfect squares from biggest down to 4",
+        "body": "Test $100, 81, 64, 49, 36, 25, 16, 9, 4$ to find the largest perfect square that divides evenly into the radicand."
       },
       {
         "title": "Split the radical across multiplication",
         "body": "Rewrite $\\sqrt{72} = \\sqrt{36 \\cdot 2} = \\sqrt{36} \\cdot \\sqrt{2}$."
       },
       {
-        "title": "Take the square root of the square factor ONLY",
+        "title": "Take the square root of the square factor only",
         "body": "$\\sqrt{36}$ becomes $6$ outside the root, while $\\sqrt{2}$ stays inside: $6\\sqrt{2}$. If a front number was already there (like $3\\sqrt{20} = 3 \\cdot 2\\sqrt{5}$), multiply them ($6\\sqrt{5}$)."
       },
       {
         "title": "Inspect the leftover inside for hidden squares",
-        "body": "Verify $4, 9, 16, 25$ do NOT divide the remaining number inside. If one does (like $18$ in $2\\sqrt{18}$), split once more and multiply the outside numbers!"
+        "body": "Verify that $4, 9, 16, 25$ do not divide the number left inside. If one does (like $18$ in $2\\sqrt{18}$), split once more and multiply the outside numbers."
       }
     ],
     "microLabId": "U7.M3",
@@ -460,17 +460,17 @@ export const U7_LESSONS: Record<string, Lesson> = {
         "steps": [
           {
             "latex": "\\sqrt{36 \\cdot 2}",
-            "annotation": "Scan squares downward (64? no. 49? no. 36? Yes, 72 = 36 · 2!)."
+            "annotation": "Scan squares downward (64? No. 49? No. 36? Yes, 72 = 36 · 2)."
           },
           {
             "latex": "\\sqrt{36} \\cdot \\sqrt{2} = 6\\sqrt{2}",
-            "annotation": "Pull √36 = 6 outside. Leftover 2 has no square factors > 1, so we are done!"
+            "annotation": "Take √36 = 6 outside. The leftover 2 has no square factor greater than 1, so you are done."
           }
         ]
       },
       {
         "type": "worked-example",
-        "title": "Example 2 — Don't Stop Too Early on √48!",
+        "title": "Example 2 — Don't Stop Too Early on √48",
         "prompt": "Simplify completely:",
         "promptLatex": "\\sqrt{48}",
         "steps": [
@@ -495,14 +495,14 @@ export const U7_LESSONS: Record<string, Lesson> = {
     ],
     "traps": [
       {
-        "title": "Stopping before extracting the LARGEST perfect square",
-        "text": "$18$ is NOT square-free ($18 = 9 \\cdot 2$), so $2\\sqrt{18}$ is only half-simplified! Finish splitting $2\\sqrt{18} = 2\\sqrt{9 \\cdot 2} = 2 \\cdot 3\\sqrt{2} = 6\\sqrt{2}\\;\\checkmark$.",
+        "title": "Stopping before extracting the largest perfect square",
+        "text": "$18$ is not square-free ($18 = 9 \\cdot 2$), so $2\\sqrt{18}$ is not fully simplified. Finish it: $2\\sqrt{18} = 2\\sqrt{9 \\cdot 2} = 2 \\cdot 3\\sqrt{2} = 6\\sqrt{2}\\;\\checkmark$.",
         "wrongLatex": "\\sqrt{72} = \\sqrt{4 \\cdot 18} = 2\\sqrt{18}",
         "rightLatex": "\\sqrt{72} = \\sqrt{36 \\cdot 2} = 6\\sqrt{2}"
       },
       {
         "title": "Forgetting to take the square root of the pulled-out factor",
-        "text": "$25$ only leaves the radical AFTER you take its square root ($\\sqrt{25} = 5$)! $\\sqrt{75}$ is between $8$ and $9$ (since $64 < 75 < 81$), so $25\\sqrt{3} \\approx 43$ is way too big!",
+        "text": "$25$ leaves the radical as its square root, $\\sqrt{25} = 5$. Check the size: $\\sqrt{75}$ is between $8$ and $9$ (since $64 < 75 < 81$), so $25\\sqrt{3} \\approx 43$ is much too big.",
         "wrongLatex": "\\sqrt{75} = \\sqrt{25 \\cdot 3} = 25\\sqrt{3}",
         "rightLatex": "\\sqrt{75} = \\sqrt{25 \\cdot 3} = 5\\sqrt{3}"
       }

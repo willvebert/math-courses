@@ -11,12 +11,12 @@ export const U6_LESSONS: Record<string, Lesson> = {
       "U2.S1",
       "U2.S4"
     ],
-    "whyItMatters": "A unit rate tells you the price or speed for ONE single unit—like dollars per pound or miles per hour—so you can compare deals and spot real-world scaling instantly. Learning to test whether a table is truly proportional (checking $\\frac{y}{x}$ on EVERY row) also builds the foundation for Unit 8 linear functions, where a hidden starting fee $+b$ breaks proportionality.",
-    "intuition": "Suppose a table shows total cost $y$ for $x$ concert tickets: $2$ tickets cost 30 dollars, $4$ tickets cost 60 dollars, and $6$ tickets cost 90 dollars. Divide $\\frac{y}{x}$ on every row: $\\frac{30}{2} = 15$, $\\frac{60}{4} = 15$, and $\\frac{90}{6} = 15$. Because the ratio stays locked at $k = 15$ across EVERY row (and $0$ tickets would cost 0 dollars), this table is **proportional** ($y = 15x$). Now add a flat 10-dollar service fee ($y = 15x + 10$): $2$ tickets cost 40 dollars ($\\frac{40}{2} = 20$), while $4$ tickets cost 70 dollars ($\\frac{70}{4} = 17.5$). Even though the price still climbs by 30 dollars every $2$ tickets, the ratios $\\frac{y}{x}$ do NOT match—so the table is **NOT proportional**!",
+    "whyItMatters": "A unit rate is the price or speed for one single unit, such as dollars per pound or miles per hour. It lets you compare deals. In this lesson you will also test whether a table is **proportional** by checking $\\frac{y}{x}$ on every row. In Unit 8 you will see why a starting fee, $+b$, breaks proportionality.",
+    "intuition": "A table shows the total cost $y$ for $x$ concert tickets: $2$ tickets cost 30 dollars, $4$ cost 60 dollars, and $6$ cost 90 dollars. Divide $\\frac{y}{x}$ on every row: $\\frac{30}{2} = 15$, $\\frac{60}{4} = 15$ and $\\frac{90}{6} = 15$.\n\nThe ratio is $k = 15$ on every row, and $0$ tickets would cost 0 dollars. So this table is **proportional**: $y = 15x$.\n\nNow add a flat 10-dollar service fee: $y = 15x + 10$. Now $2$ tickets cost 40 dollars ($\\frac{40}{2} = 20$) and $4$ tickets cost 70 dollars ($\\frac{70}{4} = 17.5$).\n\nThe price still goes up by 30 dollars for every $2$ tickets, but the ratios $\\frac{y}{x}$ do not match. So this table is **not proportional**.",
     "keyRule": {
       "label": "Constant of Proportionality Test",
-      "latex": "\\frac{y}{x} = k \\text{ (same constant for EVERY row)} \\iff y = kx \\text{ (Proportional)}",
-      "summary": "Divide y by x on at least two rows (preferably all rows). If y/x changes even slightly—often because of a hidden +b starting fee—the relationship is NOT proportional."
+      "latex": "\\frac{y}{x} = k \\text{ (same constant for every row)} \\iff y = kx \\text{ (Proportional)}",
+      "summary": "Divide y by x on every row. If y/x changes even slightly, often because of a starting fee +b, the relationship is not proportional."
     },
     "steps": [
       {
@@ -24,16 +24,16 @@ export const U6_LESSONS: Record<string, Lesson> = {
         "body": "Put the quantity you want per single unit on top and divide by the bottom: $\\$18$ for $4$ pounds $\\implies \\frac{18}{4} = \\$4.50$ per pound."
       },
       {
-        "title": "Test y ÷ x across EVERY row of a table",
-        "body": "Do NOT stop after checking just one row or noticing a steady pattern in $y$! Compute $\\frac{y}{x}$ on row 1, row 2, and row 3."
+        "title": "Test y ÷ x across every row of a table",
+        "body": "Do not stop after one row, and do not rely on a steady pattern in $y$. Compute $\\frac{y}{x}$ on row 1, row 2 and row 3."
       },
       {
         "title": "Check for a hidden starting offset (+b)",
-        "body": "If $(0, 0)$ would NOT fit the table (e.g., a flat fee at $x = 0$), the ratios $\\frac{y}{x}$ will shrink or grow across rows, proving it is non-proportional."
+        "body": "If $(0, 0)$ would not fit the table, for example because of a flat fee at $x = 0$, the ratios $\\frac{y}{x}$ change from row to row. The table is not proportional."
       },
       {
         "title": "Write y = kx when proportional",
-        "body": "Once every row gives the same $k = \\frac{y}{x}$, write the clean equation $y = kx$ to predict any new value instantly."
+        "body": "Once every row gives the same $k = \\frac{y}{x}$, write the equation $y = kx$. Use it to predict any new value."
       }
     ],
     "microLabId": null,
@@ -59,12 +59,12 @@ export const U6_LESSONS: Record<string, Lesson> = {
         {
           "leftLatex": "(4, 24): \\; \\frac{24}{4} = 6",
           "rightLatex": "(4, 28): \\; \\frac{28}{4} = 7",
-          "note": "Check y/x on the second row—Right already changed from 8 to 7!"
+          "note": "Check y/x on the second row. On the right it has already changed from 8 to 7."
         },
         {
           "leftLatex": "(6, 36): \\; \\frac{36}{6} = 6 \\;(\\text{Constant } k = 6\\;\\checkmark)",
-          "rightLatex": "(6, 40): \\; \\frac{40}{6} = 6\\frac{2}{3} \\;(\\text{NOT proportional!})",
-          "note": "Both climb by +12 each step, yet only Left keeps y/x constant!"
+          "rightLatex": "(6, 40): \\; \\frac{40}{6} = 6\\frac{2}{3} \\;(\\text{not proportional})",
+          "note": "Both go up by 12 each step, but only the left side keeps y/x constant."
         }
       ]
     },
@@ -93,7 +93,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
         "steps": [
           {
             "latex": "\\frac{8}{1} = 8 \\neq \\frac{16}{3} \\neq \\frac{24}{5}",
-            "annotation": "Because y/x is not constant across rows, the table is NOT proportional."
+            "annotation": "Because y/x is not constant across rows, the table is not proportional."
           }
         ]
       }
@@ -101,13 +101,13 @@ export const U6_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Calling any steady linear table 'proportional' without checking y/x",
-        "text": "A steady step ($+3$) only proves the table is linear—proportional tables MUST also pass through $(0, 0)$ so $\\frac{y}{x}$ stays identical on every row. Row 1 gives $\\frac{7}{1} = 7$, while Row 2 gives $\\frac{10}{2} = 5 \\neq 7$.",
+        "text": "A steady step ($+3$) shows only that the table is linear. A proportional table must also pass through $(0, 0)$, so that $\\frac{y}{x}$ is the same on every row. Here Row 1 gives $\\frac{7}{1} = 7$, but Row 2 gives $\\frac{10}{2} = 5 \\neq 7$.",
         "wrongLatex": "(1, 7), (2, 10), (3, 13) \\text{ goes up by } +3 \\implies \\text{Proportional}",
-        "rightLatex": "\\frac{7}{1} = 7 \\neq \\frac{10}{2} = 5 \\implies \\text{NOT Proportional } (y = 3x + 4)"
+        "rightLatex": "\\frac{7}{1} = 7 \\neq \\frac{10}{2} = 5 \\implies \\text{not proportional } (y = 3x + 4)"
       },
       {
         "title": "Dividing x by y instead of y by x for 'cost per item'",
-        "text": "The word **\"per\"** acts like the fraction bar: *dollars per bar* puts dollars on top and bars on bottom. If bars cost $\\$0.80$ each, $8$ bars would only cost $8 \\times 0.80 = \\$6.40$, NOT $\\$10$!",
+        "text": "The word **\"per\"** acts like the fraction bar: *dollars per bar* puts dollars on top and bars on the bottom. If bars cost $\\$0.80$ each, $8$ bars would cost only $8 \\times 0.80 = \\$6.40$, not $\\$10$.",
         "wrongLatex": "\\$10 \\text{ for } 8 \\text{ bars} \\implies \\frac{8}{10} = \\$0.80 \\text{ per bar}",
         "rightLatex": "\\frac{\\$10}{8 \\text{ bars}} = \\$1.25 \\text{ per bar}"
       }
@@ -143,7 +143,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
         }
       ],
       "counterexample": "$\\frac{9}{2} = 4.5$, but $\\frac{13}{4} = 3.25$. The ratios do not match.",
-      "fixedLatex": "\\frac{9}{2} \\neq \\frac{13}{4} \\implies \\text{NOT proportional}"
+      "fixedLatex": "\\frac{9}{2} \\neq \\frac{13}{4} \\implies \\text{not proportional}"
     },
     "widgets": [],
     "visual": null,
@@ -320,12 +320,12 @@ export const U6_LESSONS: Record<string, Lesson> = {
       "U2.S3",
       "U6.S1"
     ],
-    "whyItMatters": "Should you multiply by $12$ or divide by $12$ when converting feet to inches—or miles per hour to feet per second? Guessing \"multiply or divide\" falls apart on two-step conversions. Writing conversion facts as fractions and letting matching units cancel diagonally takes 100% of the guesswork out forever.",
-    "intuition": "Because $12\\text{ in} = 1\\text{ ft}$, the fraction $\\frac{12\\text{ in}}{1\\text{ ft}}$ equals $1$—and so does its flipped twin $\\frac{1\\text{ ft}}{12\\text{ in}}$! Multiplying by $1$ never changes a physical measurement; it only changes the unit label. Which version do you pick? Just like pre-canceling numbers in Unit 2, units cancel ONLY when one sits on TOP and the matching unit sits on BOTTOM! To convert $5\\text{ ft}$ into inches, start with $\\frac{5\\text{ ft}}{1}$ (`ft` is on top), so put `1 ft` on the BOTTOM: $\\frac{5\\;\\cancel{\\text{ft}}}{1} \\cdot \\frac{12\\text{ in}}{1\\;\\cancel{\\text{ft}}} = 60\\text{ in}$. If you accidentally put `ft` on top too, you would get $\\text{ft}^2/\\text{in}$—an instant visual alarm that the card is upside down!",
+    "whyItMatters": "To convert feet to inches, should you multiply by $12$ or divide by $12$? Guessing gets harder when a conversion takes two steps, such as miles per hour to feet per second. If you write each conversion fact as a fraction and cancel matching units, the units show you what to do.",
+    "intuition": "Because $12\\text{ in} = 1\\text{ ft}$, the fraction $\\frac{12\\text{ in}}{1\\text{ ft}}$ equals $1$. So does the flipped fraction, $\\frac{1\\text{ ft}}{12\\text{ in}}$. Multiplying by $1$ never changes a measurement. It changes only the unit label.\n\nWhich one do you pick? Units cancel the way numbers did in Unit 2: one must be on top and the matching one on the bottom.\n\nTo convert $5\\text{ ft}$ to inches, start with $\\frac{5\\text{ ft}}{1}$. The unit `ft` is on top, so put `1 ft` on the bottom: $\\frac{5\\;\\cancel{\\text{ft}}}{1} \\cdot \\frac{12\\text{ in}}{1\\;\\cancel{\\text{ft}}} = 60\\text{ in}$.\n\nIf you put `ft` on top both times, you get $\\text{ft}^2/\\text{in}$. A strange unit like that tells you the fraction is upside down.",
     "keyRule": {
       "label": "Diagonal Unit Cancellation",
       "latex": "\\frac{5\\;\\cancel{\\text{ft}}}{1} \\times \\frac{12\\text{ in}}{1\\;\\cancel{\\text{ft}}} = 60\\text{ in}",
-      "summary": "Place every conversion fraction so the unwanted unit sits diagonally OPPOSITE (top vs. bottom) to cancel out, leaving only the target unit."
+      "summary": "Place every conversion fraction so the unwanted unit sits diagonally opposite (top vs. bottom) to cancel out, leaving only the target unit."
     },
     "steps": [
       {
@@ -334,15 +334,15 @@ export const U6_LESSONS: Record<string, Lesson> = {
       },
       {
         "title": "Choose conversion fractions that put unwanted units diagonally opposite",
-        "body": "If `mi` is on TOP, multiply by $\\frac{5280\\text{ ft}}{1\\text{ mi}}$ so `mi` sits on the BOTTOM and cancels. If `hr` is on BOTTOM, put `1 hr` on TOP ($\\frac{1\\text{ hr}}{3600\\text{ sec}}$)."
+        "body": "If `mi` is on top, multiply by $\\frac{5280\\text{ ft}}{1\\text{ mi}}$ so that `mi` is on the bottom and cancels. If `hr` is on the bottom, put `1 hr` on top ($\\frac{1\\text{ hr}}{3600\\text{ sec}}$)."
       },
       {
-        "title": "Cancel matching units AND pre-cancel numbers before multiplying",
-        "body": "Strike out diagonal matching units, verify ONLY your desired unit survives, and shrink shared numeric factors (like $60$ and $3600$) before multiplying."
+        "title": "Cancel matching units and pre-cancel numbers before multiplying",
+        "body": "Cross out matching units and check that only the unit you want is left. Then divide out shared factors (like $60$ and $3600$) before you multiply."
       },
       {
-        "title": "Sanity-check the size of your answer",
-        "body": "Smaller units need MORE of them ($5\\text{ ft} = 60\\text{ in}$, bigger number); larger units need FEWER of them ($36\\text{ in} = 3\\text{ ft}$, smaller number)."
+        "title": "Check the size of your answer",
+        "body": "Smaller units need more of them ($5\\text{ ft} = 60\\text{ in}$, bigger number); larger units need fewer of them ($36\\text{ in} = 3\\text{ ft}$, smaller number)."
       }
     ],
     "microLabId": "U6.M2",
@@ -384,13 +384,13 @@ export const U6_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Using an upside-down conversion factor (same-level units)",
-        "text": "Units on the SAME level do NOT cancel—they multiply into $\\text{ft}^2/\\text{in}$! $4$ feet is taller than a yardstick, so it MUST be $48$ inches, definitely not $\\frac{1}{3}$ of an inch!",
+        "text": "Units on the same level do not cancel. They multiply into $\\text{ft}^2/\\text{in}$. Check the size too: $4$ feet is longer than a yardstick, so it must be $48$ inches, not $\\frac{1}{3}$ of an inch.",
         "wrongLatex": "\\frac{4\\text{ ft}}{1} \\cdot \\frac{1\\text{ ft}}{12\\text{ in}} = \\frac{1}{3}\\text{ in}",
         "rightLatex": "\\frac{4\\;\\cancel{\\text{ft}}}{1} \\cdot \\frac{12\\text{ in}}{1\\;\\cancel{\\text{ft}}} = 48\\text{ in}"
       },
       {
-        "title": "Forgetting that a rate's BOTTOM unit cancels on TOP",
-        "text": "Because `sec` starts in the denominator, you must put `60 sec` in the NUMERATOR to cancel it diagonally. In a full minute ($60$ seconds), you travel $60\\times$ farther than in $1$ second: $30 \\times 60 = 1800\\text{ ft/min}$.",
+        "title": "Forgetting that a rate's bottom unit cancels on top",
+        "text": "Because `sec` starts in the denominator, put `60 sec` in the numerator to cancel it. In a full minute ($60$ seconds) you travel $60$ times as far as in $1$ second: $30 \\times 60 = 1800\\text{ ft/min}$.",
         "wrongLatex": "\\frac{30\\text{ ft}}{1\\text{ sec}} \\cdot \\frac{1\\text{ min}}{60\\text{ sec}}",
         "rightLatex": "\\frac{30\\text{ ft}}{1\\;\\cancel{\\text{sec}}} \\cdot \\frac{60\\;\\cancel{\\text{sec}}}{1\\text{ min}} = 1800\\text{ ft/min}"
       }
@@ -443,8 +443,8 @@ export const U6_LESSONS: Record<string, Lesson> = {
       "U2.S5",
       "U4.S1"
     ],
-    "whyItMatters": "Every everyday percent question—leaving a 15% tip, finding what percent you scored on a 25-question quiz, or finding the full total when $30\\%$ equals $18$—fits one single, clean equation: $\\text{Part} = \\text{Rate} \\times \\text{Whole}$. Pairing it with mental 10% and 25% building blocks lets you solve percents in seconds without a calculator.",
-    "intuition": "Forget clunky slogans like \"is over of\"—just translate English directly! The word **\"of\"** means multiply ($\\times$) and **\"is\"** means equals (`=`), giving $\\text{Part} = \\text{Rate} \\times \\text{Whole}$. Want $15\\%$ of $80$ in your head? Never multiply $0.15 \\times 80$ longhand—find $10\\%$ first by sliding the decimal one place left ($8$), take **half** of that for $5\\%$ ($4$), and add them: $8 + 4 = 12$! And when the **Whole** is unknown (\"$18$ is $30\\%$ of what number?\"), plug straight into $18 = 0.30w$ (or $\\frac{3}{10}w = 18$) and multiply by $\\frac{10}{3}$ to get $w = 60$ cleanly.",
+    "whyItMatters": "Many everyday percent questions fit one equation: $\\text{Part} = \\text{Rate} \\times \\text{Whole}$. You can use it for a 15% tip, for the percent you scored on a 25-question quiz, or for a total when you know that $30\\%$ of it is $18$. You will also learn to find 10% and 25% in your head.",
+    "intuition": "Translate the words of the question. The word **\"of\"** means multiply ($\\times$) and **\"is\"** means equals (`=`), which gives $\\text{Part} = \\text{Rate} \\times \\text{Whole}$.\n\nTo find $15\\%$ of $80$ in your head, start with $10\\%$. Move the decimal point one place left to get $8$. Take **half** of that for $5\\%$, which is $4$. Add them: $8 + 4 = 12$.\n\nSometimes the **Whole** is unknown, as in \"$18$ is $30\\%$ of what number?\" Write $18 = 0.30w$, or $\\frac{3}{10}w = 18$. Multiply both sides by $\\frac{10}{3}$ to get $w = 60$.",
     "keyRule": {
       "label": "The Percent Equation & 10% Building Block",
       "latex": "\\text{Part} = \\text{Rate} \\times \\text{Whole} \\qquad | \\qquad 10\\% \\text{ of } n = \\frac{n}{10},\\quad 5\\% = \\frac{1}{2}(10\\%)",
@@ -453,7 +453,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
     "steps": [
       {
         "title": "Match the three slots: Part, Rate (%), and Whole",
-        "body": "Read \"of\" right before the **Whole**, \"%\" marks the **Rate**, and the remaining amount is the **Part**."
+        "body": "\"Of\" comes right before the **Whole**. \"%\" marks the **Rate**. The remaining amount is the **Part**."
       },
       {
         "title": "Use mental 10% + 5% (or FDP fractions) when finding the Part",
@@ -464,7 +464,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
         "body": "For \"What percent of $40$ is $14$?\": $\\frac{14}{40} = \\frac{7}{20} = \\frac{35}{100} = 35\\%$."
       },
       {
-        "title": "Solve with a clean fraction when finding the Whole",
+        "title": "Solve with a fraction when finding the Whole",
         "body": "For \"$24$ is $60\\%$ of what number?\": $\\frac{3}{5}w = 24 \\implies w = 24 \\cdot \\frac{5}{3} = 8 \\cdot 5 = 40$."
       }
     ],
@@ -509,7 +509,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
         "steps": [
           {
             "latex": "24 = \\frac{3}{5}w",
-            "annotation": "Convert 60% into its clean Unit 2 benchmark fraction 3/5."
+            "annotation": "Convert 60% into its Unit 2 benchmark fraction, 3/5."
           },
           {
             "latex": "w = 24 \\cdot \\frac{5}{3} = 8 \\cdot 5 = 40",
@@ -533,13 +533,13 @@ export const U6_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Multiplying instead of dividing when the Whole is unknown",
-        "text": "$18$ is only $30\\%$ of the total, so the full $100\\%$ Whole MUST be larger than $18$—not $5.4$! Check $w = 60$: $30\\%$ of $60 = 18\\;\\checkmark$, whereas $30\\%$ of $5.4 = 1.62 \\neq 18$.",
+        "text": "$18$ is only $30\\%$ of the total, so the Whole must be larger than $18$. It cannot be $5.4$. Check $w = 60$: $30\\%$ of $60 = 18\\;\\checkmark$, but $30\\%$ of $5.4 = 1.62 \\neq 18$.",
         "wrongLatex": "\\text{\"18 is 30\\% of what?\"} \\implies 0.30 \\times 18 = 5.4",
         "rightLatex": "18 = 0.30w \\implies w = 18 \\div \\frac{3}{10} = 60"
       },
       {
         "title": "Forgetting to convert a percent to a decimal/fraction (off by 100×)",
-        "text": "\"Percent\" literally means *per 100* ($15\\% = \\frac{15}{100} = 0.15$). Always divide by $100$ before multiplying. $15\\%$ is a small slice of $80$ (less than a quarter, $20$), so $12$ makes sense while $1200$ is $100\\times$ too big.",
+        "text": "\"Percent\" means *per 100*: $15\\% = \\frac{15}{100} = 0.15$. Always divide by $100$ before multiplying. $15\\%$ of $80$ is less than a quarter of $80$, which is $20$. So $12$ makes sense, and $1200$ is $100$ times too big.",
         "wrongLatex": "15\\% \\text{ of } 80 = 15 \\times 80 = 1200",
         "rightLatex": "15\\% \\text{ of } 80 = 0.15 \\times 80 = 12"
       }

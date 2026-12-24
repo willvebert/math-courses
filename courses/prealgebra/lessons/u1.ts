@@ -10,12 +10,12 @@ export const U1_LESSONS: Record<string, Lesson> = {
     "prereqs": [
       "U0.S1"
     ],
-    "whyItMatters": "Every number on the number line carries two separate pieces of information: its direction from zero (positive right, negative left) and its distance from zero (absolute value). Understanding how absolute value bars behave—especially when a minus sign sits OUTSIDE the bars—prevents classic sign errors throughout equations and graphing.",
-    "intuition": "Think of absolute value $|a|$ as a ruler measuring straight-line distance from $0$. Because distance is never negative, both $7$ and $-7$ sit exactly $7$ units away from $0$, so $|7| = 7$ and $|-7| = 7$. Where students get tripped up is thinking absolute value bars magically erase a minus sign sitting *outside* them. Look at $-|-7|$: the bars first measure $|-7| = 7$, and THEN the outside minus sign says \"take the opposite of $7$,\" landing on $-7$. And when comparing two negative numbers like $-9$ and $-4$, remember that farther left on the number line is ALWAYS smaller: $-9 < -4$.",
+    "whyItMatters": "Every number on the number line tells you two things: its direction from zero (positive to the right, negative to the left) and its distance from zero (its absolute value). Knowing how absolute value bars work, especially with a minus sign outside them, prevents sign errors in equations and graphs.",
+    "intuition": "Think of absolute value $|a|$ as a ruler that measures distance from $0$. Distance is never negative. Both $7$ and $-7$ are $7$ units from $0$, so $|7| = 7$ and $|-7| = 7$.\n\nThe bars do not remove a minus sign that is *outside* them. In $-|-7|$, the bars first give $|-7| = 7$. Then the outside minus sign says \"take the opposite of $7$,\" so the answer is $-7$.\n\nWhen you compare two negative numbers, such as $-9$ and $-4$, the one farther left on the number line is always smaller: $-9 < -4$.",
     "keyRule": {
       "label": "Distance from Zero vs. Outside Negation",
       "latex": "|-a| = a \\qquad \\text{vs.} \\qquad -|a| = -a \\qquad (a > 0)",
-      "summary": "Absolute value bars measure distance from zero (never negative). Any minus sign OUTSIDE the bars is applied AFTER the bars are evaluated."
+      "summary": "Absolute value bars measure distance from zero (never negative). Any minus sign outside the bars is applied after the bars are evaluated."
     },
     "steps": [
       {
@@ -27,7 +27,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
         "body": "Turn the single number inside into its non-negative distance from zero: $|-12| = 12$ and $|0| = 0$."
       },
       {
-        "title": "Apply any minus sign sitting OUTSIDE the bars",
+        "title": "Apply any minus sign sitting outside the bars",
         "body": "In $-|-12|$, first get $|-12| = 12$, then attach the waiting outside minus sign to finish with $-12$."
       },
       {
@@ -54,7 +54,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
           },
           {
             "latex": "-(-8) = +8",
-            "annotation": "Parentheses are NOT absolute value bars; the opposite of -8 is +8."
+            "annotation": "Parentheses are not absolute value bars; the opposite of -8 is +8."
           }
         ]
       },
@@ -78,13 +78,13 @@ export const U1_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Distributing absolute value over subtraction",
-        "text": "Absolute value bars are grouping symbols—you must finish the subtraction inside BEFORE taking the distance from zero. The distance between $3$ and $10$ on a ruler is $7$ units, not $13$ units!",
+        "text": "Absolute value bars are grouping symbols, so finish the subtraction inside before you take the distance from zero. On a ruler, the distance between $3$ and $10$ is $7$ units, not $13$.",
         "wrongLatex": "|3 - 10| = |3| + |10| = 13",
         "rightLatex": "|3 - 10| = |-7| = 7"
       },
       {
         "title": "Thinking absolute value makes $-|-6|$ positive",
-        "text": "The bars only turn the inside $-6$ into $6$. The minus sign sitting OUTSIDE the bars is untouched and negates the result. Read $-|-6|$ aloud: \"the opposite of the distance from $0$ to $-6$\" = the opposite of $6$ = $-6$.",
+        "text": "The bars turn only the inside $-6$ into $6$. The minus sign outside the bars still applies. Read $-|-6|$ aloud as \"the opposite of the distance from $0$ to $-6$.\" That is the opposite of $6$, which is $-6$.",
         "wrongLatex": "-|-6| = +6",
         "rightLatex": "-|-6| = -(6) = -6"
       }

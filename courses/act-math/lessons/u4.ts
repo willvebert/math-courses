@@ -270,7 +270,7 @@ If the top has the higher degree, there is no horizontal asymptote.
     rule: {
       label: "Holes, asymptotes and piecewise branches",
       latex: r`\text{canceled } (x - c) \to \text{hole};\qquad \text{remaining } (x - d) \text{ in denom} \to \text{VA } x = d`,
-      summary: "Factor before you look for vertical asymptotes. Canceled factors make holes, and factors left in the denominator make vertical asymptotes. For piecewise rules, check $\\le$ or $<$ at the boundary."
+      summary: "Factor before you look for vertical asymptotes. Canceled factors make holes, and factors left in the denominator make vertical asymptotes. For piecewise rules, check $\\le$ or $<$ at the boundary: the first is inclusive (it includes the boundary) and the second is strict (it does not)."
     },
     steps: [
       ["Factor numerator and denominator first", "Cancel any shared factor. That x-value is a hole, not an asymptote. Set each factor left in the denominator equal to 0 to find the vertical asymptotes."],
