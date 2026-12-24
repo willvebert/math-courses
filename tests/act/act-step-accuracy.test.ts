@@ -4,7 +4,10 @@
  */
 import { describe, expect, it } from "vitest";
 import type { ProblemObject } from "@vdm/contracts";
+import { createRng, deriveSeed } from "@vdm/math-kernel";
 import { generateSkill } from "../../courses/act-math/generators/index.ts";
+import { LONG } from "../../courses/act-math/generators/long.ts";
+import { finish } from "../../courses/act-math/generators/kit.ts";
 import { HARD } from "../../courses/act-math/generators/hard.ts";
 import { ACT_SKILLS } from "../../courses/act-math/curriculum.ts";
 
@@ -158,12 +161,10 @@ describe("the step reader", () => {
 });
 
 describe("ACT questions, recalculated from their printed text", () => {
-  for (const s of ACT_SKILLS) {
-    it(`${s.id}: every numeric step is true and no math is unfinished`, () => {
+  const unsound = (items: Iterable<ProblemObject>): string[] => {
       const problems = new Set<string>();
       const add = (what: string, t: string, p: ProblemObject): void => { if (problems.size < 6) problems.add(`${what}: ${t} [seed ${p.seed}, ${p.surface}]`); };
-      for (const surface of ["study", "drill"] as const) for (const seed of SEEDS) {
-        const p = generateSkill(s.id, seed, { surface });
+      for (const p of items) {
         const v = visible(p);
         const work = (p.steps ?? []).flatMap((st) => (st.latex ? [st.latex] : []));
         const vars = solvedFor(work);
@@ -172,7 +173,16 @@ describe("ACT questions, recalculated from their printed text", () => {
         for (const t of v.math) for (const [what, re] of UNFINISHED) if (re.test(t)) add(what, t, p);
         for (const t of v.prose) for (const [what, re] of [...SLIPS, UNFINISHED[5]!, UNFINISHED[7]!]) if (re.test(t)) add(what, t, p);
       }
-      expect([...problems]).toEqual([]);
+      return [...problems];
+  };
+  for (const s of ACT_SKILLS) {
+    it(`${s.id}: every numeric step is true and no math is unfinished`, () => {
+      expect(unsound((["study", "drill"] as const).flatMap((surface) => SEEDS.map((seed) => generateSkill(s.id, seed, { surface }))))).toEqual([]);
+    });
+  }
+  for (const l of LONG) {
+    it(`${l.skill} ${l.variant} (long type): every numeric step is true and no math is unfinished`, () => {
+      expect(unsound(SEEDS.map((seed) => { const rng = createRng(deriveSeed("long-steps", l.variant, seed)); return finish(l.skill, seed, "study", rng, l.gen.make(rng, "study")); }))).toEqual([]);
     });
   }
   it("covers the level 6 and 7 templates too", () => {

@@ -10,6 +10,7 @@ import { IMPLEMENTED_SKILLS, generateSkill } from "./generators/index.ts";
 import { STRATEGY_SKILLS, buildCumulative, buildMock, distinctItem, rawToScale } from "./mocks.ts";
 import { staticProbeOrder } from "./diagnostic.ts";
 import { HARD } from "./generators/hard.ts";
+import { isLong } from "./generators/long.ts";
 import { metaOf } from "./generators/kit.ts";
 
 export { IMPLEMENTED_SKILLS, generateSkill, verifyItem } from "./generators/index.ts";
@@ -29,10 +30,10 @@ function twin(p: ProblemObject): ProblemObject {
 
 const distinctFrom = distinctItem;
 
-/** Placement asks whether a skill is known, so it never uses the level 6 and 7 templates. */
+/** Placement asks whether a skill is known, so it never uses the level 6 and 7 templates or the long types. */
 function probeItem(skill: string, base: number, surface: Surface, prev: string | null): ProblemObject {
   let p = distinctItem(skill, base, surface, prev);
-  for (let i = 1; i <= 100 && HARD[skill]?.variant === metaOf(p).variant; i++) p = distinctItem(skill, deriveSeed(base, "probe", i), surface, prev);
+  for (let i = 1; i <= 100 && (HARD[skill]?.variant === metaOf(p).variant || isLong(p.variant)); i++) p = distinctItem(skill, deriveSeed(base, "probe", i), surface, prev);
   return p;
 }
 
