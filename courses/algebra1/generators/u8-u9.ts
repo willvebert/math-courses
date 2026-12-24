@@ -411,7 +411,8 @@ function genU9S1(rng: Rng): RawDraft {
   const q3 = sorted[8]!;
   const iqr = q3 - q1;
   const upperFence = q3 + 1.5 * iqr;
-  const unsorted = rng.shuffle(sorted);
+  // One math span per value, so the list can wrap on a phone and the last number is not cut off.
+  const dataset = rng.shuffle(sorted).map((v) => `$${v}$`).join(", ");
   const askFence = (rng.int(0, 1) === 1);
 
   return {
@@ -420,16 +421,18 @@ function genU9S1(rng: Rng): RawDraft {
     answerLatex: askFence ? String(upperFence) : String(iqr),
     studyTools: ["scientific", "reference-sheet"],
     promptText: askFence
-      ? `Find the **upper outlier fence** ($Q_3 + 1.5 \\cdot \\text{IQR}$) for the dataset: $${unsorted.join(",\\ ")}$.`
-      : `Find the **interquartile range (IQR)** for the dataset: $${unsorted.join(",\\ ")}$.`,
+      ? `Find the **upper outlier fence** ($Q_3 + 1.5 \\cdot \\text{IQR}$) for the dataset: ${dataset}.`
+      : `Find the **interquartile range (IQR)** for the dataset: ${dataset}.`,
     hints: [
       "Sort all 11 values from smallest to largest first.",
       `The median is the 6th value ($${med}$); $Q_1$ is the median of the lower 5 values ($${q1}$) and $Q_3$ is the median of the upper 5 values ($${q3}$).`
     ],
     steps: [
-      { latex: `\\text{Sorted: } ${sorted.join(",\\ ")}`, annotation: "Order the 11 values from least to greatest." },
-      { latex: `Q_1 = ${q1},\\quad \\text{Med} = ${med},\\quad Q_3 = ${q3},\\quad \\text{IQR} = ${q3} - ${q1} = ${iqr}`, annotation: "Compute the 5-number summary and IQR." },
-      ...(askFence ? [{ latex: `Q_3 + 1.5(\\text{IQR}) = ${q3} + 1.5(${iqr}) = ${upperFence}`, annotation: "Calculate the upper outlier fence." }] : [])
+      { latex: `\\begin{gathered}\\text{Sorted:} \\\\ ${sorted.slice(0, 5).join(",\\ ")}, \\\\ ${sorted.slice(5).join(",\\ ")}\\end{gathered}`, annotation: "Order the 11 values from least to greatest." },
+      { latex: `\\text{Med} = ${med}`, annotation: "The median is the 6th of the 11 values." },
+      { latex: `Q_1 = ${q1},\\quad Q_3 = ${q3}`, annotation: "$Q_1$ is the median of the lower 5 values. $Q_3$ is the median of the upper 5 values." },
+      { latex: `\\text{IQR} = ${q3} - ${q1} = ${iqr}`, annotation: "Subtract $Q_1$ from $Q_3$." },
+      ...(askFence ? [{ latex: `${q3} + 1.5(${iqr}) = ${upperFence}`, annotation: "Use $Q_3 + 1.5 \\cdot \\text{IQR}$ to find the upper outlier fence." }] : [])
     ]
   };
 }
@@ -514,33 +517,12 @@ function genU9S2(rng: Rng): RawDraft {
 
   const skewed = (rng.int(0, 1) === 1);
   const setting = rng.pick(skewed ? SKEWED_SETTINGS : SYMMETRIC_SETTINGS);
+  // The same four plain choices every time: neither the length nor the list hints at the answer.
   const choices = buildChoices(rng, [
-    {
-      label: skewed ? "Median and IQR (resistant to skew and extreme outliers)" : "Mean and Standard Deviation (captures every value cleanly on a symmetric shape)",
-      latex: null,
-      isCorrect: true
-    },
-    {
-      label: skewed ? "Mean and Standard Deviation" : "Median and Range only",
-      latex: null,
-      isCorrect: false,
-      misconceptionTag: "correlation_as_causation",
-      feedback: skewed ? "Extreme outliers and strong skew pull the mean and inflate SD — use Median and IQR." : "On a symmetric bell-shaped distribution with no outliers, Mean and SD are the standard pair."
-    },
-    {
-      label: "Mode and Range",
-      latex: null,
-      isCorrect: false,
-      misconceptionTag: "correlation_as_causation",
-      feedback: "Range uses only two extremes and mode ignores spread."
-    },
-    {
-      label: "Mean and IQR",
-      latex: null,
-      isCorrect: false,
-      misconceptionTag: "correlation_as_causation",
-      feedback: "Pair Mean with Standard Deviation, and pair Median with IQR."
-    }
+    { label: "Mean and standard deviation", latex: null, isCorrect: !skewed, misconceptionTag: "correlation_as_causation", feedback: "Outliers and strong skew pull the mean and inflate the standard deviation." },
+    { label: "Median and IQR", latex: null, isCorrect: skewed, misconceptionTag: "correlation_as_causation", feedback: "The median and IQR are safe choices when there is skew. With a symmetric shape and no outliers, the standard pair uses every value." },
+    { label: "Mean and IQR", latex: null, isCorrect: false, misconceptionTag: "correlation_as_causation", feedback: "These two do not go together. The IQR is built from quartiles, so its partner is the median." },
+    { label: "Median and standard deviation", latex: null, isCorrect: false, misconceptionTag: "correlation_as_causation", feedback: "These two do not go together. Standard deviation measures distance from the mean, so its partner is the mean." }
   ]);
 
   return {
@@ -550,7 +532,7 @@ function genU9S2(rng: Rng): RawDraft {
     studyTools: ["scientific"],
     promptText: `${setting} Which pair best summarizes ${/ is /.test(setting) ? "its" : "their"} center and spread?`,
     hints: ["Symmetric with no outliers $\\to$ Mean & SD; skewed or outliers $\\to$ Median & IQR."],
-    steps: [{ annotation: skewed ? "Median and IQR resist extreme outliers." : "Mean and standard deviation are ideal for symmetric distributions without outliers." }]
+    steps: [{ annotation: skewed ? "Median and IQR. They resist skew and extreme outliers." : "Mean and standard deviation. They use every value, which is ideal for a symmetric shape with no outliers." }]
   };
 }
 

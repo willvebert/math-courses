@@ -62,20 +62,23 @@ export const U6_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Axis Sign Slip",
-      prompt: "Find the mistake in locating the vertex of $f(x) = x^2 - 6x + 4$:",
+      title: "Spot the First Mistake",
+      prompt: "Find the vertex. Find the first line that contains a mistake.",
+      promptLatex: r`f(x) = x^2 - 6x + 4`,
       lines: [
+        { latex: r`a = 1,\quad b = -6,\quad c = 4` },
         { latex: r`h = \frac{-6}{2(1)} = -3` },
-        { latex: r`k = (-3)^2 - 6(-3) + 4 = 31 \Rightarrow (-3, 31)` }
+        { latex: r`k = (-3)^2 - 6(-3) + 4 = 31` },
+        { latex: r`\text{Vertex: } (-3, 31)` }
       ],
-      errorLineIndex: 0,
+      errorLineIndex: 1,
       reasons: [
-        { label: "The axis formula is $h = -\\frac{b}{2a} = -\\frac{-6}{2} = +3$, giving vertex $(3, -5)$.", correct: true },
-        { label: "$(-3)^2$ should be $-9$.", correct: false },
-        { label: "The $y$-intercept $4$ is always the vertex $y$-value.", correct: false }
+        { label: "The formula is $h = -\\frac{b}{2a}$, so $h = \\frac{6}{2} = 3$.", correct: true },
+        { label: "The formula is $h = \\frac{b}{a}$, so $h = \\frac{-6}{1} = -6$.", correct: false },
+        { label: "The formula is $h = \\frac{c}{2a}$, so $h = \\frac{4}{2} = 2$.", correct: false }
       ],
-      counterexample: "At $x = 3$, $f(3) = 9 - 18 + 4 = -5 < 31$, proving $(-3, 31)$ is not the minimum!",
-      fixedLatex: r`h = -\frac{-6}{2(1)} = 3 \Rightarrow k = -5 \Rightarrow (3, -5)`
+      counterexample: "The parabola opens upward, so its vertex is the lowest point. But $f(3) = -5$ is lower than $31$.",
+      fixedLatex: r`\begin{gathered}h = -\frac{-6}{2(1)} = 3 \\ k = -5 \\ (3, -5)\end{gathered}`
     },
     widgets: [],
     visual: null,
@@ -134,20 +137,22 @@ export const U6_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Vertex-Form y-Intercept Trap",
-      prompt: "Find the mistake when finding the $y$-intercept of $f(x) = -(x - 2)^2 + 7$:",
+      title: "Spot the First Mistake",
+      prompt: "Find the $y$-intercept. Find the first line that contains a mistake.",
+      promptLatex: r`f(x) = -(x - 2)^2 + 7`,
       lines: [
-        { latex: r`\text{The constant at the end is } +7.` },
-        { latex: r`\text{So the } y\text{-intercept is } (0, 7).` }
+        { text: "The vertex is $(2, 7)$." },
+        { text: "The $y$-intercept is the number at the end, $7$." },
+        { text: "The graph crosses the $y$-axis at $(0, 7)$." }
       ],
       errorLineIndex: 1,
       reasons: [
-        { label: "$7$ is the vertex $y$-coordinate, not $f(0)$; plugging $x = 0$ gives $-( -2)^2 + 7 = -4 + 7 = 3$.", correct: true },
-        { label: "The vertex is at $(-2, 7)$.", correct: false },
-        { label: "A downward parabola has no $y$-intercept.", correct: false }
+        { label: "$7$ is the $y$-value of the vertex. Substitute $x = 0$ instead.", correct: true },
+        { label: "The $y$-intercept is the number inside the parentheses, $-2$.", correct: false },
+        { label: "There is no $y$-intercept, because the parabola opens downward.", correct: false }
       ],
-      counterexample: "$f(0) = -(0 - 2)^2 + 7 = -4 + 7 = 3 \\neq 7$.",
-      fixedLatex: r`f(0) = -(0 - 2)^2 + 7 = 3 \Rightarrow (0, 3)`
+      counterexample: "$f(0) = -(0 - 2)^2 + 7 = -4 + 7 = 3$, not $7$.",
+      fixedLatex: r`\begin{gathered}f(0) = -(0 - 2)^2 + 7 = 3 \\ (0, 3)\end{gathered}`
     },
     widgets: [],
     visual: null,
@@ -212,20 +217,23 @@ export const U6_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Zero-Sign Flip",
-      prompt: "Find the error when finding the axis of symmetry of $f(x) = (x + 5)(x - 1)$:",
+      title: "Spot the First Mistake",
+      prompt: "Find the axis of symmetry. Find the first line that contains a mistake.",
+      promptLatex: r`f(x) = (x + 5)(x - 1)`,
       lines: [
-        { latex: r`\text{Zeros are } 5 \text{ and } -1` },
-        { latex: r`h = \frac{5 + (-1)}{2} = 2` }
+        { text: "The axis is halfway between the zeros." },
+        { text: "The zeros are $5$ and $-1$." },
+        { latex: r`x = \frac{5 + (-1)}{2}` },
+        { latex: r`x = 2` }
       ],
-      errorLineIndex: 0,
+      errorLineIndex: 1,
       reasons: [
-        { label: "Setting $x + 5 = 0$ and $x - 1 = 0$ gives zeros $-5$ and $+1$, whose midpoint is $h = -2$.", correct: true },
-        { label: "You must subtract the zeros instead of averaging them.", correct: false },
-        { label: "The axis of symmetry is always $x = 0$.", correct: false }
+        { label: "$x + 5 = 0$ gives $-5$, and $x - 1 = 0$ gives $1$.", correct: true },
+        { label: "$x + 5 = 0$ gives $5$, but $x - 1 = 0$ gives $1$.", correct: false },
+        { label: "The only zero is $-5$, from multiplying $5$ by $-1$.", correct: false }
       ],
-      counterexample: "Check $f(5) = (10)(4) = 40 \\neq 0$, whereas $f(-5) = 0$ and $f(1) = 0$.",
-      fixedLatex: r`r = -5,\; s = 1 \Rightarrow h = \frac{-5 + 1}{2} = -2`
+      counterexample: "$f(5) = (10)(4) = 40$, so $5$ is not a zero. $f(-5) = 0$ and $f(1) = 0$.",
+      fixedLatex: r`x = \frac{-5 + 1}{2} = -2`
     },
     widgets: [],
     visual: null,
@@ -289,20 +297,21 @@ export const U6_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Wrong Spotlight Form",
-      prompt: "A question asked which equivalent form displays the $x$-intercepts of $f(x) = x^2 - 6x + 8$ as constants. A student picked $f(x) = (x - 3)^2 - 1$:",
+      title: "Spot the First Mistake",
+      prompt: "Find the $x$-intercepts of $f(x) = x^2 - 6x + 8$ by rewriting it. Find the first line that contains a mistake.",
       lines: [
         { latex: r`f(x) = (x - 3)^2 - 1` },
-        { latex: r`\text{This form shows the } x\text{-intercepts directly.}` }
+        { text: "The numbers in this form are $3$ and $-1$." },
+        { text: "So the $x$-intercepts are $3$ and $-1$." }
       ],
-      errorLineIndex: 1,
+      errorLineIndex: 2,
       reasons: [
-        { label: "Vertex form shows the vertex $(3, -1)$; factored form $f(x) = (x - 2)(x - 4)$ displays the $x$-intercepts $2$ and $4$.", correct: true },
-        { label: "$(x - 3)^2 - 1$ is not equivalent to $x^2 - 6x + 8$.", correct: false },
-        { label: "Standard form always displays the $x$-intercepts.", correct: false }
+        { label: "This form shows the vertex, $(3, -1)$. Factored form shows the $x$-intercepts.", correct: true },
+        { label: "The signs are reversed. In this form, the $x$-intercepts are $-3$ and $1$.", correct: false },
+        { label: "This form shows the $y$-intercept, $-1$. Standard form shows the $x$-intercepts.", correct: false }
       ],
-      counterexample: "Neither $3$ nor $-1$ is an $x$-intercept: $f(3) = -1 \\neq 0$ and $f(-1) = 15 \\neq 0$.",
-      fixedLatex: r`f(x) = (x - 2)(x - 4)`
+      counterexample: "$f(3) = -1$ and $f(-1) = 15$. Neither is $0$, so neither number is an $x$-intercept.",
+      fixedLatex: r`\begin{gathered}f(x) = (x - 2)(x - 4) \\ x = 2,\; 4\end{gathered}`
     },
     widgets: [],
     visual: null,
@@ -367,20 +376,21 @@ export const U6_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Stopped-at-Time Error",
-      prompt: "For $h(t) = -16t^2 + 64t + 5$, find the error in answering 'What is the maximum height?':",
+      title: "Spot the First Mistake",
+      prompt: "A ball's height in feet after $t$ seconds is $h(t) = -16t^2 + 64t + 5$. Find its maximum height. Find the first line that contains a mistake.",
       lines: [
-        { latex: r`t = -\frac{64}{2(-16)} = 2` },
-        { latex: r`\text{Maximum height} = 2 \text{ feet}` }
+        { latex: r`t = -\frac{64}{2(-16)}` },
+        { latex: r`t = 2` },
+        { text: "The maximum height is $2$ feet." }
       ],
-      errorLineIndex: 1,
+      errorLineIndex: 2,
       reasons: [
-        { label: "$t = 2$ is the TIME in seconds; plugging $t = 2$ into $h(t)$ gives the maximum height $69$ feet.", correct: true },
-        { label: "$t$ should be $-2$.", correct: false },
-        { label: "The maximum height is always the constant $5$.", correct: false }
+        { label: "$2$ is the time in seconds. Substitute it into $h(t)$ to find the height.", correct: true },
+        { label: "$2$ is half of the height. Double it to include the way up and the way down.", correct: false },
+        { label: "The maximum height is the constant, $5$ feet, because that is where it starts.", correct: false }
       ],
-      counterexample: "At launch ($t = 0$) the ball is already $5$ ft high, so its peak cannot be $2$ ft!",
-      fixedLatex: r`h(2) = -16(4) + 64(2) + 5 = 69 \text{ feet}`
+      counterexample: "The ball starts $5$ feet up, so its highest point cannot be $2$ feet.",
+      fixedLatex: r`\begin{gathered}h(2) = -16(2)^2 + 64(2) + 5 \\ = 69 \text{ feet}\end{gathered}`
     },
     widgets: [],
     visual: null,

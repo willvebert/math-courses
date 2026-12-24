@@ -61,20 +61,22 @@ export const U5_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Partial Sign Flip",
-      prompt: "Find the mistake in simplifying $(5x^2 + 2x - 1) - (3x^2 - 4x - 6)$:",
+      title: "Spot the First Mistake",
+      prompt: "Simplify. Find the first line that contains a mistake.",
+      promptLatex: r`(5x^2 + 2x - 1) - (3x^2 - 4x - 6)`,
       lines: [
         { latex: r`5x^2 + 2x - 1 - 3x^2 - 4x - 6` },
+        { latex: r`5x^2 - 3x^2 + 2x - 4x - 1 - 6` },
         { latex: r`2x^2 - 2x - 7` }
       ],
       errorLineIndex: 0,
       reasons: [
-        { label: "The minus sign was only applied to $3x^2$; $-4x$ and $-6$ must flip to $+4x$ and $+6$.", correct: true },
-        { label: "$5x^2 - 3x^2$ equals $2x^4$.", correct: false },
-        { label: "Constants cannot be combined across parentheses.", correct: false }
+        { label: "Only the sign of $3x^2$ changed. The signs of $-4x$ and $-6$ must change too.", correct: true },
+        { label: "The minus sign belongs only to the last term, so $3x^2$ should stay positive.", correct: false },
+        { label: "The parentheses should be multiplied, because two groups are side by side.", correct: false }
       ],
-      counterexample: "Plug in $x = 1$: $(6) - (-7) = 13$, whereas $2(1)^2 - 2(1) - 7 = -7 \\neq 13$.",
-      fixedLatex: r`5x^2 + 2x - 1 - 3x^2 + 4x + 6 = 2x^2 + 6x + 5`
+      counterexample: "At $x = 1$, the original is $6 - (-7) = 13$. Line 3 gives $2 - 2 - 7 = -7$.",
+      fixedLatex: r`\begin{gathered}5x^2 + 2x - 1 \\ {} - 3x^2 + 4x + 6 \\ = 2x^2 + 6x + 5\end{gathered}`
     },
     widgets: [],
     visual: null,
@@ -139,19 +141,21 @@ export const U5_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Freshman's Dream Error",
-      prompt: "Find the mistake in expanding $(2x + 5)^2$:",
+      title: "Spot the First Mistake",
+      prompt: "Expand. Find the first line that contains a mistake.",
+      promptLatex: r`(2x + 5)^2`,
       lines: [
         { latex: r`(2x + 5)^2 = (2x)^2 + 5^2` },
+        { latex: r`= 2^2 x^2 + 25` },
         { latex: r`= 4x^2 + 25` }
       ],
       errorLineIndex: 0,
       reasons: [
-        { label: "Exponents do not distribute across sums; $(2x + 5)(2x + 5)$ includes the middle term $+20x$.", correct: true },
-        { label: "$(2x)^2$ equals $2x^2$, not $4x^2$.", correct: false },
-        { label: "The constant should be $-25$.", correct: false }
+        { label: "A sum cannot be squared term by term. The $20x$ is missing.", correct: true },
+        { label: "The $2$ should stay outside, so the first term should be $2(x)^2$.", correct: false },
+        { label: "The $5$ should be doubled, not squared, so it should become $10$.", correct: false }
       ],
-      counterexample: "Test $x = 1$: $(2(1) + 5)^2 = 49$, whereas $4(1)^2 + 25 = 29 \\neq 49$.",
+      counterexample: "At $x = 1$, $(2 + 5)^2 = 49$, but $4 + 25 = 29$.",
       fixedLatex: r`(2x + 5)^2 = 4x^2 + 20x + 25`
     },
     widgets: [],
@@ -218,19 +222,22 @@ export const U5_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Incomplete GCF",
-      prompt: "Find why this GCF factorization of $8x^2 + 12x$ is incomplete:",
+      title: "Spot the First Mistake",
+      prompt: "Factor completely. Find the first line that contains a mistake.",
+      promptLatex: r`8x^2 + 12x`,
       lines: [
-        { latex: r`8x^2 + 12x = 2x(4x + 6)` }
-      ].concat([{ latex: r`\text{Completely factored!}` }]),
-      errorLineIndex: 0,
-      reasons: [
-        { label: "$4x + 6$ still shares a factor of $2$; the true GCF is $4x$, giving $4x(2x + 3)$.", correct: true },
-        { label: "You should not pull out $x$.", correct: false },
-        { label: "$2x(4x + 6)$ is not equivalent to $8x^2 + 12x$.", correct: false }
+        { text: "Both terms can be divided by $2x$." },
+        { latex: r`8x^2 + 12x = 2x(4x + 6)` },
+        { text: "This is completely factored." }
       ],
-      counterexample: "Inside $(4x + 6)$, $\\gcd(4, 6) = 2 > 1$.",
-      fixedLatex: r`4x(2x + 3)`
+      errorLineIndex: 2,
+      reasons: [
+        { label: "$4x + 6$ still has a common factor of $2$.", correct: true },
+        { label: "$4x + 6$ should be $10x$, so it is not finished.", correct: false },
+        { label: "$2x$ should be split into $2$ and $x$ to finish.", correct: false }
+      ],
+      counterexample: "$4x + 6 = 2(2x + 3)$, so the greatest common factor is $4x$, not $2x$.",
+      fixedLatex: r`8x^2 + 12x = 4x(2x + 3)`
     },
     widgets: [],
     visual: null,
@@ -290,20 +297,22 @@ export const U5_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Neighbor Sign Trap",
-      prompt: "Find the mistake in factoring $x^2 + 5x - 6$:",
+      title: "Spot the First Mistake",
+      prompt: "Factor. Find the first line that contains a mistake.",
+      promptLatex: r`x^2 + 5x - 6`,
       lines: [
-        { latex: r`2 + 3 = 5 \text{ and } 2 \cdot 3 = 6` },
+        { text: "Find two numbers with a sum of $5$ and a product of $-6$." },
+        { text: "Use $2$ and $3$." },
         { latex: r`x^2 + 5x - 6 = (x + 2)(x + 3)` }
       ],
       errorLineIndex: 1,
       reasons: [
-        { label: "$(x + 2)(x + 3)$ multiplies to $+6$, not $-6$; we need opposite signs $(+6, -1)$ giving $(x + 6)(x - 1)$.", correct: true },
-        { label: "It should be $(x - 2)(x - 3)$.", correct: false },
-        { label: "$x^2 + 5x - 6$ is prime.", correct: false }
+        { label: "The product of $2$ and $3$ is $6$, not $-6$. Use $6$ and $-1$.", correct: true },
+        { label: "The numbers should be $-2$ and $-3$, to make $-6$.", correct: false },
+        { label: "The numbers should be $1$ and $-6$, to make $-6$.", correct: false }
       ],
-      counterexample: "$(x + 2)(x + 3) = x^2 + 5x + 6 \\neq x^2 + 5x - 6$.",
-      fixedLatex: r`(x + 6)(x - 1)`
+      counterexample: "$(x + 2)(x + 3) = x^2 + 5x + 6$. The last term should be $-6$.",
+      fixedLatex: r`\begin{gathered}x^2 + 5x - 6 \\ = (x + 6)(x - 1)\end{gathered}`
     },
     widgets: [],
     visual: null,
@@ -370,20 +379,22 @@ export const U5_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Skipped Grouping Step",
-      prompt: "Find the mistake in factoring $2x^2 + 5x + 3$:",
+      title: "Spot the First Mistake",
+      prompt: "Factor. Find the first line that contains a mistake.",
+      promptLatex: r`2x^2 + 5x + 3`,
       lines: [
-        { latex: r`ac = 6 \Rightarrow u = 2,\; v = 3 \text{ since } 2 + 3 = 5` },
+        { latex: r`ac = 2 \cdot 3 = 6` },
+        { latex: r`2 + 3 = 5,\quad 2 \cdot 3 = 6` },
         { latex: r`2x^2 + 5x + 3 = (x + 2)(x + 3)` }
       ],
-      errorLineIndex: 1,
+      errorLineIndex: 2,
       reasons: [
-        { label: "You must split $5x$ into $2x + 3x$ and group: $2x(x + 1) + 3(x + 1) = (2x + 3)(x + 1)$.", correct: true },
-        { label: "$ac$ should equal $5$.", correct: false },
-        { label: "$2x^2 + 5x + 3$ is prime.", correct: false }
+        { label: "The $2$ in $2x^2$ was ignored. Split $5x$ into $2x + 3x$, then group.", correct: true },
+        { label: "The signs are wrong. The factors should be $(x - 2)(x - 3)$.", correct: false },
+        { label: "The $2$ was left out of the answer. It goes in front: $2(x + 2)(x + 3)$.", correct: false }
       ],
-      counterexample: "$(x + 2)(x + 3) = x^2 + 5x + 6$, which misses the $2x^2$ and $+3$.",
-      fixedLatex: r`2x^2 + 2x + 3x + 3 = (2x + 3)(x + 1)`
+      counterexample: "$(x + 2)(x + 3) = x^2 + 5x + 6$. It does not give back $2x^2$ or $3$.",
+      fixedLatex: r`\begin{gathered}2x^2 + 2x + 3x + 3 \\ = 2x(x + 1) + 3(x + 1) \\ = (2x + 3)(x + 1)\end{gathered}`
     },
     widgets: [],
     visual: null,
@@ -449,19 +460,22 @@ export const U5_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Sum-of-Squares Myth",
-      prompt: "Find the mistake in factoring $x^2 + 16$:",
+      title: "Spot the First Mistake",
+      prompt: "Factor completely, using real numbers. Find the first line that contains a mistake.",
+      promptLatex: r`x^2 + 16`,
       lines: [
-        { latex: r`x^2 + 16 = (x + 4)(x + 4)` }
-      ].concat([{ latex: r`= (x + 4)^2` }]),
-      errorLineIndex: 0,
-      reasons: [
-        { label: "$(x + 4)^2 = x^2 + 8x + 16$, not $x^2 + 16$; $x^2 + 16$ is PRIME over the reals.", correct: true },
-        { label: "It should factor as $(x - 4)(x + 4)$.", correct: false },
-        { label: "You must pull out a GCF of $4$ first.", correct: false }
+        { latex: r`x^2 + 16 = x^2 + 4^2` },
+        { latex: r`= (x + 4)(x + 4)` },
+        { latex: r`= (x + 4)^2` }
       ],
-      counterexample: "Test $x = 1$: $1^2 + 16 = 17$, whereas $(1 + 4)^2 = 25 \\neq 17$.",
-      fixedLatex: r`x^2 + 16 \text{ is PRIME}`
+      errorLineIndex: 1,
+      reasons: [
+        { label: "This product has a middle term, $8x$. A sum of squares is prime.", correct: true },
+        { label: "The factors should be $(x + 4)(x - 4)$, because both terms are squares.", correct: false },
+        { label: "The factors should be $(x + 8)(x + 2)$, because $8 \\cdot 2 = 16$.", correct: false }
+      ],
+      counterexample: "At $x = 1$, $1^2 + 16 = 17$, but $(1 + 4)^2 = 25$.",
+      fixedLatex: r`x^2 + 16 \text{ is prime}`
     },
     widgets: [],
     visual: null,
@@ -524,20 +538,23 @@ export const U5_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Missed GCF Triage",
-      prompt: "A student factored $2x^2 + 10x + 12$ via AC method and submitted $(2x + 4)(x + 3)$:",
+      title: "Spot the First Mistake",
+      prompt: "Factor completely. Find the first line that contains a mistake.",
+      promptLatex: r`2x^2 + 10x + 12`,
       lines: [
-        { latex: r`ac = 24 \Rightarrow (2x + 4)(x + 3)` },
-        { latex: r`\text{Completely factored!}` }
+        { latex: r`2x^2 + 4x + 6x + 12` },
+        { latex: r`2x(x + 2) + 6(x + 2)` },
+        { latex: r`(2x + 6)(x + 2)` },
+        { text: "This is completely factored." }
       ],
-      errorLineIndex: 1,
+      errorLineIndex: 3,
       reasons: [
-        { label: "The factor $(2x + 4)$ still contains a GCF of $2$; pulling out GCF first yields $2(x + 2)(x + 3)$.", correct: true },
-        { label: "$(2x + 4)(x + 3)$ does not expand to $2x^2 + 10x + 12$.", correct: false },
-        { label: "It is a difference of squares.", correct: false }
+        { label: "$2x + 6$ still has a common factor of $2$.", correct: true },
+        { label: "$x + 2$ still has a common factor of $2$.", correct: false },
+        { label: "$2x + 6$ should be combined to make $8x$.", correct: false }
       ],
-      counterexample: "$2x + 4 = 2(x + 2)$ still shares a common factor of $2$.",
-      fixedLatex: r`2(x^2 + 5x + 6) = 2(x + 2)(x + 3)`
+      counterexample: "$2x + 6 = 2(x + 3)$. Taking out the $2$ first also keeps the numbers smaller.",
+      fixedLatex: r`\begin{gathered}2(x^2 + 5x + 6) \\ = 2(x + 2)(x + 3)\end{gathered}`
     },
     widgets: [],
     visual: null,

@@ -56,20 +56,22 @@ export const U8_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Leftover Square Inside",
-      prompt: "Identify why this simplification of $\\sqrt{48x^5}$ ($x \\ge 0$) is incomplete:",
+      title: "Spot the First Mistake",
+      prompt: "Simplify completely. Assume $x \\ge 0$. Find the first line that contains a mistake.",
+      promptLatex: r`\sqrt{48x^5}`,
       lines: [
-        { latex: r`\sqrt{48x^5} = \sqrt{4 \cdot 12 \cdot x^2 \cdot x^3}` },
-        { latex: r`= 2x\sqrt{12x^3}` }
+        { latex: r`\sqrt{4x^2 \cdot 12x^3}` },
+        { latex: r`= 2x\sqrt{12x^3}` },
+        { text: "This is completely simplified." }
       ],
-      errorLineIndex: 1,
+      errorLineIndex: 2,
       reasons: [
-        { label: "Both $12$ (divisible by $4$) and $x^3$ (contains $x^2$) still hide squares; the fully simplified form is $4x^2\\sqrt{3x}$.", correct: true },
-        { label: "$2x\\sqrt{12x^3}$ is not equivalent to $\\sqrt{48x^5}$.", correct: false },
-        { label: "Odd powers of $x$ cannot be simplified under a square root.", correct: false }
+        { label: "$12$ and $x^3$ still have square factors: $4$ and $x^2$.", correct: true },
+        { label: "$2x$ should be multiplied by $12x^3$ to finish simplifying.", correct: false },
+        { label: "$12x^3$ should be divided by $2$, because this is a square root.", correct: false }
       ],
-      counterexample: "$12 = 4 \\cdot 3$ and $x^3 = x^2 \\cdot x$ still have square factors inside the radical.",
-      fixedLatex: r`\sqrt{16x^4 \cdot 3x} = 4x^2\sqrt{3x}`
+      counterexample: "$12 = 4 \\cdot 3$ and $x^3 = x^2 \\cdot x$, so another $2x$ comes out.",
+      fixedLatex: r`2x \cdot 2x\sqrt{3x} = 4x^2\sqrt{3x}`
     },
     widgets: [],
     visual: null,
@@ -134,19 +136,21 @@ export const U8_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Radicand Addition Trap",
-      prompt: "Find the mistake in simplifying $\\sqrt{12} + \\sqrt{27}$:",
+      title: "Spot the First Mistake",
+      prompt: "Simplify. Find the first line that contains a mistake.",
+      promptLatex: r`\sqrt{12} + \sqrt{27}`,
       lines: [
         { latex: r`\sqrt{12} + \sqrt{27} = \sqrt{12 + 27}` },
-        { latex: r`= \sqrt{39}` }
+        { latex: r`= \sqrt{39}` },
+        { text: "$39$ has no square factors, so this is the answer." }
       ],
       errorLineIndex: 0,
       reasons: [
-        { label: "Radicals cannot be added under one root; simplify first to $2\\sqrt{3} + 3\\sqrt{3} = 5\\sqrt{3}$.", correct: true },
-        { label: "$12 + 27$ equals $49$.", correct: false },
-        { label: "$\\sqrt{39}$ simplifies to $3\\sqrt{13}$.", correct: false }
+        { label: "The two roots cannot be added under one radical. Simplify each one first.", correct: true },
+        { label: "The two roots should be multiplied, because both have a radical sign in front.", correct: false },
+        { label: "The numbers should be subtracted under the radical, which gives $\\sqrt{15}$.", correct: false }
       ],
-      counterexample: "Numeric check: $\\sqrt{12} + \\sqrt{27} \\approx 3.46 + 5.20 = 8.66$, whereas $\\sqrt{39} \\approx 6.24$.",
+      counterexample: "$\\sqrt{12} + \\sqrt{27}$ is about $3.46 + 5.20 = 8.66$, but $\\sqrt{39}$ is about $6.24$.",
       fixedLatex: r`2\sqrt{3} + 3\sqrt{3} = 5\sqrt{3}`
     },
     widgets: [],
@@ -212,19 +216,21 @@ export const U8_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Inside-Outside Cancellation Trap",
-      prompt: "Find the mistake in rationalizing $\\frac{6}{\\sqrt{3}}$:",
+      title: "Spot the First Mistake",
+      prompt: "Rationalize the denominator. Find the first line that contains a mistake.",
+      promptLatex: r`\frac{6}{\sqrt{3}}`,
       lines: [
         { latex: r`\frac{6}{\sqrt{3}} \cdot \frac{\sqrt{3}}{\sqrt{3}} = \frac{6\sqrt{3}}{3}` },
-        { latex: r`= 6\sqrt{1} = 6` }
+        { latex: r`= 6\sqrt{1}` },
+        { latex: r`= 6` }
       ],
       errorLineIndex: 1,
       reasons: [
-        { label: "Only outside numbers cancel with outside numbers: $\\frac{6}{3} = 2$, leaving $2\\sqrt{3}$.", correct: true },
-        { label: "$\\sqrt{3} \\cdot \\sqrt{3}$ equals $9$.", correct: false },
-        { label: "You cannot rationalize $\\frac{6}{\\sqrt{3}}$.", correct: false }
+        { label: "The bottom $3$ is outside the root, so it divides the $6$.", correct: true },
+        { label: "The bottom $3$ should also be under a root before dividing.", correct: false },
+        { label: "The bottom $3$ divides both numbers, so this is $2\\sqrt{1}$.", correct: false }
       ],
-      counterexample: "$\\frac{6}{\\sqrt{3}} \\approx 3.46$, whereas $2\\sqrt{3} \\approx 3.46$ (not $6$).",
+      counterexample: "$\\frac{6}{\\sqrt{3}}$ is about $3.46$, not $6$. $2\\sqrt{3}$ is also about $3.46$.",
       fixedLatex: r`\frac{6\sqrt{3}}{3} = 2\sqrt{3}`
     },
     widgets: [],
@@ -292,20 +298,23 @@ export const U8_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Unchecked Extraneous Root",
-      prompt: "Find the mistake in solving $\\sqrt{x + 7} = x + 1$:",
+      title: "Spot the First Mistake",
+      prompt: "Solve. Find the first line that contains a mistake.",
+      promptLatex: r`\sqrt{x + 7} = x + 1`,
       lines: [
-        { latex: r`x + 7 = x^2 + 2x + 1 \Rightarrow x^2 + x - 6 = 0` },
-        { latex: r`(x + 3)(x - 2) = 0 \Rightarrow \text{Solutions: } x = -3 \text{ and } x = 2` }
+        { latex: r`x + 7 = x^2 + 2x + 1` },
+        { latex: r`0 = x^2 + x - 6` },
+        { latex: r`0 = (x + 3)(x - 2)` },
+        { text: "The solutions are $x = -3$ and $x = 2$." }
       ],
-      errorLineIndex: 1,
+      errorLineIndex: 3,
       reasons: [
-        { label: "Plugging $x = -3$ into the original equation gives $\\sqrt{4} = -2$ (false), so $x = -3$ is extraneous and only $x = 2$ is valid.", correct: true },
-        { label: "$(x + 1)^2$ equals $x^2 + 1$.", correct: false },
-        { label: "Both roots are extraneous.", correct: false }
+        { label: "$-3$ was not checked. It fails in the original equation.", correct: true },
+        { label: "The signs are not reversed. The solutions are $3$ and $-2$.", correct: false },
+        { label: "$2$ was not checked. It fails in the original equation.", correct: false }
       ],
-      counterexample: "Check $x = -3$: $\\sqrt{-3 + 7} = \\sqrt{4} = +2 \\neq -3 + 1 = -2$.",
-      fixedLatex: r`x = 2 \text{ only } (x = -3 \text{ is extraneous})`
+      counterexample: "Check $x = -3$: the left side is $\\sqrt{4} = 2$, but the right side is $-3 + 1 = -2$.",
+      fixedLatex: r`x = 2`
     },
     widgets: [],
     visual: null,
@@ -369,19 +378,21 @@ export const U8_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Unsimplified Square-Root Distribution",
-      prompt: "Find the mistake when computing distance from $(0, 0)$ to $(3, 4)$:",
+      title: "Spot the First Mistake",
+      prompt: "Find the distance from $(0, 0)$ to $(3, 4)$. Find the first line that contains a mistake.",
       lines: [
         { latex: r`d = \sqrt{3^2 + 4^2}` },
-        { latex: r`= \sqrt{3^2} + \sqrt{4^2} = 3 + 4 = 7` }
+        { latex: r`d = \sqrt{3^2} + \sqrt{4^2}` },
+        { latex: r`d = 3 + 4` },
+        { latex: r`d = 7` }
       ],
       errorLineIndex: 1,
       reasons: [
-        { label: "You cannot split a square root across addition; add inside first: $\\sqrt{9 + 16} = \\sqrt{25} = 5$.", correct: true },
-        { label: "$3^2$ equals $6$.", correct: false },
-        { label: "Distance should subtract $4^2 - 3^2$.", correct: false }
+        { label: "A root cannot be split across addition. Add $9 + 16$ first.", correct: true },
+        { label: "The two roots should be multiplied, which gives $3 \\cdot 4 = 12$.", correct: false },
+        { label: "The squares should be subtracted, which gives $\\sqrt{16 - 9}$.", correct: false }
       ],
-      counterexample: "A 3-4-5 right triangle has hypotenuse $5$, never $3 + 4 = 7$ (walking around the two legs!).",
+      counterexample: "Going $3$ across and then $4$ up is a path of $7$. The straight distance must be shorter.",
       fixedLatex: r`d = \sqrt{9 + 16} = \sqrt{25} = 5`
     },
     widgets: [],

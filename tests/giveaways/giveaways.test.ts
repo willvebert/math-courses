@@ -84,6 +84,75 @@ describe("Prealgebra phone choices all answer the same question", () => {
     }
   });
 
+  it.each(["U3.S5", "U5.S4", "U8.S4"])("%s uses four different choices about its own numbers, with feedback", (id) => {
+    const places = new Map<string, number>();
+    for (const p of questions(prealgebra, id, "drill")) {
+      expect(new Set(p.choices!.map((c) => c.latex ?? c.label)).size, p.id).toBe(4);
+      for (const c of p.choices!) {
+        if (!c.latex) expect(c.label).not.toMatch(/<=|>=/);
+        if (c.isCorrect) continue;
+        expect(c.misconceptionTag).not.toBe("mobile_distractor");
+        expect(c.feedback, `${p.id} ${c.label}`).not.toBe("");
+      }
+      places.set(p.answer.canonical, (places.get(p.answer.canonical) ?? 0) + 1);
+    }
+    for (const letter of ["A", "B", "C", "D"]) expect(places.get(letter) ?? 0).toBeGreaterThan(SEEDS.length * 0.15);
+  });
+
+  it("3.5 keeps the number from the phrase in every choice", () => {
+    for (const p of questions(prealgebra, "U3.S5", "drill")) {
+      const k = numbers(p.promptText)[0]!;
+      for (const c of p.choices!) expect(numbers(c.latex!), `${p.promptText} ${c.latex}`).toContain(k);
+    }
+  });
+
+  it("5.4 has only one choice with the right solutions", () => {
+    /** Reads "-3 ≤ x < 2" or "x < -3 or x ≥ 2" and says whether x fits. */
+    const fits = (choice: string, x: number) => {
+      const flat = choice.replace(/\$/g, "").replace(/\\le\b/g, "<=").replace(/\\ge\b/g, ">=");
+      const one = (l: number, op: string, r: number) => (op === "<" ? l < r : op === "<=" ? l <= r : op === ">" ? l > r : l >= r);
+      const read = (part: string) => {
+        const t = part.trim().split(/\s+/).map((w) => (w === "x" ? x : /^-?\d+$/.test(w) ? Number(w) : w)) as Array<number | string>;
+        for (let i = 0; i + 2 < t.length; i += 2) if (!one(Number(t[i]), String(t[i + 1]), Number(t[i + 2]))) return false;
+        return true;
+      };
+      return flat.split(" or ").some(read);
+    };
+    const tests = Array.from({ length: 141 }, (_, i) => i / 2 - 35);
+    for (const p of questions(prealgebra, "U5.S4", "drill")) {
+      const sets = p.choices!.map((c) => ({ ok: c.isCorrect, set: tests.map((x) => fits(c.latex ?? c.label, x)).join() }));
+      const answer = sets.find((c) => c.ok)!.set;
+      expect(sets.filter((c) => c.set === answer), `${p.promptLatex}`).toHaveLength(1);
+    }
+  });
+
+  it("4.3 always offers two numbers, No Solution and All Real Numbers, in that order", () => {
+    const zero = { offered: 0, right: 0 };
+    for (const p of questions(prealgebra, "U4.S3", "drill")) {
+      const labels = p.choices!.map((c) => c.label);
+      expect(labels.slice(2), p.id).toEqual(["No Solution", "All Real Numbers"]);
+      const [low, high] = labels.slice(0, 2).map((l) => Number(/^x = (-?\d+)$/.exec(l)![1])) as [number, number];
+      expect(low).toBeLessThan(high);
+      for (const c of p.choices!) if (!c.isCorrect) expect(c.feedback, `${p.id} ${c.label}`).not.toBe("");
+      if (labels.includes("x = 0")) zero.offered++;
+      if (right(p) === "x = 0") zero.right++;
+    }
+    expect(zero.right).toBeLessThan(zero.offered * 0.6);
+  });
+
+  it("8.1 offers every quadrant and both axes on every location question", () => {
+    const answers = new Set<string>();
+    for (const surface of SURFACES) {
+      for (const p of questions(prealgebra, "U8.S1", surface).filter((q) => /Where does/.test(q.promptText))) {
+        expect(p.choices!.map((c) => c.label)).toEqual(["Quadrant I", "Quadrant II", "Quadrant III", "Quadrant IV", "x-axis", "y-axis"]);
+        const [x, y] = numbers(p.promptText).map(Number) as [number, number];
+        expect(right(p)).toBe(x === 0 ? "y-axis" : y === 0 ? "x-axis" : `Quadrant ${x > 0 ? (y > 0 ? "I" : "IV") : y > 0 ? "II" : "III"}`);
+        answers.add(right(p));
+      }
+    }
+    expect(answers.size).toBe(6);
+  });
+
   it("8.1 offers only ordered pairs for an ordered-pair question", () => {
     for (const p of questions(prealgebra, "U8.S1", "drill").filter((q) => /ordered pair/.test(q.promptText))) {
       for (const c of p.choices!) expect(c.label).toMatch(/^\(-?\d+, -?\d+\)$/);
@@ -106,6 +175,19 @@ describe("Algebra 1 questions do not show their answers", () => {
         "2 distinct real solutions ($\\Delta > 0$)",
         "Infinitely many real solutions"
       ]);
+    }
+  });
+
+  it("9.2 offers the same four plain pairs every time", () => {
+    for (const p of questions(algebra1, "U9.S2", "study").filter((q) => /Which pair/.test(q.promptText))) {
+      expect(p.choices!.map((c) => c.label).sort()).toEqual(["Mean and IQR", "Mean and standard deviation", "Median and IQR", "Median and standard deviation"]);
+    }
+  });
+
+  it("9.1 writes each data value separately, so the list can wrap on a phone", () => {
+    for (const p of questions(algebra1, "U9.S1", "study")) {
+      const values = p.promptText.split("dataset: ")[1]!;
+      expect(values).toMatch(/^(\$\d+\$, ){10}\$\d+\$\.$/);
     }
   });
 

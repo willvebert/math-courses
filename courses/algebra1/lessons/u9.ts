@@ -61,20 +61,22 @@ export const U9_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Missing IQR Error",
-      prompt: "Given $Q_1 = 14$ and $Q_3 = 22$, a student computed the upper outlier fence as $22 + 1.5(22) = 55$:",
+      title: "Spot the First Mistake",
+      prompt: "A data set has $Q_1 = 14$ and $Q_3 = 22$. Find the upper outlier fence. Find the first line that contains a mistake.",
       lines: [
         { latex: r`\text{IQR} = 22 - 14 = 8` },
-        { latex: r`\text{Upper Fence} = Q_3 + 1.5 \cdot Q_3 = 55` }
+        { latex: r`\text{Upper fence} = 22 + 1.5(22)` },
+        { latex: r`= 22 + 33` },
+        { latex: r`= 55` }
       ],
       errorLineIndex: 1,
       reasons: [
-        { label: "Multiply $1.5$ by the IQR ($8$), not by $Q_3$: $22 + 1.5(8) = 34$.", correct: true },
-        { label: "The IQR is $22 + 14 = 36$.", correct: false },
-        { label: "Outlier fences subtract $1.5 \\cdot \\text{IQR}$ from $Q_3$.", correct: false }
+        { label: "$1.5$ should multiply the IQR, which is $8$, not $Q_3$.", correct: true },
+        { label: "$1.5$ should multiply $Q_1$, which is $14$, not $Q_3$.", correct: false },
+        { label: "$1.5(22)$ should be subtracted from $Q_3$, not added.", correct: false }
       ],
-      counterexample: "$22 + 1.5(8) = 34$, so any value above $34$ (such as $40$) is already an outlier.",
-      fixedLatex: r`\text{Upper Fence} = 22 + 1.5(8) = 34`
+      counterexample: "The fence should be $1.5$ box widths above $Q_3$. The box is $8$ wide, so that is $12$ above, at $34$.",
+      fixedLatex: r`\begin{gathered}\text{Upper fence} \\ = 22 + 1.5(8) = 34\end{gathered}`
     },
     widgets: [],
     visual: null,
@@ -137,20 +139,21 @@ export const U9_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Outlier Metric Mistake",
-      prompt: "A company's salaries have 49 workers earning \\$50k–\\$70k and 1 CEO earning \\$900k. A student chose Mean and SD:",
+      title: "Spot the First Mistake",
+      prompt: "At a company, 49 workers earn between \\$50,000 and \\$70,000, and the owner earns \\$900,000. Describe a typical salary and the spread. Find the first line that contains a mistake.",
       lines: [
-        { latex: r`\text{Use Mean and Standard Deviation because they use every salary.}` },
-        { latex: r`\text{That gives the most typical worker salary.}` }
+        { text: "One salary is far above the others." },
+        { text: "The mean uses every salary, so it best shows a typical one." },
+        { text: "Report the mean and the standard deviation." }
       ],
-      errorLineIndex: 0,
+      errorLineIndex: 1,
       reasons: [
-        { label: "The \\$900k outlier strongly skews the data right, so Median and IQR give the accurate typical center and spread.", correct: true },
-        { label: "Outliers increase the median more than the mean.", correct: false },
-        { label: "Standard deviation is unaffected by outliers.", correct: false }
+        { label: "The outlier pulls the mean up. The median stays near a typical salary.", correct: true },
+        { label: "The mean leaves out the outlier. It uses only the middle salaries.", correct: false },
+        { label: "The mean is always lower than the median when one value is very high.", correct: false }
       ],
-      counterexample: "One \\$900k salary drags the mean up by ~\\$17k, whereas the median stays right at the true middle worker!",
-      fixedLatex: r`\text{Use Median and IQR (resistant to the extreme outlier).}`
+      counterexample: "Suppose the 49 workers average \\$60,000. With the owner, the mean is \\$76,800, which is more than any of the 49 workers earn.",
+      fixedLatex: r`\text{Use the median and IQR.}`
     },
     widgets: [],
     visual: null,
@@ -214,20 +217,22 @@ export const U9_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Wrong Denominator",
-      prompt: "In a survey of 120 people, 50 drink coffee and 30 of those coffee drinkers also prefer mornings. Find $P(\\text{Morning} \\mid \\text{Coffee})$:",
+      title: "Spot the First Mistake",
+      prompt: "Of 120 people surveyed, 50 drink coffee, and 30 of those 50 also prefer mornings. Find $P(\\text{Morning} \\mid \\text{Coffee})$. Find the first line that contains a mistake.",
       lines: [
-        { latex: r`\text{Overlap (Morning and Coffee)} = 30` },
-        { latex: r`P(\text{Morning} \mid \text{Coffee}) = \frac{30}{120} = \frac{1}{4}` }
+        { text: "$30$ people are in both groups." },
+        { text: "Divide by everyone surveyed, $120$." },
+        { latex: r`P(\text{Morning} \mid \text{Coffee}) = \frac{30}{120}` },
+        { latex: r`= \frac{1}{4}` }
       ],
       errorLineIndex: 1,
       reasons: [
-        { label: "Because the condition is Coffee, the denominator must be the 50 coffee drinkers, giving $\\frac{30}{50} = \\frac{3}{5}$.", correct: true },
-        { label: "The numerator should be $50$.", correct: false },
-        { label: "You must add $30 + 50$ in the denominator.", correct: false }
+        { label: "Only coffee drinkers count here, so divide by $50$.", correct: true },
+        { label: "Everyone else counts here, so divide by $120 - 50 = 70$.", correct: false },
+        { label: "Both groups count here, so divide by $30 + 50 = 80$.", correct: false }
       ],
-      counterexample: "$30$ out of $50$ coffee drinkers is $60\\%$ ($\\frac{3}{5}$), not $25\\%$.",
-      fixedLatex: r`P(\text{Morning} \mid \text{Coffee}) = \frac{30}{50} = \frac{3}{5}`
+      counterexample: "$30$ of the $50$ coffee drinkers prefer mornings. That is more than half, so $\\frac{1}{4}$ is too small.",
+      fixedLatex: r`\begin{gathered}P(\text{Morning} \mid \text{Coffee}) \\ = \frac{30}{50} = \frac{3}{5}\end{gathered}`
     },
     widgets: [],
     visual: null,
@@ -286,19 +291,20 @@ export const U9_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Reversed Residual",
-      prompt: "For $\\hat{y} = 2x + 10$ and actual point $(5, 16)$, find the error:",
+      title: "Spot the First Mistake",
+      prompt: "The line of best fit is $\\hat{y} = 2x + 10$. Find the residual for the data point $(5, 16)$. Find the first line that contains a mistake.",
       lines: [
         { latex: r`\hat{y} = 2(5) + 10 = 20` },
-        { latex: r`e = 20 - 16 = +4` }
+        { latex: r`e = 20 - 16` },
+        { latex: r`e = 4` }
       ],
       errorLineIndex: 1,
       reasons: [
-        { label: "Residual is Actual minus Predicted ($16 - 20 = -4$), not Predicted minus Actual.", correct: true },
-        { label: "$2(5) + 10$ equals $17$.", correct: false },
-        { label: "Residuals are always positive.", correct: false }
+        { label: "A residual is actual minus predicted: $16 - 20$.", correct: true },
+        { label: "A residual uses the $x$-value, so use $20 - 5$.", correct: false },
+        { label: "A residual adds the two values, so use $20 + 16$.", correct: false }
       ],
-      counterexample: "The point $(5, 16)$ lies BELOW the line at $(5, 20)$, so its residual must be negative ($-4$).",
+      counterexample: "The point $(5, 16)$ is below the line, which is at $20$ there. So the residual must be negative.",
       fixedLatex: r`e = y - \hat{y} = 16 - 20 = -4`
     },
     widgets: [],
@@ -362,20 +368,21 @@ export const U9_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Causation Fallacy",
-      prompt: "A study found $r = 0.88$ between children's shoe size and reading speed. Spot the invalid conclusion:",
+      title: "Spot the First Mistake",
+      prompt: "For a group of children, the correlation between shoe size and reading speed is $r = 0.88$. Find the first line that contains a mistake.",
       lines: [
-        { latex: r`\text{There is a strong positive linear correlation } (r = 0.88).` },
-        { latex: r`\text{Therefore, buying larger shoes will cause children to read faster.}` }
+        { text: "$0.88$ is positive and close to $1$." },
+        { text: "So there is a strong positive linear association." },
+        { text: "So having larger feet makes children read faster." }
       ],
-      errorLineIndex: 1,
+      errorLineIndex: 2,
       reasons: [
-        { label: "Correlation does not imply causation — the lurking variable is AGE (older children both have larger feet and read faster).", correct: true },
-        { label: "$r = 0.88$ means a weak negative correlation.", correct: false },
-        { label: "Correlation coefficients cannot exceed $0.5$.", correct: false }
+        { label: "Association does not prove cause. Age affects both shoe size and reading.", correct: true },
+        { label: "The direction is reversed. Reading faster makes children's feet grow larger.", correct: false },
+        { label: "The association is too weak to use, because $r$ must equal exactly $1$.", correct: false }
       ],
-      counterexample: "Putting oversized shoes on a 6-year-old does not improve their reading speed!",
-      fixedLatex: r`\text{Strong positive association driven by the lurking variable: age.}`
+      counterexample: "Older children tend to have larger feet and to read faster. Giving a child larger shoes would not change their reading speed.",
+      fixedLatex: r`\begin{gathered}\text{Strong association,} \\ \text{but not proof of cause}\end{gathered}`
     },
     widgets: [],
     visual: null,

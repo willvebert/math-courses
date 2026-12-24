@@ -13,15 +13,20 @@ const digest = (v: unknown) => createHash("sha256").update(JSON.stringify(v)).di
 /**
  * Approved differences from the frozen v1 record (owner, 2026-12-23): these questions gave away their answers. The
  * record itself is unchanged. `answers` is a digest of the right answers from before the change, so only the
- * wording and the wrong choices may differ.
+ * wording and the wrong choices may differ. `byText` compares the words of the right choice, for questions whose choices
+ * are now listed in a different order, so the letter moved.
  */
-const CHANGED: Record<string, { reason: string; answers: { study?: string; drill?: string } }> = {
+const CHANGED: Record<string, { reason: string; byText?: true; answers: { study?: string; drill?: string } }> = {
+  "U3.S5": { reason: "Wrong phone choices are now mistakes on the same phrase, not answers to other questions.", answers: { drill: "18f0fdbf30" } },
+  "U4.S3": { reason: "Phone choices are always two numbers, No Solution and All Real Numbers, in words, not codes.", answers: { drill: "9982f1217d" } },
+  "U5.S4": { reason: "Wrong phone choices are now mistakes on the same inequality.", answers: { drill: "27546d36be" } },
+  "U8.S4": { reason: "Wrong phone choices are now mistakes on the same equation.", answers: { drill: "b377c47b79" } },
   "U4.S4": { reason: "The question now asks for lowest terms.", answers: { study: "b8004431a8", drill: "b8004431a8" } },
   "U4.S6": { reason: "The finished equation is no longer printed under the story, and wrong phone choices use the same letter.", answers: { study: "fa276e86f7", drill: "fa276e86f7" } },
   "U5.S1": { reason: "The answer is no longer printed above the graph, and wrong phone choices use the same number.", answers: { study: "1d39446ccf", drill: "1d39446ccf" } },
   "U6.S2": { reason: "The question now asks for lowest terms.", answers: { study: "9cd147281a", drill: "9cd147281a" } },
   "U7.S3": { reason: "The example is no longer the answer, and the question says to enter two numbers.", answers: { study: "e517ef5c11", drill: "e517ef5c11" } },
-  "U8.S1": { reason: "Wrong phone choices are now ordered pairs from the same line, not stray letters.", answers: { drill: "6abde5a66e" } }
+  "U8.S1": { reason: "Every location question offers all four quadrants and both axes. Wrong phone choices for ordered pairs come from the same line.", byText: true, answers: { study: "a332121985", drill: "a332121985" } }
 };
 
 /**
@@ -87,7 +92,10 @@ describe("Prealgebra v2 golden-seed parity against frozen v1 digests", () => {
   it.each(Object.entries(CHANGED))("%s keeps every right answer in its approved rewording", (id, change) => {
     for (const surface of ["study", "drill"] as const) {
       if (!change.answers[surface]) continue;
-      const answers = Array.from({ length: GOLDEN_SEEDS }, (_, i) => String(engine.generate(id, i + 1, { surface }).answer.meta?.rawCanonical ?? ""));
+      const answers = Array.from({ length: GOLDEN_SEEDS }, (_, i) => {
+        const p = engine.generate(id, i + 1, { surface });
+        return (change.byText && p.choices?.find((c) => c.isCorrect)?.label) || String(p.answer.meta?.rawCanonical ?? "");
+      });
       expect(digest(answers), `${id} ${surface}`).toBe(change.answers[surface]);
     }
   });

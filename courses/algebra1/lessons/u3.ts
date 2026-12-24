@@ -61,20 +61,22 @@ export const U3_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Bare Negative Square",
-      prompt: "Find the mistake when evaluating $f(-3)$ for $f(x) = x^2 + 2x$:",
+      title: "Spot the First Mistake",
+      prompt: "Find $f(-3)$. Find the first line that contains a mistake.",
+      promptLatex: r`f(x) = x^2 + 2x`,
       lines: [
         { latex: r`f(-3) = -3^2 + 2(-3)` },
-        { latex: r`f(-3) = -9 - 6 = -15` }
+        { latex: r`= -9 - 6` },
+        { latex: r`= -15` }
       ],
       errorLineIndex: 0,
       reasons: [
-        { label: "Squaring the negative input requires parentheses: $(-3)^2 = +9$, not $-9$.", correct: true },
-        { label: "$2(-3)$ equals $+6$.", correct: false },
-        { label: "You should solve $x^2 + 2x = -3$ instead.", correct: false }
+        { label: "The input needs parentheses: $(-3)^2$ is $9$, not $-9$.", correct: true },
+        { label: "$-3$ is the output, so $x^2 + 2x = -3$ should be solved.", correct: false },
+        { label: "The $2$ should multiply $x^2$ as well as the $-3$.", correct: false }
       ],
-      counterexample: "$(-3) \\cdot (-3) = +9$, so $9 - 6 = 3$.",
-      fixedLatex: r`f(-3) = (-3)^2 + 2(-3) = 9 - 6 = 3`
+      counterexample: "$(-3)^2$ means $(-3)(-3) = 9$, so $f(-3) = 9 - 6 = 3$.",
+      fixedLatex: r`\begin{gathered}f(-3) = (-3)^2 + 2(-3) \\ = 9 - 6 = 3\end{gathered}`
     },
     widgets: [],
     visual: null,
@@ -134,19 +136,20 @@ export const U3_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Axis Swap",
-      prompt: "A segment connects solid $(-2, 5)$ to open $(3, -1)$. A student wrote the range as $[-2, 3)$:",
+      title: "Spot the First Mistake",
+      prompt: "A segment starts at $(-2, 5)$ with a closed dot and ends at $(3, -1)$ with an open dot. Write its range. Find the first line that contains a mistake.",
       lines: [
-        { latex: r`\text{Endpoints: } (-2, 5) \text{ closed and } (3, -1) \text{ open}` },
+        { text: "A closed dot gets a square bracket, and an open dot gets a parenthesis." },
+        { text: "The values go from $-2$ to $3$." },
         { latex: r`\text{Range} = [-2, 3)` }
       ],
       errorLineIndex: 1,
       reasons: [
-        { label: "$[-2, 3)$ is the DOMAIN ($x$-values); the RANGE uses $y$-values from lowest to highest: $(-1, 5]$.", correct: true },
-        { label: "Both endpoints should be closed brackets.", correct: false },
-        { label: "The range should be written $[5, -1)$.", correct: false }
+        { label: "$-2$ and $3$ are $x$-values. The range uses $y$-values.", correct: true },
+        { label: "Both dots are included, so the range is $[-2, 3]$.", correct: false },
+        { label: "The larger value should come first, so they go from $3$ to $-2$.", correct: false }
       ],
-      counterexample: "The lowest $y$-value is $-1$ (open) and the highest $y$-value is $5$ (closed).",
+      counterexample: "The point $(-2, 5)$ is on the segment, but its $y$-value, $5$, is not in $[-2, 3)$.",
       fixedLatex: r`\text{Range} = (-1, 5]`
     },
     widgets: [],
@@ -211,19 +214,20 @@ export const U3_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the y-Coordinate Interval Trap",
-      prompt: "An upward parabola has vertex $(-1, -6)$. Find the error:",
+      title: "Spot the First Mistake",
+      prompt: "A parabola opens upward and has vertex $(-1, -6)$. Where is the function increasing? Find the first line that contains a mistake.",
       lines: [
-        { latex: r`\text{The graph falls on the left and rises on the right.}` },
-        { latex: r`\text{Increasing on } (-6, \infty)` }
+        { text: "The graph falls, reaches its vertex, then rises." },
+        { text: "The increase starts at the vertex." },
+        { text: "The function is increasing on $(-6, \\infty)$." }
       ],
-      errorLineIndex: 1,
+      errorLineIndex: 2,
       reasons: [
-        { label: "Increasing intervals use $x$-values, so the endpoint is $x = -1$, giving $(-1, \\infty)$.", correct: true },
-        { label: "An upward parabola is never increasing.", correct: false },
-        { label: "It should be decreasing on $(-6, \\infty)$.", correct: false }
+        { label: "$-6$ is the $y$-value of the vertex. This interval uses $x$-values.", correct: true },
+        { label: "The interval should be $(-\\infty, -6)$, to the left of the vertex.", correct: false },
+        { label: "The interval should be $[-6, \\infty)$, because the vertex is a closed dot.", correct: false }
       ],
-      counterexample: "At $x = -4$ (which is $> -6$), the parabola is still moving DOWN toward $x = -1$.",
+      counterexample: "$-4$ is in $(-6, \\infty)$, but at $x = -4$ the graph is still falling toward $x = -1$.",
       fixedLatex: r`\text{Increasing on } (-1, \infty)`
     },
     widgets: [],
@@ -289,19 +293,20 @@ export const U3_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Missing Run Denominator",
-      prompt: "For $f(x) = x^2$ on $[2, 5]$, spot the mistake:",
+      title: "Spot the First Mistake",
+      prompt: "Find the average rate of change of $f(x) = x^2$ on $[2, 5]$. Find the first line that contains a mistake.",
       lines: [
-        { latex: r`f(2) = 4, \quad f(5) = 25` },
-        { latex: r`\text{Average rate of change} = 25 - 4 = 21` }
+        { latex: r`f(2) = 4,\quad f(5) = 25` },
+        { latex: r`25 - 4 = 21` },
+        { text: "The average rate of change is $21$." }
       ],
-      errorLineIndex: 1,
+      errorLineIndex: 2,
       reasons: [
-        { label: "You must divide $25 - 4$ by the interval width $5 - 2 = 3$, giving $7$.", correct: true },
-        { label: "$f(5)$ equals $10$, not $25$.", correct: false },
-        { label: "Average rate of change subtracts $4 - 25$.", correct: false }
+        { label: "$21$ still has to be divided by the change in $x$, which is $3$.", correct: true },
+        { label: "$21$ should be divided by $2$, the number of points that were used.", correct: false },
+        { label: "$21$ should be negative, because the first output is subtracted.", correct: false }
       ],
-      counterexample: "Over 3 units of $x$, rising by 21 means an average climb of $21 / 3 = 7$ per unit.",
+      counterexample: "From $x = 2$ to $x = 5$ is $3$ units. Rising $21$ over $3$ units is $7$ per unit.",
       fixedLatex: r`\frac{25 - 4}{5 - 2} = \frac{21}{3} = 7`
     },
     widgets: [],
@@ -362,19 +367,21 @@ export const U3_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Boundary Branch Error",
-      prompt: "For $f(x) = 2x + 1$ ($x \\le 3$) and $f(x) = x - 5$ ($x > 3$), a student evaluated $f(3)$:",
+      title: "Spot the First Mistake",
+      prompt: "A function uses $2x + 1$ when $x \\le 3$ and $x - 5$ when $x > 3$. Find $f(3)$. Find the first line that contains a mistake.",
       lines: [
-        { latex: r`\text{Since } x = 3 \text{ is at the boundary, plug into the bottom rule.}` },
-        { latex: r`f(3) = 3 - 5 = -2` }
+        { text: "The rules change at $x = 3$." },
+        { text: "So $x = 3$ uses the second rule, $x - 5$." },
+        { latex: r`f(3) = 3 - 5` },
+        { latex: r`f(3) = -2` }
       ],
-      errorLineIndex: 0,
+      errorLineIndex: 1,
       reasons: [
-        { label: "$3 > 3$ is false while $3 \\le 3$ is true, so $f(3)$ must use the top branch ($2(3) + 1 = 7$).", correct: true },
-        { label: "You must average both branches at $x = 3$.", correct: false },
-        { label: "Piecewise functions are always undefined at the cutoff.", correct: false }
+        { label: "$3 \\le 3$ is true and $3 > 3$ is false, so the first rule applies.", correct: true },
+        { label: "Both rules apply at $x = 3$, so the two values should be averaged.", correct: false },
+        { label: "Neither rule applies at $x = 3$, so the function is undefined there.", correct: false }
       ],
-      counterexample: "The inequality $x \\le 3$ explicitly includes $3$.",
+      counterexample: "The first rule includes $x = 3$, so $f(3) = 2(3) + 1 = 7$.",
       fixedLatex: r`f(3) = 2(3) + 1 = 7`
     },
     widgets: [],
@@ -440,19 +447,22 @@ export const U3_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Off-by-One Term Slip",
-      prompt: "Find the mistake when computing $a_{10}$ for $5, 9, 13, 17, \\dots$:",
+      title: "Spot the First Mistake",
+      prompt: "Find the 10th term of the sequence. Find the first line that contains a mistake.",
+      promptLatex: r`5,\ 9,\ 13,\ 17,\ \dots`,
       lines: [
         { latex: r`a_1 = 5,\quad d = 4` },
-        { latex: r`a_{10} = 5 + 10(4) = 45` }
+        { latex: r`a_{10} = 5 + 10(4)` },
+        { latex: r`a_{10} = 5 + 40` },
+        { latex: r`a_{10} = 45` }
       ],
       errorLineIndex: 1,
       reasons: [
-        { label: "The explicit formula uses $(n - 1) = 9$ steps from $a_1$, giving $5 + 9(4) = 41$.", correct: true },
-        { label: "The common difference is $-4$.", correct: false },
-        { label: "You must multiply $5$ by $10$ first.", correct: false }
+        { label: "Term $10$ is only $9$ steps after term $1$, so use $9(4)$.", correct: true },
+        { label: "Term $10$ is $11$ steps from the start, so use $11(4)$.", correct: false },
+        { label: "The $5$ and $10$ should be added first, which gives $15(4)$.", correct: false }
       ],
-      counterexample: "Test $n = 1$: $5 + 1(4) = 9 \\neq 5$, proving $a_1 + nd$ is shifted by one term.",
+      counterexample: "Use the same method for term $1$: $5 + 1(4) = 9$. But the first term is $5$.",
       fixedLatex: r`a_{10} = 5 + (10 - 1)(4) = 41`
     },
     widgets: [],
