@@ -164,7 +164,7 @@ const U3_M2 = defineLab<{ a: number; h: number; k: number; piecewise: boolean }>
           </div>
           {!s.piecewise ? (
             <div class="row-wrap">
-              <Stepper label="a" value={s.a} min={-2} max={2} on={(a) => set({ a: a === 0 ? 1 : a })} />
+              <Stepper label="a" value={s.a} min={-2} max={2} on={(a) => set({ a: a === 0 ? -Math.sign(s.a) : a })} />
               <Stepper label="h" value={s.h} min={-4} max={4} on={(h) => set({ h })} />
               <Stepper label="k" value={s.k} min={-4} max={4} on={(k) => set({ k })} />
             </div>
