@@ -548,7 +548,7 @@ export const u4s7: SkillGen = {
         ];
         break;
       default:
-        stem = `What is the positive solution to $${polyLatex([1, -(r1 + r2), r1 * r2])} = 0$ ? Which approach is fastest?`;
+        stem = `What are the solutions to $${polyLatex([1, -(r1 + r2), r1 * r2])} = 0$? Which approach is fastest?`;
         look = `The numbers are small. Can you find two whole numbers that multiply to ${r1 * r2} and add to ${r1 + r2}?`;
         why = [st(`Two whole numbers multiply to ${r1 * r2} and add to ${r1 + r2}, so the factors take a few seconds to find.`, `(x - ${r1})(x - ${r2}) = 0 \\Rightarrow x = ${r1}\\ \\text{or}\\ x = ${r2}`)];
     }

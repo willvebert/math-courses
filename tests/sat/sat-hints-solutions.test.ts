@@ -115,3 +115,11 @@ describe.each(SAT_SKILLS.map((s) => s.id))("%s hints and solutions", (id) => {
     }
   });
 });
+
+it("words the question itself cleanly", () => {
+  for (let seed = 0; seed < 4000; seed++) {
+    expect(generateSkill("U9.S1", seed, { surface: "study" }).promptText).not.toContain("+ 0 = 0");
+    expect(generateSkill("U6.S4", seed, { surface: "study" }).promptText).not.toMatch(/[a-z] The |\. [a-z]/);
+    expect(generateSkill("U4.S7", ownUnitSeed(seed * 101), { surface: "exam" }).promptText).not.toMatch(/positive solution to \$x\^2/);
+  }
+});

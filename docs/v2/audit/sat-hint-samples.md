@@ -4,6 +4,10 @@ These are samples from the SAT part of items 17 and 19 of the fix plan. Every SA
 
 - **308 samples** from all 56 skills: at least five for each skill, and at least one for every kind of question found.
 - **Nothing else changed.** 93,040 generated questions were compared with the version before this work: practice, phone drill, tests, unit checks, harder versions and "try another like this". Every question, figure, choice, answer, difficulty level and wrong-answer explanation is identical. Only hints, solutions and the partly worked practice made from those solutions differ.
+- **Three wording fixes came afterward**, at the owner's request. Their answers, choices and levels are the same:
+  - 4.7: "What is the positive solution to..." now reads "What are the solutions to...", because both solutions are positive.
+  - 6.4: the question about two teams now has its capital letters in the right places.
+  - 9.1: a circle equation no longer prints "+ 0" when its constant is 0.
 - Hints stay hidden on tests, as before.
 - Questions about a decision, such as pacing, have nothing to calculate. Their second hint and solution use the details of the question and explain the choice.
 
@@ -4196,7 +4200,7 @@ $$x^2 + 26 = 14x$$ The solutions to the given equation can be written in the for
 
 ### Sample 5 (Unit check)
 
-What is the positive solution to $x^2 - 6x + 8 = 0$ ? Which approach is fastest?
+What are the solutions to $x^2 - 6x + 8 = 0$? Which approach is fastest?
 
 - A) Desmos: graph and read the zeros
 - B) Vieta: sum or product of the roots
@@ -5721,7 +5725,7 @@ A shop lowered the price of a product by 10%. Afterward, the number of units sol
 
 ### Sample 4 (Unit check)
 
-The north team's total is 25% greater than the south team's total. the south team's total is what percent less than The north team's total?
+The north team's total is 25% greater than the south team's total. The south team's total is what percent less than the north team's total?
 
 **Answer:** 20
 
@@ -5739,7 +5743,7 @@ The north team's total is 25% greater than the south team's total. the south tea
 
 1. Let the south team's total be 100. The north team's total is 25% greater. $100 + 25 = 125$
 2. Find how much less the south team's total is. $125 - 100 = 25$
-3. The question compares with The north team's total, so divide by 125, not 100. $\frac{25}{125} = 0.2 = 20\%$
+3. The question compares with the north team's total, so divide by 125, not 100. $\frac{25}{125} = 0.2 = 20\%$
 
 ### Sample 5 (Practice)
 

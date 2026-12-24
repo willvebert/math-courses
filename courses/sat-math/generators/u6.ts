@@ -288,26 +288,27 @@ export const u6s4: SkillGen = {
         }
         if (variant === "greater") {
           const pct = rng.pick([20, 25, 40, 50, 60, 75]);
-          const who = rng.pick([["Maya", "Jon"], ["Store A", "Store B"], ["The north team", "the south team"]]) as [string, string];
+          const who = rng.pick([["Maya", "Jon"], ["Store A", "Store B"], ["the north team", "the south team"]]) as [string, string];
+          const start = (name: string): string => name[0]!.toUpperCase() + name.slice(1);
           const asked = 100 - (10000 / (100 + pct)) ;
           if (!Number.isInteger(asked)) {
             // alternate: "X is pct% greater than Y; Y is what percent less than X?" only when clean
             return null;
           }
           const steps = [
-            st(`Let ${who[1]}'s total be 100. ${who[0]}'s total is ${pct}% greater.`, `100 + ${pct} = ${100 + pct}`),
+            st(`Let ${who[1]}'s total be 100. ${start(who[0])}'s total is ${pct}% greater.`, `100 + ${pct} = ${100 + pct}`),
             st(`Find how much less ${who[1]}'s total is.`, `${100 + pct} - 100 = ${pct}`),
             st(`The question compares with ${who[0]}'s total, so divide by ${100 + pct}, not 100.`, `\\frac{${pct}}{${100 + pct}} = ${asked / 100} = ${asked}\\%`)
           ];
           return {
-            stem: `${who[0]}'s total is ${pct}% greater than ${who[1]}'s total. ${who[1]}'s total is what percent less than ${who[0]}'s total?`,
+            stem: `${start(who[0])}'s total is ${pct}% greater than ${who[1]}'s total. ${start(who[1])}'s total is what percent less than ${who[0]}'s total?`,
             variant,
             band: 6,
             spr: true,
             answer: String(asked),
             steps,
             fadedSteps: faded(steps),
-            hints: ["Pick a convenient value for one total, then compare the other to it.", `Let ${who[1]}'s total be 100. Then ${who[0].replace(/^The/, "the")}'s total is $100 + ${pct} = ${100 + pct}$. Compare the difference with ${100 + pct}.`],
+            hints: ["Pick a convenient value for one total, then compare the other to it.", `Let ${who[1]}'s total be 100. Then ${who[0]}'s total is $100 + ${pct} = ${100 + pct}$. Compare the difference with ${100 + pct}.`],
             traps: [{ tag: "percent_of_vs_greater_than", match: String(pct), feedback: "The base changes: compare against the larger total this time." }].filter((t) => Number(t.match) !== asked),
             wordScaffold: ws({ target: "the percent less", units: "percent", clues: [[`${pct}% greater`, "relationship", String(1 + pct / 100)], ["percent less than the larger", "new base", "larger total"]], good: "$x$ = percent less", bad: `$x$ = ${pct}`, anchorQ: `If ${who[1]} is 100, what is ${who[0]}?`, anchorA: String(100 + pct), trans: [["difference", String(pct)], ["over the larger", `/${100 + pct}`]], canon: `${pct}/${100 + pct}*100`, latex: `\\frac{${pct}}{${100 + pct}}\\cdot 100` }),
             params: { variant, pct }
