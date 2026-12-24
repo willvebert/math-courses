@@ -111,9 +111,13 @@ export const U4_LESSONS: Record<string, Lesson> = {
   "U4.S6": lesson({
     id: "U4.S6",
     minutes: 14,
-    why: r`When a problem hands you a table or a few points on a parabola, you can find the equation with a quadratic regression in one line. It saves a lot of algebra, but only if you enter the table with the right brackets, and the check that residuals are zero keeps you honest.`,
-    intuition: r`Three points determine exactly one parabola, so a fit through three points matches perfectly. In Desmos, you can type y1 tilde a x1 squared plus b x1 plus c and read a, b and c. For an input table the entries must align row by row. An equal-step table also lets you find the pattern by hand: the second differences of a quadratic are constant and equal to 2a.`,
-    rule: { label: "Fit and check", latex: r`y_1\sim ax_1^2+bx_1+c,\quad \text{second difference}=2a`, summary: "Enter the table, fit the quadratic, and confirm the residual is 0. Second differences equal 2a for equal x steps." },
+    why: r`When a problem gives you a table or a few points on a parabola, a quadratic regression finds the equation in one line. It works only if you enter the table with the right brackets. Checking that the residuals are zero tells you whether you did.`,
+    intuition: r`Three points with different x-values that are not on one line determine exactly one parabola of the form $y = ax^2 + bx + c$, so a fit through them matches perfectly.
+
+In Desmos, type y1 ~ a*x1^2 + b*x1 + c and read $a$, $b$ and $c$. The entries in the table must align row by row.
+
+When the x-values are equally spaced, you can also find the pattern by hand, because the second differences of a quadratic are constant. When the x-values go up by 1, they equal $2a$.`,
+    rule: { label: "Fit and check", latex: r`y_1\sim ax_1^2+bx_1+c,\quad \text{second difference}=2a`, summary: "Enter the table, fit the quadratic, and confirm the residual is 0. Second differences are constant for equal x steps, and they equal 2a when each step is 1." },
     steps: [
       ["Enter the table", "Put x in the first column and y in the second."],
       ["Type the regression", "y1 ~ a*x1^2 + b*x1 + c."],
@@ -150,21 +154,45 @@ export const U4_LESSONS: Record<string, Lesson> = {
   "U4.S8": lesson({
     id: "U4.S8",
     minutes: 16,
-    why: r`Stretch questions on quadratics ask which integer values make the expression factor, how many factors a number has, or how to see a quadratic hidden inside a larger expression. They look odd, but each has a short method once you recognize the structure.`,
-    intuition: r`If a quadratic must factor over the integers, its roots are integers, so the product and sum of the roots are integers matching the coefficients. Counting those pairs gives the number of valid choices. Another trick treats a repeated piece, like x squared, as one new variable so the expression becomes an ordinary quadratic. For the number of positive integer factors of a number, write its prime factorization and multiply one more than each exponent.`,
-    rule: { label: "Structure and counting", latex: r`x^4-5x^2+4=(x^2-1)(x^2-4),\quad N=p^a q^b\Rightarrow(a+1)(b+1)\ \text{factors}`, summary: "Substitute for a repeated piece. For integer roots, list the factor pairs. Count factors from the prime factorization." },
+    why: r`Stretch questions on quadratics come in three common kinds. One hides a quadratic inside a larger expression. One asks which integer values make an expression factor. One asks how many factors a number has. They look unusual, but each has a short method once you recognize the structure.`,
+    intuition: r`**1. A hidden quadratic.** Solve $x^4 - 13x^2 + 36 = 0$. The piece $x^2$ is repeated, because $x^4 = (x^2)^2$. Let $u = x^2$. The equation becomes an ordinary quadratic:
+
+$u^2 - 13u + 36 = 0$
+
+$(u - 4)(u - 9) = 0$
+
+So $u = 4$ or $u = 9$. Now go back to $x$. From $x^2 = 4$, $x = \pm 2$. From $x^2 = 9$, $x = \pm 3$. There are four real solutions. Using one letter for a repeated piece is called **substitution**.
+
+**2. Integer factors.** For which integers $b$ does $x^2 + bx + 6$ factor over the integers? That means it factors using only integers. The two numbers in the factors must multiply to 6 and add to $b$:
+
+$1$ and $6$ give $b = 7$
+
+$2$ and $3$ give $b = 5$
+
+$-1$ and $-6$ give $b = -7$
+
+$-2$ and $-3$ give $b = -5$
+
+That is 4 values of $b$. When the coefficient of $x^2$ is 1, factoring over the integers also means that the roots are integers. Their product is the constant, 6, and their sum is $-b$. Counting the pairs counts the valid choices.
+
+**3. Counting factors.** How many positive integer factors does 12 have? Write its **prime factorization**, the number as a product of primes: $12 = 2^2 \cdot 3^1$. Add 1 to each exponent and multiply:
+
+$(2 + 1)(1 + 1) = 6$
+
+Check by listing them: 1, 2, 3, 4, 6 and 12. This works because a factor of 12 can use no 2s, one 2 or two 2s, which is 3 choices, and no 3s or one 3, which is 2 choices.`,
+    rule: { label: "Structure and counting", latex: r`x^4-5x^2+4=(x^2-1)(x^2-4),\quad N=p^a q^b\Rightarrow(a+1)(b+1)\ \text{factors}`, summary: "Substitute for a repeated piece. For integer roots, list the factor pairs. To count the positive factors of $N$, write $N$ as a product of powers of different primes $p$ and $q$, add 1 to each exponent and multiply." },
     steps: [
-      ["Spot the structure", "Is a piece repeated, such as x^2 inside a degree-4 expression?"],
-      ["Substitute", "Let u stand for the repeated piece and solve the quadratic in u."],
-      ["Back-substitute", "Replace u and finish."],
-      ["For counting", "List factor pairs of the constant that satisfy the sum."]
+      ["Spot the structure", "Look for a repeated piece, such as $x^2$ inside a degree-4 expression (one whose highest power is $x^4$)."],
+      ["Substitute", "Let $u$ stand for the repeated piece. Solve the quadratic in $u$."],
+      ["Back-substitute", "Replace $u$ with the original piece and solve for $x$. A positive value of $x^2$ gives two real solutions, zero gives one and a negative value gives none."],
+      ["For counting", "List the factor pairs of the constant, including the negative pairs. Each pair's sum is a possible middle coefficient. To count the factors of a number, use its prime factorization."]
     ],
     ex: [
       ["Substitution", r`How many real solutions does $x^4 - 5x^2 + 4 = 0$ have?`, [["Let $u = x^2$: $u^2 - 5u + 4 = 0$, so $u = 1$ or $u = 4$."], ["Back-substitute: $x^2 = 1$ gives $\\pm 1$, and $x^2 = 4$ gives $\\pm 2$."], ["There are 4 real solutions."]]],
       ["Integer roots", r`For how many integers $b$ does $x^2 + bx + 12$ factor into two binomials with integer coefficients?`, [["Factor pairs of 12: $(1,12), (2,6), (3,4)$ and their negatives."], ["Each pair gives $b$ as the sum: $13, 8, 7$ and $-13, -8, -7$."], ["That is 6 integer values of $b$."]]]
     ],
     traps: [["Forgetting negative pairs", r`A positive product can come from two negative factors, giving a negative $b$.`, r`b\in\{13,8,7\}`, r`b\in\{\pm13,\pm8,\pm7\}`]],
-    dbg: { prompt: "Find the first wrong line.", lines: [r`u=x^2,\ u^2-5u+4=0`, r`u=1\ \text{or}\ u=4`, r`x=1\ \text{or}\ x=4`], err: 2, reasons: ["u = x^2, so x = +-1 or +-2", "u should equal x", "The equation has only one solution"], counter: "At x = 4: 256 - 80 + 4 = 180, not 0.", fixed: r`x=\pm1,\ \pm2` },
+    dbg: { prompt: "Find the first wrong line.", lines: [r`u=x^2,\ u^2-5u+4=0`, r`u=1\ \text{or}\ u=4`, r`x=1\ \text{or}\ x=4`], err: 2, reasons: ["$u = x^2$, so $x = \\pm 1$ or $x = \\pm 2$", "u should equal x", "The equation has only one solution"], counter: "At x = 4: 256 - 80 + 4 = 180, not 0.", fixed: r`x=\pm1,\ \pm2` },
     contrast: ["Positive and negative pairs", "Positive pairs", r`(3)(4):\ b=7`, "Both factors positive.", "Negative pairs", r`(-3)(-4):\ b=-7`, "Both factors negative; product still positive."]
   })
 };

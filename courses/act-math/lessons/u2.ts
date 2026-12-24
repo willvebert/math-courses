@@ -199,8 +199,16 @@ export const U2_LESSONS: Record<string, Lesson> = {
   "U2.S4": lesson({
     id: "U2.S4",
     minutes: 10,
-    why: r`Systems of equations average 1.5 items per Enhanced ACT form, split across algebraic elimination, two-unknown word problems and parameter conditions for zero or infinite solutions. Looking for direct combinations like x + y often cuts solution time in half.`,
-    intuition: r`A linear system asks where two lines meet. One intersection means different slopes (1 solution). Parallel distinct lines share the same slope but have different y-intercepts, so they never cross (0 solutions). Identical lines share both slope and intercept, so every point on the line works (infinitely many solutions). Algebraically, comparing the ratios of coefficients $a_1/a_2$, $b_1/b_2$ and $c_1/c_2$ identifies the case instantly.`,
+    why: r`Systems of equations average 1.5 items per Enhanced ACT form. They include algebraic elimination, word problems with two unknowns, and parameter conditions for zero or infinitely many solutions. When a question asks for a combination like x + y, look for a way to get it directly.`,
+    intuition: r`A linear system asks where two lines meet.
+
+Lines with different slopes cross once: 1 solution.
+
+Parallel distinct lines have the same slope but different y-intercepts, so they never cross: 0 solutions.
+
+Identical lines have the same slope and the same intercept, so every point on the line works: infinitely many solutions.
+
+You can also tell the cases apart by comparing the ratios of coefficients $a_1/a_2$, $b_1/b_2$ and $c_1/c_2$. If the first two are not equal, there is 1 solution. If only the first two are equal, there are 0. If all three are equal, there are infinitely many.`,
     rule: {
       label: "System solution counts",
       latex: r`\text{No solution: } \frac{a_1}{a_2} = \frac{b_1}{b_2} \neq \frac{c_1}{c_2},\qquad \text{Infinite: } \frac{a_1}{a_2} = \frac{b_1}{b_2} = \frac{c_1}{c_2}`,
@@ -208,9 +216,9 @@ export const U2_LESSONS: Record<string, Lesson> = {
     },
     steps: [
       ["Ask whether a direct combination works", "If asked for x + y or x - y, test adding or subtracting the two equations before solving for each variable separately."],
-      ["Pull two equations from word problems", "Assign clear letters (like a for adult, s for student), write one count equation and one value/total equation."],
+      ["Pull two equations from word problems", "Choose clear letters, such as a for adult and s for student. Write one count equation and one value or total equation."],
       ["Build elimination or compare ratios", "Multiply one or both equations to cancel a variable, or check a1/a2 = b1/b2 for 0 vs. infinite solutions (and test parameters with a Desmos slider, C5)."],
-      ["Check in BOTH equations", "Substitute (x, y) into both original equations to guarantee no arithmetic slip."]
+      ["Check in both equations", "Substitute (x, y) into both original equations to catch any arithmetic mistake."]
     ],
     ex: [
       [
@@ -243,15 +251,15 @@ export const U2_LESSONS: Record<string, Lesson> = {
       ]
     ],
     traps: [
-      ["Swapping no solution and infinitely many solutions", r`Equal slopes with DIFFERENT constants ($4x+6y=12$ vs $4x+6y=10$) means 0 solutions; identical equations means infinitely many.`, r`0x = 2 \Rightarrow \text{infinitely many}`, r`0x = 2 \Rightarrow \text{no solution};\ 0 = 0 \Rightarrow \text{infinitely many}`],
+      ["Swapping no solution and infinitely many solutions", r`Equal slopes with different constants ($4x+6y=12$ vs $4x+6y=10$) means 0 solutions; identical equations means infinitely many.`, r`0x = 2 \Rightarrow \text{infinitely many}`, r`0x = 2 \Rightarrow \text{no solution};\ 0 = 0 \Rightarrow \text{infinitely many}`],
       ["Solving for x when asked for x + y", r`Finding $x = 4$ and stopping misses the target $x + y = 7$.`, r`x = 4`, r`x + y = 7`]
     ],
     dbg: {
-      prompt: "For what value of k does the system 2x + 3y = 6 and 4x + ky = 12 have NO solution? Find the first line that goes wrong.",
+      prompt: "For what value of k does the system 2x + 3y = 6 and 4x + ky = 12 have no solution? Find the first line that goes wrong.",
       lines: [r`\frac{4}{2} = \frac{k}{3} \Rightarrow k = 6`, r`\text{With } k=6,\ \text{both lines have slope } -\frac{2}{3}`, "~So k = 6 gives no solution"],
       err: 2,
       reasons: ["With k = 6, the constant ratio 12/6 also equals 2, making both equations the exact same line (infinitely many solutions, not no solution).", "The ratio should be 2/4 = k/3, giving k = 1.5.", "Two lines with slope -2/3 always intersect once."],
-      counter: "At k = 6, 4x + 6y = 12 is just 2 times (2x + 3y = 6), so (3, 0) and (0, 2) both satisfy both equations.",
+      counter: "At k = 6, 4x + 6y = 12 is 2 times (2x + 3y = 6), so (3, 0) and (0, 2) both satisfy both equations.",
       fixed: r`\frac{4}{2}=\frac{6}{3}=\frac{12}{6} \implies \text{infinitely many solutions (no value of }k\text{ gives 0)}`
     },
     prereqs: ["U2.S1"]

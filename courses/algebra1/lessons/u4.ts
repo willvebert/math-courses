@@ -327,9 +327,9 @@ export const U4_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 11,
     prereqs: ["U1.S4", "U4.S3"],
     whyItMatters:
-      "Choosing between a linear and exponential model is one of the highest-leverage reasoning skills in data science, finance, and Algebra 1. Even a tiny exponential growth rate eventually overtakes and dwarfs any steep linear climb.",
+      "Choosing between a linear and an exponential model is an important skill in data science, finance and algebra. The choice matters most in the long run, because even a small exponential growth rate eventually overtakes a steep line.",
     intuition:
-      "Linear growth adds a fixed AMOUNT per unit time ('+ \\$50 per month'), producing constant FIRST DIFFERENCES $y_2 - y_1$ in an evenly spaced table and a straight-line graph. Exponential growth multiplies by a fixed FACTOR or PERCENTAGE per unit time ('+ $5\\%$ per month'), producing constant RATIOS $y_2 / y_1$ and a bending J-curve. Early on, a linear model with a big head start can lead, but because exponential increments grow larger every step, any exponential with $b > 1$ ALWAYS overtakes every linear function in the long run.",
+      "Linear growth adds a fixed amount per unit of time, such as \\$50 per month. In an evenly spaced table, the **first differences** $y_2 - y_1$ are constant, and the graph is a straight line.\n\nExponential growth multiplies by a fixed factor, or adds a fixed percentage, per unit of time, such as $5\\%$ per month. The **ratios** $y_2 / y_1$ are constant, and the graph curves upward like a J.\n\nA linear model with a head start can lead early on. But exponential growth adds more at every step, so any growing exponential (starting value above 0 and $b > 1$) always overtakes every linear function in the long run.",
     keyRule: {
       label: "Differences vs. Ratios Test",
       latex: r`\text{Linear: } \Delta y = \text{const} \qquad \text{Exponential: } \frac{y_{k+1}}{y_k} = \text{const}`,
@@ -348,7 +348,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
         title: "Example 1 — Classifying a Table",
         prompt: "Classify $(0, 4), (1, 12), (2, 36), (3, 108)$.",
         steps: [
-          { latex: r`\Delta y: 8,\; 24,\; 72 \text{ (not constant)}`, annotation: "Differences are growing, so it is NOT linear." },
+          { latex: r`\Delta y: 8,\; 24,\; 72 \text{ (not constant)}`, annotation: "Differences are growing, so it is not linear." },
           { latex: r`\text{Ratios: } \frac{12}{4} = \frac{36}{12} = \frac{108}{36} = 3`, annotation: "Constant ratio $3$ confirms exponential $f(x) = 4 \\cdot 3^x$." }
         ]
       },
@@ -365,7 +365,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
     traps: [
       {
         title: "Assuming a big linear slope beats a small exponential growth rate forever",
-        text: "A linear function adds the same constant forever, while an exponential adds a bigger slice every single step and ALWAYS wins eventually.",
+        text: "A linear function adds the same constant forever. A growing exponential adds a larger amount at every step, so it always overtakes the line eventually.",
         wrongLatex: r`100x \text{ always exceeds } 1.05^x`,
         rightLatex: r`1.05^x > 100x \text{ for all sufficiently large } x`
       }

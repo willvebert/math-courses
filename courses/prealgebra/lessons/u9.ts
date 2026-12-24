@@ -10,8 +10,8 @@ export const U9_LESSONS: Record<string, Lesson> = {
     "prereqs": [
       "U4.S2"
     ],
-    "whyItMatters": "Geometry problems turn visual corner relationships directly into Unit 4 linear equations. Once you know which angle pairs add up to a target total ($90^\\circ$ or $180^\\circ$) and which pairs are equal ($=$), every algebraic angle puzzle solves cleanly—as long as you double-check whether the question asks for $x$ or the angle measure itself!",
-    "intuition": "Four clean relationships handle nearly every angle diagram. **Complementary** angles form a square $90^\\circ$ corner (`C` comes before `S` in the alphabet, just like $90$ comes before $180$!). **Supplementary** angles (or two angles forming a straight line, called a linear pair) add up to $180^\\circ$—and so do the three interior angles of ANY triangle! Meanwhile, **vertical angles** sit directly across an `X` intersection from each other, like open scissors—meaning they are **EQUAL** ($a = b$), NOT adding to $180^\\circ$! Never treat a linear pair like equal vertical angles, and always plug $x$ back in at the end if the problem asks for the actual degree measure.",
+    "whyItMatters": "Many geometry problems become Unit 4 linear equations. First decide which angles add to a total ($90^\\circ$ or $180^\\circ$) and which angles are equal. Then write the equation and solve it. At the end, check whether the question asks for $x$ or for the angle measure.",
+    "intuition": "Four relationships handle most angle diagrams.\n\n**Complementary** angles add to $90^\\circ$, a square corner. **Supplementary** angles add to $180^\\circ$. To remember which is which: C comes before S, and $90$ comes before $180$.\n\nTwo angles that sit side by side and form a straight line are a **linear pair**. They add to $180^\\circ$.\n\nThe three interior angles of any triangle also add to $180^\\circ$.\n\n**Vertical angles** are across from each other where two lines cross, like the blades and handles of open scissors. They are **equal** ($a = b$). They do not have to add to $180^\\circ$.\n\nDo not treat a linear pair as if it were vertical angles. If the problem asks for a degree measure, put $x$ back in at the end.",
     "keyRule": {
       "label": "Angle-Pair Equation Blueprints",
       "latex": "\\text{Comp: } a + b = 90^\\circ \\quad|\\quad \\text{Supp / Triangle: sum} = 180^\\circ \\quad|\\quad \\text{Vertical: } a = b",
@@ -23,7 +23,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
         "body": "Right corner / *complementary* $\\implies$ sum $= 90^\\circ$. Straight line / *supplementary* / *triangle sum* $\\implies$ sum $= 180^\\circ$. Across an X / *vertical* $\\implies$ set equal ($=$)."
       },
       {
-        "title": "Write the algebraic equation and keep parentheses clean",
+        "title": "Write the equation and keep the parentheses",
         "body": "For supplementary angles $(2x + 15)^\\circ$ and $(3x - 5)^\\circ$, write $(2x + 15) + (3x - 5) = 180$."
       },
       {
@@ -31,8 +31,8 @@ export const U9_LESSONS: Record<string, Lesson> = {
         "body": "Combine $5x + 10 = 180 \\implies 5x = 170 \\implies x = 34$."
       },
       {
-        "title": "Re-read the question: does it want x or the angle measure?",
-        "body": "If it asks for the angle $(2x + 15)^\\circ$, plug $x = 34$ back in: $2(34) + 15 = 83^\\circ$ (and check $83^\\circ + 97^\\circ = 180^\\circ\\;\\checkmark$!)."
+        "title": "Reread the question: does it want x or the angle measure?",
+        "body": "If it asks for the angle $(2x + 15)^\\circ$, put $x = 34$ back in: $2(34) + 15 = 83^\\circ$. Check: $83^\\circ + 97^\\circ = 180^\\circ\\;\\checkmark$."
       }
     ],
     "microLabId": null,
@@ -58,12 +58,12 @@ export const U9_LESSONS: Record<string, Lesson> = {
         {
           "leftLatex": "\\text{Straight line / Triangle: sum} = 180^\\circ",
           "rightLatex": "(4x - 10) = (2x + 30)",
-          "note": "Adjacent straight-line angles add to 180°; opposite X angles are EQUAL!"
+          "note": "Adjacent angles on a straight line add to 180°. Opposite angles in an X are equal."
         },
         {
           "leftLatex": "(2x+15)+(3x-5)=180 \\implies x=34",
           "rightLatex": "2x = 40 \\implies x = 20 \\implies 70^\\circ",
-          "note": "Always verify your final degrees match 90°, 180°, or equal sides!"
+          "note": "Check that your angles add to 90° or 180°, or are equal."
         }
       ]
     },
@@ -84,19 +84,19 @@ export const U9_LESSONS: Record<string, Lesson> = {
           },
           {
             "latex": "2(34) + 15 = 83^\\circ \\quad \\text{vs.} \\quad 3(34) - 5 = 97^\\circ",
-            "annotation": "Plug x = 34 into both angles! Smaller angle is 83° (check: 83° + 97° = 180° ✓)."
+            "annotation": "Put x = 34 into both angles. The smaller angle is 83° (check: 83° + 97° = 180° ✓)."
           }
         ]
       },
       {
         "type": "worked-example",
-        "title": "Example 2 — Don't Confuse Supplementary with Vertical!",
+        "title": "Example 2 — Don't Confuse Supplementary with Vertical",
         "prompt": "Two angles sit side-by-side along a straight line and measure $(2x + 10)^\\circ$ and $(3x - 20)^\\circ$. Which equation is right?",
         "promptLatex": "\\text{Linear pair: } (2x + 10)^\\circ \\text{ and } (3x - 20)^\\circ",
         "steps": [
           {
             "latex": "5x - 10 = 180 \\implies 5x = 190 \\implies x = 38",
-            "annotation": "Check degrees: 2(38) + 10 = 86° and 3(38) − 20 = 94°, and 86° + 94° = 180° ✓!"
+            "annotation": "Check degrees: 2(38) + 10 = 86° and 3(38) − 20 = 94°, and 86° + 94° = 180° ✓."
           }
         ]
       }
@@ -104,13 +104,13 @@ export const U9_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Setting adjacent straight-line angles equal instead of summing to 180°",
-        "text": "Side-by-side angles along a straight line form $180^\\circ$ together—they do NOT have to be equal to each other! If $x = 30$, the angles are $70^\\circ$ and $70^\\circ$, which only add to $140^\\circ \\neq 180^\\circ$!",
+        "text": "Side-by-side angles along a straight line form $180^\\circ$ together. They do not have to be equal. If $x = 30$, the angles are $70^\\circ$ and $70^\\circ$, which add to only $140^\\circ \\neq 180^\\circ$.",
         "wrongLatex": "2x + 10 = 3x - 20 \\implies x = 30",
         "rightLatex": "(2x + 10) + (3x - 20) = 180 \\implies x = 38"
       },
       {
         "title": "Stopping at x when the question asks for the angle measure",
-        "text": "$x$ is just the unknown piece inside the algebra expression—always re-read the prompt to see if it asks for $x$ or the angle itself. $34^\\circ + 97^\\circ = 131^\\circ \\neq 180^\\circ$, while $83^\\circ + 97^\\circ = 180^\\circ\\;\\checkmark$.",
+        "text": "$x$ is only the unknown inside the expression. Reread the question to see whether it asks for $x$ or for the angle. $34^\\circ + 97^\\circ = 131^\\circ \\neq 180^\\circ$, while $83^\\circ + 97^\\circ = 180^\\circ\\;\\checkmark$.",
         "wrongLatex": "x = 34 \\implies \\text{answer is } 34^\\circ",
         "rightLatex": "x = 34 \\implies 2(34) + 15 = 83^\\circ"
       }
@@ -134,7 +134,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 0,
       "reasons": [
         {
-          "label": "Set vertical angles to sum to $180^\\circ$ instead of setting them EQUAL ($4x - 10 = 2x + 30$)",
+          "label": "Set vertical angles to sum to $180^\\circ$ instead of setting them equal ($4x - 10 = 2x + 30$)",
           "correct": true
         },
         {
@@ -146,7 +146,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
           "correct": false
         }
       ],
-      "counterexample": "Vertical angles across an X must be EQUAL! At $x = 20$, both angles equal $70^\\circ$ ($70^\\circ = 70^\\circ\\;\\checkmark$), whereas $x = \\frac{80}{3}$ gives $96.7^\\circ \\neq 83.3^\\circ$.",
+      "counterexample": "Vertical angles across an X must be equal. At $x = 20$, both angles equal $70^\\circ$ ($70^\\circ = 70^\\circ\\;\\checkmark$), but $x = \\frac{80}{3}$ gives $96.7^\\circ \\neq 83.3^\\circ$.",
       "fixedLatex": "4x - 10 = 2x + 30 \\implies 2x = 40 \\implies x = 20 \\;(70^\\circ \\text{ each})"
     },
     "widgets": [],
@@ -163,12 +163,12 @@ export const U9_LESSONS: Record<string, Lesson> = {
       "U4.S5",
       "U7.S1"
     ],
-    "whyItMatters": "Geometry formulas are just Unit 4 literal equations attached to shapes. Two habits keep every score clean without a calculator: always cut a given diameter $d$ in half ($r = d \\div 2$) before touching $\\pi r^2$, and leave circle answers exact in terms of $\\pi$ (like $25\\pi$) instead of multiplying by $3.14$.",
-    "intuition": "Keep perimeter and area completely separate: **perimeter/circumference** is the fence walking AROUND the outside edge ($1$D units like $\\text{cm}$), while **area** is the carpet filling the INSIDE flat space ($2$D square units like $\\text{cm}^2$). For circles, $C = 2\\pi r = \\pi d$ and $A = \\pi r^2$. Notice the #1 trap: if a circle gives diameter $d = 10$, **CUT IT IN HALF FIRST** to get radius $r = 5$! Plugging $d = 10$ into $\\pi r^2$ gives $100\\pi$—**FOUR TIMES** too big because $(2r)^2 = 4r^2$! And for reverse-formula questions (like \"a triangle has area $24$ and base $8$; find its height $h$\"), plug into $A = \\frac{1}{2}bh$ and solve the linear equation: $24 = 4h \\implies h = 6$.",
+    "whyItMatters": "Geometry formulas are literal equations, like the ones in Unit 4, that describe shapes. Two habits prevent most mistakes. If you are given a diameter $d$, halve it ($r = d \\div 2$) before you use $\\pi r^2$. Leave circle answers exact in terms of $\\pi$, like $25\\pi$, instead of multiplying by $3.14$.",
+    "intuition": "Keep perimeter and area separate. **Perimeter**, called **circumference** for a circle, is the distance around the outside edge, like a fence. It uses length units such as $\\text{cm}$. **Area** is the flat space inside, like a carpet. It uses square units such as $\\text{cm}^2$.\n\nFor circles, $C = 2\\pi r = \\pi d$ and $A = \\pi r^2$.\n\nIf a circle has diameter $d = 10$, halve it first to get the radius, $r = 5$. If you put $10$ into $\\pi r^2$, you get $100\\pi$, which is four times too big, because $(2r)^2 = 4r^2$.\n\nSome questions work backward, such as \"a triangle has area $24$ and base $8$; find its height $h$.\" Put the numbers into $A = \\frac{1}{2}bh$ and solve: $24 = 4h$, so $h = 6$.",
     "keyRule": {
       "label": "2D Area, Exact-π Circle Formulas & Diameter Check",
-      "latex": "A_{\\triangle} = \\frac{1}{2}bh, \\qquad A_{\\circ} = \\pi r^2, \\qquad C = 2\\pi r = \\pi d \\qquad (\\text{ALWAYS } r = d \\div 2)",
-      "summary": "If given a circle's diameter d, cut it in half (r = d ÷ 2) FIRST. Leave circle answers exact in terms of π, and use Unit 4 inverse steps when solving backward for a missing dimension."
+      "latex": "A_{\\triangle} = \\frac{1}{2}bh, \\qquad A_{\\circ} = \\pi r^2, \\qquad C = 2\\pi r = \\pi d \\qquad (\\text{always } r = d \\div 2)",
+      "summary": "If you are given a circle's diameter d, halve it first (r = d ÷ 2). Leave circle answers exact in terms of π. Use Unit 4 inverse steps to solve backward for a missing dimension."
     },
     "steps": [
       {
@@ -176,8 +176,8 @@ export const U9_LESSONS: Record<string, Lesson> = {
         "body": "Add all boundary sides for perimeter; multiply base and height dimensions (with $\\frac{1}{2}$ for triangles, $\\frac{1}{2}(b_1 + b_2)h$ for trapezoids) for area."
       },
       {
-        "title": "Check EVERY circle diagram for Diameter d vs. Radius r",
-        "body": "Does the segment go ALL the way across through the center ($d$) or halfway from center to edge ($r$)? If $d$ is given, write $r = d \\div 2$ on your paper before plugging into $A = \\pi r^2$."
+        "title": "Check every circle diagram for Diameter d vs. Radius r",
+        "body": "Does the segment go all the way across through the center ($d$), or only from the center to the edge ($r$)? If $d$ is given, write $r = d \\div 2$ on your paper before you use $A = \\pi r^2$."
       },
       {
         "title": "Square r first and write exact answers as kπ",
@@ -213,7 +213,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
       },
       {
         "type": "worked-example",
-        "title": "Example 2 — Don't Plug Diameter Directly into πr²!",
+        "title": "Example 2 — Don't Plug Diameter Directly into πr²",
         "prompt": "A circular pizza pan has diameter $14\\text{ in}$. Find its exact area in terms of $\\pi$:",
         "promptLatex": "d = 14\\text{ in} \\implies A = \\pi r^2",
         "steps": [
@@ -239,13 +239,13 @@ export const U9_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Plugging diameter d directly into r in A = πr²",
-        "text": "Because $r$ gets SQUARED, using $d = 2r$ makes your answer $2^2 = 4\\times$ too big! Compare: $100\\pi$ is $4\\times$ larger than the true area $25\\pi$!",
+        "text": "Because $r$ gets squared, using $d = 2r$ makes your answer $2^2 = 4$ times too big. Compare: $100\\pi$ is $4$ times the true area, $25\\pi$.",
         "wrongLatex": "d = 10 \\implies A = \\pi(10)^2 = 100\\pi",
         "rightLatex": "d = 10 \\implies r = 5 \\implies A = \\pi(5)^2 = 25\\pi"
       },
       {
         "title": "Forgetting the 1/2 in triangle area A = (1/2)bh",
-        "text": "Any triangle is exactly HALF of the matching rectangle with base $b$ and height $h$. An $8 \\times 9$ rectangle has area $72$; cutting it diagonally in half leaves two triangles of area $36$ each.",
+        "text": "A triangle has exactly half the area of a rectangle with the same base $b$ and height $h$. An $8 \\times 9$ rectangle has area $72$. Cutting it in half along the diagonal leaves two triangles of area $36$ each.",
         "wrongLatex": "b = 8,\\; h = 9 \\implies A = 8 \\cdot 9 = 72",
         "rightLatex": "b = 8,\\; h = 9 \\implies A = \\frac{1}{2}(8)(9) = 36"
       }
@@ -281,7 +281,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
           "correct": false
         }
       ],
-      "counterexample": "With $r = d \\div 2 = 5$, true area is $\\pi(5)^2 = 25\\pi\\text{ cm}^2$. Plugging $d = 10$ gave $100\\pi\\text{ cm}^2$ ($4\\times$ too large!).",
+      "counterexample": "With $r = d \\div 2 = 5$, the true area is $\\pi(5)^2 = 25\\pi\\text{ cm}^2$. Using $d = 10$ gave $100\\pi\\text{ cm}^2$, which is $4$ times too large.",
       "fixedLatex": "r = \\frac{10}{2} = 5 \\implies A = \\pi(5)^2 = 25\\pi\\text{ cm}^2"
     },
     "widgets": [],
@@ -417,29 +417,29 @@ export const U9_LESSONS: Record<string, Lesson> = {
       "U7.S3",
       "U7.S4"
     ],
-    "whyItMatters": "In any right triangle, $a^2 + b^2 = c^2$ links all three side lengths together—used for ladder distances, diagonal shortcuts, and coordinate distance in high school geometry. One single first step decides whether you get the answer right or completely backward: ALWAYS lock the hypotenuse $c$ (across from the $90^\\circ$ corner) into the $c$ slot FIRST!",
-    "intuition": "Never blindly plug the two given numbers into $a$ and $b$! First find the $90^\\circ$ square corner and look **straight across** from it—that longest slanted side is ALWAYS $c$ (the hypotenuse), and it ALWAYS sits alone on the right side of $a^2 + b^2 = c^2$. When finding $c$ (given two legs like $3$ and $4$), you ADD: $3^2 + 4^2 = c^2 \\implies 25 = c^2 \\implies c = 5$. When you are ALREADY given $c$ and one leg (like $a = 5, c = 13$), you MUST **subtract**: $5^2 + b^2 = 13^2 \\implies 25 + b^2 = 169 \\implies b^2 = 144 \\implies b = 12$! Know the four classic triples cold—$(3,4,5)$, $(5,12,13)$, $(8,15,17)$, $(7,24,25)$—and if the square root is not clean, simplify it with Unit 7 (`U7.S4`) into an exact radical like $\\sqrt{45} = 3\\sqrt{5}$!",
+    "whyItMatters": "In any right triangle, $a^2 + b^2 = c^2$ connects all three side lengths. You can use it for ladders, diagonal shortcuts and distances on a coordinate grid. The first step matters most: put the **hypotenuse**, the side across from the $90^\\circ$ corner, in the $c$ slot.",
+    "intuition": "Do not put the two given numbers into $a$ and $b$ without checking. Find the $90^\\circ$ corner and look **straight across** from it. That side is the longest one. It is always $c$, the **hypotenuse**, and it is alone on the right side of $a^2 + b^2 = c^2$. The other two sides are the **legs**.\n\nWhen $c$ is missing, **add**. With legs $3$ and $4$: $3^2 + 4^2 = c^2$, so $25 = c^2$ and $c = 5$.\n\nWhen a leg is missing, **subtract**. With $a = 5$ and $c = 13$: $5^2 + b^2 = 13^2$, so $25 + b^2 = 169$. Then $b^2 = 144$ and $b = 12$.\n\nMemorize four common triples: $(3,4,5)$, $(5,12,13)$, $(8,15,17)$ and $(7,24,25)$. If the square root is not a whole number, simplify it as you did in `U7.S4`, for example $\\sqrt{45} = 3\\sqrt{5}$.",
     "keyRule": {
-      "label": "Lock c Across from 90° First!",
-      "latex": "a^2 + b^2 = c^2 \\qquad (c = \\text{longest side ACROSS from the } 90^\\circ \\text{ corner})",
-      "summary": "Lock the side opposite 90° into slot c first. Missing c → add squares and take √. Missing leg (a or b) → subtract c² − leg² and take √. Don't forget the final square root!"
+      "label": "Place c Across from 90° First",
+      "latex": "a^2 + b^2 = c^2 \\qquad (c = \\text{longest side across from the } 90^\\circ \\text{ corner})",
+      "summary": "Put the side opposite 90° into slot c first. Missing c → add squares and take √. Missing leg (a or b) → subtract c² − leg² and take √. Do not forget the final square root."
     },
     "steps": [
       {
-        "title": "Lock slot c FIRST (across from the 90° corner)",
-        "body": "Find the square $90^\\circ$ mark; the two sides touching it are legs ($a, b$), and the side ACROSS from it is ALWAYS hypotenuse $c$."
+        "title": "Fill slot c first (across from the 90° corner)",
+        "body": "Find the square $90^\\circ$ mark. The two sides touching it are the legs ($a, b$). The side across from it is always the hypotenuse, $c$."
       },
       {
-        "title": "Plug known numbers into their locked slots in a² + b² = c²",
-        "body": "If $c$ is known (e.g., $13$), put it on the right: $5^2 + b^2 = 13^2$ (NEVER $5^2 + 13^2 = b^2$!)."
+        "title": "Put the known numbers into a² + b² = c²",
+        "body": "If $c$ is known (for example, $13$), put it on the right: $5^2 + b^2 = 13^2$, never $5^2 + 13^2 = b^2$."
       },
       {
-        "title": "Square first (never split √ across +!), then add or subtract",
+        "title": "Square first (never split √ across +), then add or subtract",
         "body": "Compute squares individually, then add (when solving for $c$) or subtract $c^2 - a^2$ (when solving for a leg)."
       },
       {
         "title": "Take the final square root (and simplify if non-triple)",
-        "body": "Never stop at $c^2 = 25$! Take $\\sqrt{25} = 5$, or simplify non-triples via `U7.S4`: $c = \\sqrt{40} = \\sqrt{4 \\cdot 10} = 2\\sqrt{10}$."
+        "body": "Do not stop at $c^2 = 25$. Take $\\sqrt{25} = 5$. If the sides are not a triple, simplify as in `U7.S4`: $c = \\sqrt{40} = \\sqrt{4 \\cdot 10} = 2\\sqrt{10}$."
       }
     ],
     "microLabId": "U9.M1",
@@ -453,7 +453,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
         "steps": [
           {
             "latex": "5^2 + b^2 = 13^2",
-            "annotation": "Lock hypotenuse c = 13 across from 90° on the RIGHT side."
+            "annotation": "Put the hypotenuse, c = 13, across from 90° on the right side."
           },
           {
             "latex": "25 + b^2 = 169 \\implies b^2 = 144",
@@ -461,7 +461,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
           },
           {
             "latex": "b = \\sqrt{144} = 12",
-            "annotation": "Take the final square root! Notice the classic (5, 12, 13) triple."
+            "annotation": "Take the final square root. Notice the (5, 12, 13) triple."
           }
         ]
       },
@@ -493,13 +493,13 @@ export const U9_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Adding squares when given the hypotenuse c (missing-leg problem)",
-        "text": "Hypotenuse $c$ MUST be the longest side of the triangle—a leg can NEVER be longer than $c$! $\\sqrt{313} \\approx 17.7 > 13$ is impossible for a leg; meanwhile $(5, 12, 13)$ gives $25 + 144 = 169 = 13^2\\;\\checkmark$.",
+        "text": "The hypotenuse $c$ must be the longest side, so a leg can never be longer than $c$. $\\sqrt{313} \\approx 17.7 > 13$ is impossible for a leg. But $(5, 12, 13)$ works: $25 + 144 = 169 = 13^2\\;\\checkmark$.",
         "wrongLatex": "\\text{Hypotenuse } 13,\\text{ leg } 12 \\implies x^2 = 12^2 + 13^2 = 313",
         "rightLatex": "x^2 + 12^2 = 13^2 \\implies x^2 = 169 - 144 = 25 \\implies x = 5"
       },
       {
         "title": "Stopping at c² and forgetting the final square root",
-        "text": "$a^2 + b^2$ equals $c^2$ (area of the square on $c$), NOT the side length $c$ itself! Can sides $3$ and $4$ form a triangle with third side $25$? No—$3 + 4 = 7 < 25$! The third side MUST be $5$.",
+        "text": "$a^2 + b^2$ equals $c^2$, the area of the square on $c$. It is not the side length $c$. Sides $3$ and $4$ cannot form a triangle with a third side of $25$, because $3 + 4 = 7 < 25$. The third side is $5$.",
         "wrongLatex": "3^2 + 4^2 = 9 + 16 = 25 \\implies c = 25",
         "rightLatex": "c^2 = 25 \\implies c = \\sqrt{25} = 5"
       }
@@ -535,7 +535,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
           "correct": false
         }
       ],
-      "counterexample": "A leg can NEVER be longer than the hypotenuse 13! Locking c = 13 gives x² + 12² = 13² → x² = 25 → x = 5.",
+      "counterexample": "A leg can never be longer than the hypotenuse, 13. Using c = 13 gives x² + 12² = 13² → x² = 25 → x = 5.",
       "fixedLatex": "x^2 + 12^2 = 13^2 \\implies x^2 = 25 \\implies x = 5"
     },
     "widgets": [],

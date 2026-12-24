@@ -88,8 +88,12 @@ export const U5_LESSONS: Record<string, Lesson> = {
   "U5.S5": lesson({
     id: "U5.S5",
     minutes: 14,
-    why: r`A shifted exponential adds a constant to the curve, which changes both the starting value and the asymptote. SAT questions ask for the y-intercept or the horizontal asymptote, and the common slip is reading the starting value from the wrong number.`,
-    intuition: r`In a times b to the x plus c, the curve gets closer and closer to the line y equals c as x grows in the decay direction, so that line is the asymptote. At x equal to zero, the exponential part is just a, so the y-intercept is a plus c, not a alone. A regression on a table can find a, b and c at once when you fit the shifted form.`,
+    why: r`A shifted exponential adds a constant to the curve. That changes both the starting value and the asymptote. SAT questions ask for the y-intercept or the horizontal asymptote, and the common mistake is reading the starting value from the wrong number.`,
+    intuition: r`In $y = a \cdot b^x + c$, the curve gets closer and closer to the line $y = c$ as $x$ moves in the decay direction. That line is the asymptote.
+
+At $x = 0$, the exponential part is just $a$. So the y-intercept is $a + c$, not $a$ alone.
+
+A regression on a table can find $a$, $b$ and $c$ at once when you fit the shifted form.`,
     rule: { label: "Asymptote and intercept", latex: r`y=ab^x+c:\ \text{asymptote }y=c,\ \text{y-intercept }a+c`, summary: "The horizontal asymptote is y = c. The y-intercept is a + c." },
     steps: [
       ["Read the constant", "The added number c is the asymptote."],

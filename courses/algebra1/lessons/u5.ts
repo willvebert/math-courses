@@ -171,13 +171,13 @@ export const U5_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U5.S2"],
     whyItMatters:
-      "Pulling out the greatest common factor is ALWAYS Step 1 of every factoring problem in algebra. And factoring by grouping is both a standalone tool for 4-term polynomials and the engine inside the AC method for general quadratics.",
+      "Taking out the greatest common factor is always the first step in a factoring problem. Factoring by grouping handles polynomials with 4 terms. It is also part of the AC method, which you will use to factor general quadratics in Lesson 5.5.",
     intuition:
-      "Factoring out the GCF simply runs the distributive property in reverse: pull out the largest integer dividing every coefficient AND the lowest shared power of $x$ across all terms. For a 4-term polynomial like $x^3 + 3x^2 - 2x - 6$, there is no overall GCF, so split it into two pairs: $x^2(x + 3) - 2(x + 3)$. When the third term is negative, pull out a NEGATIVE GCF from the second pair so the leftover binomial matches $(x + 3)$ identically—then pull that matching binomial out front!",
+      "Factoring out the GCF is the distributive property in reverse. Take out the largest integer that divides every coefficient and the lowest power of $x$ shared by all the terms.\n\nA 4-term polynomial such as $x^3 + 3x^2 - 2x - 6$ has no overall GCF, so split it into two pairs: $x^2(x + 3) - 2(x + 3)$.\n\nWhen the third term is negative, take a negative GCF out of the second pair, so that the binomial left over matches $(x + 3)$ exactly. Then factor out the shared binomial: $(x + 3)(x^2 - 2)$.",
     keyRule: {
       label: "GCF & 4-Term Grouping",
       latex: r`ax^3 + bx^2 - cx - d = x^2(ax + b) - k(ax + b) = (ax + b)(x^2 - k)`,
-      summary: "Check numeric AND variable GCF first; for 4 terms, group pairs and pull a negative from the second pair when needed to match binomials."
+      summary: "Check numeric and variable GCF first; for 4 terms, group pairs and pull a negative from the second pair when needed to match binomials."
     },
     steps: [
       { title: "Extract both numeric and variable GCF", body: "Find the largest integer dividing all terms and the smallest power of $x$ appearing in every term." },
@@ -189,8 +189,8 @@ export const U5_LESSONS: Record<string, Lesson> = {
     contrastCard: {
       type: "contrast-card",
       title: "Partial vs. Complete GCF",
-      left: { title: "Incomplete GCF (Needs Format)", latex: r`6x^2 + 15x = 3(2x^2 + 5x)`, summary: "Left $x$ inside both terms!" },
-      right: { title: "Complete GCF", latex: r`6x^2 + 15x = 3x(2x + 5)`, summary: "Pulled out BOTH $3$ and $x$." }
+      left: { title: "Incomplete GCF (Needs Format)", latex: r`6x^2 + 15x = 3(2x^2 + 5x)`, summary: "Left $x$ inside both terms." },
+      right: { title: "Complete GCF", latex: r`6x^2 + 15x = 3x(2x + 5)`, summary: "Pulled out both $3$ and $x$." }
     },
     examples: [
       {
@@ -409,18 +409,18 @@ export const U5_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U5.S4", "U5.S5"],
     whyItMatters:
-      "Many algebraic expressions hide a special pattern behind a GCF—like $2x^2 - 18$ hiding $x^2 - 9$. Checking GCF first, spotting difference of squares and perfect-square trinomials, and knowing when a sum of squares is PRIME completes your factoring toolkit.",
+      "Many expressions hide a special pattern behind a GCF. For example, $2x^2 - 18$ hides $x^2 - 9$. In this lesson you will check for a GCF first, recognize a difference of squares and a perfect-square trinomial, and know when a sum of squares is prime.",
     intuition:
-      "Think of complete factoring like prime factorization of numbers: you never stop factoring $24$ at $2 \\cdot 12$ while $12$ still breaks down! On polynomials, always pull out the GCF FIRST, then inspect every leftover factor. Two perfect squares SUBTRACTED ($A^2 - B^2$) always split into $(A - B)(A + B)$. Two perfect squares ADDED with no GCF ($x^2 + 9$, $4x^2 + 25$) NEVER factor over the real numbers—those are PRIME! Always inspect your final answer to make sure no factor still hides a GCF or a difference of squares.",
+      "Factoring completely is like prime factorization. You do not stop at $24 = 2 \\cdot 12$, because $12$ still breaks down. With polynomials, take out the GCF first, then inspect every factor that is left.\n\nTwo perfect squares subtracted, $A^2 - B^2$, always split into $(A - B)(A + B)$.\n\nTwo perfect squares added with no GCF, such as $x^2 + 9$ or $4x^2 + 25$, never factor over the real numbers. They are **prime**.\n\nBefore you finish, make sure no factor still hides a GCF or a difference of squares.",
     keyRule: {
       label: "Complete Factoring Patterns & Prime Sum of Squares",
-      latex: r`A^2 - B^2 = (A - B)(A + B), \quad A^2 \pm 2AB + B^2 = (A \pm B)^2, \quad A^2 + B^2 \text{ (GCF 1)} = \text{PRIME}`,
-      summary: "Pull GCF first, factor remaining squares or trinomials completely, and recognize sum-of-squares ($A^2 + B^2$ with GCF 1) as PRIME."
+      latex: r`A^2 - B^2 = (A - B)(A + B), \quad A^2 \pm 2AB + B^2 = (A \pm B)^2, \quad A^2 + B^2 \text{ (GCF 1)} = \text{prime}`,
+      summary: "Pull GCF first, factor remaining squares or trinomials completely, and recognize sum-of-squares ($A^2 + B^2$ with GCF 1) as prime."
     },
     steps: [
-      { title: "Step 1: Always pull out GCF first", body: "Remove any numeric or variable GCF before checking special patterns." },
+      { title: "Step 1: Take out the GCF first", body: "Remove any numeric or variable GCF before checking special patterns." },
       { title: "Step 2: Check special patterns", body: "Match 2-term subtraction to $A^2 - B^2$, or 3-term squares to $(A \\pm B)^2$." },
-      { title: "Step 3: Check for PRIME sum of squares", body: "If GCF is 1 and you have $A^2 + B^2$ (positive sum of squares), stop and report `PRIME`." },
+      { title: "Step 3: Check for prime sum of squares", body: "If GCF is 1 and you have $A^2 + B^2$ (positive sum of squares), stop and report `PRIME`." },
       { title: "Step 4: Scan every factor again", body: "Verify no factor still contains a GCF or an unfactored quadratic." }
     ],
     microLabId: null,
@@ -428,7 +428,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
       type: "contrast-card",
       title: "Difference vs. Sum of Squares",
       left: { title: "Difference of Squares", latex: r`x^2 - 9 = (x - 3)(x + 3)`, summary: "Factors cleanly into conjugates." },
-      right: { title: "Sum of Squares (GCF 1)", latex: r`x^2 + 9 \;\Rightarrow\; \text{PRIME}`, summary: "Never equals $(x + 3)^2$ (that has $+6x$)." }
+      right: { title: "Sum of Squares (GCF 1)", latex: r`x^2 + 9 \;\Rightarrow\; \text{prime}`, summary: "Never equals $(x + 3)^2$ (that has $+6x$)." }
     },
     examples: [
       {
@@ -446,14 +446,14 @@ export const U5_LESSONS: Record<string, Lesson> = {
         prompt: "Factor $4x^2 + 25$ over the integers.",
         steps: [
           { latex: r`\gcd(4, 25) = 1`, annotation: "No common factor." },
-          { latex: r`\text{PRIME}`, annotation: "Sum of two squares with GCF 1 is irreducible over the reals." }
+          { latex: r`\text{prime}`, annotation: "Sum of two squares with GCF 1 is irreducible over the reals, which means it cannot be factored." }
         ]
       }
     ],
     traps: [
       {
         title: "Stopping after the GCF step when a difference of squares remains",
-        text: "$2(x^2 - 9)$ is equivalent to $2x^2 - 18$, yet it is NOT completely factored until $x^2 - 9$ becomes $(x - 3)(x + 3)$.",
+        text: "$2(x^2 - 9)$ is equivalent to $2x^2 - 18$, but it is not completely factored until $x^2 - 9$ becomes $(x - 3)(x + 3)$.",
         wrongLatex: r`2x^2 - 18 = 2(x^2 - 9)`,
         rightLatex: r`2x^2 - 18 = 2(x - 3)(x + 3)`
       }
@@ -490,16 +490,16 @@ export const U5_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 9,
     prereqs: ["U5.S3", "U5.S4", "U5.S5", "U5.S6"],
     whyItMatters:
-      "In mixed assessments, Algebra 2, and standardized tests, factoring problems never arrive neatly labeled by section or method. Running a fast four-step decision ladder in your head lets you pick the optimal first move in seconds, avoid wasted arithmetic, and prevent dead-end work.",
+      "On mixed tests, in Algebra 2 and on standardized exams, factoring problems do not come labeled by method. This lesson gives you one order of checks that works every time, so you can choose a good first step and avoid work that leads nowhere.",
     intuition:
-      "Always run the Factoring Triage Ladder in exact order. Rung 1: Do all terms share a numeric or variable GCF? Pull out the GCF FIRST (for example, $3x^2 - 12x - 36$ immediately shrinks to $3(x^2 - 4x - 12)$!). Rung 2: Count the remaining terms. Two terms? Check for Difference of Squares $A^2 - B^2$. Three terms with $a = 1$? Use Monic Trinomial sum-product directly. Three terms with $a > 1$ (and GCF 1) or four terms? Use AC Method / Grouping!",
+      "Ask these questions in order.\n\n1. Do all the terms share a number or variable GCF? Take it out first. For example, $3x^2 - 12x - 36$ becomes $3(x^2 - 4x - 12)$.\n\n2. How many terms are left? With two terms, check for a Difference of Squares, $A^2 - B^2$.\n\n3. With three terms and $a = 1$, use the Monic Trinomial method: find two numbers from the sum and the product.\n\n4. With three terms and $a > 1$ (and GCF 1), or with four terms, use the AC Method / Grouping.",
     keyRule: {
       label: "4-Step Factoring Triage Ladder",
       latex: r`\text{1. GCF First} \;\to\; \text{2. 2 Terms: } A^2 - B^2 \;\to\; \text{3. } a=1\text{: Monic} \;\to\; \text{4. } a>1\text{ / 4 Terms: AC/Group}`,
       summary: "Check GCF before anything else; then route by term count and leading coefficient."
     },
     steps: [
-      { title: "Check GCF across all terms first", body: "Never skip GCF—it turns scary $a > 1$ quadratics into easy monics." },
+      { title: "Check GCF across all terms first", body: "Never skip the GCF. It can turn a quadratic with $a > 1$ into a monic one." },
       { title: "Count terms (2 vs. 3 vs. 4)", body: "2 terms $\\to$ Difference of Squares (or prime sum); 4 terms $\\to$ Grouping." },
       { title: "Check a = 1 vs. a > 1 on trinomials", body: "Use Monic sum-product when $a = 1$ and AC/Grouping when $a > 1$." }
     ],
@@ -507,7 +507,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
     contrastCard: {
       type: "contrast-card",
       title: "GCF First vs. Direct AC Method",
-      left: { title: "GCF First!", latex: r`3x^2 - 12x - 36 = 3(x^2 - 4x - 12)`, summary: "All terms divide by $3$ — pull GCF first!" },
+      left: { title: "GCF First", latex: r`3x^2 - 12x - 36 = 3(x^2 - 4x - 12)`, summary: "All terms divide by $3$, so take out the GCF first." },
       right: { title: "AC Method Needed", latex: r`6x^2 + 11x - 10`, summary: "$\\gcd(6, 11, 10) = 1$, so jump straight to AC." }
     },
     examples: [
@@ -516,7 +516,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
         title: "Example 1 — Spotting a Hidden GCF",
         prompt: "Choose the smartest first move for $4x^2 - 36$.",
         steps: [
-          { latex: r`\gcd(4, 36) = 4`, annotation: "Pull out the GCF $4$ FIRST to get $4(x^2 - 9)$, then factor $(x-3)(x+3)$." }
+          { latex: r`\gcd(4, 36) = 4`, annotation: "Pull out the GCF $4$ first to get $4(x^2 - 9)$, then factor $(x-3)(x+3)$." }
         ]
       },
       {
@@ -531,7 +531,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
     traps: [
       {
         title: "Running AC method on 3x^2 - 12x - 36 without pulling out GCF 3 first",
-        text: "Computing $ac = -108$ wastes time AND risks leaving an unfactored $3$ trapped inside one of the binomials!",
+        text: "Computing $ac = -108$ makes the numbers larger than they need to be. You could also leave an unfactored $3$ inside one of the binomials.",
         wrongLatex: r`(3x - 18)(x + 2)`,
         rightLatex: r`3(x - 6)(x + 2)`
       }

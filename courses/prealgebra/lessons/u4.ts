@@ -288,8 +288,8 @@ export const U4_LESSONS: Record<string, Lesson> = {
     "prereqs": [
       "U4.S2"
     ],
-    "whyItMatters": "When variables appear on both sides of an equation, moving them together usually gives one exact number—like $x = 0$ or $x = 4$. Occasionally, though, every $x$ cancels out completely! Knowing the crisp difference between **One Solution** ($x = 0$), **All Real Numbers (Identity)**, and **No Solution (Contradiction)** keeps you from ever confusing $x = 0$ with \"No Solution.\"",
-    "intuition": "First, collect all variable terms onto one side (moving the smaller coefficient keeps $x$ positive!). Watch what happens in three look-alike equations. In $4x = 0$, $x$ is STILL THERE: dividing both sides by $4$ gives $x = 0$, which is a completely valid single solution ($4(0) = 0\\;\\checkmark$). Now look at $2(x + 3) = 2x + 6$: both sides simplify to $2x + 6 = 2x + 6$, and subtracting $2x$ leaves $6 = 6$—a true statement that holds for **All Real Numbers** (every $x$ works!). Finally, in $2x + 5 = 2x + 9$, subtracting $2x$ leaves $5 = 9$—an impossible contradiction, meaning **No Solution** exists.",
+    "whyItMatters": "When a variable is on both sides of an equation, collecting it on one side usually gives one number, such as $x = 0$ or $x = 4$. Sometimes every $x$ cancels. In this lesson you will tell apart **One Solution** (including $x = 0$), **All Real Numbers (Identity)** and **No Solution (Contradiction)**.",
+    "intuition": "First, collect all the variable terms on one side. If you move the term with the smaller coefficient, the coefficient of $x$ stays positive. Then compare three equations that look alike.\n\nIn $4x = 0$, $x$ is still there. Divide both sides by $4$ to get $x = 0$. This is one valid solution: $4(0) = 0\\;\\checkmark$.\n\nIn $2(x + 3) = 2x + 6$, both sides simplify to $2x + 6$. Subtract $2x$ and you get $6 = 6$, which is always true. The solution is **All Real Numbers**, because every $x$ works.\n\nIn $2x + 5 = 2x + 9$, subtract $2x$ and you get $5 = 9$, which is never true. This contradiction means **No Solution**.",
     "keyRule": {
       "label": "The Three Possible Outcomes",
       "latex": "kx = 0 \\implies x = 0 \\;(\\text{1 sol}) \\quad|\\quad 5 = 5 \\implies \\text{All Real} \\quad|\\quad 5 = 9 \\implies \\text{No Solution}",
@@ -306,7 +306,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       },
       {
         "title": "Check whether x survived",
-        "body": "If $x$ is still present (including $4x = 0$), solve normally—remember $0 \\div 4 = 0$ is a real, valid answer!"
+        "body": "If $x$ is still present (including $4x = 0$), solve as usual. Remember that $0 \\div 4 = 0$ is a valid answer."
       },
       {
         "title": "If all x terms canceled, read the remaining number statement",
@@ -341,7 +341,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
         {
           "leftLatex": "\\text{All Real Numbers}",
           "rightLatex": "\\text{No Solution}",
-          "note": "Meanwhile, 4x = 0 keeps x alive and gives the single solution x = 0!"
+          "note": "In 4x = 0, x does not cancel, so there is one solution: x = 0."
         }
       ]
     },
@@ -378,13 +378,13 @@ export const U4_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Calling x = 0 'No Solution'",
-        "text": "$0$ is a valid number on the number line! $x$ is still in the equation, and $0$ makes both sides equal. Plug $x = 0$ into $4x = 0$: $4(0) = 0\\;\\checkmark$—so $0$ IS a solution!",
+        "text": "$0$ is a number on the number line like any other. In $4x = 0$, $x$ is still in the equation, and $x = 0$ makes both sides equal: $4(0) = 0\\;\\checkmark$. So $0$ is a solution.",
         "wrongLatex": "4x = 0 \\implies \\text{No Solution}",
         "rightLatex": "4x = 0 \\implies x = 0"
       },
       {
         "title": "Writing '5' as the answer when you reach 5 = 5",
-        "text": "$5 = 5$ does NOT say $x = 5$; it says BOTH sides are identical no matter what number you pick for $x$. Test $x = 100$: $2(100) + 5 = 205$ on BOTH sides—not just $x = 5$, EVERY real number works!",
+        "text": "$5 = 5$ does not say that $x = 5$. It says that both sides are equal no matter what number you pick for $x$. Test $x = 100$: $2(100) + 5 = 205$ on both sides. Every real number works, not only $x = 5$.",
         "wrongLatex": "2x + 5 = 2x + 5 \\implies 5 = 5 \\implies x = 5",
         "rightLatex": "2x + 5 = 2x + 5 \\implies 5 = 5 \\implies \\text{All Real Numbers}"
       }
@@ -423,7 +423,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
           "correct": false
         }
       ],
-      "counterexample": "Test $x = 0$ in the original equation: $7(0) + 4 = 4$ and $3(0) + 4 = 4$ ($4 = 4\\;\\checkmark$), proving $x = 0$ IS a solution!",
+      "counterexample": "Test $x = 0$ in the original equation: $7(0) + 4 = 4$ and $3(0) + 4 = 4$ ($4 = 4\\;\\checkmark$), so $x = 0$ is a solution.",
       "fixedLatex": "4x = 0 \\implies x = \\frac{0}{4} = 0"
     },
     "widgets": [],
@@ -441,29 +441,29 @@ export const U4_LESSONS: Record<string, Lesson> = {
       "U2.S3",
       "U4.S2"
     ],
-    "whyItMatters": "Equations packed with fractions like $\\frac{2}{3}x - 4 = \\frac{1}{2}x + 1$ look intimidating if you try to add and subtract fractions step by step. Multiplying the ENTIRE equation by one Least Common Denominator (LCD) wipes out every denominator in a single move—as long as you remember to multiply the plain whole numbers too!",
-    "intuition": "Because an equation has an equals sign, you can legally scale BOTH entire sides by the same nonzero number without changing the solution. Look at $\\frac{2}{3}x - 4 = \\frac{1}{2}x + 1$: the denominators are $3$ and $2$, whose LCD is $6$. Multiply EVERY SINGLE TERM on both sides by $6$—including the standalone $-4$ and $+1$! Watch every fraction vanish: $6(\\frac{2}{3}x) = 4x$, $6(-4) = -24$, $6(\\frac{1}{2}x) = 3x$, and $6(1) = 6$, turning the whole equation into $4x - 24 = 3x + 6 \\implies x = 30$. The exact same trick clears decimals: multiply every term by $10$ (tenths) or $100$ (hundredths).",
+    "whyItMatters": "Equations with several fractions, like $\\frac{2}{3}x - 4 = \\frac{1}{2}x + 1$, take a lot of work if you add and subtract the fractions step by step. Multiply the whole equation by the least common denominator (LCD) instead, and every denominator is gone. Remember to multiply the whole numbers too.",
+    "intuition": "You can multiply both entire sides of an equation by the same nonzero number without changing the solution.\n\nIn $\\frac{2}{3}x - 4 = \\frac{1}{2}x + 1$, the denominators are $3$ and $2$, so the LCD is $6$. Multiply every term on both sides by $6$, including $-4$ and $+1$:\n\n$6(\\frac{2}{3}x) = 4x$ and $6(-4) = -24$\n\n$6(\\frac{1}{2}x) = 3x$ and $6(1) = 6$\n\nThe equation becomes $4x - 24 = 3x + 6$, so $x = 30$.\n\nDecimals work the same way. Multiply every term by $10$ (for tenths) or $100$ (for hundredths).",
     "keyRule": {
-      "label": "Multiply EVERY Term by the LCD (or Power of 10)",
+      "label": "Multiply Every Term by the LCD (or Power of 10)",
       "latex": "\\text{LCD}\\cdot\\left(\\frac{2}{3}x - 4\\right) = \\text{LCD}\\cdot\\left(\\frac{1}{2}x + 1\\right) \\implies 4x - 24 = 3x + 6",
-      "summary": "Multiply EVERY term on both sides—especially standalone whole numbers—by the LCD (for fractions) or 10/100 (for decimals) to clear denominators in one step."
+      "summary": "Multiply every term on both sides—especially standalone whole numbers—by the LCD (for fractions) or 10/100 (for decimals) to clear denominators in one step."
     },
     "steps": [
       {
-        "title": "Find the LCD of ALL denominators (or largest decimal place)",
+        "title": "Find the LCD of all denominators (or largest decimal place)",
         "body": "For denominators $3$ and $2$, $\\text{LCD} = 6$. For tenths ($0.3x + 1.2 = 0.9$), use $10$; for hundredths ($0.25x - 1 = 0.5$), use $100$."
       },
       {
-        "title": "Put a multiplier tag on EVERY term—including plain constants!",
-        "body": "Do NOT skip plain whole numbers like $-4$ or $+1$. Scaling only the fractions breaks the balance of the equals sign."
+        "title": "Multiply every term, including plain constants",
+        "body": "Do not skip whole numbers like $-4$ or $+1$. If you multiply only the fractions, the two sides are no longer equal."
       },
       {
         "title": "Pre-cancel each denominator before multiplying",
-        "body": "In $6 \\cdot \\frac{2}{3}x$, shrink $6 \\div 3 = 2$ first, then $2 \\cdot 2x = 4x$. Every denominator disappears cleanly."
+        "body": "In $6 \\cdot \\frac{2}{3}x$, divide first: $6 \\div 3 = 2$. Then $2 \\cdot 2x = 4x$. Every denominator disappears."
       },
       {
         "title": "Solve the resulting integer equation and check",
-        "body": "Solve $4x - 24 = 3x + 6 \\implies x = 30$, and plug $30$ into the ORIGINAL fraction equation to verify: $\\frac{2}{3}(30) - 4 = 16$ and $\\frac{1}{2}(30) + 1 = 16\\;\\checkmark$."
+        "body": "Solve $4x - 24 = 3x + 6 \\implies x = 30$, and plug $30$ into the original fraction equation to verify: $\\frac{2}{3}(30) - 4 = 16$ and $\\frac{1}{2}(30) + 1 = 16\\;\\checkmark$."
       }
     ],
     "microLabId": "U4.M2",
@@ -477,7 +477,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
         "steps": [
           {
             "latex": "6\\left(\\frac{2}{3}x\\right) - 6(4) = 6\\left(\\frac{1}{2}x\\right) + 6(1)",
-            "annotation": "Multiply EVERY term (including −4 and +1!) by LCD(3, 2) = 6."
+            "annotation": "Multiply every term (including −4 and +1) by LCD(3, 2) = 6."
           },
           {
             "latex": "4x - 24 = 3x + 6",
@@ -491,7 +491,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       },
       {
         "type": "worked-example",
-        "title": "Example 2 — Don't Skip the Standalone Integer!",
+        "title": "Example 2 — Don't Skip the Standalone Integer",
         "prompt": "Solve for $x$:",
         "promptLatex": "\\frac{3}{4}x + 2 = \\frac{1}{2}x + 5",
         "steps": [
@@ -525,13 +525,13 @@ export const U4_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Forgetting to multiply plain integer constants by the LCD",
-        "text": "Multiplying only the fractions scales part of each side while leaving $-4$ and $+1$ unscaled, breaking the equals sign. The wrong line gives $x = 5$, yet $\\frac{2}{3}(5) - 4 = -\\frac{2}{3} \\neq \\frac{7}{2}$! The right line gives $x = 30$, where both sides equal $16\\;\\checkmark$.",
+        "text": "If you multiply only the fractions, $-4$ and $+1$ are left unscaled and the two sides are no longer equal. The wrong line gives $x = 5$, but then the left side is $\\frac{2}{3}(5) - 4 = -\\frac{2}{3}$ and the right side is $\\frac{7}{2}$. The right line gives $x = 30$, where both sides equal $16\\;\\checkmark$.",
         "wrongLatex": "\\frac{2}{3}x - 4 = \\frac{1}{2}x + 1 \\xrightarrow{\\times 6} 4x - 4 = 3x + 1",
         "rightLatex": "\\frac{2}{3}x - 4 = \\frac{1}{2}x + 1 \\xrightarrow{\\times 6} 4x - 24 = 3x + 6"
       },
       {
-        "title": "Trying to clear denominators in an EXPRESSION (no equals sign)",
-        "text": "You can only multiply by the LCD when an EQUALS SIGN balances both sides—multiplying a standalone expression by $6$ makes it $6\\times$ too big! At $x = 6$: $\\frac{1}{2}(6) + \\frac{1}{3}(6) = 3 + 2 = 5$, which matches $\\frac{5}{6}(6) = 5$, NOT $5(6) = 30$!",
+        "title": "Trying to clear denominators in an expression (no equals sign)",
+        "text": "You can multiply by the LCD only when there is an equals sign, because then both sides change together. Multiplying an expression by $6$ makes it $6$ times too big. At $x = 6$: $\\frac{1}{2}(6) + \\frac{1}{3}(6) = 3 + 2 = 5$, which matches $\\frac{5}{6}(6) = 5$, not $5(6) = 30$.",
         "wrongLatex": "\\text{Simplify } \\frac{1}{2}x + \\frac{1}{3}x \\xrightarrow{\\times 6} 3x + 2x = 5x",
         "rightLatex": "\\frac{1}{2}x + \\frac{1}{3}x = \\frac{3}{6}x + \\frac{2}{6}x = \\frac{5}{6}x"
       }
@@ -567,7 +567,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
           "correct": false
         }
       ],
-      "counterexample": "At x = 3: Left = 3, Right = 0.5 (mismatch!). Scaling all terms gives 2x + 12 = 3x - 6 → x = 18 (both sides = 8 ✓).",
+      "counterexample": "At x = 3, the left side is 3 and the right side is 0.5, so they do not match. Scaling all terms gives 2x + 12 = 3x - 6 → x = 18 (both sides = 8 ✓).",
       "fixedLatex": "2x + 12 = 3x - 6 \\implies x = 18"
     },
     "widgets": [],

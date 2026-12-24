@@ -29,8 +29,12 @@ export const U3_LESSONS: Record<string, Lesson> = {
   "U3.S2": lesson({
     id: "U3.S2",
     minutes: 14,
-    why: r`Equivalent-expression and 'true for all x' questions look like algebra but are best attacked with a graph or a list test. They are common in Hard Module 2, and the mistake that sinks them is trusting a match that holds at one point.`,
-    intuition: r`Two expressions are equivalent when they give the same output for every allowed input. On a graph that means one curve lies exactly on top of the other. In the constant version, you are asked for the coefficients that make an identity hold, and a regression across ten test values finds them. Either way, a match at x = 0 or x = 1 proves nothing, so test many values and check the residuals.`,
+    why: r`Equivalent-expression and 'true for all x' questions look like algebra, but a graph or a list test is often the best way in. They are common in Hard Module 2. The usual mistake is trusting a match that holds at one point.`,
+    intuition: r`Two expressions are equivalent when they give the same output for every allowed input. On a graph, one curve lies exactly on top of the other.
+
+In the constant version, you are asked for the coefficients that make an identity hold. A regression across ten test values finds them.
+
+Either way, a match at $x = 0$ or $x = 1$ proves nothing. Test many values and check the residuals.`,
     rule: { label: "Equal for every x", latex: r`f(x)=g(x)\ \text{for all}\ x`, summary: "Overlay the graphs, or test a list of x values and check that every residual is zero." },
     steps: [
       ["Overlay", "Type the stem and each choice as y = lines and look for exact overlap."],
@@ -130,8 +134,12 @@ export const U3_LESSONS: Record<string, Lesson> = {
   "U3.S7": lesson({
     id: "U3.S7",
     minutes: 16,
-    why: r`Rational expressions combine three ideas the SAT likes to test together: cancelling common factors, dividing polynomials, and knowing which values are excluded. Desmos hides holes and an unwary division can lose a root, so structure beats typing here.`,
-    intuition: r`Cancelling a common factor simplifies a fraction but does not remove the restriction: the original expression is still undefined where that factor was zero, so the graph has a hole there. Polynomial division splits a fraction into a quotient plus a remainder over the divisor. And when an equation has the same factor on both sides, dividing by it throws away the root where that factor is zero. Factor and compare instead.`,
+    why: r`Rational expressions combine three ideas the SAT tests together: cancelling common factors, dividing polynomials, and knowing which values are excluded. Work by hand here, because Desmos hides holes and dividing by a variable factor can lose a root.`,
+    intuition: r`Cancelling a common factor simplifies a fraction but does not remove the restriction. The original expression is still undefined where that factor was zero. If the factor cancels completely from the denominator, the graph has a hole there.
+
+Polynomial division splits a fraction into a quotient plus a remainder over the divisor.
+
+When an equation has the same factor on both sides, dividing by it throws away the root where that factor is zero. Move everything to one side and factor instead.`,
     rule: { label: "Simplify, but keep the restriction", latex: r`\frac{x^2-9}{x-3}=x+3\ (x\ne3)`, summary: "Cancelling leaves a hole at the cancelled zero. Never divide an equation by a variable factor; factor it out." },
     steps: [
       ["Factor", "Factor numerator and denominator completely."],

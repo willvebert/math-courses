@@ -8,8 +8,12 @@ export const U5_LESSONS: Record<string, Lesson> = {
   "U5.S1": lesson({
     id: "U5.S1",
     minutes: 6,
-    why: r`Angle-chasing, parallel-line transversals, triangle relationships and polygon interior-angle sums appear about once per Enhanced ACT form. Because ACT figures are not necessarily drawn to scale, trusting geometric rules instead of eyeballing the drawing protects easy geometry points.`,
-    intuition: r`When a straight transversal slices two parallel lines, all eight angles fall into just two sizes: four matching acute angles and four matching obtuse angles, and any acute plus any obtuse adds to $180^\circ$. Inside any triangle, angles total $180^\circ$, an exterior angle equals the sum of the two remote interior angles, and longer sides always sit opposite larger angles. Any $n$-sided polygon splits from one corner into $n - 2$ triangles, so its interior angles sum to $180(n - 2)^\circ$.`,
+    why: r`Questions on angles, parallel lines cut by a transversal, triangle relationships and the interior angles of polygons appear about once per Enhanced ACT form. ACT figures are not necessarily drawn to scale, so use the geometry rules and not how the drawing looks.`,
+    intuition: r`A **transversal** is a line that crosses two others. When it crosses two parallel lines at a slant, the eight angles have only two sizes: four equal acute angles and four equal obtuse angles. Any acute angle plus any obtuse angle is $180^\circ$. If it crosses at a right angle, all eight are $90^\circ$.
+
+Inside any triangle, the angles total $180^\circ$. An exterior angle equals the sum of the two remote interior angles, the two that are not next to it. Longer sides are always opposite larger angles.
+
+Any convex polygon with $n$ sides splits from one corner into $n - 2$ triangles, so its interior angles sum to $180(n - 2)^\circ$.`,
     rule: {
       label: "Transversals, triangles and polygons",
       latex: r`\text{Interior sum} = 180(n - 2)^\circ;\qquad \text{regular exterior / rotation angle} = \frac{360^\circ}{n}`,
@@ -278,12 +282,18 @@ export const U5_LESSONS: Record<string, Lesson> = {
   "U5.S6": lesson({
     id: "U5.S6",
     minutes: 10,
-    why: r`Coordinate geometry — distance, midpoint, fractional points along a segment, grid triangle area and circle equations — averages 1.75 items per Enhanced ACT form, making it one of the highest-yield geometry skills on the entire test. Mastering these formulas directly prevents sign and endpoint slips.`,
-    intuition: r`The distance formula is just the Pythagorean theorem on the coordinate grid: find horizontal run $\Delta x$ and vertical rise $\Delta y$, square both, add, and take the square root. Midpoint averages the two x-values and averages the two y-values. For a point $1/4$ of the way from $R$ to $T$, start at $R$ and add $1/4$ of the directed step $(T - R)$. And a circle of center $(h, k)$ and radius $r$ is simply every point $(x, y)$ at distance $r$ from $(h, k)$: $(x - h)^2 + (y - k)^2 = r^2$.`,
+    why: r`Coordinate geometry averages 1.75 items per Enhanced ACT form, more than most geometry skills. It covers distance, midpoint, fractional points along a segment, the area of a triangle on a grid, and circle equations. Most mistakes come from signs or from starting at the wrong endpoint.`,
+    intuition: r`**Distance** uses the Pythagorean theorem on the coordinate grid. Find the horizontal run $\Delta x$ and the vertical rise $\Delta y$. Square both, add, and take the square root.
+
+The **midpoint** averages the two x-values and averages the two y-values.
+
+For a point $1/4$ of the way from $R$ to $T$, start at $R$ and add $1/4$ of the directed step $(T - R)$.
+
+A **circle** with center $(h, k)$ and radius $r$ is every point $(x, y)$ at distance $r$ from $(h, k)$: $(x - h)^2 + (y - k)^2 = r^2$.`,
     rule: {
       label: "Distance, midpoint, section point and circle equation",
       latex: r`d = \sqrt{(x_2-x_1)^2+(y_2-y_1)^2},\quad M = \left(\frac{x_1+x_2}{2},\frac{y_1+y_2}{2}\right),\quad (x-h)^2+(y-k)^2=r^2`,
-      summary: "Square Δx and Δy for distance, average coordinates for midpoint, step from the named starting endpoint for fractional sections, and take the square root of the right side for a circle's radius."
+      summary: "For distance, square Δx and Δy. For a midpoint, average the coordinates. For a fraction of a segment, step from the starting endpoint that is named. For a circle's radius, take the square root of the right side."
     },
     steps: [
       ["Compute Δx and Δy carefully with signs", "Subtract coordinates to find run and rise (or count grid steps), then apply d = √(Δx² + Δy²)."],
@@ -310,8 +320,8 @@ export const U5_LESSONS: Record<string, Lesson> = {
       ]
     ],
     traps: [
-      ["Starting a section fraction from the wrong endpoint", r`$\frac{1}{4}$ of the way from $R(2, 5)$ to $T(10, -3)$ is $(4, 3)$ (near $R$), NOT $(8, -1)$ (which is $\frac{1}{4}$ from $T$ to $R$).`, r`(8, -1)`, r`(2,5) + \frac{1}{4}(8,-8) = (4, 3)`],
-      ["Subtracting inside the distance formula or forgetting to square signs", r`$(-2 - 4)^2 = (-6)^2 = +36$, never $-36$, and distance ADDS the two squares.`, r`\sqrt{8^2 - 6^2}`, r`\sqrt{6^2 + 8^2} = 10`]
+      ["Starting a section fraction from the wrong endpoint", r`$\frac{1}{4}$ of the way from $R(2, 5)$ to $T(10, -3)$ is $(4, 3)$ (near $R$), not $(8, -1)$ (which is $\frac{1}{4}$ from $T$ to $R$).`, r`(8, -1)`, r`(2,5) + \frac{1}{4}(8,-8) = (4, 3)`],
+      ["Subtracting inside the distance formula or forgetting to square signs", r`$(-2 - 4)^2 = (-6)^2 = +36$, never $-36$, and distance adds the two squares.`, r`\sqrt{8^2 - 6^2}`, r`\sqrt{6^2 + 8^2} = 10`]
     ],
     dbg: {
       prompt: "Find the point 1/4 of the way from R(2, 5) to T(10, -3). Find the first line that goes wrong.",

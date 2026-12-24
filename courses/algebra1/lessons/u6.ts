@@ -11,9 +11,9 @@ export const U6_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U3.S3", "U5.S2"],
     whyItMatters:
-      "Standard form $f(x) = ax^2 + bx + c$ is how most physics and business quadratic models are written. Finding the axis of symmetry $x = -\\frac{b}{2a}$ unlocks the exact vertex, maximum or minimum value, and range of any parabola in two steps.",
+      "Many quadratic models in physics and business are written in standard form, $f(x) = ax^2 + bx + c$. Once you find the axis of symmetry, $x = -\\frac{b}{2a}$, you can find the vertex, the maximum or minimum value, and the range of any parabola.",
     intuition:
-      "Every parabola is perfectly mirror-symmetric across a vertical fold line called the axis of symmetry, located at $x = -\\frac{b}{2a}$. The vertex sits right on that fold line: plug $h = -\\frac{b}{2a}$ back into $f(x)$ to find its height $k = f(h)$. Meanwhile, $a$ controls opening direction ($a > 0$ smiles upward with a MINIMUM at $k$; $a < 0$ frowns downward with a MAXIMUM at $k$), and $c$ hands you the $y$-intercept $(0, c)$ immediately when $x = 0$.",
+      "Every parabola is symmetric across a vertical line called the **axis of symmetry**, at $x = -\\frac{b}{2a}$. The **vertex** is on that line. Put $h = -\\frac{b}{2a}$ back into $f(x)$ to find its height, $k = f(h)$.\n\nThe sign of $a$ gives the opening direction. When $a > 0$, the parabola opens upward and $k$ is the **minimum**. When $a < 0$, it opens downward and $k$ is the **maximum**.\n\nThe number $c$ gives the $y$-intercept, $(0, c)$, because $f(0) = c$.",
     keyRule: {
       label: "Standard-Form Vertex & Features",
       latex: r`h = -\frac{b}{2a}, \qquad k = f(h), \qquad y\text{-int} = (0, c)`,
@@ -55,7 +55,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
     traps: [
       {
         title: "Dropping the leading negative sign in x = -b / (2a)",
-        text: "The formula ALWAYS starts with a minus sign: for $x^2 - 6x + 5$, $h = -(-6)/2 = +3$, not $-3$.",
+        text: "The formula always starts with a minus sign: for $x^2 - 6x + 5$, $h = -(-6)/2 = +3$, not $-3$.",
         wrongLatex: r`h = \frac{-6}{2} = -3`,
         rightLatex: r`h = -\frac{-6}{2} = +3`
       }
@@ -93,13 +93,13 @@ export const U6_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U3.S5", "U6.S1"],
     whyItMatters:
-      "Vertex form $f(x) = a(x - h)^2 + k$ mirrors the exact $(a, h, k)$ transformation blueprint you learned on absolute-value graphs in Unit 3. It lets you read the vertex in one glance and sketch shifted, stretched, or reflected parabolas effortlessly.",
+      "Vertex form, $f(x) = a(x - h)^2 + k$, uses the same $a$, $h$ and $k$ that you learned with absolute-value graphs in Unit 3. You can read the vertex from the equation and then sketch a parabola that is shifted, stretched or reflected.",
     intuition:
-      "Start with the parent parabola $y = x^2$ whose vertex sits at $(0, 0)$. In $f(x) = a(x - h)^2 + k$, every parameter has one clear geometric job: $h$ shifts horizontally (opposite the sign inside parentheses: $(x - 3)^2$ shifts RIGHT 3, $(x + 3)^2$ shifts LEFT 3), $k$ shifts vertically (same sign outside), and $a$ controls width and reflection ($|a| > 1$ narrows/stretches vertically, $0 < |a| < 1$ widens, $a < 0$ flips upside down). Careful: $k$ is the vertex height, NOT the $y$-intercept—to find $f(0)$, always plug $x = 0$ in!",
+      "Start with the parent parabola $y = x^2$, whose vertex is at $(0, 0)$. In $f(x) = a(x - h)^2 + k$, each number has one job.\n\n$h$ shifts the graph horizontally, opposite to the sign inside the parentheses. $(x - 3)^2$ shifts right 3, and $(x + 3)^2$ shifts left 3.\n\n$k$ shifts the graph vertically, with the same sign you see outside.\n\n$a$ controls width and reflection. When $|a| > 1$, the graph is stretched vertically, so it looks narrower. When $0 < |a| < 1$, it looks wider. When $a < 0$, it flips upside down.\n\nThe vertex height is $k$, not the $y$-intercept. To find the $y$-intercept, put in $x = 0$ and compute $f(0)$.",
     keyRule: {
       label: "Vertex Form Parameters",
       latex: r`f(x) = a(x - h)^2 + k \;\Rightarrow\; \text{Vertex } (h, k), \quad f(0) = ah^2 + k`,
-      summary: "Read $h$ with opposite sign inside parentheses, read $k$ directly outside, and plug $x = 0$ (not $k$!) to find the $y$-intercept."
+      summary: "Read $h$ with the opposite sign inside the parentheses. Read $k$ directly outside. To find the $y$-intercept, put in $x = 0$. It is not $k$ unless $h = 0$."
     },
     steps: [
       { title: "Identify h by setting the inside to zero", body: "Solve $x - h = 0$ so you never flip the horizontal shift sign." },
@@ -123,7 +123,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
         title: "Example 2 — Finding the True y-Intercept",
         prompt: "Find the $y$-intercept of $f(x) = 2(x - 3)^2 - 5$.",
         steps: [
-          { latex: r`f(0) = 2(0 - 3)^2 - 5 = 2(9) - 5 = 13`, annotation: "Plug $x = 0$ in — notice $f(0) = 13$, NOT $-5$!" }
+          { latex: r`f(0) = 2(0 - 3)^2 - 5 = 2(9) - 5 = 13`, annotation: "Put in $x = 0$. The answer is $f(0) = 13$, not $-5$." }
         ]
       }
     ],
@@ -167,9 +167,9 @@ export const U6_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 11,
     prereqs: ["U5.S4", "U6.S1"],
     whyItMatters:
-      "Factored form $f(x) = a(x - r)(x - s)$ immediately reveals the $x$-intercepts (zeros) of a parabola and connects them via symmetry to the vertex—giving you a lightning-fast shortcut for graphing and SAT/ACT parabola questions.",
+      "Factored form, $f(x) = a(x - r)(x - s)$, shows the $x$-intercepts (zeros) of a parabola. Symmetry then leads you from the zeros to the vertex. That makes factored form useful for graphing and for SAT and ACT questions about parabolas.",
     intuition:
-      "A parabola crosses the $x$-axis wherever $f(x) = 0$. In $f(x) = a(x - r)(x - s)$, a product equals zero whenever either factor is zero, so the $x$-intercepts sit at $(r, 0)$ and $(s, 0)$—notice again the sign flip inside $(x - r)$! Because every parabola is symmetric, the vertex MUST lie dead-center halfway between the two zeros: $h = \\frac{r + s}{2}$. Plug that midpoint $h$ back into $f(x)$ to find $k$, and plug $x = 0$ to get the $y$-intercept $a(-r)(-s)$.",
+      "A parabola crosses the $x$-axis where $f(x) = 0$. In $f(x) = a(x - r)(x - s)$, the product is zero when either factor is zero. So the $x$-intercepts are $(r, 0)$ and $(s, 0)$. Notice that the sign inside $(x - r)$ flips.\n\nEvery parabola is symmetric, so the vertex is halfway between the two zeros: $h = \\frac{r + s}{2}$.\n\nPut $h$ back into $f(x)$ to find $k$. Put in $x = 0$ to get the $y$-intercept, $a(-r)(-s)$.",
     keyRule: {
       label: "Factored Form Zeros & Midpoint Vertex",
       latex: r`f(x) = a(x - r)(x - s) \;\Rightarrow\; \text{Zeros: } r, s; \quad h = \frac{r + s}{2}; \quad k = f(h)`,
@@ -210,7 +210,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
     traps: [
       {
         title: "Forgetting to flip factor signs before averaging zeros",
-        text: "For $(x + 4)(x - 2)$, the zeros are $-4$ and $+2$ (midpoint $-1$), NOT $+4$ and $-2$ (midpoint $+1$).",
+        text: "For $(x + 4)(x - 2)$, the zeros are $-4$ and $+2$ (midpoint $-1$), not $+4$ and $-2$ (midpoint $+1$).",
         wrongLatex: r`h = \frac{4 + (-2)}{2} = 1`,
         rightLatex: r`h = \frac{-4 + 2}{2} = -1`
       }
@@ -326,9 +326,9 @@ export const U6_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 13,
     prereqs: ["U6.S1", "U6.S2"],
     whyItMatters:
-      "Optimization—finding the highest launch height, the largest fenced area, or the peak profit—is where quadratics solve real engineering and business decisions. In Study Mode, this is also your first skill where the College Board Desmos calculator unlocks to verify applied decimals.",
+      "**Optimization** means finding the best possible value, such as the highest launch height, the largest fenced area or the greatest profit. Quadratics answer many of these questions. This is also the first skill where the Desmos calculator opens in Study Mode, so you can check answers that are decimals.",
     intuition:
-      "Every projectile launched upward under gravity follows a downward-opening parabola $h(t) = -16t^2 + v_0 t + h_0$ (in feet), and every rectangular fence with fixed perimeter $P$ follows a downward-opening area parabola $A(x) = x(\\frac{P}{2} - x)$. Because $a < 0$, the vertex $(t_{\\text{peak}}, h_{\\text{max}})$ is the exact peak! Always distinguish the TWO questions an optimization prompt can ask: 'WHEN does it peak?' asks for the $x$-coordinate $h = -\\frac{b}{2a}$, while 'WHAT is the maximum height/area?' asks for the $y$-coordinate $f(h)$!",
+      "An object launched upward under gravity follows a parabola that opens downward: $h(t) = -16t^2 + v_0 t + h_0$ (in feet). A rectangular fence with fixed perimeter $P$ has an area that also follows one: $A(x) = x(\\frac{P}{2} - x)$.\n\nBecause $a < 0$, the vertex $(t_{\\text{peak}}, h_{\\text{max}})$ is the highest point.\n\nAn optimization problem can ask two different questions. \"When does it peak?\" asks for the input, the first coordinate of the vertex, $-\\frac{b}{2a}$. \"What is the maximum height or area?\" asks for the output, the value of the function at that input.",
     keyRule: {
       label: "Peak Time vs. Peak Height",
       latex: r`t_{\text{peak}} = -\frac{b}{2a}, \qquad h_{\text{max}} = h(t_{\text{peak}})`,

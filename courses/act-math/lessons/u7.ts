@@ -8,8 +8,12 @@ export const U7_LESSONS: Record<string, Lesson> = {
   "U7.S1": lesson({
     id: "U7.S1",
     minutes: 10,
-    why: r`Averages, center, spread and the normal distribution's 68-95-99.7 empirical rule average 1.25 questions per Enhanced ACT form. Turning means into sums immediately and splitting normal tails in half for one-sided regions makes these fast, reliable points.`,
-    intuition: r`Whenever a question mentions the mean of $n$ numbers, translate it into $\text{Sum} = n \times \text{Mean}$ — sums add and subtract cleanly while means do not. Adding a constant $+c$ shifts every data point together, so the mean and median move by $+c$ while standard deviation (spread) stays unchanged; an extreme outlier drags the mean far more than the median. On a symmetric bell curve, $68\%$ lies within $\pm 1\sigma$ and $95\%$ within $\pm 2\sigma$, so a single upper or lower tail gets HALF of what remains outside.`,
+    why: r`Averages, center, spread and the normal distribution's 68-95-99.7 empirical rule average 1.25 questions per Enhanced ACT form. Two habits help. Turn a mean into a sum, and split the outside area of a normal curve in half when a question asks about one side.`,
+    intuition: r`When a question gives the mean of $n$ numbers, rewrite it as $\text{Sum} = n \times \text{Mean}$. You can add and subtract sums, but not means.
+
+Adding a constant $c$ shifts every data point together. The mean and median move by $c$, but the **standard deviation** (a measure of spread) stays the same. An extreme outlier pulls the mean far more than the median.
+
+A **normal distribution** has a symmetric bell curve. About $68\%$ of the data lies within $\pm 1\sigma$ (one standard deviation) of the mean, $95\%$ within $\pm 2\sigma$ and $99.7\%$ within $\pm 3\sigma$. A single upper or lower tail gets half of what remains outside.`,
     rule: {
       label: "Sum = n · Mean and the Empirical Rule",
       latex: r`\text{Sum} = n \cdot \bar{x};\qquad \mu \pm 1\sigma \approx 68\%,\quad \mu \pm 2\sigma \approx 95\%,\quad \text{one tail} = \frac{100\% - \text{middle}}{2}`,
@@ -17,7 +21,7 @@ export const U7_LESSONS: Record<string, Lesson> = {
     },
     steps: [
       ["Turn target-mean problems into sums", "Multiply count × target mean to find the required total, then subtract the current sum."],
-      ["Track shifts, scaling and outliers", "Adding +c shifts mean and median by +c (SD unchanged); multiplying by k scales mean, median AND SD by |k|; outliers pull the mean."],
+      ["Track shifts, scaling and outliers", "Adding c shifts the mean and median by c and leaves the standard deviation (SD) unchanged. Multiplying by k multiplies the mean and median by k and the SD by |k|. Outliers pull the mean."],
       ["Use the 68-95-99.7 rule for normal curves", "Count how many standard deviations a cutoff sits from the mean, then split the outside area in two for a one-sided tail."],
       ["Use list statistics for raw lists (C8)", "Enter lists in Desmos or STAT 1-Var Stats for mean, median, stdev and quartiles."]
     ],
@@ -36,20 +40,20 @@ export const U7_LESSONS: Record<string, Lesson> = {
         r`Test scores are approximately normal with mean $70$ and standard deviation $5$. About what percent of scores are above $80$? Also, if $10$ points are added to every score, what happens to the mean and standard deviation?`,
         [
           [r`Count standard deviations: $80 = 70 + 2(5)$ is $+2\sigma$ above the mean.`],
-          [r`$95\%$ lies between $60$ and $80$, leaving $5\%$ across BOTH tails; split in half for the upper tail alone.`, r`\frac{100\% - 95\%}{2} = 2.5\%`],
+          [r`$95\%$ lies between $60$ and $80$, leaving $5\%$ across both tails; split in half for the upper tail alone.`, r`\frac{100\% - 95\%}{2} = 2.5\%`],
           ["Adding 10 to every score raises the mean from 70 to 80 and leaves the standard deviation unchanged at 5."]
         ]
       ]
     ],
     traps: [
-      ["Forgetting to halve the outside area for a one-sided tail", r`Above $\mu + 2\sigma$ is $2.5\%$, NOT $5\%$ (which counts both tails below $-2\sigma$ and above $+2\sigma$).`, r`100\% - 95\% = 5\%`, r`\frac{100\% - 95\%}{2} = 2.5\%`],
+      ["Forgetting to halve the outside area for a one-sided tail", r`Above $\mu + 2\sigma$ is $2.5\%$, not $5\%$ (which counts both tails below $-2\sigma$ and above $+2\sigma$).`, r`100\% - 95\% = 5\%`, r`\frac{100\% - 95\%}{2} = 2.5\%`],
       ["Thinking adding a constant changes the standard deviation", r`Shifting every value up by 10 moves the center by $+10$ while distances between points stay identical, so SD does not change.`, r`\text{new SD} = 5 + 10 = 15`, r`\text{new mean} = 80,\ \text{new SD} = 5`]
     ],
     dbg: {
       prompt: "Heights are normally distributed with mean 66 in and SD 3 in. Find the percent of heights above 69 in. Find the first line that goes wrong.",
       lines: [r`69 = 66 + 1(3) \text{ is } +1\sigma`, r`\text{Within } \pm 1\sigma \text{ is } 68\%`, r`\text{Above } 69 \text{ is } 100\% - 68\% = 32\%`],
       err: 2,
-      reasons: ["32% is the sum of BOTH tails (below 63 and above 69); divide by 2 to get 16% above 69.", "Within ±1σ is 95%, not 68%.", "69 is 2 standard deviations above 66."],
+      reasons: ["32% is the sum of both tails (below 63 and above 69); divide by 2 to get 16% above 69.", "Within ±1σ is 95%, not 68%.", "69 is 2 standard deviations above 66."],
       counter: "By symmetry, 16% lies below 63 and 16% lies above 69 (16% + 68% + 16% = 100%), so above 69 is 16%, not 32%.",
       fixed: r`\text{Above } 69 = \frac{100\% - 68\%}{2} = 16\%`
     },
@@ -165,15 +169,21 @@ export const U7_LESSONS: Record<string, Lesson> = {
   "U7.S4": lesson({
     id: "U7.S4",
     minutes: 10,
-    why: r`Probability — especially conditional probability from two-way tables, dependent draws without replacement, and independent repeated trials — averages 2.75 questions per Enhanced ACT form, making it the single highest-frequency skill on the entire exam. Locking down the denominator rule turns these into steady, reliable points.`,
-    intuition: r`Every conditional probability $P(A \mid B)$ ("A given B") simply shrinks your universe down to group $B$ alone: ignore every row or column outside $B$, put the count of $(A \text{ and } B)$ on top, and put the total of $B$ on the bottom. For multi-step draws, check whether the first item is put back: WITH replacement keeps the denominator the same; WITHOUT replacement drops the denominator (and numerator, if the same type is drawn again) by 1 on the second draw.`,
+    why: r`Probability averages 2.75 questions per Enhanced ACT form, more than any other skill. Questions cover conditional probability from two-way tables, dependent draws without replacement, and independent repeated trials. In each one, start by finding the right denominator.`,
+    intuition: r`**Conditional probability**, $P(A \mid B)$, is read "A given B." Look only at group $B$ and ignore every row or column outside it. Put the count of $(A \text{ and } B)$ on top and the total of $B$ on the bottom.
+
+For draws in several steps, check whether the first item is put back.
+
+With replacement, the denominator stays the same.
+
+Without replacement, the denominator drops by 1 on the second draw. The numerator also drops by 1 if you want the same type again.`,
     rule: {
       label: "Conditional probability and replacement rule",
       latex: r`P(A \mid B) = \frac{n(A \cap B)}{n(B)};\qquad P(A \cup B) = P(A) + P(B) - P(A \cap B)`,
       summary: "Use the total of the 'given' group as the denominator for P(A | B), subtract the overlap for unions, and reduce counts by 1 on dependent draws without replacement."
     },
     steps: [
-      ["Identify the exact denominator first", "Spot 'given that' or 'if a person from group B is chosen' — that shrinks the denominator from the grand total to group B's total."],
+      ["Identify the exact denominator first", "Look for 'given that' or 'if a person from group B is chosen.' These words change the denominator from the grand total to group B's total."],
       ["Locate the intersection cell for the numerator", "In a two-way table, read the single cell where both row and column conditions hold."],
       ["Check replacement and independence for multi-step events", "Multiply probabilities for independent trials; drop total (and matching count) by 1 when drawing without replacement."],
       ["Subtract the overlap on 'A or B' unions", "Use n(A) + n(B) - n(A and B) so shared items are never double-counted."]
@@ -183,7 +193,7 @@ export const U7_LESSONS: Record<string, Lesson> = {
         "Conditional probability from a two-way table",
         r`In a survey of $100$ adults, $40$ prefer tea ($24$ drink it in the morning, $16$ in the afternoon) and $60$ prefer coffee ($36$ morning, $24$ afternoon). Given that a randomly selected adult prefers tea, what is the probability they drink it in the morning?`,
         [
-          ["Shrink the denominator to the 'given' group: the $40$ tea drinkers (NOT all 100 adults)."],
+          ["Shrink the denominator to the 'given' group: the $40$ tea drinkers (not all 100 adults)."],
           ["Put the tea-and-morning count ($24$) over the tea total ($40$).", r`P(\text{Morning} \mid \text{Tea}) = \frac{24}{40} = \frac{3}{5} = 0.60`]
         ]
       ],
@@ -214,8 +224,16 @@ export const U7_LESSONS: Record<string, Lesson> = {
   "U7.S5": lesson({
     id: "U7.S5",
     minutes: 6,
-    why: r`Counting principles, permutations vs. combinations, and expected value from a probability table appear on roughly three out of four Enhanced ACT forms. Asking one question — does swapping two chosen items create a different outcome? — eliminates almost every counting slip.`,
-    intuition: r`When making a sequence of independent choices (like 5 yes/no questions or outfit pieces), multiply the number of options in each slot. When choosing $r$ items from $n$ without repetition, test whether order matters: picking President and Vice President makes (Ana, Ben) different from (Ben, Ana), so use a permutation $P(n, r)$; picking a 2-person committee makes them the exact same group, so divide out the $r!$ reorderings with combination $C(n, r)$. Expected value is just the probability-weighted average: multiply each outcome by its probability and add.`,
+    why: r`Counting principles, permutations and combinations, and expected value from a probability table appear on roughly three out of four Enhanced ACT forms. For most counting mistakes, one question is the cure: does swapping two chosen items create a different outcome?`,
+    intuition: r`When you make a sequence of independent choices, such as 5 yes/no questions or the pieces of an outfit, multiply the number of options in each slot.
+
+When you choose $r$ items from $n$ without repetition, ask whether order matters.
+
+Picking a President and a Vice President makes (Ana, Ben) different from (Ben, Ana). Use a **permutation**, $P(n, r)$.
+
+Picking a 2-person committee makes them the same group. Use a **combination**, $C(n, r)$, which divides out the $r!$ ways to reorder the same items.
+
+**Expected value** is an average weighted by probability. Multiply each outcome by its probability and add.`,
     rule: {
       label: "Permutations, combinations and expected value",
       latex: r`P(n, r) = \frac{n!}{(n - r)!},\qquad C(n, r) = \frac{n!}{r!(n - r)!},\qquad E(X) = \sum x_i P(x_i)`,

@@ -91,9 +91,9 @@ export const U3_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U1.S7", "U3.S1"],
     whyItMatters:
-      "Every graph and real-world model only operates over a valid window of inputs and produces a specific band of outputs. Reading domain and range in interval notation cleanly prepares you for piecewise, exponential, quadratic, and radical functions throughout high school math.",
+      "Every graph and real-world model works only for certain inputs and produces only certain outputs. In this lesson you will read the domain and range and write them in interval notation. You will use both again with piecewise, exponential, quadratic and radical functions.",
     intuition:
-      "Imagine shining a bright spotlight straight down onto the $x$-axis: the shadow cast by the graph from leftmost point to rightmost point is the DOMAIN. Now shine the spotlight horizontally onto the $y$-axis: the shadow from lowest point to highest point is the RANGE. Always write intervals from SMALLEST to LARGEST. Use square brackets `[` or `]` when a solid dot is included, and round parentheses `(` or `)` for open circles or $\\pm\\infty$ (since infinity is never a reachable number).",
+      "Imagine a light shining straight down onto the $x$-axis. The shadow of the graph, from its leftmost point to its rightmost point, is the **domain**. Now shine the light sideways onto the $y$-axis. The shadow from the lowest point to the highest point is the **range**. If the graph has a gap, the shadow can have one too.\n\nAlways write an interval from smallest to largest. Use a square bracket `[` or `]` when a solid dot is included. Use a parenthesis `(` or `)` for an open circle or $\\pm\\infty$, since infinity is not a number the graph can reach.",
     keyRule: {
       label: "Shadow Rule + Bracket Rule",
       latex: r`\text{Domain} = [\text{left}, \text{right}] \;(x), \qquad \text{Range} = [\text{bottom}, \text{top}] \;(y)`,
@@ -165,9 +165,9 @@ export const U3_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 11,
     prereqs: ["U3.S2"],
     whyItMatters:
-      "Graphs summarize complex behavior at a glance: where a quantity peaks, where it turns downward, where it crosses zero, and how it behaves in the long run. Reading these key features accurately is essential for quadratic optimization, exponential trends, and AP Calculus.",
+      "A graph shows where a quantity peaks, where it starts to fall, where it equals zero, and what happens to it in the long run. You will read these key features again when you study quadratics and exponential functions, and later in AP Calculus.",
     intuition:
-      "Always read a graph from LEFT to RIGHT, like reading a sentence. Where the curve climbs uphill as $x$ increases, the function is INCREASING; where it falls downhill, it is DECREASING. Here is the #1 rule that separates Algebra 1 masters from beginners: even though you LOOK at $y$ to decide whether the graph is rising or falling, you ALWAYS report the interval using $x$-values! Similarly, a function is positive ($f(x) > 0$) wherever the curve lies above the $x$-axis.",
+      "Read a graph from left to right, as you read a sentence. Where the curve climbs as $x$ increases, the function is **increasing**. Where it falls, the function is **decreasing**.\n\nYou look at $y$ to decide whether the graph is rising or falling, but you always report the interval using $x$-values.\n\nIn the same way, a function is **positive** ($f(x) > 0$) for the $x$-values where the curve lies above the $x$-axis.",
     keyRule: {
       label: "Always Report Intervals in x-Values",
       latex: r`\text{Increasing/Decreasing/Positive/Negative intervals use } x\text{-coordinates, never } y\text{-coordinates}`,
@@ -182,7 +182,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
     contrastCard: {
       type: "contrast-card",
       title: "Maximum Value vs. Increasing Interval",
-      left: { title: "Maximum Value (y)", latex: r`\text{Vertex } (2, 7) \Rightarrow \text{Max value is } y = 7`, summary: "How HIGH the peak reaches." },
+      left: { title: "Maximum Value (y)", latex: r`\text{Vertex } (2, 7) \Rightarrow \text{Max value is } y = 7`, summary: "How high the peak reaches." },
       right: { title: "Increasing Interval (x)", latex: r`\text{Increasing on } (-\infty, 2)`, summary: "Which $x$-values climb up toward the peak." }
     },
     examples: [
@@ -243,9 +243,9 @@ export const U3_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U1.S1", "U3.S1", "U3.S3"],
     whyItMatters:
-      "Nonlinear curves constantly change steepness, so they do not have a single slope everywhere. Average rate of change measures the overall slope of the straight secant line connecting two endpoints—it is literally the direct precursor to the derivative in Calculus.",
+      "A curve keeps changing steepness, so it does not have one slope everywhere. The **average rate of change** gives an overall slope between two points. It is the slope of the **secant line**, the straight line through those two points. In calculus, this idea leads to the derivative.",
     intuition:
-      "If you drive 150 miles in 3 hours, your speedometer might bounce between 35 and 70 mph, yet your average speed is simply $\\frac{\\text{total distance}}{\\text{total time}} = 50$ mph. Average rate of change over $[a, b]$ works the exact same way: compute $f(a)$ and $f(b)$, find the net change in output $f(b) - f(a)$, and divide by the width of the input interval $b - a$. Always check the denominator—do NOT assume $\\Delta x = 1$!",
+      "If you drive 150 miles in 3 hours, your speedometer might vary between 35 and 70 mph. Your average speed is still $\\frac{\\text{total distance}}{\\text{total time}} = 50$ mph.\n\nAverage rate of change over $[a, b]$ works the same way. Compute $f(a)$ and $f(b)$. Find the change in output, $f(b) - f(a)$. Divide by the width of the input interval, $b - a$.\n\nAlways check the denominator. The change in $x$, written $\\Delta x$, is often not 1.",
     keyRule: {
       label: "Average Rate of Change Formula",
       latex: r`\text{AROC}_{[a,b]} = \frac{f(b) - f(a)}{b - a}`,
@@ -261,7 +261,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
       type: "contrast-card",
       title: "Net Change vs. Average Rate of Change",
       left: { title: "Net Change", latex: r`f(5) - f(2) = 27 - 6 = 21`, summary: "Total change in $y$ only (forgets to divide by $\\Delta x$)." },
-      right: { title: "Average Rate of Change", latex: r`\frac{f(5) - f(2)}{5 - 2} = \frac{21}{3} = 7`, summary: "Change in $y$ PER unit of $x$." }
+      right: { title: "Average Rate of Change", latex: r`\frac{f(5) - f(2)}{5 - 2} = \frac{21}{3} = 7`, summary: "Change in $y$ per unit of $x$." }
     },
     examples: [
       {
@@ -322,18 +322,18 @@ export const U3_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U1.S6", "U3.S1"],
     whyItMatters:
-      "The transformation parameters $a, h, k$ in $f(x) = a|x - h| + k$ work identically for parabolas in Unit 6 and almost every function family in Algebra 2. Piecewise functions also model real-world tiered pricing, tax brackets, and shipping rates.",
+      "The transformation parameters $a$, $h$ and $k$ in $f(x) = a|x - h| + k$ do the same jobs for parabolas in Unit 6 and for most function families in Algebra 2. Piecewise functions describe tiered prices, tax brackets and shipping rates.",
     intuition:
-      "The parent V-graph $f(x) = |x|$ has its sharp corner (vertex) at $(0, 0)$ with branches of slope $\\pm 1$. In $f(x) = a|x - h| + k$, the vertex shifts to $(h, k)$—notice $h$ is the number that makes the inside equal zero, so $(x + 3)$ shifts LEFT to $h = -3$! The multiplier $a$ stretches or flips the V upside down when $a < 0$. For a piecewise function, treat the right-hand conditions ($x \\le c$ vs. $x > c$) like traffic gates: check which gate your input enters first, then evaluate ONLY that single branch.",
+      "The parent graph $f(x) = |x|$ is a V. Its corner, the **vertex**, is at $(0, 0)$, and its branches have slopes $1$ and $-1$.\n\nIn $f(x) = a|x - h| + k$, the vertex moves to $(h, k)$. The number $h$ makes the inside equal zero, so $(x + 3)$ shifts the graph left, to $h = -3$. The multiplier $a$ stretches or compresses the V, and turns it upside down when $a < 0$.\n\nA **piecewise function** has a condition beside each rule, such as $x \\le c$ or $x > c$. Check which condition your input meets. Then use only that one rule.",
     keyRule: {
       label: "Vertex Shift & Piecewise Gate Rule",
       latex: r`f(x) = a|x - h| + k \;\Rightarrow\; \text{Vertex } (h, k), \text{ opens } (a > 0 \text{ up}, a < 0 \text{ down})`,
       summary: "Find $h$ by setting the inside of $|\\cdot|$ to $0$; on piecewise functions, test the domain inequality first—especially at the boundary."
     },
     steps: [
-      { title: "Read vertex (h, k) from a|x - h| + k", body: "Set $x - h = 0$ to find $h$ (opposite sign!) and read $k$ directly with its own sign." },
+      { title: "Read vertex (h, k) from a|x - h| + k", body: "Set $x - h = 0$ to find $h$, which has the opposite sign from the number you see. Read $k$ with its own sign." },
       { title: "Check opening and slope a", body: "Positive $a$ opens upward (V); negative $a$ opens downward (inverted V)." },
-      { title: "Check the piecewise inequality gate", body: "Compare your input $x$ to the boundary cutoff; an inclusive symbol ($\\le$ or $\\ge$) claims the boundary point." }
+      { title: "Check the piecewise condition", body: "Compare your input $x$ to the boundary cutoff; an inclusive symbol ($\\le$ or $\\ge$) claims the boundary point." }
     ],
     microLabId: "U3.M2",
     contrastCard: null,

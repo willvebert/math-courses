@@ -75,8 +75,12 @@ export const U3_LESSONS: Record<string, Lesson> = {
   "U3.S2": lesson({
     id: "U3.S2",
     minutes: 10,
-    why: r`ACT quadratic questions often skip routine solving and ask for the sum or product of roots, an equation built from given solutions, or the parameter value that produces exactly one real root. Vieta's formulas and the discriminant answer those in seconds.`,
-    intuition: r`In $ax^2 + bx + c = 0$, the quadratic formula splits into a symmetric center $-b/(2a)$ plus or minus $\sqrt{b^2 - 4ac}/(2a)$. When you add the two roots, the square-root pieces cancel, leaving the sum $-b/a$; when you multiply them, the product is $c/a$. The expression under the root — the discriminant $b^2 - 4ac$ — decides how many real roots exist: positive means two, zero means one repeated root, and negative means no real roots.`,
+    why: r`ACT quadratic questions often skip routine solving. They ask for the sum or product of roots, an equation built from given solutions, or the parameter value that produces exactly one real root. Vieta's formulas and the discriminant answer these without solving the equation.`,
+    intuition: r`In $ax^2 + bx + c = 0$, the quadratic formula splits into a center, $-b/(2a)$, plus or minus $\sqrt{b^2 - 4ac}/(2a)$.
+
+Add the two roots and the square-root pieces cancel, leaving the sum $-b/a$. Multiply them and the product is $c/a$. These two rules are **Vieta's formulas**.
+
+The expression under the root, $b^2 - 4ac$, is the **discriminant**. It decides how many real roots exist. Positive means two, zero means one repeated root, and negative means no real roots.`,
     rule: {
       label: "Quadratic formula, Vieta's rules and discriminant",
       latex: r`x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a},\qquad r_1 + r_2 = -\frac{b}{a},\qquad r_1 r_2 = \frac{c}{a},\qquad \Delta = b^2 - 4ac`,
@@ -84,7 +88,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
     },
     steps: [
       ["Set the equation equal to zero", "Put every term on one side in standard order ax² + bx + c = 0 before reading a, b and c."],
-      ["Pick the fastest tool", "Factor if clean; use Vieta (-b/a, c/a) for root sums or products; use Δ = b² - 4ac for the number of real roots."],
+      ["Pick the tool that fits", "Factor if you can see the factors. Use Vieta's formulas (-b/a, c/a) for the sum or product of the roots. Use Δ = b² - 4ac for the number of real roots."],
       ["Build equations from roots in factored form", "Given roots r1 and r2, write a(x - r1)(x - r2) = 0 with opposite signs inside the parentheses."]
     ],
     ex: [
@@ -193,12 +197,16 @@ export const U3_LESSONS: Record<string, Lesson> = {
   "U3.S4": lesson({
     id: "U3.S4",
     minutes: 6,
-    why: r`Polynomial factor-theorem, remainder and zero-multiplicity items appear about once per Enhanced ACT form. Knowing that a linear factor $(x - c)$ guarantees $P(c) = 0$ turns slow polynomial division into a single substitution and lets you read factored equations straight off a graph.`,
-    intuition: r`The Factor and Remainder Theorems link polynomial algebra and polynomial graphs directly: dividing $P(x)$ by $(x - c)$ always leaves remainder $P(c)$, so $(x - c)$ divides $P(x)$ evenly if and only if $P(c) = 0$. On the coordinate plane, each real factor $(x - c)^m$ meets the x-axis at $x = c$, crossing straight through the axis when the multiplicity $m$ is odd, and bouncing tangent to the axis without changing sign when $m$ is even.`,
+    why: r`Questions on the factor theorem, remainders and the multiplicity of zeros appear about once per Enhanced ACT form. If $(x - c)$ is a factor, then $P(c) = 0$. That fact replaces polynomial division with a single substitution, and it lets you read a factored equation from a graph.`,
+    intuition: r`When you divide $P(x)$ by $(x - c)$, the remainder is always $P(c)$. This is the **Remainder Theorem**. So $(x - c)$ divides $P(x)$ evenly if and only if $P(c) = 0$. This is the **Factor Theorem**.
+
+On a graph, each real factor $(x - c)^m$ meets the x-axis at $x = c$. The exponent $m$ is the **multiplicity**.
+
+When $m$ is odd, the graph crosses the axis. When $m$ is even, the graph touches the axis (it is tangent there) and turns back without changing sign.`,
     rule: {
       label: "Factor and Remainder Theorems",
       latex: r`\text{Remainder of } P(x) \div (x - c) \text{ is } P(c);\qquad (x - c) \text{ is a factor} \iff P(c) = 0`,
-      summary: "Set the linear factor equal to zero to find c (sign flips!), substitute c into P(x), and check odd (crosses) vs. even (bounces) multiplicity on graphs."
+      summary: "Set the linear factor equal to zero to find c, so its sign flips. Substitute c into P(x). On graphs, odd multiplicity crosses and even multiplicity bounces."
     },
     steps: [
       ["Flip the sign to find the root c", "For factor (x + 4), set x + 4 = 0 to get c = -4; for (x - 2), get c = +2."],

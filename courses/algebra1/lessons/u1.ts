@@ -11,18 +11,18 @@ export const U1_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: [],
     whyItMatters:
-      "Real-world linear data almost never hands you the y-intercept on a silver platter. Instead, you usually know a rate of change and a single measurement point, or two snapshots in time. Point-slope form lets you write an exact line equation immediately from any anchor point without guessing or back-solving for the intercept first.",
+      "Real-world linear data often does not include the y-intercept. You usually know a rate of change and one measurement, or two measurements taken at different times. With point-slope form you can write an exact equation of the line from any known point, without finding the intercept first.",
     intuition:
-      "Slope measures the constant ratio of vertical change to horizontal change between ANY two points on a line. If you anchor one known point $(x_1, y_1)$ and let $(x, y)$ be any other point on the line, then the slope formula says $\\frac{y - y_1}{x - x_1} = m$. Multiply both sides by $(x - x_1)$ and point-slope form appears automatically: $y - y_1 = m(x - x_1)$. Notice why signs flip when coordinates are negative: subtracting a negative turns into addition, so $x - (-4)$ becomes $(x + 4)$.",
+      "Slope is the constant ratio of vertical change to horizontal change between any two points on a line. Take one known point $(x_1, y_1)$ and let $(x, y)$ be any other point on the line. The slope formula says $\\frac{y - y_1}{x - x_1} = m$.\n\nMultiply both sides by $(x - x_1)$ and you have point-slope form: $y - y_1 = m(x - x_1)$.\n\nSigns flip when a coordinate is negative, because subtracting a negative is adding: $x - (-4)$ becomes $x + 4$.",
     keyRule: {
       label: "Point-Slope Form",
       latex: r`y - y_1 = m(x - x_1)`,
-      summary: "Anchor any point $(x_1, y_1)$ and slope $m$ directly into $y - y_1 = m(x - x_1)$, watching double negatives when coordinates are negative."
+      summary: "Put a known point $(x_1, y_1)$ and the slope $m$ into $y - y_1 = m(x - x_1)$. Watch for double negatives when a coordinate is negative."
     },
     steps: [
       { title: "Identify slope and anchor point", body: "Read $m$ directly or compute $m = \\frac{y_2 - y_1}{x_2 - x_1}$ from two given points." },
-      { title: "Substitute with parentheses", body: "Replace $x_1$ and $y_1$ inside parentheses so $x - (-4)$ cleanly simplifies to $x + 4$." },
-      { title: "Distribute the slope", body: "Multiply $m$ across both terms inside $(x - x_1)$, reducing any fractions cleanly." },
+      { title: "Substitute with parentheses", body: "Replace $x_1$ and $y_1$ inside parentheses, so that $x - (-4)$ simplifies to $x + 4$." },
+      { title: "Distribute the slope", body: "Multiply $m$ by both terms inside $(x - x_1)$. Reduce any fractions." },
       { title: "Isolate y for slope-intercept form", body: "Add or subtract $y_1$ on both sides to finish in $y = mx + b$ form and verify the anchor point satisfies it." }
     ],
     microLabId: "U1.M1",
@@ -334,16 +334,16 @@ export const U1_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U1.S2"],
     whyItMatters:
-      "Science, finance, and geometry formulas rarely come pre-solved for the specific quantity you need. Rearranging a literal equation once in symbolic form lets you reuse the formula across dozens of measurements and unlocks factoring-based isolation tricks tested heavily in Algebra 2 and SAT Math.",
+      "Formulas in science, finance and geometry are often not solved for the quantity you need. Rearrange a literal equation once, using letters, and you can reuse it for every measurement. Isolating a variable by factoring also comes up often in Algebra 2 and SAT Math.",
     intuition:
-      "Solving a literal equation uses the exact same inverse-operation moves as solving $3x + 5 = 17$—you simply carry the other letters along instead of collapsing them into one number. Clear fractions first, move every term containing your target variable onto one side, and move everything else to the opposite side. If the target variable appears in TWO terms (like $ax + bx = c$), you cannot combine $a$ and $b$ directly, so factor the target variable out to write $x(a + b) = c$ and then divide by the entire parenthesized factor $(a + b)$.",
+      "You solve a **literal equation** with the same inverse operations you use for $3x + 5 = 17$. You carry the other letters along instead of combining them into one number.\n\nClear fractions first. Move every term containing your target variable to one side, and move everything else to the other side.\n\nIf the target variable appears in two terms, as in $ax + bx = c$, you cannot combine $a$ and $b$ into one number. Factor the target variable out to get $x(a + b) = c$. Then divide by the entire factor $(a + b)$.",
     keyRule: {
       label: "Factoring Out a Repeated Target Variable",
       latex: r`ax + bx = c \;\Rightarrow\; x(a + b) = c \;\Rightarrow\; x = \frac{c}{a + b}`,
       summary: "Isolate all terms with the target variable on one side; if it appears more than once, factor it out before dividing."
     },
     steps: [
-      { title: "Clear fractions or denominators", body: "Multiply both sides by any denominator to work on one clean horizontal line." },
+      { title: "Clear fractions or denominators", body: "Multiply both sides by any denominator, so that no fractions remain." },
       { title: "Collect target-variable terms", body: "Move every term containing the target variable to one side and all other terms to the opposite side." },
       { title: "Factor if repeated", body: "If the target variable appears in two or more terms, factor it out as a GCF." },
       { title: "Divide the entire other side", body: "Divide the whole opposite side (in parentheses or as one fraction) by the coefficient multiplying your target variable." }
@@ -415,13 +415,13 @@ export const U1_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U1.S1"],
     whyItMatters:
-      "Absolute-value equations model tolerance limits in manufacturing, physics, and quality control—whenever a measurement can sit within a fixed distance above or below a target. Learning to isolate the bars before splitting prevents the classic one-branch and negative-RHS traps.",
+      "Absolute-value equations describe tolerance limits in manufacturing, physics and quality control, where a measurement can be a fixed distance above or below a target. If you isolate the bars before you split the equation, you avoid the two most common mistakes: writing only one branch and missing a negative right side.",
     intuition:
-      "Think of $|u| = k$ as a distance statement on a number line: the quantity $u$ sits exactly $k$ units away from zero. If $k > 0$, there are ALWAYS two spots at distance $k$ from zero: $+k$ to the right and $-k$ to the left. If $k = 0$, only zero itself is distance $0$ from zero (one solution). And if $k < 0$, stop immediately—distance is never negative, so there is NO solution. Always isolate the absolute-value bars completely before checking the sign of $k$ or splitting into branches!",
+      "Read $|u| = k$ as a distance on a number line: $u$ is exactly $k$ units from zero.\n\nIf $k > 0$, two numbers are at distance $k$ from zero: $k$ to the right and $-k$ to the left.\n\nIf $k = 0$, only zero is at distance 0 from zero, so there is one case, $u = 0$.\n\nIf $k < 0$, stop. Distance is never negative, so there is no solution.\n\nIsolate the absolute-value bars completely before you check the sign of $k$ or split into branches.",
     keyRule: {
       label: "Isolate First, Then Split",
       latex: r`|u| = k \;(k > 0) \;\iff\; u = k \text{ or } u = -k; \qquad |u| = k \;(k < 0) \;\Rightarrow\; \text{No solution}`,
-      summary: "Strip all outside operations from the absolute-value bars first, check whether the right side is positive, zero, or negative, then branch."
+      summary: "Undo everything outside the absolute-value bars first. Check whether the right side is positive, zero or negative. Then branch."
     },
     steps: [
       { title: "Isolate the absolute-value bars", body: "Undo outside addition/subtraction first, then divide by any outside multiplier." },
@@ -493,9 +493,9 @@ export const U1_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U1.S6"],
     whyItMatters:
-      "Real-world safety bands and acceptable tolerances are ranges, not single numbers. Distinguishing bounded AND intervals from two-tailed OR intervals builds the exact visual foundation needed for domain, range, and piecewise functions in Unit 3.",
+      "Safety limits and acceptable tolerances are ranges, not single numbers. In this lesson you will tell a bounded interval (AND) from two separate rays (OR). You will need both pictures for domain, range and piecewise functions in Unit 3.",
     intuition:
-      "Read absolute-value inequalities using the word 'distance.' Saying $|x - c| < r$ means the distance from $x$ to $c$ is LESS than $r$—so $x$ is trapped BETWEEN $c - r$ and $c + r$ (a single bounded AND segment: $-r < x - c < r$). Saying $|x - c| > r$ means the distance from $x$ to $c$ is GREATER than $r$—so $x$ sits OUTSIDE in two opposite rays (an OR union: $x - c < -r$ or $x - c > r$). Remember: multiplying or dividing by a negative number flips EVERY inequality sign.",
+      "Read an absolute-value inequality with the word \"distance.\"\n\n$|x - c| < r$ says that the distance from $x$ to $c$ is less than $r$. So $x$ is between $c - r$ and $c + r$. This is one bounded segment, an AND statement: $-r < x - c < r$.\n\n$|x - c| > r$ says that the distance from $x$ to $c$ is greater than $r$. So $x$ is outside, on one of two opposite rays. This is an OR statement: $x - c < -r$ or $x - c > r$.\n\nMultiplying or dividing by a negative number flips every inequality sign.",
     keyRule: {
       label: "Less-ThAND vs. GreatOR",
       latex: r`|u| < k \iff -k < u < k \qquad |u| > k \iff u < -k \text{ or } u > k \quad (k > 0)`,
@@ -503,7 +503,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
     },
     steps: [
       { title: "Isolate the absolute-value bars", body: "Undo outside additions/multiplications first, flipping the inequality sign if dividing by a negative." },
-      { title: "Choose AND vs. OR", body: "Use a single bounded chain $-k < u < k$ for $<, \\le$, or two separate OR rays for $>, \\ge$." },
+      { title: "Choose AND or OR", body: "Use a single bounded chain $-k < u < k$ for $<, \\le$, or two separate OR rays for $>, \\ge$." },
       { title: "Solve all parts for x", body: "Apply inverse operations to all three parts (AND) or both branches (OR), watching negative sign flips." },
       { title: "Match endpoints on the number line", body: "Use open circles for $<, >$ and solid dots for $\\le, \\ge$." }
     ],
@@ -536,8 +536,8 @@ export const U1_LESSONS: Record<string, Lesson> = {
     ],
     traps: [
       {
-        title: "Writing a GreatOR inequality as an impossible AND chain",
-        text: "Never write $-5 > x > 5$ as one single interval — no number is simultaneously smaller than $-5$ and larger than $5$. Use 'or'!",
+        title: "Writing an OR inequality as an impossible AND chain",
+        text: "Never write $-5 > x > 5$ as one interval. No number is both smaller than $-5$ and larger than $5$. Use \"or.\"",
         wrongLatex: r`5 < x < -5`,
         rightLatex: r`x < -5 \text{ or } x > 5`
       }

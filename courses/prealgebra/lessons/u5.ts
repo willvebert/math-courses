@@ -10,8 +10,8 @@ export const U5_LESSONS: Record<string, Lesson> = {
     "prereqs": [
       "U1.S1"
     ],
-    "whyItMatters": "Unlike an equation that pins down one single number, an inequality describes an entire shaded region of solutions on the number line. The most common graphing mistake happens when the variable sits on the right side (like $5 \\ge x$) and students blindly shade in the direction the symbol points instead of reading from $x$.",
-    "intuition": "Every inequality graph has just two decisions: **what kind of dot** sits on the boundary, and **which side gets shaded**. The dot rule is visual: if the symbol has an extra equals bar underneath ($\\le$ or $\\ge$), the boundary number IS included, so fill in a **closed dot (●)**. Without the bar ($<$ or $>$), the boundary is excluded, so draw an **open circle (○)**. For shading, NEVER trust the arrow tip unless $x$ is on the LEFT! Look at $5 \\ge x$: reading from $x$, the pointy end points at $x$, so $x$ is *less than or equal to* $5$ ($x \\le 5$). Test $x = 0$: is $5 \\ge 0$ true? Yes! So shade the side containing $0$ (to the LEFT).",
+    "whyItMatters": "An equation usually gives one number. An inequality describes a whole shaded region of solutions on the number line. The most common graphing mistake happens when the variable is on the right side, as in $5 \\ge x$, and students shade in the direction the symbol points instead of reading from $x$.",
+    "intuition": "Every inequality graph has two decisions: **what kind of dot** sits on the boundary, and **which side gets shaded**.\n\nIf the symbol has an equals bar ($\\le$ or $\\ge$), the boundary number is included, so draw a **closed dot (●)**. Without the bar ($<$ or $>$), the boundary is excluded, so draw an **open circle (○)**.\n\nFor shading, trust the arrow tip only when $x$ is on the left. In $5 \\ge x$, the pointed end faces $x$, so $x$ is *less than or equal to* $5$ ($x \\le 5$). Test $x = 0$: $5 \\ge 0$ is true, so shade the side containing $0$, to the left.",
     "keyRule": {
       "label": "Read from x + Open vs. Closed Dot Rule",
       "latex": "a \\ge x \\iff x \\le a \\qquad | \\qquad <, > \\;\\to\\; \\circ \\;(\\text{open}) \\quad|\\quad \\le, \\ge \\;\\to\\; \\bullet \\;(\\text{closed})",
@@ -19,7 +19,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
     },
     "steps": [
       {
-        "title": "Put the variable x on the LEFT first",
+        "title": "Put the variable x on the left first",
         "body": "If you see $-4 \\ge x$ or $7 < x$, mirror the whole inequality so $x$ sits on the left while keeping the pointy tip aimed at the exact same side: $-4 \\ge x \\iff x \\le -4$ and $7 < x \\iff x > 7$."
       },
       {
@@ -28,11 +28,11 @@ export const U5_LESSONS: Record<string, Lesson> = {
       },
       {
         "title": "Shade the matching ray",
-        "body": "Once $x$ is on the left, $x < a$ or $x \\le a$ shades LEFT (smaller numbers); $x > a$ or $x \\ge a$ shades RIGHT (larger numbers)."
+        "body": "Once $x$ is on the left, $x < a$ or $x \\le a$ shades left (smaller numbers); $x > a$ or $x \\ge a$ shades right (larger numbers)."
       },
       {
-        "title": "Run a 2-second test-point check (usually x = 0)",
-        "body": "Pick any number on your shaded side (like $0$) and plug it into the ORIGINAL inequality. If it makes a true statement, your shading is guaranteed right!"
+        "title": "Check a test point (usually x = 0)",
+        "body": "Pick a number on your shaded side, such as $0$, and put it into the original inequality. A true statement confirms that you shaded the correct side."
       }
     ],
     "microLabId": "U5.M0",
@@ -56,14 +56,14 @@ export const U5_LESSONS: Record<string, Lesson> = {
           "note": "Left: no equals bar means open circle ○ at −2. Right: x is on the right side."
         },
         {
-          "leftLatex": "\\text{Open } \\circ \\text{ at } -2,\\text{ shade RIGHT}",
+          "leftLatex": "\\text{Open } \\circ \\text{ at } -2,\\text{ shade right}",
           "rightLatex": "5 \\ge x \\iff x \\le 5",
           "note": "Mirror the whole statement so x sits on the left while the tip still points at x."
         },
         {
           "leftLatex": "\\text{Test } x = 0: \\; 0 > -2 \\;\\checkmark",
-          "rightLatex": "\\text{Closed } \\bullet \\text{ at } 5,\\text{ shade LEFT (Test } 0: 5 \\ge 0\\;\\checkmark\\text{)}",
-          "note": "Testing x = 0 catches every backward-shading mistake instantly!"
+          "rightLatex": "\\text{Closed } \\bullet \\text{ at } 5,\\text{ shade left (Test } 0: 5 \\ge 0\\;\\checkmark\\text{)}",
+          "note": "Testing x = 0 catches backward shading."
         }
       ]
     },
@@ -79,7 +79,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
             "annotation": "Mirror the statement so x is on the left—notice the pointy end still points at x."
           },
           {
-            "latex": "\\text{Closed dot } \\bullet \\text{ at } -4, \\text{ shaded LEFT}",
+            "latex": "\\text{Closed dot } \\bullet \\text{ at } -4, \\text{ shaded left}",
             "annotation": "Because ≤ includes −4, draw a closed dot at −4 and shade toward −5, −6, ..."
           },
           {
@@ -90,13 +90,13 @@ export const U5_LESSONS: Record<string, Lesson> = {
       },
       {
         "type": "worked-example",
-        "title": "Example 2 — Don't Trust the Arrow Tip!",
+        "title": "Example 2 — Don't Trust the Arrow Tip",
         "prompt": "Which direction does $3 < x$ shade on a number line?",
         "promptLatex": "3 < x",
         "steps": [
           {
             "latex": "3 < x \\iff x > 3",
-            "annotation": "Rewrite with x on the left: open circle ○ at 3, shaded RIGHT."
+            "annotation": "Rewrite with x on the left: open circle ○ at 3, shaded right."
           }
         ]
       }
@@ -104,13 +104,13 @@ export const U5_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Shading in the direction the symbol points when x is on the right",
-        "text": "The \"follow the tip\" shortcut ONLY works when $x$ is on the LEFT side. Test $x = 10$ (to the right of $5$): is $5 \\ge 10$? FALSE! Test $x = 0$ (to the left): $5 \\ge 0$ is TRUE ✓.",
-        "wrongLatex": "5 \\ge x \\implies \\text{shade RIGHT from } 5",
-        "rightLatex": "5 \\ge x \\iff x \\le 5 \\implies \\text{shade LEFT from } 5"
+        "text": "The \"follow the tip\" shortcut works only when $x$ is on the left side. Test $x = 10$, to the right of $5$: $5 \\ge 10$ is false. Test $x = 0$, to the left: $5 \\ge 0$ is true.",
+        "wrongLatex": "5 \\ge x \\implies \\text{shade right from } 5",
+        "rightLatex": "5 \\ge x \\iff x \\le 5 \\implies \\text{shade left from } 5"
       },
       {
         "title": "Using a closed dot for strict < or >",
-        "text": "$4$ is NOT strictly less than $4$ ($4 < 4$ is false), so $4$ must be excluded with an open circle. Plug $x = 4$ into $x < 4$: $4 < 4$ is FALSE, proving $4$ is not in the solution set.",
+        "text": "$4$ is not less than $4$, so it must be excluded with an open circle. Put $x = 4$ into $x < 4$: $4 < 4$ is false, so $4$ is not in the solution set.",
         "wrongLatex": "x < 4 \\implies \\text{closed dot } \\bullet \\text{ at } 4",
         "rightLatex": "x < 4 \\implies \\text{open circle } \\circ \\text{ at } 4"
       }
@@ -147,7 +147,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
         }
       ],
       "counterexample": "Test $x = 10$, on the right: $3 > 10$ is false. Test $x = 0$, on the left: $3 > 0$ is true $\\checkmark$.",
-      "fixedLatex": "3 > x \\iff x < 3 \\implies \\text{shade LEFT from } 3"
+      "fixedLatex": "3 > x \\iff x < 3 \\implies \\text{shade left from } 3"
     },
     "widgets": [],
     "visual": null,
@@ -464,12 +464,12 @@ export const U5_LESSONS: Record<string, Lesson> = {
       "U5.S2",
       "U5.S3"
     ],
-    "whyItMatters": "Real-world limits often have TWO boundaries at once—like a refrigerator temperature that must stay above $34^\\circ$ **AND** at most $40^\\circ$, or a warning alarm that fires if pressure drops below $20$ **OR** rises above $80$. Knowing the difference between **AND (overlap)** and **OR (either)**—and remembering to flip BOTH signs when dividing a three-part AND inequality by a negative—makes compound graphs effortless.",
-    "intuition": "Picture two separate tracks stacked above one number line. **AND** is strict: a number only survives if it is shaded on Track A **AND** Track B at the same time (the **overlap** between the two boundaries, written as a sandwich like $-2 < x \\le 5$). **OR** is generous: a number survives if it is shaded on Track A **OR** Track B (usually two rays pointing outward, like $x < -3 \\text{ or } x \\ge 2$). When solving a sandwiched AND inequality like $-5 < -2x + 1 \\le 9$, treat it like a 3-room house: whatever you do to the middle room, do to BOTH the left and right rooms too—and if you divide by a negative, flip **BOTH** inequality symbols!",
+    "whyItMatters": "Real limits often have two boundaries at once. A refrigerator must stay above $34^\\circ$ **AND** at most $40^\\circ$. An alarm goes off if pressure drops below $20$ **OR** rises above $80$. In this lesson you will tell **AND (overlap)** from **OR (either)**, and flip both signs when you divide a three-part inequality by a negative.",
+    "intuition": "Picture two separate tracks above one number line.\n\n**AND** means that a number must be shaded on Track A and on Track B at the same time. The answer is the **overlap**, written as one chain, or sandwich, like $-2 < x \\le 5$.\n\n**OR** means that a number must be shaded on Track A or on Track B. The answer is usually two rays pointing outward, like $x < -3 \\text{ or } x \\ge 2$.\n\nTo solve an AND inequality like $-5 < -2x + 1 \\le 9$, do the same thing to all three parts: left, middle and right. If you multiply or divide by a negative, flip **both** inequality symbols.",
     "keyRule": {
       "label": "AND (Overlap Sandwich) vs. OR (Either Track)",
       "latex": "a < x \\le b \\;(\\text{AND: between } a \\text{ and } b) \\qquad | \\qquad x < a \\text{ or } x \\ge b \\;(\\text{OR: either ray})",
-      "summary": "Apply every inverse move to ALL THREE parts of a sandwiched AND inequality—and if you multiply or divide by a negative, flip BOTH inequality signs and rewrite from least to greatest."
+      "summary": "Apply every inverse operation to all three parts of an AND sandwich. If you multiply or divide by a negative, flip both inequality signs. Then rewrite from least to greatest."
     },
     "steps": [
       {
@@ -477,16 +477,16 @@ export const U5_LESSONS: Record<string, Lesson> = {
         "body": "For **OR**, solve each inequality separately and graph both rays on one number line. For **AND**, keep all three parts lined up together."
       },
       {
-        "title": "Apply each inverse move to ALL THREE parts of an AND sandwich",
-        "body": "In $-5 < -2x + 1 \\le 9$, subtract $1$ from the left, middle, AND right: $-6 < -2x \\le 8$."
+        "title": "Apply each inverse move to all three parts of an AND sandwich",
+        "body": "In $-5 < -2x + 1 \\le 9$, subtract $1$ from the left, middle and right: $-6 < -2x \\le 8$."
       },
       {
-        "title": "If dividing by a negative, flip BOTH inequality symbols!",
-        "body": "Dividing $-6 < -2x \\le 8$ by $-2$ flips BOTH $<$ and $\\le$: $3 > x \\ge -4$. Never leave one sign unflipped!"
+        "title": "If you divide by a negative, flip both inequality symbols",
+        "body": "Dividing $-6 < -2x \\le 8$ by $-2$ flips both $<$ and $\\le$: $3 > x \\ge -4$. Never flip only one."
       },
       {
         "title": "Rewrite from smallest number on left to largest on right",
-        "body": "Mirror $3 > x \\ge -4$ cleanly into $-4 \\le x < 3$ (keeping the equals bar attached to $-4$ and strict $<$ attached to $3$), then check $x = 0$."
+        "body": "Mirror $3 > x \\ge -4$ into $-4 \\le x < 3$. The equals bar stays with $-4$, and the strict $<$ stays with $3$. Then check $x = 0$."
       }
     ],
     "microLabId": "U5.M2",
@@ -500,23 +500,23 @@ export const U5_LESSONS: Record<string, Lesson> = {
         "steps": [
           {
             "latex": "-4 < 2x \\le 10",
-            "annotation": "Add 3 to ALL THREE parts (−7 + 3 = −4, middle clears −3, 7 + 3 = 10)."
+            "annotation": "Add 3 to all three parts (−7 + 3 = −4, the middle clears −3, 7 + 3 = 10)."
           },
           {
             "latex": "-2 < x \\le 5",
-            "annotation": "Divide all three parts by positive +2 (no flip). Open ○ at −2, closed ● at 5, shaded between!"
+            "annotation": "Divide all three parts by positive 2 (no flip). Open ○ at −2, closed ● at 5, shaded between."
           }
         ]
       },
       {
         "type": "worked-example",
-        "title": "Example 2 — Negative Middle Coefficient (Flip BOTH Signs!)",
+        "title": "Example 2 — Negative Middle Coefficient (Flip Both Signs)",
         "prompt": "Solve and write from smallest to largest:",
         "promptLatex": "-5 < -2x + 1 \\le 9",
         "steps": [
           {
             "latex": "3 > x \\ge -4",
-            "annotation": "Divide all three parts by −2 and flip BOTH < → > and ≤ → ≥."
+            "annotation": "Divide all three parts by −2 and flip both: < becomes > and ≤ becomes ≥."
           },
           {
             "latex": "-4 \\le x < 3",
@@ -539,14 +539,14 @@ export const U5_LESSONS: Record<string, Lesson> = {
     ],
     "traps": [
       {
-        "title": "Flipping only ONE sign in a three-part AND inequality (Half-Flip)",
-        "text": "Dividing by $-2$ reflects ALL THREE parts at once, so BOTH inequality symbols must flip—and the equals bar stays attached to $-3$! Test $x = 0$: original gives $-4 < 0 \\le 6$ (TRUE ✓), which sits cleanly inside $-3 \\le x < 2$.",
+        "title": "Flipping only one sign in a three-part AND inequality",
+        "text": "Dividing by $-2$ reflects all three parts at once, so both inequality symbols must flip. The equals bar stays with $-3$. Test $x = 0$: the original gives $-4 < 0 \\le 6$, which is true, and $0$ is inside $-3 \\le x < 2$.",
         "wrongLatex": "-4 < -2x \\le 6 \\implies 2 > x \\le -3",
         "rightLatex": "-4 < -2x \\le 6 \\implies 2 > x \\ge -3 \\iff -3 \\le x < 2"
       },
       {
-        "title": "Writing a compound OR answer as a broken sandwich",
-        "text": "No number can be simultaneously $\\ge 2$ AND $< -3$—only AND intervals can be written as a single sandwich! Read $2 \\le x < -3$: it falsely claims $2 < -3$! Always keep OR inequalities separated by the word **or**.",
+        "title": "Writing a compound OR answer as one sandwich",
+        "text": "No number is both $\\ge 2$ and $< -3$. Only an AND interval can be written as one sandwich. The line $2 \\le x < -3$ would also say that $2 < -3$, which is false. Keep the two parts of an OR inequality separated by the word **or**.",
         "wrongLatex": "x < -3 \\text{ or } x \\ge 2 \\implies 2 \\le x < -3",
         "rightLatex": "x < -3 \\text{ or } x \\ge 2 \\;(\\text{must stay two separate inequalities})"
       }
