@@ -650,25 +650,99 @@ function genU9S4(rng: Rng, surface: Surface): RawDraft {
   };
 }
 
+/** Studies where a third variable drives both quantities. Each story is a different question, not only a different r. */
+const STUDIES: ReadonlyArray<{ a: string; b: string; lurking: string; r: number }> = [
+  { a: "daily ice cream sales", b: "sunburn cases", lurking: "hot sunny summer weather", r: 0.91 },
+  { a: "number of firefighters at a blaze", b: "total property damage", lurking: "the size and severity of the fire", r: 0.91 },
+  { a: "elementary student shoe size", b: "reading comprehension score", lurking: "the student's age and grade level", r: 0.91 },
+  { a: "the number of lifeguards on duty", b: "the number of swimmers rescued", lurking: "how crowded the beach is", r: 0.88 },
+  { a: "daily hot chocolate sales", b: "furnace repair calls", lurking: "cold winter weather", r: 0.86 },
+  { a: "daily umbrella sales", b: "minor traffic accidents", lurking: "rainy weather", r: 0.84 },
+  { a: "the number of libraries in a city", b: "the number of car accidents", lurking: "the city's population", r: 0.93 },
+  { a: "daily visits to swimming pools", b: "household electricity use", lurking: "summer heat", r: 0.87 },
+  { a: "a child's height", b: "the size of the child's vocabulary", lurking: "the child's age", r: 0.92 },
+  { a: "monthly sunglasses sales", b: "monthly lawn mower sales", lurking: "sunny spring and summer weather", r: 0.85 },
+  { a: "weekly snow shovel sales", b: "injuries from slipping", lurking: "snowy and icy weather", r: 0.89 },
+  { a: "the number of cars a family owns", b: "the family's vacation spending", lurking: "the family's income", r: 0.83 },
+  { a: "the number of dentists in a city", b: "the number of pet stores in the city", lurking: "the city's population", r: 0.94 },
+  { a: "daily bottled water sales", b: "daily visitors to outdoor parks", lurking: "warm, dry weather", r: 0.86 },
+  { a: "the trunk width of a tree", b: "the number of bird nests in the tree", lurking: "the age of the tree", r: 0.82 },
+  { a: "the number of security guards at a concert", b: "the number of lost items reported", lurking: "the size of the crowd", r: 0.9 },
+  { a: "weekly soup sales", b: "weekly flu cases", lurking: "the cold winter season", r: 0.88 },
+  { a: "the number of teachers at a school", b: "the number of jackets left behind", lurking: "the number of students at the school", r: 0.87 },
+  { a: "weekly pumpkin sales", b: "weekly sweater sales", lurking: "the arrival of fall", r: 0.85 },
+  { a: "the number of delivery trucks on the road", b: "the number of packages returned", lurking: "the holiday shopping season", r: 0.92 },
+  { a: "the number of teeth a toddler has", b: "the number of words the toddler knows", lurking: "the toddler's age", r: 0.95 },
+  { a: "weekly frozen juice bar sales", b: "mosquito bites reported", lurking: "warm summer weather", r: 0.84 },
+  { a: "weekly airport taxi rides", b: "weekly hotel bookings", lurking: "the number of tourists visiting", r: 0.93 },
+  { a: "daily kite sales", b: "the number of fallen tree branches", lurking: "windy weather", r: 0.81 },
+  { a: "weekly electric fan sales", b: "the number of grass fires", lurking: "hot, dry weather", r: 0.86 },
+  { a: "weekly marshmallow sales", b: "weekly tent rentals", lurking: "the summer camping season", r: 0.89 }
+];
+
+/** What a line was fitted to. None of these tells the student whether the residuals will curve. */
+const FITTED: ReadonlyArray<readonly [x: string, y: string]> = [
+  ["hours of sunlight", "plant height"], ["years of experience", "hourly pay"], ["practice time", "typing speed"],
+  ["engine size", "fuel use"], ["fertilizer used", "tomato harvest"], ["outside temperature", "cooling costs"],
+  ["package weight", "shipping cost"], ["age of a laptop", "battery life"], ["advertising spending", "ticket sales"],
+  ["floor area", "house price"], ["hours of sleep", "reaction time"], ["water depth", "water pressure"],
+  ["trail length", "hiking time"], ["number of toppings", "baking time"], ["training weeks", "race time"],
+  ["study time", "quiz score"], ["tree age", "trunk width"], ["number of guests", "food cost"],
+  ["wind speed", "power from a turbine"], ["altitude", "air temperature"], ["car age", "resale value"],
+  ["screen size", "screen price"]
+];
+
+const FIRST_CURVED = [4, 1, -2, -4, -3, -1, 2, 5];
+const FIRST_RANDOM = [1.5, -2, 2.5, -1, 0.8, -2.2, 1.8, -1.4];
+
+/** How much of the residuals' spread a parabola explains, from 0 (none) to 1 (all). */
+function curveStrength(e: readonly number[]): number {
+  const bend = e.map((_, i) => (i - 3.5) ** 2 - 5.25);
+  const dot = (a: readonly number[], b: readonly number[]) => a.reduce((sum, v, i) => sum + v * b[i]!, 0);
+  const mean = e.reduce((sum, v) => sum + v, 0) / e.length;
+  const spread = e.reduce((sum, v) => sum + (v - mean) ** 2, 0);
+  return dot(e, bend) ** 2 / (dot(bend, bend) * spread);
+}
+
+/** Subtracts the best-fit line, as real residuals must, and rounds to tenths. */
+function asResiduals(raw: readonly number[]): number[] {
+  const mean = raw.reduce((sum, v) => sum + v, 0) / raw.length;
+  const slope = raw.reduce((sum, v, i) => sum + (i - 3.5) * v, 0) / 42;
+  return raw.map((v, i) => Math.round((v - mean - slope * (i - 3.5)) * 10) / 10 + 0);
+}
+
+const signChanges = (e: readonly number[]) => e.slice(1).filter((v, i) => v * e[i]! < 0).length;
+
+/** Eight residuals that either clearly curve (a U-shape or an arch) or clearly have no pattern. */
+function residualPlot(rng: Rng): { curved: boolean; shape: string; points: Array<{ x: number; y: number }>; about: string } {
+  const curved = rng.int(0, 1) === 1;
+  const plot = (e: readonly number[], shape: string, about: string) => ({ curved, shape, points: e.map((y, i) => ({ x: i + 1, y })), about });
+  if (rng.int(1, 12) === 1) return plot(curved ? FIRST_CURVED : FIRST_RANDOM, "U-shaped", "");
+  const [x, y] = rng.pick(FITTED);
+  const about = `A line was fitted to predict ${y} from ${x}. `;
+  const arch = curved && rng.int(0, 1) === 1;
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const noise = Array.from({ length: 8 }, () => rng.int(-30, 30) / 10);
+    const size = rng.int(3, 6) / 10;
+    const e = asResiduals(curved ? noise.map((n, i) => (arch ? -1 : 1) * size * (i - 3.5) ** 2 + n / 5) : noise);
+    if (e.some((v) => v === 0)) continue;
+    const positive = e.filter((v) => v > 0).length;
+    const clear = curved ? curveStrength(e) > 0.9 && signChanges(e) === 2 : curveStrength(e) < 0.1 && signChanges(e) >= 4 && positive >= 3 && positive <= 5 && Math.max(...e.map(Math.abs)) >= 1.5;
+    if (clear) return plot(e, arch ? "arch-shaped" : "U-shaped", about);
+  }
+  return plot(curved ? FIRST_CURVED : FIRST_RANDOM, "U-shaped", about);
+}
+
 function genU9S5(rng: Rng): RawDraft {
   // Residual Plots & Correlation vs. Causation (random band vs curved residual plot; reject lurking-variable causation)
   const isResidualPlot = (rng.int(0, 1) === 1);
   if (isResidualPlot) {
-    const curved = (rng.int(0, 1) === 1);
-    const pts = curved
-      ? [
-          { x: 1, y: 4 }, { x: 2, y: 1 }, { x: 3, y: -2 }, { x: 4, y: -4 },
-          { x: 5, y: -3 }, { x: 6, y: -1 }, { x: 7, y: 2 }, { x: 8, y: 5 }
-        ]
-      : [
-          { x: 1, y: 1.5 }, { x: 2, y: -2 }, { x: 3, y: 2.5 }, { x: 4, y: -1 },
-          { x: 5, y: 0.8 }, { x: 6, y: -2.2 }, { x: 7, y: 1.8 }, { x: 8, y: -1.4 }
-        ];
+    const { curved, shape, points: pts, about } = residualPlot(rng);
 
     const choices = buildChoices(rng, [
       {
         label: curved
-          ? "A linear model is NOT appropriate because the residual plot shows a clear U-shaped curve."
+          ? `A linear model is NOT appropriate because the residual plot shows a clear ${shape} curve.`
           : "A linear model IS appropriate because the residuals scatter randomly in a horizontal band around $0$.",
         latex: null,
         isCorrect: true
@@ -703,23 +777,18 @@ function genU9S5(rng: Rng): RawDraft {
       canonical: choices.find((c) => c.isCorrect)!.id,
       choices,
       studyTools: ["scientific", "desmos"],
-      promptText: `Inspect the residual plot below. What does it indicate about using a linear model for the original data?`,
+      promptText: `${about}Inspect the residual plot below. What does it indicate about using a linear model for the original data?`,
       visual: {
         type: "algebra-scatter-residual",
         data: { mode: "residual", points: pts, caption: "Residual Plot (e vs. x)" }
       },
-      hints: ["Random horizontal scatter around $0$ supports a linear fit; a curved U-shape signals a nonlinear model is needed."],
-      steps: [{ annotation: curved ? "The U-shaped curve shows systematic error, so a linear model is inappropriate." : "No pattern appears around $e = 0$, confirming a linear fit is appropriate." }]
+      hints: ["Random horizontal scatter around $0$ supports a linear fit; a curved U-shape or arch signals a nonlinear model is needed."],
+      steps: [{ annotation: curved ? `The ${shape} curve shows systematic error, so a linear model is inappropriate.` : "No pattern appears around $e = 0$, confirming a linear fit is appropriate." }]
     };
   }
 
   // Correlation vs. Causation
-  const scenarios = [
-    { a: "daily ice cream sales", b: "sunburn cases", lurking: "hot sunny summer weather" },
-    { a: "number of firefighters at a blaze", b: "total property damage", lurking: "the size and severity of the fire" },
-    { a: "elementary student shoe size", b: "reading comprehension score", lurking: "the student's age and grade level" }
-  ] as const;
-  const sc = rng.pick(scenarios);
+  const sc = rng.pick(STUDIES);
   const choices = buildChoices(rng, [
     {
       label: `Strong positive correlation exists, but causation is NOT proven — a lurking variable (${sc.lurking}) likely drives both.`,
@@ -727,18 +796,18 @@ function genU9S5(rng: Rng): RawDraft {
       isCorrect: true
     },
     {
-      label: `Because $r = 0.91$ is close to $1$, increasing ${sc.a} directly causes ${sc.b} to rise.`,
+      label: `Because $r = ${sc.r}$ is close to $1$, increasing ${sc.a} directly causes ${sc.b} to rise.`,
       latex: null,
       isCorrect: false,
       misconceptionTag: "correlation_as_causation",
-      feedback: "Even a very strong correlation ($r = 0.91$) from observational data never proves causation."
+      feedback: `Even a very strong correlation ($r = ${sc.r}$) from observational data never proves causation.`
     },
     {
       label: `There is no association between ${sc.a} and ${sc.b}.`,
       latex: null,
       isCorrect: false,
       misconceptionTag: "correlation_as_causation",
-      feedback: "$r = 0.91$ indicates a strong positive association; it just does not prove cause and effect."
+      feedback: `$r = ${sc.r}$ indicates a strong positive association; it just does not prove cause and effect.`
     },
     {
       label: `Reducing ${sc.a} is guaranteed to reduce ${sc.b}.`,
@@ -754,9 +823,9 @@ function genU9S5(rng: Rng): RawDraft {
     canonical: choices.find((c) => c.isCorrect)!.id,
     choices,
     studyTools: ["scientific", "desmos"],
-    promptText: `An observational study finds a correlation of $r = 0.91$ between ${sc.a} and ${sc.b}. Which conclusion is scientifically valid?`,
+    promptText: `An observational study finds a correlation of $r = ${sc.r}$ between ${sc.a} and ${sc.b}. Which conclusion is scientifically valid?`,
     hints: ["Check whether a third lurking variable could explain why both quantities rise together."],
-    steps: [{ annotation: `Association ($r = 0.91$) does not prove causation; ${sc.lurking} is a plausible lurking variable.` }]
+    steps: [{ annotation: `Association ($r = ${sc.r}$) does not prove causation; ${sc.lurking} is a plausible lurking variable.` }]
   };
 }
 

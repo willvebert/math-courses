@@ -4,6 +4,8 @@
  * while preserving exact PRNG call order for 100% golden-seed parity.
  */
 
+import { LITERAL_FAMILIES } from "./literal-bank.js";
+
   const VERSION = "1.0.0";
 
   // =========================================================================
@@ -2984,10 +2986,9 @@
       }
     ];
 
-    const f =
-      variant === "std_linear"
-        ? formulas[0]
-        : rng.weightedPick(formulas.map((item) => ({ value: item, weight: item.weight })));
+    // Choose a kind of rearranging with the original weights, then one formula of that kind.
+    const family = variant === "std_linear" ? formulas[0] : rng.weightedPick(formulas.map((item) => ({ value: item, weight: item.weight })));
+    const f = rng.pick([family, ...LITERAL_FAMILIES[family.id]]);
     const isDrill = mode === "drill";
     const choices = buildChoices(rng, { label: f.canonical, latex: f.latex }, f.distractors);
 

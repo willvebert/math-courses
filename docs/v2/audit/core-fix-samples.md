@@ -905,3 +905,139 @@ Five questions.
 |  | Setup | Subtract predicted from actual: e = 28 - 23 = 5 | Subtract predicted from actual: e = 28 - ŷ | 5 | 5 |
 |  | Model | 5 | e = y - ŷ | 5 | 5 |
 |  | Last check | Because the actual point is above the line, should the residual be positive? Yes, e = 5. | Look at the graph. Is the actual point above or below the line, and does the sign of your residual match? A point above the line has a positive residual. A point below the line has a negative residual. | 5 | 5 |
+
+## Item 13: more questions
+
+The original questions are all still in the mix. The right answer is in bold. One original 6.4 question got a new fourth choice, because the old one also showed the y-intercept as a constant term.
+
+### Algebra 1 1.5: 6 before, 48 now
+
+| Original question | Answer |
+| --- | --- |
+| Solve the temperature formula F = 9/5C + 32 for C. | C = 5/9(F - 32) |
+| Solve S = a/(1 - r) for r (assume S ≠ 0). | r = 1 - a/S |
+| Solve the triangle area formula A = 1/2bh for h. | h = 2A/b |
+| Solve the literal equation ax + bx = c for x (assume a + b ≠ 0). | x = c/(a + b) |
+| Solve Ax + By = C for y (assume B ≠ 0). | y = (C - Ax)/B |
+| Solve the perimeter formula P = 2l + 2w for w. | w = (P - 2l)/2 |
+
+| New question | Choices | Seed |
+| --- | --- | --- |
+| Solve the account balance formula A = P + Prt for t. | **t = (A - P)/Pr**; t = Pr(A - P); t = (A + P)/Pr; t = A/Pr - P | 1 |
+| Solve the speed formula v = u + at for a. | a = (v + u)/t; a = v/t - u; a = t(v - u); **a = (v - u)/t** | 2 |
+| Solve the motion energy formula K = 1/2mv² for m. | m = 2v²/K; m = 2K - v²; m = K/2v²; **m = 2K/v²** | 4 |
+| Solve the literal equation mx + nx = k for x (assume m + n ≠ 0). | **x = k/(m + n)**; x = k/m + k/n; x = (m + n)/k; x = k - (m + n) | 6 |
+| Solve Ax - By = C for x (assume A ≠ 0). | **x = (C + By)/A**; x = C/A + By; x = (C - By)/A; x = (-C - By)/A | 7 |
+| Solve the slope-intercept equation y = mx + b for x (assume m ≠ 0). | x = m(y - b); x = y/m - b; x = (y + b)/m; **x = (y - b)/m** | 8 |
+
+### Algebra 1 2.4: 4 before, 3137 now
+
+| Original question | Answer |
+| --- | --- |
+| Which method is the smartest first move to solve this system? y = 2x - 1 and y = -x + 5 | Graphing |
+| Which method is the smartest first move to solve this system? 3x + 4y = 10 and 2x + 5y = 9 | Elimination (Multiply First) |
+| Which method is the smartest first move to solve this system? 4x + 3y = 19 and 2x - 3y = 5 | Elimination (Add/Sub) |
+| Which method is the smartest first move to solve this system? x = 3y - 4 and 2x + 5y = 14 | Substitution |
+
+| New question | Choices | Seed |
+| --- | --- | --- |
+| Which method is the smartest first move to solve this system? y = 3x - 6 and y = -x - 2 | **Graphing**; Elimination (Add/Sub); Substitution; Elimination (Multiply First) | 2 |
+| Which method is the smartest first move to solve this system? 3x + 6y = -3 and 2x - 6y = 18 | **Elimination (Add/Sub)**; Substitution; Graphing; Elimination (Multiply First) | 3 |
+| Which method is the smartest first move to solve this system? 2x - 3y = 13 and 5x + 4y = -2 | Graphing; Substitution; Elimination (Add/Sub); **Elimination (Multiply First)** | 4 |
+| Which method is the smartest first move to solve this system? y = 3x - 2 and y = 2x - 1 | Substitution; **Graphing**; Elimination (Add/Sub); Elimination (Multiply First) | 5 |
+| Which method is the smartest first move to solve this system? y = 3x - 3 and y = -x + 5 | **Graphing**; Elimination (Add/Sub); Substitution; Elimination (Multiply First) | 6 |
+| Which method is the smartest first move to solve this system? y = -3x - 7 and 3x - 4y = 13 | Elimination (Multiply First); **Substitution**; Graphing; Elimination (Add/Sub) | 7 |
+
+### Algebra 1 5.7: 4 before, 972 now
+
+| Original question | Answer |
+| --- | --- |
+| Which factoring strategy is the smartest FIRST move for this expression? 16x² - 49 | Difference of Squares |
+| Which factoring strategy is the smartest FIRST move for this expression? x² - 7x + 12 | Monic Trinomial |
+| Which factoring strategy is the smartest FIRST move for this expression? 3x² - 12x - 36 | Factor Out GCF First |
+| Which factoring strategy is the smartest FIRST move for this expression? 6x² + 11x - 10 | AC Method / Grouping |
+
+| New question | Choices | Seed |
+| --- | --- | --- |
+| Which factoring strategy is the smartest FIRST move for this expression? 6x² - 5x - 4 | Factor Out GCF First; Difference of Squares; Monic Trinomial; **AC Method / Grouping** | 1 |
+| Which factoring strategy is the smartest FIRST move for this expression? 25x² - 1 | AC Method / Grouping; Monic Trinomial; **Difference of Squares**; Factor Out GCF First | 2 |
+| Which factoring strategy is the smartest FIRST move for this expression? 3x² + 27x + 54 | **Factor Out GCF First**; Monic Trinomial; Difference of Squares; AC Method / Grouping | 3 |
+| Which factoring strategy is the smartest FIRST move for this expression? 9x² - 18x - 16 | Factor Out GCF First; **AC Method / Grouping**; Difference of Squares; Monic Trinomial | 4 |
+| Which factoring strategy is the smartest FIRST move for this expression? 2x² + 2x - 24 | Difference of Squares; Monic Trinomial; **Factor Out GCF First**; AC Method / Grouping | 5 |
+| Which factoring strategy is the smartest FIRST move for this expression? 49x² - 121 | AC Method / Grouping; **Difference of Squares**; Factor Out GCF First; Monic Trinomial | 6 |
+
+### Algebra 1 6.4: 3 before, 264 now
+
+| Original question | Answer |
+| --- | --- |
+| All four choices describe the same parabola. Which form displays **the vertex (h, k) directly without computing**? | Vertex form: f(x) = 2(x - 3)² - 8 |
+| All four choices describe the same parabola. Which form displays **the x-intercepts (zeros) directly without factoring**? | Factored form: f(x) = (x - 4)(x + 2) |
+| All four choices describe the same parabola. Which form displays **the y-intercept directly as the standalone constant term**? | Standard form: f(x) = -x² + 6x - 5 |
+
+| New question | Choices | Seed |
+| --- | --- | --- |
+| All four choices describe the same parabola, which passes through (1, -35). Which form displays **the vertex (h, k) directly without computing**? | **Vertex form: f(x) = -(x + 5)² + 1**; Standard form: f(x) = -x² - 10x - 24; Factored form: f(x) = -(x + 4)(x + 6); Partly factored form: f(x) = -x(x + 10) - 24 | 1 |
+| All four choices describe the same parabola, which passes through (1, 15). Which form displays **the x-intercepts (zeros) directly without factoring**? | Standard form: f(x) = 3x² - 24x + 36; Partly factored form: f(x) = 3x(x - 8) + 36; Vertex form: f(x) = 3(x - 4)² - 12; **Factored form: f(x) = 3(x - 6)(x - 2)** | 2 |
+| All four choices describe the same parabola, which passes through (1, -32). Which form displays **the x-intercepts (zeros) directly without factoring**? | Partly factored form: f(x) = -2x(x + 8) - 14; Vertex form: f(x) = -2(x + 4)² + 18; **Factored form: f(x) = -2(x + 1)(x + 7)**; Standard form: f(x) = -2x² - 16x - 14 | 4 |
+| All four choices describe the same parabola, which passes through (-1, 12). Which form displays **the vertex (h, k) directly without computing**? | Factored form: f(x) = (x - 5)(x - 1); Partly factored form: f(x) = x(x - 6) + 5; **Vertex form: f(x) = (x - 3)² - 4**; Standard form: f(x) = x² - 6x + 5 | 5 |
+| All four choices describe the same parabola, which passes through (1, 21). Which form displays **the y-intercept directly as the standalone constant term**? | Factored form: f(x) = (x + 6)(x + 2); Grouped form: f(x) = x(x + 6) + 2(x + 6); Vertex form: f(x) = (x + 4)² - 4; **Standard form: f(x) = x² + 8x + 12** | 6 |
+| All four choices describe the same parabola, which passes through (1, 72). Which form displays **the x-intercepts (zeros) directly without factoring**? | Partly factored form: f(x) = 3x(x + 8) + 45; Standard form: f(x) = 3x² + 24x + 45; **Factored form: f(x) = 3(x + 3)(x + 5)**; Vertex form: f(x) = 3(x + 4)² - 3 | 7 |
+
+### Algebra 1 7.5: 4 before, 831 now
+
+| Original question | Answer |
+| --- | --- |
+| Which method is the smartest first move to solve this quadratic equation? 3x² - 5x - 4 = 0 | Quadratic Formula |
+| Which method is the smartest first move to solve this quadratic equation? x² + 6x = 5 | Completing the Square |
+| Which method is the smartest first move to solve this quadratic equation? x² - 5x - 14 = 0 | Factoring (Zero-Product) |
+| Which method is the smartest first move to solve this quadratic equation? 3(x - 4)² - 27 = 0 | Square-Root Property |
+
+| New question | Choices | Seed |
+| --- | --- | --- |
+| Which method is the smartest first move to solve this quadratic equation? 4(x + 5)² - 36 = 0 | Quadratic Formula; **Square-Root Property**; Completing the Square; Factoring (Zero-Product) | 1 |
+| Which method is the smartest first move to solve this quadratic equation? x² - 6x = 8 | **Completing the Square**; Factoring (Zero-Product); Square-Root Property; Quadratic Formula | 2 |
+| Which method is the smartest first move to solve this quadratic equation? 3(x + 5)² - 27 = 0 | Quadratic Formula; Completing the Square; Factoring (Zero-Product); **Square-Root Property** | 3 |
+| Which method is the smartest first move to solve this quadratic equation? 2x² - 9x - 2 = 0 | Square-Root Property; **Quadratic Formula**; Factoring (Zero-Product); Completing the Square | 4 |
+| Which method is the smartest first move to solve this quadratic equation? x² - 7x + 10 = 0 | Square-Root Property; **Factoring (Zero-Product)**; Quadratic Formula; Completing the Square | 5 |
+| Which method is the smartest first move to solve this quadratic equation? 4(x + 4)² - 100 = 0 | **Square-Root Property**; Factoring (Zero-Product); Quadratic Formula; Completing the Square | 6 |
+
+### Algebra 1 9.5: 5 before, 49 now
+
+| Original question | Answer |
+| --- | --- |
+| Inspect the residual plot below. What does it indicate about using a linear model for the original data? Residuals: 4, 1, -2, -4, -3, -1, 2, 5 | A linear model is NOT appropriate because the residual plot shows a clear U-shaped curve. |
+| Inspect the residual plot below. What does it indicate about using a linear model for the original data? Residuals: 1.5, -2, 2.5, -1, 0.8, -2.2, 1.8, -1.4 | A linear model IS appropriate because the residuals scatter randomly in a horizontal band around 0. |
+| An observational study finds a correlation of r = 0.91 between daily ice cream sales and sunburn cases. Which conclusion is scientifically valid? | Strong positive correlation exists, but causation is NOT proven — a lurking variable (hot sunny summer weather) likely drives both. |
+| An observational study finds a correlation of r = 0.91 between elementary student shoe size and reading comprehension score. Which conclusion is scientifically valid? | Strong positive correlation exists, but causation is NOT proven — a lurking variable (the student's age and grade level) likely drives both. |
+| An observational study finds a correlation of r = 0.91 between number of firefighters at a blaze and total property damage. Which conclusion is scientifically valid? | Strong positive correlation exists, but causation is NOT proven — a lurking variable (the size and severity of the fire) likely drives both. |
+
+| New question | Choices | Seed |
+| --- | --- | --- |
+| A line was fitted to predict baking time from number of toppings. Inspect the residual plot below. What does it indicate about using a linear model for the original data? Residuals: 3.2, 0.1, -1.7, -1.4, -2.3, -1.3, 0.3, 3.1 | **A linear model is NOT appropriate because the residual plot shows a clear U-shaped curve.**; A linear model is appropriate only if every residual equals 0.; A residual plot cannot be used to evaluate whether a linear model fits.; A linear model IS appropriate because the residuals cross the e = 0 line twice. | 1 |
+| A line was fitted to predict fuel use from engine size. Inspect the residual plot below. What does it indicate about using a linear model for the original data? Residuals: -1.9, 2.6, 0.3, -0.1, -0.6, -1.1, 1, -0.2 | A linear model is NOT appropriate because some residuals are negative.; A residual plot cannot be used to evaluate whether a linear model fits.; **A linear model IS appropriate because the residuals scatter randomly in a horizontal band around 0.**; A linear model is appropriate only if every residual equals 0. | 2 |
+| A line was fitted to predict typing speed from practice time. Inspect the residual plot below. What does it indicate about using a linear model for the original data? Residuals: 1.4, -2.6, 1.2, 0.3, 0.7, -0.7, -2.2, 1.9 | **A linear model IS appropriate because the residuals scatter randomly in a horizontal band around 0.**; A linear model is appropriate only if every residual equals 0.; A residual plot cannot be used to evaluate whether a linear model fits.; A linear model is NOT appropriate because some residuals are negative. | 3 |
+| A line was fitted to predict plant height from hours of sunlight. Inspect the residual plot below. What does it indicate about using a linear model for the original data? Residuals: -4.3, -0.4, 2.1, 2.9, 2.8, 1.6, -0.5, -4.1 | A linear model IS appropriate because the residuals cross the e = 0 line twice.; A linear model is appropriate only if every residual equals 0.; A residual plot cannot be used to evaluate whether a linear model fits.; **A linear model is NOT appropriate because the residual plot shows a clear arch-shaped curve.** | 6 |
+| An observational study finds a correlation of r = 0.87 between the number of teachers at a school and the number of jackets left behind. Which conclusion is scientifically valid? | There is no association between the number of teachers at a school and the number of jackets left behind.; Because r = 0.87 is close to 1, increasing the number of teachers at a school directly causes the number of jackets left behind to rise.; **Strong positive correlation exists, but causation is NOT proven — a lurking variable (the number of students at the school) likely drives both.**; Reducing the number of teachers at a school is guaranteed to reduce the number of jackets left behind. | 7 |
+| An observational study finds a correlation of r = 0.87 between daily visits to swimming pools and household electricity use. Which conclusion is scientifically valid? | **Strong positive correlation exists, but causation is NOT proven — a lurking variable (summer heat) likely drives both.**; There is no association between daily visits to swimming pools and household electricity use.; Because r = 0.87 is close to 1, increasing daily visits to swimming pools directly causes household electricity use to rise.; Reducing daily visits to swimming pools is guaranteed to reduce household electricity use. | 10 |
+| An observational study finds a correlation of r = 0.89 between weekly snow shovel sales and injuries from slipping. Which conclusion is scientifically valid? | There is no association between weekly snow shovel sales and injuries from slipping.; Because r = 0.89 is close to 1, increasing weekly snow shovel sales directly causes injuries from slipping to rise.; Reducing weekly snow shovel sales is guaranteed to reduce injuries from slipping.; **Strong positive correlation exists, but causation is NOT proven — a lurking variable (snowy and icy weather) likely drives both.** | 14 |
+| An observational study finds a correlation of r = 0.82 between the trunk width of a tree and the number of bird nests in the tree. Which conclusion is scientifically valid? | Because r = 0.82 is close to 1, increasing the trunk width of a tree directly causes the number of bird nests in the tree to rise.; There is no association between the trunk width of a tree and the number of bird nests in the tree.; **Strong positive correlation exists, but causation is NOT proven — a lurking variable (the age of the tree) likely drives both.**; Reducing the trunk width of a tree is guaranteed to reduce the number of bird nests in the tree. | 18 |
+
+### Prealgebra 4.5: 6 before, 44 now
+
+| Original question | Answer |
+| --- | --- |
+| Solve the perimeter formula for w: P = 2l + 2w | w = (P - 2l)/2 |
+| Solve the simple interest formula for r: I = Prt | r = I/Pt |
+| Solve the temperature formula for F: C = 5/9(F - 32) | F = 9/5C + 32 |
+| Solve the triangle area formula for h: A = 1/2bh | h = 2A/b |
+| Solve the literal equation for y: Ax + By = C | y = (C - Ax)/B |
+| Solve the formula for t: d = rt | t = d/r |
+
+| New question | Choices | Seed |
+| --- | --- | --- |
+| Solve the simple interest formula for t: I = Prt | t = I - Pr; **t = I/Pr**; t = Pr/I; t = PrI | 2 |
+| Solve the temperature formula for C: F = 9/5C + 32 | C = 5/9(F + 32); C = 9/5(F - 32); C = 5/9F - 32; **C = 5/9(F - 32)** | 4 |
+| Solve the slope-intercept equation for x: y = mx + b | **x = (y - b)/m**; x = y/m - b; x = m(y - b); x = (y + b)/m | 5 |
+| Solve the literal equation for x: mx + ny = k | x = m(k - ny); x = k/m - ny; **x = (k - ny)/m**; x = (k + ny)/m | 8 |
+| Solve the literal equation for x: px - qy = r | x = (r - qy)/p; x = r/p + qy; **x = (r + qy)/p**; x = p(r + qy) | 9 |
+| Solve the kite area formula for p: A = 1/2pq | p = A/2q; **p = 2A/q**; p = q/2A; p = 2A - q | 10 |

@@ -19,6 +19,7 @@ import {
   fmtQuadLatex,
   fmtRadicalCanon,
   fmtRadicalLatex,
+  fmtShift,
   fmtSigned,
   fracCanon,
   fracLatex,
@@ -366,16 +367,49 @@ function genU5S6(rng: Rng): RawDraft {
   };
 }
 
+interface StrategyCase<M extends string> {
+  best: M;
+  expr: string;
+  why: string;
+}
+type FactorMethod = "Factor Out GCF First" | "Monic Trinomial" | "Difference of Squares" | "AC Method / Grouping";
+
+const FIRST_FACTORING: readonly StrategyCase<FactorMethod>[] = [
+  { best: "Factor Out GCF First", expr: "3x^2 - 12x - 36", why: "Every term is divisible by 3; pulling out the GCF immediately turns it into a simpler monic quadratic." },
+  { best: "Monic Trinomial", expr: "x^2 - 7x + 12", why: "The leading coefficient is $a = 1$ with no GCF, so finding two numbers multiplying to 12 and adding to -7 finishes in one step." },
+  { best: "Difference of Squares", expr: "16x^2 - 49", why: "Two perfect-square terms separated by subtraction factor directly as $(4x - 7)(4x + 7)$." },
+  { best: "AC Method / Grouping", expr: "6x^2 + 11x - 10", why: "There is no common factor and $a = 6 \\neq 1$, so splitting the middle term via $ac = -60$ is the direct method." }
+];
+
+/** An expression that factors over the integers and whose form points to exactly one first move. */
+function makeFactoring(rng: Rng, best: FactorMethod): StrategyCase<FactorMethod> {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    if (best === "Difference of Squares") {
+      const [a, b] = [rng.int(2, 9), rng.int(1, 12)];
+      if (gcd(a, b) !== 1) continue;
+      return { best, expr: `${a * a}x^2 - ${b * b}`, why: `Two perfect-square terms separated by subtraction factor directly as $(${a}x - ${b})(${a}x + ${b})$.` };
+    }
+    const [p, q] = [pickInt(rng, -9, 9, [0]), pickInt(rng, -9, 9, [0])];
+    if (best === "AC Method / Grouping") {
+      const [m, n] = rng.pick([[2, 2], [2, 3], [2, 4], [3, 3], [2, 5], [3, 4], [2, 6]] as const);
+      const [a, b, c] = [m * n, m * q + n * p, p * q];
+      if (b === 0 || gcd(gcd(a, b), c) !== 1 || b * b === 4 * a * c || Math.abs(b) > 25 || Math.abs(c) > 30) continue;
+      return { best, expr: fmtQuadLatex(a, b, c), why: `There is no common factor and $a = ${a} \\neq 1$, so splitting the middle term via $ac = ${a * c}$ is the direct method.` };
+    }
+    const [b, c] = [p + q, p * q];
+    if (b === 0 || p === q || Math.abs(c) > 48) continue;
+    if (best === "Monic Trinomial") {
+      return { best, expr: fmtQuadLatex(1, b, c), why: `The leading coefficient is $a = 1$ with no GCF, so finding two numbers multiplying to ${c} and adding to ${b} finishes in one step.` };
+    }
+    const g = rng.int(2, 6);
+    return { best, expr: fmtQuadLatex(g, g * b, g * c), why: `Every term is divisible by ${g}; pulling out the GCF immediately turns it into a simpler monic quadratic.` };
+  }
+  return FIRST_FACTORING.find((c) => c.best === best)!;
+}
+
 function genU5S7(rng: Rng): RawDraft {
   // Choosing the Smartest Factoring Strategy (4 tiles)
-  const cases = [
-    { best: "Factor Out GCF First", expr: "3x^2 - 12x - 36", why: "Every term is divisible by 3; pulling out the GCF immediately turns it into a simpler monic quadratic." },
-    { best: "Monic Trinomial", expr: "x^2 - 7x + 12", why: "The leading coefficient is $a = 1$ with no GCF, so finding two numbers multiplying to 12 and adding to -7 finishes in one step." },
-    { best: "Difference of Squares", expr: "16x^2 - 49", why: "Two perfect-square terms separated by subtraction factor directly as $(4x - 7)(4x + 7)$." },
-    { best: "AC Method / Grouping", expr: "6x^2 + 11x - 10", why: "There is no common factor and $a = 6 \\neq 1$, so splitting the middle term via $ac = -60$ is the direct method." }
-  ] as const;
-
-  const picked = rng.pick(cases);
+  const picked = rng.int(1, 12) === 1 ? rng.pick(FIRST_FACTORING) : makeFactoring(rng, rng.pick(FIRST_FACTORING).best);
   const tiles = ["Factor Out GCF First", "Monic Trinomial", "Difference of Squares", "AC Method / Grouping"] as const;
   const choices = buildChoices(
     rng,
@@ -514,47 +548,61 @@ function genU6S3(rng: Rng): RawDraft {
   };
 }
 
+const FORM_ASKS = {
+  vertex: "the vertex $(h, k)$ directly without computing",
+  zeros: "the $x$-intercepts (zeros) directly without factoring",
+  yint: "the $y$-intercept directly as the standalone constant term"
+} as const;
+
 function genU6S4(rng: Rng): RawDraft {
   // Comparing All Three Quadratic Forms (which form directly displays vertex, y-int, or zeros without computing)
-  const items = [
-    {
-      ask: "the vertex $(h, k)$ directly without computing",
-      correct: "Vertex form: $f(x) = 2(x - 3)^2 - 8$",
-      d1: "Standard form: $f(x) = 2x^2 - 12x + 10$",
-      d2: "Factored form: $f(x) = 2(x - 1)(x - 5)$",
-      d3: "Expanded sum: $f(x) = 2x(x - 6) + 10$"
-    },
-    {
-      ask: "the $x$-intercepts (zeros) directly without factoring",
-      correct: "Factored form: $f(x) = (x - 4)(x + 2)$",
-      d1: "Standard form: $f(x) = x^2 - 2x - 8$",
-      d2: "Vertex form: $f(x) = (x - 1)^2 - 9$",
-      d3: "Shifted square: $f(x) = x(x - 2) - 8$"
-    },
-    {
-      ask: "the $y$-intercept directly as the standalone constant term",
-      correct: "Standard form: $f(x) = -x^2 + 6x - 5$",
-      d1: "Vertex form: $f(x) = -(x - 3)^2 + 4$",
-      d2: "Factored form: $f(x) = -(x - 1)(x - 5)$",
-      d3: "Partial factor: $f(x) = -x(x - 6) - 5$"
+  const feature = rng.pick(["vertex", "zeros", "yint"] as const);
+  const original = rng.int(1, 14) === 1;
+  let [a, r1, r2] = { vertex: [2, 1, 5], zeros: [1, 4, -2], yint: [-1, 1, 5] }[feature] as [number, number, number];
+  if (!original) {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const [p, q] = [pickInt(rng, -7, 7, [0]), pickInt(rng, -7, 7, [0])];
+      // A whole-number vertex, off the y-axis.
+      if (p === q || p === -q || (p + q) % 2 !== 0) continue;
+      [a, r1, r2] = [rng.pick([1, -1, 2, -2, 3]), p, q];
+      break;
     }
-  ] as const;
+  }
+  const h = (r1 + r2) / 2;
+  const k = a * (h - r1) * (h - r2);
+  const c = a * r1 * r2;
+  const f = (body: string) => `$f(x) = ${body}$`;
+  const forms = {
+    vertex: `Vertex form: ${f(`${fmtLead(a)}(${fmtShift("x", -h)})^2 ${fmtSigned(k)}`)}`,
+    zeros: `Factored form: ${f(`${fmtLead(a)}(${fmtShift("x", -r1)})(${fmtShift("x", -r2)})`)}`,
+    yint: `Standard form: ${f(fmtQuadLatex(a, -a * (r1 + r2), c))}`
+  };
+  // The fourth form must not show the asked feature, so it has no standalone constant when the y-intercept is asked for.
+  const other =
+    feature === "yint"
+      ? `Grouped form: ${f(`${fmtCoeffVar(a, "x", true)}(${fmtShift("x", -r1)}) ${-a * r2 > 0 ? "+" : "-"} ${fmtLead(Math.abs(a * r2))}(${fmtShift("x", -r1)})`)}`
+      : `Partly factored form: ${f(`${fmtCoeffVar(a, "x", true)}(${fmtShift("x", -2 * h)}) ${fmtSigned(c)}`)}`;
 
-  const picked = rng.pick(items);
+  // A point on the parabola that is not its vertex or an intercept. It tells one parabola from another.
+  const at = [1, -1, 2, -2, 3, -3, 4].find((x) => x !== r1 && x !== r2 && x !== h)!;
+  const which = original ? "" : `, which passes through $(${at}, ${a * (at - r1) * (at - r2)})$`;
+  const ask = FORM_ASKS[feature];
+  const correct = forms[feature];
+  const wrong = (["yint", "vertex", "zeros"] as const).filter((x) => x !== feature);
   const choices = buildChoices(rng, [
-    { label: picked.correct, latex: null, isCorrect: true },
-    { label: picked.d1, latex: null, isCorrect: false, misconceptionTag: "function_input_vs_output", feedback: `Match the form to the feature: Standard shows $y$-intercept, Vertex shows $(h, k)$, Factored shows zeros.` },
-    { label: picked.d2, latex: null, isCorrect: false, misconceptionTag: "function_input_vs_output", feedback: `That form is equivalent, but it does not display ${picked.ask}.` },
-    { label: picked.d3, latex: null, isCorrect: false, misconceptionTag: "function_input_vs_output", feedback: "Look for one of the three canonical quadratic forms." }
+    { label: correct, latex: null, isCorrect: true },
+    { label: forms[wrong[0]!], latex: null, isCorrect: false, misconceptionTag: "function_input_vs_output", feedback: `Match the form to the feature: Standard shows $y$-intercept, Vertex shows $(h, k)$, Factored shows zeros.` },
+    { label: forms[wrong[1]!], latex: null, isCorrect: false, misconceptionTag: "function_input_vs_output", feedback: `That form is equivalent, but it does not display ${ask}.` },
+    { label: other, latex: null, isCorrect: false, misconceptionTag: "function_input_vs_output", feedback: "Look for one of the three canonical quadratic forms." }
   ]);
 
   return {
     answerType: "choice",
-    canonical: choices.find((c) => c.isCorrect)!.id,
+    canonical: choices.find((ch) => ch.isCorrect)!.id,
     choices,
-    promptText: `All four choices describe the same parabola. Which form displays **${picked.ask}**?`,
+    promptText: `All four choices describe the same parabola${which}. Which form displays **${ask}**?`,
     hints: ["Standard $ax^2+bx+c$ reveals $y$-intercept $c$; Vertex $a(x-h)^2+k$ reveals $(h,k)$; Factored $a(x-r)(x-s)$ reveals zeros $r,s$."],
-    steps: [{ annotation: `${picked.correct} displays ${picked.ask}.` }]
+    steps: [{ annotation: `${correct} displays ${ask}.` }]
   };
 }
 
@@ -910,16 +958,46 @@ function genU7S4(rng: Rng): RawDraft {
   };
 }
 
+type QuadraticMethod = "Square-Root Property" | "Factoring (Zero-Product)" | "Completing the Square" | "Quadratic Formula";
+
+const FIRST_QUADRATICS: readonly StrategyCase<QuadraticMethod>[] = [
+    { best: "Square-Root Property", expr: "3(x - 4)^2 - 27 = 0", why: "There is only one squared binomial term and no lone linear $x$-term, so isolating the square and taking $\\pm\\sqrt{}$ is fastest." },
+    { best: "Factoring (Zero-Product)", expr: "x^2 - 5x - 14 = 0", why: "Monic quadratic with clean integer factor pair $(-7, 2)$ factors immediately as $(x - 7)(x + 2) = 0$." },
+    { best: "Completing the Square", expr: "x^2 + 6x = 5", why: "Leading coefficient $a = 1$ with even $b = 6$ and non-factorable integers makes adding $(6/2)^2 = 9$ effortless." },
+    { best: "Quadratic Formula", expr: "3x^2 - 5x - 4 = 0", why: "Leading coefficient $a = 3$, odd $b = -5$, and non-square discriminant $\\Delta = 73$ make the Quadratic Formula the cleanest route." }
+];
+
+/** A quadratic equation with real solutions whose form points to exactly one method. */
+function makeQuadratic(rng: Rng, best: QuadraticMethod): StrategyCase<QuadraticMethod> {
+  const isSquare = (n: number) => Number.isInteger(Math.sqrt(n));
+  for (let attempt = 0; attempt < 100; attempt++) {
+    if (best === "Square-Root Property") {
+      const [a, h, root] = [rng.int(2, 5), pickInt(rng, -7, 7, [0]), rng.int(2, 6)];
+      return { best, expr: `${a}(${fmtShift("x", -h)})^2 - ${a * root * root} = 0`, why: "There is only one squared binomial term and no lone linear $x$-term, so isolating the square and taking $\\pm\\sqrt{}$ is fastest." };
+    }
+    if (best === "Factoring (Zero-Product)") {
+      const [p, q] = [pickInt(rng, -9, 9, [0]), pickInt(rng, -9, 9, [0])];
+      // An odd middle coefficient keeps completing the square from being just as quick.
+      if ((p + q) % 2 === 0 || Math.abs(p * q) > 45) continue;
+      return { best, expr: `${fmtQuadLatex(1, p + q, p * q)} = 0`, why: `Monic quadratic with clean integer factor pair $(${p}, ${q})$ factors immediately as $(${fmtShift("x", p)})(${fmtShift("x", q)}) = 0$.` };
+    }
+    if (best === "Completing the Square") {
+      const [half, c] = [pickInt(rng, -6, 6, [-1, 0, 1]), pickInt(rng, -9, 15, [0])];
+      const total = half * half + c;
+      if (total <= 1 || isSquare(total)) continue;
+      return { best, expr: `x^2 ${fmtCoeffVar(2 * half, "x")} = ${c}`, why: `Leading coefficient $a = 1$ with even $b = ${2 * half}$ and non-factorable integers makes adding $(${2 * half}/2)^2 = ${half * half}$ effortless.` };
+    }
+    const [a, b, c] = [rng.int(2, 5), pickInt(rng, -9, 9, [-8, -6, -4, -2, 0, 2, 4, 6, 8]), pickInt(rng, -8, 8, [0])];
+    const disc = b * b - 4 * a * c;
+    if (disc <= 0 || isSquare(disc) || gcd(gcd(a, b), c) > 1) continue;
+    return { best, expr: `${fmtQuadLatex(a, b, c)} = 0`, why: `Leading coefficient $a = ${a}$, odd $b = ${b}$, and non-square discriminant $\\Delta = ${disc}$ make the Quadratic Formula the cleanest route.` };
+  }
+  return FIRST_QUADRATICS.find((c) => c.best === best)!;
+}
+
 function genU7S5(rng: Rng): RawDraft {
   // Choosing the Smartest Quadratic Strategy (4 tiles)
-  const cases = [
-    { best: "Square-Root Property", eq: "3(x - 4)^2 - 27 = 0", why: "There is only one squared binomial term and no lone linear $x$-term, so isolating the square and taking $\\pm\\sqrt{}$ is fastest." },
-    { best: "Factoring (Zero-Product)", eq: "x^2 - 5x - 14 = 0", why: "Monic quadratic with clean integer factor pair $(-7, 2)$ factors immediately as $(x - 7)(x + 2) = 0$." },
-    { best: "Completing the Square", eq: "x^2 + 6x = 5", why: "Leading coefficient $a = 1$ with even $b = 6$ and non-factorable integers makes adding $(6/2)^2 = 9$ effortless." },
-    { best: "Quadratic Formula", eq: "3x^2 - 5x - 4 = 0", why: "Leading coefficient $a = 3$, odd $b = -5$, and non-square discriminant $\\Delta = 73$ make the Quadratic Formula the cleanest route." }
-  ] as const;
-
-  const picked = rng.pick(cases);
+  const picked = rng.int(1, 12) === 1 ? rng.pick(FIRST_QUADRATICS) : makeQuadratic(rng, rng.pick(FIRST_QUADRATICS).best);
   const tiles = ["Square-Root Property", "Factoring (Zero-Product)", "Completing the Square", "Quadratic Formula"] as const;
   const choices = buildChoices(
     rng,
@@ -937,9 +1015,9 @@ function genU7S5(rng: Rng): RawDraft {
     canonical: choices.find((c) => c.isCorrect)!.id,
     choices,
     promptText: `Which method is the smartest first move to solve this quadratic equation?`,
-    promptLatex: picked.eq,
+    promptLatex: picked.expr,
     hints: ["Check in order: isolated square -> quick factoring -> $a=1$ even $b$ completing the square -> Quadratic Formula."],
-    steps: [{ latex: picked.eq, annotation: picked.why }]
+    steps: [{ latex: picked.expr, annotation: picked.why }]
   };
 }
 

@@ -26,6 +26,7 @@ import {
   type RawDraft,
   type SkillGenerator
 } from "./helpers.ts";
+import { LITERAL_FAMILIES, type FormulaItem } from "./literal-bank.ts";
 
 const r = String.raw;
 
@@ -385,17 +386,6 @@ function genU1S4(rng: Rng, surface: Surface): RawDraft {
 
 function genU1S5(rng: Rng, surface: Surface): RawDraft {
   // Literal Equations & Formula Rearrangement (real formulas + factoring out target variable ax + bx = c)
-  interface FormulaItem {
-    prompt: string;
-    formulaLatex: string;
-    target: string;
-    vars: string[];
-    canon: string;
-    ansLatex: string;
-    distractors: Array<{ latex: string; feedback: string }>;
-    steps: Array<{ latex: string; annotation: string }>;
-  }
-
   const bank: FormulaItem[] = [
     {
       prompt: r`Solve the triangle area formula $A = \frac{1}{2}bh$ for $h$.`,
@@ -502,7 +492,9 @@ function genU1S5(rng: Rng, surface: Surface): RawDraft {
     }
   ];
 
-  const pick = rng.pick(bank);
+  // The six originals, one per kind of rearranging, in the order of LITERAL_FAMILIES.
+  const families = Object.values(LITERAL_FAMILIES).map((list, i) => [bank[i]!, ...list]);
+  const pick = rng.pick(rng.pick(families));
   const scaffold: WordScaffold = {
     targetPrompt: pick.prompt,
     targetQuantity: `the variable $${pick.target}$`,
@@ -958,32 +950,69 @@ function genU2S3(rng: Rng): RawDraft {
   };
 }
 
+type SystemMethod = "Graphing" | "Substitution" | "Elimination (Add/Sub)" | "Elimination (Multiply First)";
+interface SystemCase {
+  best: SystemMethod;
+  sys: string;
+  why: string;
+}
+
+const SMALL_SLOPES = "Both equations are already in slope-intercept form with small integer slopes and intercepts.";
+const NO_MATCH = "Neither variable is isolated and no coefficients match yet, so scaling to match coefficients is cleanest.";
+const isolatedWhy = (v: string) => `The variable $${v}$ is already isolated on one side, so direct substitution takes one step.`;
+const oppositeWhy = (a: string, b: string) => `The $${a}$ and $${b}$ terms are already exact opposites and cancel immediately when added.`;
+
+const FIRST_SYSTEMS: readonly SystemCase[] = [
+  { best: "Graphing", sys: r`\begin{cases} y = 2x - 1 \\ y = -x + 5 \end{cases}`, why: SMALL_SLOPES },
+  { best: "Substitution", sys: r`\begin{cases} x = 3y - 4 \\ 2x + 5y = 14 \end{cases}`, why: isolatedWhy("x") },
+  { best: "Elimination (Add/Sub)", sys: r`\begin{cases} 4x + 3y = 19 \\ 2x - 3y = 5 \end{cases}`, why: oppositeWhy("+3y", "-3y") },
+  { best: "Elimination (Multiply First)", sys: r`\begin{cases} 3x + 4y = 10 \\ 2x + 5y = 9 \end{cases}`, why: NO_MATCH }
+];
+
+/** A system with a whole-number solution whose form points to exactly one method. */
+function makeSystem(rng: Rng, best: SystemMethod): SystemCase {
+  const signed = (lo: number, hi: number) => rng.int(lo, hi) * rng.pick([1, -1]);
+  const pair = (a: string, b: string) => r`\begin{cases} ${a} \\ ${b} \end{cases}`;
+  const standard = (a: number, b: number, c: number) => `${fmtCoeffVar(a, "x", true)} ${fmtCoeffVar(b, "y")} = ${c}`;
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const x = pickInt(rng, -4, 4, [0]);
+    const y = pickInt(rng, -4, 4, [0]);
+    if (best === "Graphing") {
+      const [m1, m2] = [signed(1, 3), signed(1, 3)];
+      const [b1, b2] = [y - m1 * x, y - m2 * x];
+      if (m1 === m2 || b1 === 0 || b2 === 0 || Math.max(Math.abs(b1), Math.abs(b2)) > 6) continue;
+      return { best, sys: pair(`y = ${fmtLinearLatex(m1, 1, b1)}`, `y = ${fmtLinearLatex(m2, 1, b2)}`), why: SMALL_SLOPES };
+    }
+    if (best === "Substitution") {
+      const v = rng.pick(["x", "y"] as const);
+      const [own, other] = v === "x" ? [x, y] : [y, x];
+      const k = signed(2, 4);
+      const c = own - k * other;
+      const [a, b] = [rng.int(2, 5), signed(2, 5)];
+      // Substituting must leave a variable, so the lines meet exactly once.
+      if (c === 0 || Math.abs(c) > 9 || (v === "x" ? a * k + b : a + b * k) === 0) continue;
+      return { best, sys: pair(`${v} = ${fmtLinearLatex(k, 1, c, v === "x" ? "y" : "x")}`, standard(a, b, a * x + b * y)), why: isolatedWhy(v) };
+    }
+    const [a1, a2, b1] = [rng.int(2, 6), rng.int(2, 6), signed(2, 6)];
+    if (a1 === a2) continue;
+    if (best === "Elimination (Add/Sub)") {
+      if (a1 === Math.abs(b1) || a2 === Math.abs(b1)) continue;
+      const name = (n: number) => fmtCoeffVar(n, "y").replace(" ", "");
+      return { best, sys: pair(standard(a1, b1, a1 * x + b1 * y), standard(a2, -b1, a2 * x - b1 * y)), why: oppositeWhy(name(b1), name(-b1)) };
+    }
+    const b2 = signed(2, 6);
+    if (Math.abs(b1) === Math.abs(b2) || a1 * b2 === a2 * b1) continue;
+    const [c1, c2] = [a1 * x + b1 * y, a2 * x + b2 * y];
+    // An equation with a common factor could be divided down first.
+    if (gcd(gcd(a1, b1), c1) > 1 || gcd(gcd(a2, b2), c2) > 1) continue;
+    return { best, sys: pair(standard(a1, b1, c1), standard(a2, b2, c2)), why: NO_MATCH };
+  }
+  return FIRST_SYSTEMS.find((c) => c.best === best)!;
+}
+
 function genU2S4(rng: Rng): RawDraft {
   // Choosing the Smartest System Strategy (4 tiles)
-  const cases = [
-    {
-      best: "Graphing",
-      sys: r`\begin{cases} y = 2x - 1 \\ y = -x + 5 \end{cases}`,
-      why: "Both equations are already in slope-intercept form with small integer slopes and intercepts."
-    },
-    {
-      best: "Substitution",
-      sys: r`\begin{cases} x = 3y - 4 \\ 2x + 5y = 14 \end{cases}`,
-      why: "The variable $x$ is already isolated on one side, so direct substitution takes one step."
-    },
-    {
-      best: "Elimination (Add/Sub)",
-      sys: r`\begin{cases} 4x + 3y = 19 \\ 2x - 3y = 5 \end{cases}`,
-      why: "The $+3y$ and $-3y$ terms are already exact opposites and cancel immediately when added."
-    },
-    {
-      best: "Elimination (Multiply First)",
-      sys: r`\begin{cases} 3x + 4y = 10 \\ 2x + 5y = 9 \end{cases}`,
-      why: "Neither variable is isolated and no coefficients match yet, so scaling to match coefficients is cleanest."
-    }
-  ] as const;
-
-  const picked = rng.pick(cases);
+  const picked = rng.int(1, 12) === 1 ? rng.pick(FIRST_SYSTEMS) : makeSystem(rng, rng.pick(FIRST_SYSTEMS).best);
   const tiles = ["Graphing", "Substitution", "Elimination (Add/Sub)", "Elimination (Multiply First)"] as const;
   const choices = buildChoices(
     rng,
