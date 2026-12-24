@@ -8,6 +8,7 @@ import { buildWarmUpQueue, hashSeed, isRecoveryComplete, type QueueItem } from "
 import { LessonView } from "../../lessons/LessonView.tsx";
 import { humanizeTag, localDayKey, pendingTutorAlerts, topWatchouts, unlockedCandidates } from "../../learn/progress.ts";
 import { earlierLinks, linkKey, type EarlierLink } from "../../learn/earlier.ts";
+import { FROM_READINESS, hasStarted, readinessLinks, readinessPlan } from "../../learn/readiness.ts";
 import type { CourseSync } from "../../sync/client.ts";
 import { currentUnitId, useCourseData, type CourseData } from "../course-data.ts";
 import { isStaffUser } from "../../sync/session.ts";
@@ -23,6 +24,7 @@ import { PracticeRunner, type PracticeMode } from "./PracticeRunner.tsx";
 import { openedFromPractice, openedFromToday, parseScreen, recordScreen, savedSkill, type LookRef, type Screen, type StudyTab } from "./screen.ts";
 import { lessonRecorder } from "./lesson-recorder.ts";
 import { LookBack } from "./LookBack.tsx";
+import { ReadinessCard, ReadinessView } from "./Readiness.tsx";
 import { examHref } from "./next-step.ts";
 import { SkillProgressLine } from "./SkillProgress.tsx";
 import { UnitMap } from "./UnitMap.tsx";
@@ -53,13 +55,19 @@ export function StudyDesk(props: StudyDeskProps) {
   const unitId = currentUnitId(module, data);
   const unit = config.units.find((u) => u.id === unitId) ?? config.units[0]!;
   const hasFormulaDeck = !!(config.features?.formulaDeck && module.formulaDeck);
+  const hasReadiness = !!readinessPlan(config.id, courses);
+  const hasTab = (t: StudyTab) => (t !== "formulas" || hasFormulaDeck) && (t !== "readiness" || hasReadiness);
   /** A Recovery run can be rebuilt from saved progress; warm-up and review runs cannot (their answers already counted). */
   const recoveryRun = (u: string | null): Run => {
     const cl = u ? sync.state().recovery[u] : undefined;
     return u && cl && !isRecoveryComplete(cl) ? { key: now(), mode: { kind: "recovery", unitId: u } } : null;
   };
   /** Only a link this skill really offers opens, whatever the address says. */
-  const linkFor = (l: LookRef | null | undefined): EarlierLink | null => (l ? (earlierLinks(module, courses, l.from).find((x) => linkKey(x) === l.to) ?? null) : null);
+  const linkFor = (t: StudyTab, l: LookRef | null | undefined): EarlierLink | null => {
+    if (!l || (t === "readiness") !== (l.from === FROM_READINESS) || (t !== "practice" && t !== "readiness")) return null;
+    const links = t === "readiness" ? readinessLinks(module, courses) : earlierLinks(module, courses, l.from);
+    return links.find((x) => linkKey(x) === l.to) ?? null;
+  };
   const [initial] = useState(() => {
     const search = typeof location !== "undefined" ? location.search : "";
     const at = parseScreen(search);
@@ -67,9 +75,9 @@ export function StudyDesk(props: StudyDeskProps) {
     const missed = new URLSearchParams(search).get("missed");
     const queue = missed ? missedQueue(config, sync.state(), missed) : [];
     const run: Run = queue.length > 0 ? { key: now(), mode: { kind: "review", queue } } : at?.run?.kind === "recovery" ? recoveryRun(at.run.unitId) : null;
-    const tab: StudyTab = missed ? "practice" : at?.run && !run ? "today" : at?.tab === "formulas" && !hasFormulaDeck ? "today" : (at?.tab ?? props.initialTab ?? "today");
+    const tab: StudyTab = missed ? "practice" : at?.run && !run ? "today" : at && !hasTab(at.tab) ? "today" : (at?.tab ?? props.initialTab ?? "today");
     const skill = [at?.skill, typeof history !== "undefined" ? savedSkill() : null, data.meta.activeSkill].find((x): x is string => typeof x === "string" && data.skills.has(x));
-    const look = tab === "practice" && !missed && linkFor(at?.look) ? at!.look! : null;
+    const look = !missed && linkFor(tab, at?.look) ? at!.look! : null;
     return { tab, run, look, skill: skill ?? unit.skills[0]?.id ?? "" };
   });
   const [tab, setTab] = useState<StudyTab>(initial.tab);
@@ -130,15 +138,16 @@ export function StudyDesk(props: StudyDeskProps) {
   function selectSkill(id: string) {
     setMobileOpen(false);
     rememberSkill(id);
-    show(tab === "today" ? "lesson" : tab, id);
+    show(tab === "today" || tab === "readiness" ? "lesson" : tab, id);
   }
 
   const openTab = (t: StudyTab) => show(t, activeSkill);
   const startRun = (mode: PracticeMode) => show("practice", activeSkill, { key: now(), mode }, { fromToday: tab === "today" });
 
-  const lookLink = tab === "practice" && activeSkill ? linkFor(look) : null;
+  const lookLink = activeSkill ? linkFor(tab, look) : null;
   const openLook = (from: string, link: EarlierLink) => show("practice", activeSkill, run, { look: { from, to: linkKey(link) }, fromPractice: true });
-  const closeLook = () => (openedFromPractice() ? history.back() : show("practice", activeSkill, run, { replace: true }));
+  const openReadinessLesson = (link: EarlierLink) => show("readiness", activeSkill, null, { look: { from: FROM_READINESS, to: linkKey(link) }, fromPractice: true });
+  const closeLook = () => (openedFromPractice() ? history.back() : show(tab, activeSkill, run, { replace: true }));
 
   // Back / Forward, and the "Study Desk" link while already here. Moving to another page is the router's job.
   const deskPath = routePath({ name: "study", courseId: config.id });
@@ -149,10 +158,10 @@ export function StudyDesk(props: StudyDeskProps) {
     const saved = at?.skill ?? savedSkill();
     const id = saved && data.skills.has(saved) ? saved : activeSkill;
     const next = at?.run?.kind === "recovery" ? recoveryRun(at.run.unitId) : null;
-    const t = !at || (at.run && !next) || (at.tab === "formulas" && !hasFormulaDeck) ? "today" : at.tab;
+    const t = !at || (at.run && !next) || !hasTab(at.tab) ? "today" : at.tab;
     setMobileOpen(false);
     if (data.access.find((a) => a.unitId === data.skills.get(id)?.unitId)?.unlocked) rememberSkill(id);
-    show(t, id, next, { replace: true, look: t === "practice" && linkFor(at?.look) ? at!.look! : null, fromPractice: openedFromPractice() });
+    show(t, id, next, { replace: true, look: linkFor(t, at?.look) ? at!.look! : null, fromPractice: openedFromPractice() });
   };
   useEffect(() => onNavigation(() => restore.current()), []);
 
@@ -231,10 +240,21 @@ export function StudyDesk(props: StudyDeskProps) {
             sync={sync}
             data={data}
             link={lookLink}
-            fromSkillId={look.from}
-            backTo={run ? "Recovery Reps" : `${look.from} practice`}
+            fromSkillId={tab === "readiness" ? null : look.from}
+            backTo={tab === "readiness" ? "your results" : run ? "Recovery Reps" : `${look.from} practice`}
             onBack={closeLook}
             onOwnLesson={() => show("lesson", look.from)}
+            {...(props.mathLoader ? { mathLoader: props.mathLoader } : {})}
+            {...(props.now ? { now: props.now } : {})}
+          />
+        ) : tab === "readiness" ? (
+          <ReadinessView
+            module={module}
+            sync={sync}
+            data={data}
+            onLesson={openReadinessLesson}
+            onCourse={() => (hasStarted(data.state, data.boot.recentAttempts.length) ? openTab("today") : show("lesson", config.units[0]?.skills[0]?.id ?? activeSkill))}
+            onToday={() => openTab("today")}
             {...(props.mathLoader ? { mathLoader: props.mathLoader } : {})}
             {...(props.now ? { now: props.now } : {})}
           />
@@ -390,6 +410,7 @@ function TodayTab(
             </a>
           </div>
         ) : null}
+        <ReadinessCard module={module} sync={sync} data={data} onOpen={() => props.onTab("readiness")} {...(props.now ? { now: props.now } : {})} />
         <div class="session-steps">
           <div class="card-subtle session-step-card">
             <span class="pill pill-indigo">Step 1 · 5 min</span>
