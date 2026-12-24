@@ -61,19 +61,21 @@ export const U4_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Multiplying-Instead-of-Root Error",
-      prompt: "Find the mistake in evaluating $8^{2/3}$:",
+      title: "Spot the First Mistake",
+      prompt: "Evaluate without a calculator. Find the first line that contains a mistake.",
+      promptLatex: r`8^{2/3}`,
       lines: [
         { latex: r`8^{2/3} = 8 \cdot \frac{2}{3}` },
+        { latex: r`= \frac{8 \cdot 2}{3}` },
         { latex: r`= \frac{16}{3}` }
       ],
       errorLineIndex: 0,
       reasons: [
-        { label: "An exponent is not multiplication by the base; $8^{2/3} = (\\sqrt[3]{8})^2 = 2^2 = 4$.", correct: true },
-        { label: "$8 \\cdot \\frac{2}{3}$ equals $\\frac{16}{24}$.", correct: false },
-        { label: "You must take the square root of 8 and cube it.", correct: false }
+        { label: "An exponent does not multiply the base. $\\frac{2}{3}$ means cube root, then square.", correct: true },
+        { label: "The $2$ is the root and the $3$ is the power, so take a square root, then cube.", correct: false },
+        { label: "The fraction should be flipped first, so this should be $8$ times $\\frac{3}{2}$.", correct: false }
       ],
-      counterexample: "Cube both sides: $(4)^3 = 64 = 8^2$, whereas $(\\frac{16}{3})^3 \\approx 151.7 \\neq 64$.",
+      counterexample: "Cubing $8^{2/3}$ must give $8^2 = 64$. $4^3 = 64$ works, but $\\left(\\frac{16}{3}\\right)^3$ is about $152$.",
       fixedLatex: r`8^{2/3} = (\sqrt[3]{8})^2 = 2^2 = 4`
     },
     widgets: [],
@@ -134,20 +136,22 @@ export const U4_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Non-Unit Step Ratio Trap",
-      prompt: "Given $f(0) = 3$ and $f(2) = 12$ for $f(x) = a \\cdot b^x$, spot the error:",
+      title: "Spot the First Mistake",
+      prompt: "Find $f(x) = a \\cdot b^x$ if $f(0) = 3$ and $f(2) = 12$. Find the first line that contains a mistake.",
       lines: [
         { latex: r`a = 3` },
-        { latex: r`b = \frac{12}{3} = 4 \Rightarrow f(x) = 3 \cdot 4^x` }
+        { latex: r`\frac{f(2)}{f(0)} = \frac{12}{3} = 4` },
+        { latex: r`b = 4` },
+        { latex: r`f(x) = 3 \cdot 4^x` }
       ],
-      errorLineIndex: 1,
+      errorLineIndex: 2,
       reasons: [
-        { label: "Because $x$ jumped by $2$ (from $0$ to $2$), $b^2 = 4$, so $b = 2$ and $f(x) = 3 \\cdot 2^x$.", correct: true },
-        { label: "$a$ should be $12$.", correct: false },
-        { label: "You should subtract $12 - 3 = 9$.", correct: false }
+        { label: "$x$ went up by $2$, so $b^2 = 4$ and $b = 2$.", correct: true },
+        { label: "$b$ should be $12 - 3 = 9$, the change in output.", correct: false },
+        { label: "$b$ should be $4 \\cdot 2 = 8$, because $x$ went up by $2$.", correct: false }
       ],
-      counterexample: "Plug $x = 2$ into $3 \\cdot 4^x$: $3(16) = 48 \\neq 12$, whereas $3(2^2) = 12$.",
-      fixedLatex: r`b^2 = 4 \Rightarrow b = 2 \Rightarrow f(x) = 3 \cdot 2^x`
+      counterexample: "Check $x = 2$: $3 \\cdot 4^2 = 48$, but $f(2)$ should be $12$.",
+      fixedLatex: r`\begin{gathered}b^2 = 4 \\ b = 2 \\ f(x) = 3 \cdot 2^x\end{gathered}`
     },
     widgets: [],
     visual: null,
@@ -212,20 +216,22 @@ export const U4_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Rate-As-Base Error",
-      prompt: "A \\$500 tablet loses $20\\%$ of its value annually. Spot the error:",
+      title: "Spot the First Mistake",
+      prompt: "A \\$500 tablet loses 20% of its value each year. Write a model for its value and find the value after 1 year. Find the first line that contains a mistake.",
       lines: [
-        { latex: r`r = 20\% = 0.20` },
-        { latex: r`V(t) = 500(0.20)^t` }
+        { latex: r`20\% = 0.20` },
+        { latex: r`V(t) = 500(0.20)^t` },
+        { latex: r`V(1) = 500(0.20)` },
+        { latex: r`V(1) = 100` }
       ],
       errorLineIndex: 1,
       reasons: [
-        { label: "Losing $20\\%$ leaves $80\\%$, so the base must be $1 - 0.20 = 0.80$, not $0.20$.", correct: true },
-        { label: "$20\\%$ as a decimal is $2.0$.", correct: false },
-        { label: "The base should be $1.20$.", correct: false }
+        { label: "Losing $20\\%$ leaves $80\\%$, so the base should be $0.80$.", correct: true },
+        { label: "The value changes by $20\\%$, so the base should be $1.20$.", correct: false },
+        { label: "The $20\\%$ should be negative, so the base is $-0.20$.", correct: false }
       ],
-      counterexample: "After 1 year, a \\$500 tablet losing $20\\%$ (\\$100) is worth \\$400, not $500(0.20) = \\$100$.",
-      fixedLatex: r`V(t) = 500(0.80)^t`
+      counterexample: "$20\\%$ of \\$500 is \\$100. After losing \\$100, the tablet is worth \\$400, not \\$100.",
+      fixedLatex: r`\begin{gathered}V(t) = 500(0.80)^t \\ V(1) = 400\end{gathered}`
     },
     widgets: [],
     visual: null,
@@ -290,19 +296,22 @@ export const U4_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Exponent Index Error",
-      prompt: "Find the error when computing $a_4$ for $3, 6, 12, \\dots$:",
+      title: "Spot the First Mistake",
+      prompt: "Find the 4th term of the sequence. Find the first line that contains a mistake.",
+      promptLatex: r`3,\ 6,\ 12,\ \dots`,
       lines: [
         { latex: r`a_1 = 3,\quad r = 2` },
-        { latex: r`a_4 = 3 \cdot 2^4 = 48` }
+        { latex: r`a_4 = 3 \cdot 2^4` },
+        { latex: r`a_4 = 3 \cdot 16` },
+        { latex: r`a_4 = 48` }
       ],
       errorLineIndex: 1,
       reasons: [
-        { label: "Term 4 uses exponent $4 - 1 = 3$, giving $3 \\cdot 2^3 = 24$ (48 is $a_5$).", correct: true },
-        { label: "You must multiply $3 \\cdot 2 = 6$ before raising to the 4th power.", correct: false },
-        { label: "The common ratio is $3$.", correct: false }
+        { label: "Term $4$ is $3$ steps after term $1$, so the exponent is $3$.", correct: true },
+        { label: "The $3$ and $2$ should be multiplied first, which gives $6^4$.", correct: false },
+        { label: "The base should be $3$, because the first two terms differ by $3$.", correct: false }
       ],
-      counterexample: "Listing terms directly: $a_1=3, a_2=6, a_3=12, a_4=24$.",
+      counterexample: "List the terms: $3, 6, 12, 24$. The 4th term is $24$, and $48$ is the 5th.",
       fixedLatex: r`a_4 = 3 \cdot 2^{4 - 1} = 24`
     },
     widgets: [],
@@ -363,20 +372,22 @@ export const U4_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Table Classification Error",
-      prompt: "A student classified $(0, 6), (1, 12), (2, 18), (3, 24)$ as exponential:",
+      title: "Spot the First Mistake",
+      prompt: "A table has the points $(0, 6)$, $(1, 12)$, $(2, 18)$ and $(3, 24)$. Write a model. Find the first line that contains a mistake.",
       lines: [
-        { latex: r`\frac{12}{6} = 2 \text{ so the table doubles!}` },
-        { latex: r`\text{Model: } f(x) = 6 \cdot 2^x` }
+        { latex: r`\frac{12}{6} = 2` },
+        { text: "The outputs double each time." },
+        { text: "The model is exponential." },
+        { latex: r`f(x) = 6 \cdot 2^x` }
       ],
-      errorLineIndex: 0,
+      errorLineIndex: 1,
       reasons: [
-        { label: "Always test at least TWO consecutive pairs: $\\frac{18}{12} = 1.5 \\neq 2$, while differences are constant ($+6$), so it is linear $6x + 6$.", correct: true },
-        { label: "The starting value should be $12$.", correct: false },
-        { label: "The table is quadratic.", correct: false }
+        { label: "Only one pair was tested. The next ratio is $\\frac{18}{12} = 1.5$, not $2$.", correct: true },
+        { label: "The outputs are cut in half each time, because $\\frac{6}{12}$ is $\\frac{1}{2}$.", correct: false },
+        { label: "The outputs triple each time, because $\\frac{18}{6}$ is $3$.", correct: false }
       ],
-      counterexample: "$6 \\cdot 2^2 = 24$, not $18$, whereas $6(2) + 6 = 18$.",
-      fixedLatex: r`\Delta y = +6 \text{ (constant)} \Rightarrow f(x) = 6x + 6 \text{ (linear)}`
+      counterexample: "$6 \\cdot 2^2 = 24$, but the table shows $18$ at $x = 2$. Each output is $6$ more than the one before.",
+      fixedLatex: r`f(x) = 6x + 6`
     },
     widgets: [],
     visual: null,

@@ -1,5 +1,5 @@
 /**
- * Algebra 1 plain-English "My Top 2 Watch-Outs" dictionary (14 canonical tags across Units 1–9).
+ * Algebra 1 plain-English "My Top 2 Watch-Outs" dictionary (16 canonical tags across Units 1–9).
  */
 const r = String.raw;
 
@@ -16,6 +16,8 @@ export const WATCHOUT_LABELS: Readonly<Record<string, string>> = {
   quadratic_missing_zero: "Set a quadratic equal to $0$ before applying the Zero-Product Property or reading $a, b, c$ for the Quadratic Formula.",
   missing_plus_minus: r`Taking the square root of both sides produces BOTH $+$ and $-$ roots: $(x - h)^2 = k \Rightarrow x - h = \pm\sqrt{k}$.`,
   extraneous_root_unchecked: "Squaring both sides of a radical equation can create fake roots — always plug every candidate back into the original equation.",
+  center_spread_mismatch: "Outliers or strong skew: use the median with the IQR. Symmetric with no outliers: use the mean with the standard deviation. Never mix the pairs.",
+  sd_not_spread: "Standard deviation measures how far values are from the mean. The set with values farther from the mean has the larger one.",
   residual_sign_flipped: r`A residual is always Actual minus Predicted ($e = y - \hat{y}$), never $\hat{y} - y$.`,
   correlation_as_causation: "A strong correlation $r$ shows association, not cause and effect — check for lurking variables before claiming causation."
 };

@@ -61,20 +61,22 @@ export const U1_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Sign Flip",
-      prompt: "Find the mistake in converting slope $m = -2$ through $(-3, 4)$:",
+      title: "Spot the First Mistake",
+      prompt: "Write the line with slope $-2$ through $(-3, 4)$ in slope-intercept form. Find the first line that contains a mistake.",
       lines: [
+        { latex: r`m = -2,\quad (x_1, y_1) = (-3, 4)` },
         { latex: r`y - 4 = -2(x - 3)` },
+        { latex: r`y - 4 = -2x + 6` },
         { latex: r`y = -2x + 10` }
       ],
-      errorLineIndex: 0,
+      errorLineIndex: 1,
       reasons: [
-        { label: "Subtracting $x_1 = -3$ gives $(x + 3)$, not $(x - 3)$.", correct: true },
-        { label: "The slope $-2$ should be positive $+2$.", correct: false },
-        { label: "The $y$-value $4$ should be written as $y + 4$.", correct: false }
+        { label: "Subtracting $-3$ gives $x + 3$, not $x - 3$.", correct: true },
+        { label: "The left side should be $y + 4$, not $y - 4$.", correct: false },
+        { label: "$-2$ times $-3$ should be $-6$, not $+6$.", correct: false }
       ],
-      counterexample: "Plug $(-3, 4)$ into $y = -2x + 10$: $-2(-3) + 10 = 16 \\neq 4$.",
-      fixedLatex: r`y - 4 = -2(x + 3) \Rightarrow y = -2x - 2`
+      counterexample: "In $y = -2x + 10$, $x = -3$ gives $y = 16$. The line should pass through $(-3, 4)$.",
+      fixedLatex: r`\begin{gathered}y - 4 = -2(x + 3) \\ y = -2x - 2\end{gathered}`
     },
     widgets: [],
     visual: null,
@@ -140,20 +142,22 @@ export const U1_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Unscaled Constant",
-      prompt: "Identify the error when rewriting $y = \\frac{3}{5}x + 2$ in standard form:",
+      title: "Spot the First Mistake",
+      prompt: "Rewrite the equation in standard form. Find the first line that contains a mistake.",
+      promptLatex: r`y = \frac{3}{5}x + 2`,
       lines: [
         { latex: r`5y = 3x + 2` },
+        { latex: r`-3x + 5y = 2` },
         { latex: r`3x - 5y = -2` }
       ],
       errorLineIndex: 0,
       reasons: [
-        { label: "The constant $+2$ must also be multiplied by $5$ to become $+10$.", correct: true },
-        { label: "Standard form allows fractions on $x$.", correct: false },
-        { label: "The $5y$ term should remain positive in the final line.", correct: false }
+        { label: "The $2$ was not multiplied by $5$. It should become $10$.", correct: true },
+        { label: "$\\frac{3}{5}x$ times $5$ should be $15x$, not $3x$. The $5$s do not cancel.", correct: false },
+        { label: "Only the $y$ should be multiplied by $5$. The $\\frac{3}{5}x$ should stay.", correct: false }
       ],
-      counterexample: "At $x = 0$, $y = 2$, so $3(0) - 5(2) = -10 \\neq -2$.",
-      fixedLatex: r`5y = 3x + 10 \Rightarrow 3x - 5y = -10`
+      counterexample: "The point $(0, 2)$ is on the original line, but $3(0) - 5(2) = -10$, not $-2$.",
+      fixedLatex: r`\begin{gathered}5y = 3x + 10 \\ 3x - 5y = -10\end{gathered}`
     },
     widgets: [],
     visual: null,
@@ -219,20 +223,22 @@ export const U1_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Missing Negative Sign",
-      prompt: "Find the mistake when finding a line perpendicular to $y = 2x - 3$ through $(4, 5)$:",
+      title: "Spot the First Mistake",
+      prompt: "Write the line through $(4, 5)$ that is perpendicular to $y = 2x - 3$. Find the first line that contains a mistake.",
       lines: [
-        { latex: r`m_{\perp} = \frac{1}{2}` },
-        { latex: r`y - 5 = \frac{1}{2}(x - 4) \Rightarrow y = \frac{1}{2}x + 3` }
+        { text: "The slope of the given line is $2$." },
+        { text: "The perpendicular slope is $\\frac{1}{2}$." },
+        { latex: r`y - 5 = \frac{1}{2}(x - 4)` },
+        { latex: r`y = \frac{1}{2}x + 3` }
       ],
-      errorLineIndex: 0,
+      errorLineIndex: 1,
       reasons: [
-        { label: "Perpendicular slopes must be opposite reciprocals: $-\\frac{1}{2}$, not $+\\frac{1}{2}$.", correct: true },
-        { label: "The reciprocal of $2$ is $-2$.", correct: false },
-        { label: "Point-slope form should use $x + 4$.", correct: false }
+        { label: "The sign must change too, so the slope is $-\\frac{1}{2}$.", correct: true },
+        { label: "The slope should stay $2$, the same as the given line.", correct: false },
+        { label: "The slope should be $-2$. Only the sign changes.", correct: false }
       ],
-      counterexample: "Multiply the slopes: $2 \\cdot \\frac{1}{2} = +1 \\neq -1$, so they are not perpendicular.",
-      fixedLatex: r`m_{\perp} = -\frac{1}{2} \Rightarrow y = -\frac{1}{2}x + 7`
+      counterexample: "Perpendicular slopes multiply to $-1$, but $2 \\cdot \\frac{1}{2} = 1$.",
+      fixedLatex: r`\begin{gathered}y - 5 = -\frac{1}{2}(x - 4) \\ y = -\frac{1}{2}x + 7\end{gathered}`
     },
     widgets: [],
     visual: null,
@@ -298,20 +304,22 @@ export const U1_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Swapped Rate",
-      prompt: "A gym charges a \\$40 sign-up fee and \\$25 per month. Spot the error:",
+      title: "Spot the First Mistake",
+      prompt: "A gym charges a \\$40 sign-up fee and \\$25 per month. Find the total cost for 6 months. Find the first line that contains a mistake.",
       lines: [
+        { text: "Let $m$ be the number of months and $C$ the total cost in dollars." },
         { latex: r`C = 40m + 25` },
-        { latex: r`C(6) = 40(6) + 25 = 265` }
+        { latex: r`C = 40(6) + 25` },
+        { latex: r`C = 265` }
       ],
-      errorLineIndex: 0,
+      errorLineIndex: 1,
       reasons: [
-        { label: "The recurring monthly rate is \\$25, so it should be $C = 25m + 40$.", correct: true },
-        { label: "The sign-up fee should be subtracted.", correct: false },
-        { label: "Six months should multiply both 40 and 25.", correct: false }
+        { label: "The monthly rate and the one-time fee are in each other's places.", correct: true },
+        { label: "The sign-up fee should be subtracted from the monthly cost.", correct: false },
+        { label: "Both amounts should be multiplied by the number of months.", correct: false }
       ],
-      counterexample: "For 1 month, you pay \\$40 + \\$25 = \\$65, and for 2 months \\$40 + \\$50 = \\$90, not \\$105.",
-      fixedLatex: r`C = 25m + 40 \Rightarrow C(6) = 190`
+      counterexample: "Two months cost \\$40 + \\$25 + \\$25 = \\$90, but $40(2) + 25 = 105$.",
+      fixedLatex: r`\begin{gathered}C = 25m + 40 \\ C = 25(6) + 40 = 190\end{gathered}`
     },
     widgets: [],
     visual: null,
@@ -377,19 +385,21 @@ export const U1_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Partial Division",
-      prompt: "Find the mistake when solving $Ax + By = C$ for $y$:",
+      title: "Spot the First Mistake",
+      prompt: "Solve for $y$. Find the first line that contains a mistake.",
+      promptLatex: r`Ax + By = C`,
       lines: [
+        { latex: r`Ax + By = C` },
         { latex: r`By = C - Ax` },
         { latex: r`y = \frac{C}{B} - Ax` }
       ],
-      errorLineIndex: 1,
+      errorLineIndex: 2,
       reasons: [
-        { label: "Dividing by $B$ must divide both $C$ and $-Ax$, giving $y = \\frac{C - Ax}{B}$.", correct: true },
-        { label: "You must add $Ax$ instead of subtracting it.", correct: false },
-        { label: "You should multiply both sides by $B$.", correct: false }
+        { label: "$Ax$ was not divided by $B$. Every term must be.", correct: true },
+        { label: "$Ax$ should be added to both sides, not subtracted.", correct: false },
+        { label: "Both sides should be multiplied by $B$, not divided.", correct: false }
       ],
-      counterexample: "Try $2x + 4y = 12$ at $x = 2$: $y = 2$, but $\\frac{12}{4} - 2(2) = -1 \\neq 2$.",
+      counterexample: "Try $2x + 4y = 12$ at $x = 2$. The equation gives $y = 2$, but Line 3 gives $\\frac{12}{4} - 2(2) = -1$.",
       fixedLatex: r`y = \frac{C - Ax}{B}`
     },
     widgets: [],
@@ -452,20 +462,23 @@ export const U1_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Single-Branch Miss",
-      prompt: "Find what is missing in this solution of $|x + 4| - 3 = 6$:",
+      title: "Spot the First Mistake",
+      prompt: "Solve the equation. Find the first line that contains a mistake.",
+      promptLatex: r`|x + 4| - 3 = 6`,
       lines: [
         { latex: r`|x + 4| = 9` },
-        { latex: r`x + 4 = 9 \Rightarrow x = 5 \text{ (only solution)}` }
+        { latex: r`x + 4 = 9` },
+        { latex: r`x = 5` },
+        { text: "The only solution is $x = 5$." }
       ],
       errorLineIndex: 1,
       reasons: [
-        { label: "The negative branch $x + 4 = -9$ (giving $x = -13$) was omitted.", correct: true },
-        { label: "Adding $3$ to $6$ gives $3$, not $9$.", correct: false },
-        { label: "Absolute-value equations always have No Solution.", correct: false }
+        { label: "$x + 4$ can also equal $-9$, so a second equation is missing.", correct: true },
+        { label: "$3$ should be subtracted from $6$, so the right side is $3$, not $9$.", correct: false },
+        { label: "The $4$ should be subtracted from $9$ before the bars are removed.", correct: false }
       ],
-      counterexample: "Check $x = -13$: $|-13 + 4| - 3 = |-9| - 3 = 9 - 3 = 6$ works!",
-      fixedLatex: r`x + 4 = 9 \text{ or } x + 4 = -9 \Rightarrow x = 5,\; -13`
+      counterexample: "Check $x = -13$: $|-13 + 4| - 3 = 9 - 3 = 6$. It works, but the work never finds it.",
+      fixedLatex: r`\begin{gathered}x + 4 = 9 \text{ or } x + 4 = -9 \\ x = 5 \text{ or } x = -13\end{gathered}`
     },
     widgets: [],
     visual: null,
@@ -531,20 +544,22 @@ export const U1_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the AND/OR Mix-Up",
-      prompt: "Find the mistake in solving $|x - 2| > 3$:",
+      title: "Spot the First Mistake",
+      prompt: "Solve the inequality. Find the first line that contains a mistake.",
+      promptLatex: r`|x - 2| > 3`,
       lines: [
         { latex: r`-3 < x - 2 < 3` },
+        { latex: r`-3 + 2 < x < 3 + 2` },
         { latex: r`-1 < x < 5` }
       ],
       errorLineIndex: 0,
       reasons: [
-        { label: "$|x - 2| > 3$ means distance is GREATER than 3, which is an OR inequality ($x < -1$ or $x > 5$).", correct: true },
-        { label: "You must subtract $2$ instead of adding $2$.", correct: false },
-        { label: "The inequality symbols should be $\\le$.", correct: false }
+        { label: "More than $3$ units away means two outside pieces, not one piece in between.", correct: true },
+        { label: "$x - 2 > 3$ is the only case, because a distance can never be negative.", correct: false },
+        { label: "The symbols should be $\\le$, because a distance of exactly $3$ is allowed here.", correct: false }
       ],
-      counterexample: "Test $x = 2$ (inside $(-1, 5)$): $|2 - 2| = 0$, which is NOT greater than $3$.",
-      fixedLatex: r`x - 2 < -3 \text{ or } x - 2 > 3 \Rightarrow x < -1 \text{ or } x > 5`
+      counterexample: "$x = 2$ is in $-1 < x < 5$, but $|2 - 2| = 0$, which is not greater than $3$.",
+      fixedLatex: r`\begin{gathered}x - 2 < -3 \text{ or } x - 2 > 3 \\ x < -1 \text{ or } x > 5\end{gathered}`
     },
     widgets: [],
     visual: null,

@@ -12,7 +12,10 @@ const lessonsOf = (course: string): Lesson[] =>
     .flatMap(([, m]) => Object.values(m).flatMap((group) => Object.values(group)))
     .filter((l) => l?.errorDebugger);
 const PREALGEBRA = lessonsOf("prealgebra");
-const CORE = [...PREALGEBRA, ...lessonsOf("algebra1")];
+const ALGEBRA1 = lessonsOf("algebra1");
+const CORE = [...PREALGEBRA, ...ALGEBRA1];
+/** Rough length on screen: no dollar signs, braces or LaTeX command names. */
+const shownLength = (s: string) => s.replace(/\\[a-zA-Z]+/g, "#").replace(/[${}\\\s]/g, "").length;
 
 afterEach(cleanup);
 
@@ -32,6 +35,32 @@ describe("spot the mistake", () => {
       if (d.reasons.some((r) => /^The mistake is actually|^Every step shown/.test(r.label))) problems.push(`${l.id}: a filler reason`);
     }
     expect(problems).toEqual([]);
+  });
+
+  it("never gives away the line or the reason in Algebra 1", () => {
+    const problems: string[] = [];
+    let longest = 0;
+    for (const l of ALGEBRA1) {
+      const d = l.errorDebugger;
+      if (d.title !== "Spot the First Mistake") problems.push(`${l.id}: the title is not neutral`);
+      if (!d.prompt.endsWith("Find the first line that contains a mistake.")) problems.push(`${l.id}: the instructions are not neutral`);
+      if (/\bLine \d/i.test(d.prompt)) problems.push(`${l.id}: the instructions name a line`);
+      if (d.lines.length < 3) problems.push(`${l.id}: only ${d.lines.length} lines of work`);
+      if (d.reasons.length !== 3) problems.push(`${l.id}: ${d.reasons.length} reasons`);
+      const right = shownLength(d.reasons.find((r) => r.correct)!.label);
+      const wrong = Math.max(...d.reasons.filter((r) => !r.correct).map((r) => shownLength(r.label)));
+      if (right > wrong) longest++;
+      if (right > wrong * 1.25) problems.push(`${l.id}: the correct reason stands out as the longest`);
+    }
+    expect(problems).toEqual([]);
+    expect(longest, "correct reason is the longest").toBeLessThanOrEqual(Math.ceil(ALGEBRA1.length / 3));
+  });
+
+  it("puts the Algebra 1 mistake on different lines", () => {
+    const counts = new Map<number, number>();
+    for (const l of ALGEBRA1) counts.set(l.errorDebugger.errorLineIndex, (counts.get(l.errorDebugger.errorLineIndex) ?? 0) + 1);
+    expect(counts.size).toBeGreaterThanOrEqual(4);
+    expect(Math.max(...counts.values())).toBeLessThanOrEqual(ALGEBRA1.length * 0.65);
   });
 
   it("spreads the correct reason over all three places", () => {

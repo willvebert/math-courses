@@ -61,20 +61,22 @@ export const U7_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Missing Zero Trap",
-      prompt: "Find the mistake in solving $x^2 - 3x = 10$:",
+      title: "Spot the First Mistake",
+      prompt: "Solve. Find the first line that contains a mistake.",
+      promptLatex: r`x^2 - 3x = 10`,
       lines: [
         { latex: r`x(x - 3) = 10` },
-        { latex: r`x = 10 \text{ or } x - 3 = 10 \Rightarrow x = 10,\; 13` }
+        { latex: r`x = 10 \text{ or } x - 3 = 10` },
+        { latex: r`x = 10 \text{ or } x = 13` }
       ],
       errorLineIndex: 1,
       reasons: [
-        { label: "The Zero-Product Property only works when the right side is $0$; rewrite as $x^2 - 3x - 10 = 0 \\Rightarrow (x - 5)(x + 2) = 0$.", correct: true },
-        { label: "$x^2 - 3x$ cannot be factored as $x(x - 3)$.", correct: false },
-        { label: "There are no real solutions.", correct: false }
+        { label: "This step works only when the product equals $0$, not $10$.", correct: true },
+        { label: "This step should divide $10$ by $2$, so each factor equals $5$.", correct: false },
+        { label: "This step should use only $x - 3 = 10$, because $x$ is alone.", correct: false }
       ],
-      counterexample: "Plug $x = 10$: $10^2 - 3(10) = 70 \\neq 10$.",
-      fixedLatex: r`x^2 - 3x - 10 = 0 \Rightarrow (x - 5)(x + 2) = 0 \Rightarrow x = 5,\; -2`
+      counterexample: "Check $x = 10$: $10^2 - 3(10) = 70$, not $10$.",
+      fixedLatex: r`\begin{gathered}x^2 - 3x - 10 = 0 \\ (x - 5)(x + 2) = 0 \\ x = 5,\; -2\end{gathered}`
     },
     widgets: [],
     visual: null,
@@ -137,20 +139,23 @@ export const U7_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Unbalanced Right Side",
-      prompt: "Find the mistake in completing the square for $x^2 + 6x = 7$:",
+      title: "Spot the First Mistake",
+      prompt: "Solve by completing the square. Find the first line that contains a mistake.",
+      promptLatex: r`x^2 + 6x = 7`,
       lines: [
+        { latex: r`\left(\frac{6}{2}\right)^2 = 9` },
         { latex: r`x^2 + 6x + 9 = 7` },
-        { latex: r`(x + 3)^2 = 7 \Rightarrow x = -3 \pm \sqrt{7}` }
+        { latex: r`(x + 3)^2 = 7` },
+        { latex: r`x = -3 \pm \sqrt{7}` }
       ],
-      errorLineIndex: 0,
+      errorLineIndex: 1,
       reasons: [
-        { label: "Adding $9$ to the left side requires adding $9$ to the right side too, giving $(x + 3)^2 = 16$ and $x = 1, -7$.", correct: true },
-        { label: "Half of $6$ squared is $36$.", correct: false },
-        { label: "The left side factors as $(x - 3)^2$.", correct: false }
+        { label: "$9$ was added to only one side. The right side should be $16$.", correct: true },
+        { label: "$9$ should be subtracted on the right. That side should be $-2$.", correct: false },
+        { label: "$9$ should replace the $6x$. The left side should be $x^2 + 9$.", correct: false }
       ],
-      counterexample: "Plug $x = 1$: $1^2 + 6(1) = 7$ works, whereas $-3 + \\sqrt{7}$ fails!",
-      fixedLatex: r`x^2 + 6x + 9 = 7 + 9 \Rightarrow (x + 3)^2 = 16 \Rightarrow x = 1,\; -7`
+      counterexample: "$x = 1$ is a solution, because $1^2 + 6(1) = 7$. But $-3 \\pm \\sqrt{7}$ is never $1$.",
+      fixedLatex: r`(x + 3)^2 = 16 \Rightarrow x = 1,\; -7`
     },
     widgets: [],
     visual: null,
@@ -216,20 +221,23 @@ export const U7_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Discriminant Sign Error",
-      prompt: "Find the mistake in solving $x^2 - 4x - 5 = 0$:",
+      title: "Spot the First Mistake",
+      prompt: "Solve with the Quadratic Formula. Find the first line that contains a mistake.",
+      promptLatex: r`x^2 - 4x - 5 = 0`,
       lines: [
-        { latex: r`a = 1,\; b = -4,\; c = -5` },
-        { latex: r`\Delta = -4^2 - 4(1)(-5) = -16 + 20 = 4` }
+        { latex: r`a = 1,\quad b = -4,\quad c = -5` },
+        { latex: r`b^2 - 4ac = -4^2 - 4(1)(-5)` },
+        { latex: r`= -16 + 20 = 4` },
+        { latex: r`x = \frac{4 \pm 2}{2} = 3,\; 1` }
       ],
       errorLineIndex: 1,
       reasons: [
-        { label: "$b^2 = (-4)^2 = +16$, not $-16$; the true discriminant is $16 + 20 = 36$, giving roots $5$ and $-1$.", correct: true },
-        { label: "$-4(1)(-5)$ equals $-20$.", correct: false },
-        { label: "$a$ should equal $0$.", correct: false }
+        { label: "$b$ needs parentheses: $(-4)^2$ is $16$, not $-16$.", correct: true },
+        { label: "$c$ should be $5$, because $4ac$ cannot be negative.", correct: false },
+        { label: "$b^2$ should be $4 \\cdot 2 = 8$, because $b$ is doubled.", correct: false }
       ],
-      counterexample: "Check factored form: $(x - 5)(x + 1) = 0$ has roots $5$ and $-1$, not $1$ and $3$.",
-      fixedLatex: r`\Delta = (-4)^2 - 4(1)(-5) = 16 + 20 = 36 \Rightarrow x = 5,\; -1`
+      counterexample: "$x = 5$ is a solution, because $25 - 20 - 5 = 0$. The work gives only $3$ and $1$.",
+      fixedLatex: r`\begin{gathered}(-4)^2 - 4(1)(-5) = 36 \\ x = 5,\; -1\end{gathered}`
     },
     widgets: [],
     visual: null,
@@ -288,20 +296,22 @@ export const U7_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Delta = 0 Misreading",
-      prompt: "Find the mistake in classifying $x^2 - 6x + 9 = 0$:",
+      title: "Spot the First Mistake",
+      prompt: "How many real solutions does the equation have? Find the first line that contains a mistake.",
+      promptLatex: r`x^2 - 6x + 9 = 0`,
       lines: [
-        { latex: r`\Delta = (-6)^2 - 4(1)(9) = 36 - 36 = 0` },
-        { latex: r`\text{Since } \Delta = 0, \text{ there are } 0 \text{ real solutions.}` }
+        { latex: r`\Delta = (-6)^2 - 4(1)(9)` },
+        { latex: r`\Delta = 36 - 36 = 0` },
+        { text: "There are $0$ real solutions." }
       ],
-      errorLineIndex: 1,
+      errorLineIndex: 2,
       reasons: [
-        { label: "$\\Delta = 0$ means 1 repeated real solution ($x = 3$), NOT 0 solutions; 0 real solutions happens only when $\\Delta < 0$.", correct: true },
-        { label: "$(-6)^2$ equals $-36$.", correct: false },
-        { label: "There are 2 distinct real solutions.", correct: false }
+        { label: "$\\Delta = 0$ means one repeated real solution. A negative $\\Delta$ means none.", correct: true },
+        { label: "$\\Delta = 0$ means two different real solutions, one for each sign in $\\pm$.", correct: false },
+        { label: "$\\Delta = 0$ means infinitely many real solutions, because $0 = 0$ is always true.", correct: false }
       ],
-      counterexample: "Plug $x = 3$: $3^2 - 6(3) + 9 = 0$, proving $x = 3$ is a real solution!",
-      fixedLatex: r`\Delta = 0 \Rightarrow 1 \text{ repeated real solution } (x = 3)`
+      counterexample: "Check $x = 3$: $3^2 - 6(3) + 9 = 0$. So there is a real solution.",
+      fixedLatex: r`\begin{gathered}\Delta = 0 \\ x = 3 \\ \text{(one repeated solution)}\end{gathered}`
     },
     widgets: [],
     visual: null,
@@ -364,20 +374,23 @@ export const U7_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Unnecessary Expansion",
-      prompt: "For $4(x - 1)^2 = 36$, a student expanded the entire equation first:",
+      title: "Spot the First Mistake",
+      prompt: "A student is choosing a method to solve this equation. Find the first line that contains a mistake.",
+      promptLatex: r`4(x - 1)^2 = 36`,
       lines: [
-        { latex: r`4(x^2 - 2x + 1) = 36 \Rightarrow 4x^2 - 8x - 32 = 0` },
-        { latex: r`\text{The Quadratic Formula is the smartest first move here.}` }
+        { latex: r`(x - 1)^2 = 9` },
+        { text: "Taking square roots works only when one side is $0$." },
+        { text: "So expand and move the $9$: $x^2 - 2x - 8 = 0$." },
+        { text: "Then use the Quadratic Formula." }
       ],
       errorLineIndex: 1,
       reasons: [
-        { label: "Dividing by $4$ gives $(x - 1)^2 = 9$, so the Square-Root Property finishes immediately with $x = 4, -2$.", correct: true },
-        { label: "$(x - 1)^2$ expands to $x^2 - 1$.", correct: false },
-        { label: "The equation has no real solutions.", correct: false }
+        { label: "Only the Zero-Product Property needs $0$. This is ready for square roots.", correct: true },
+        { label: "Taking square roots works only when both sides are negative numbers.", correct: false },
+        { label: "Square roots never work here, because $x - 1$ has two terms, not one.", correct: false }
       ],
-      counterexample: "$(x - 1)^2 = 9 \\Rightarrow x - 1 = \\pm 3 \\Rightarrow x = 4, -2$ in two seconds!",
-      fixedLatex: r`(x - 1)^2 = 9 \Rightarrow x = 1 \pm 3 = 4,\; -2`
+      counterexample: "$x - 1 = 3$ or $x - 1 = -3$, so $x = 4$ or $x = -2$. Check: $4(4 - 1)^2 = 36$ and $4(-2 - 1)^2 = 36$.",
+      fixedLatex: r`\begin{gathered}(x - 1)^2 = 9 \\ x - 1 = \pm 3 \\ x = 4,\; -2\end{gathered}`
     },
     widgets: [],
     visual: null,
@@ -443,20 +456,22 @@ export const U7_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Sign Error Moving Terms",
-      prompt: "Find the mistake when solving $y = x^2 + x - 2$ and $y = 3x + 1$:",
+      title: "Spot the First Mistake",
+      prompt: "Find the $x$-values where $y = x^2 + x - 2$ meets $y = 3x + 1$. Find the first line that contains a mistake.",
       lines: [
         { latex: r`x^2 + x - 2 = 3x + 1` },
-        { latex: r`x^2 - 2x - 1 = 0` }
+        { latex: r`x^2 - 2x - 1 = 0` },
+        { latex: r`x = \frac{2 \pm \sqrt{8}}{2}` },
+        { latex: r`x = 1 \pm \sqrt{2}` }
       ],
       errorLineIndex: 1,
       reasons: [
-        { label: "Subtracting $+1$ from $-2$ gives $-3$, not $-1$, yielding $x^2 - 2x - 3 = 0$ and $x = 3, -1$.", correct: true },
-        { label: "$x - 3x$ equals $+2x$.", correct: false },
-        { label: "The parabola and line never intersect.", correct: false }
+        { label: "$-2 - 1$ is $-3$, so the constant should be $-3$.", correct: true },
+        { label: "$x - 3x$ is $4x$, so the middle term should be $4x$.", correct: false },
+        { label: "$-2 + 1$ is $1$, so the constant should be positive.", correct: false }
       ],
-      counterexample: "Check $x = 3$: $3^2 + 3 - 2 = 10$ and $3(3) + 1 = 10$ — exact intersection at $(3, 10)$!",
-      fixedLatex: r`x^2 - 2x - 3 = 0 \Rightarrow (x - 3)(x + 1) = 0 \Rightarrow x = -1,\; 3`
+      counterexample: "Check $x = 3$: $3^2 + 3 - 2 = 10$ and $3(3) + 1 = 10$. The graphs meet there, but the work misses it.",
+      fixedLatex: r`\begin{gathered}x^2 - 2x - 3 = 0 \\ (x - 3)(x + 1) = 0 \\ x = 3,\; -1\end{gathered}`
     },
     widgets: [],
     visual: null,

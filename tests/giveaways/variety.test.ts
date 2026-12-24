@@ -302,8 +302,8 @@ describe("answers recalculated from the question alone", () => {
           const skewed = /strongly (?:left|right)-skewed .*outlier/.test(p.promptText);
           expect(skewed).not.toBe(/symmetric and bell-shaped with no outliers/.test(p.promptText));
           seen[skewed ? "skewed" : "symmetric"].add(p.promptText);
-          expect(label).toMatch(skewed ? /^Median and IQR/ : /^Mean and Standard Deviation/);
-          for (const c of p.choices!) if (!c.isCorrect) expect(c.label).not.toMatch(skewed ? /^Median and IQR/ : /^Mean and Standard Deviation/);
+          expect(label).toMatch(skewed ? /^Median and IQR$/ : /^Mean and standard deviation$/);
+          for (const c of p.choices!) if (!c.isCorrect) expect(c.label).not.toMatch(skewed ? /^Median and IQR$/ : /^Mean and standard deviation$/);
         }
       }
     }

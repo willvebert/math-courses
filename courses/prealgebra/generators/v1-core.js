@@ -1024,6 +1024,7 @@ import {
       choices: choices ? choices.map((c) => ({ ...c, feedback: cleanPlainMath(c.feedback) })) : null,
       wordScaffold: spec.wordScaffold || null,
       phoneDistractors: spec.phoneDistractors || null,
+      phoneLabel: spec.phoneLabel || null,
       proofCheck: spec.proofCheck || null,
       brokenIndex: spec.brokenIndex !== undefined ? spec.brokenIndex : null,
       readinessDomain: meta.readinessDomain
@@ -2444,6 +2445,7 @@ import {
         promptLatex: `\\text{“}${k}\\text{ less than ${mult.word} }n\\text{”}`,
         answer: { type: "expression", canonical: `${mult.m}n - ${k}`, latex: `${mult.m}n - ${k}`, variables: ["n"], meta: {} },
         choices: isDrill ? choices : null,
+        phoneDistractors: choices.filter((c) => !c.isCorrect),
         hints: [
           `Hint 1 (First Move): "less than" reverses the order—start with "${mult.word} n" (${mult.m}n).`,
           `Hint 2 (Halfway Checkpoint): Subtract ${k} from ${mult.m}n.`
@@ -2475,6 +2477,7 @@ import {
         promptLatex: `\\text{“half the sum of }n\\text{ and }${k}\\text{”}`,
         answer: { type: "expression", canonical: canon, latex: displayLatex, variables: ["n"], meta: {} },
         choices: isDrill ? choices : null,
+        phoneDistractors: choices.filter((c) => !c.isCorrect),
         hints: [
           `Hint 1 (First Move): "the sum of n and ${k}" must be grouped as (n + ${k}).`,
           `Hint 2 (Halfway Checkpoint): Take half of the grouped sum: (1/2)(n + ${k}).`
@@ -2504,6 +2507,7 @@ import {
       promptLatex: `\\text{“}${k}\\text{ decreased by ${mult.word} }n\\text{”}`,
       answer: { type: "expression", canonical: `${k} - ${mult.m}n`, latex: `${k} - ${mult.m}n`, variables: ["n"], meta: {} },
       choices: isDrill ? choices : null,
+      phoneDistractors: choices.filter((c) => !c.isCorrect),
       hints: [
         `Hint 1 (First Move): "decreased by" keeps the left-to-right order—start with ${k}.`,
         `Hint 2 (Halfway Checkpoint): Subtract ${mult.m}n from ${k}.`
@@ -2664,6 +2668,14 @@ import {
             { value: "contradiction", weight: 15 }
           ]);
 
+    /**
+     * Phone choices: two numbers, "No Solution" and "All Real Numbers" on every question, so the list itself says
+     * nothing about which kind of equation it is.
+     */
+    const numberChoice = (v, feedback, misconceptionTag = "same_side_sign_flip") => ({ value: v, label: `x = ${v}`, latex: `x = ${v}`, misconceptionTag, feedback });
+    const noneChoice = (feedback, misconceptionTag = "identity_contradiction_swap") => ({ label: "No Solution", latex: null, misconceptionTag, feedback });
+    const allChoice = (feedback) => ({ label: "All Real Numbers", latex: null, misconceptionTag: "identity_contradiction_swap", feedback });
+
     if (kind === "identity") {
       const a = rng.int(2, 5);
       const b = rng.nonZeroInt(-6, 6);
@@ -2683,7 +2695,18 @@ import {
         ],
         steps: [
           { latex: `${rhsStr} = ${rhsStr}`, annotation: "Distribute and combine like terms on the left." },
-          { latex: `${rhsConst} = ${rhsConst} \\implies \\text{All Real Numbers}`, annotation: "A true statement with no variable means every real number is a solution." }
+          { latex: `${rhsConst} = ${rhsConst}`, annotation: `Subtract ${a}x from both sides. The variable is gone, and the statement is true.` },
+          { latex: "\\text{All Real Numbers}", annotation: "A true statement with no variable means every real number is a solution." }
+        ],
+        phoneLabel: "All Real Numbers",
+        phoneDistractors: [
+          noneChoice("The last line is true, not false, so every real number works."),
+          ...(rhsConst !== 0 && rng.next() < 0.5
+            ? [rhsConst, -rhsConst].map((v) => numberChoice(v, `${v} works, but so does every other number. The x-terms cancel, so x is not equal to one constant.`, "identity_contradiction_swap"))
+            : [
+                numberChoice(0, "0 works, but so does every other number. When the x-terms cancel, look at what is left.", "identity_contradiction_swap"),
+                numberChoice(rhsConst || 1, `${rhsConst || 1} works, but so does every other number. The x-terms cancel, so x is not equal to one constant.`, "identity_contradiction_swap")
+              ])
         ],
         misconceptions: [
           { tag: "identity_contradiction_swap", match: "NO_SOLUTION", feedback: "Both sides are identical (true for all x), so the answer is All Real Numbers, not No Solution." }
@@ -2709,7 +2732,15 @@ import {
         ],
         steps: [
           { latex: `${a}x ${a * b >= 0 ? "+" : "-"} ${Math.abs(a * b)} = ${rhsStr}`, annotation: `Distribute ${a}.` },
-          { latex: `${a * b} = ${rhsConst} \\implies \\text{No Solution}`, annotation: "A false statement means no value of x can satisfy the equation." }
+          { latex: `${a * b} = ${rhsConst}`, annotation: `Subtract ${a}x from both sides. The variable is gone, and the statement is false.` },
+          { latex: "\\text{No Solution}", annotation: "A false statement means no value of x can satisfy the equation." }
+        ],
+        phoneLabel: "No Solution",
+        phoneDistractors: [
+          allChoice(`${a * b} = ${rhsConst} is false, so no number works.`),
+          ...(rng.next() < 0.5 ? [diff, -diff] : [0, diff]).map((v) =>
+            numberChoice(v, `The x-terms cancel and leave ${a * b} = ${rhsConst}, which is false. No value of x can fix that.`, "identity_contradiction_swap")
+          )
         ],
         misconceptions: [
           { tag: "identity_contradiction_swap", match: "INFINITE", feedback: `${a * b} = ${rhsConst} is false, so there is No Solution.` }
@@ -2735,6 +2766,13 @@ import {
           { latex: `${fmtLinearLatex(a - c, 0, "x")} = 0`, annotation: "Collect x-terms on the left and constants on the right." },
           { latex: `x = 0`, annotation: "0 is a real number—this is NOT No Solution." }
         ],
+        phoneDistractors: [
+          noneChoice("x = 0 is a number that works, so there is a solution.", "zero_solution_as_none"),
+          allChoice(`Only the constants cancel. The x-terms are different, so just one number works.`),
+          (2 * b) % (a - c) === 0
+            ? numberChoice((-2 * b) / (a - c), `${b > 0 ? "Subtract " + b + " from" : "Add " + -b + " to"} both sides, and the constants cancel.`)
+            : numberChoice(-(a - c), `${fmtTerm(a - c)} = 0 means divide by ${a - c}, not subtract it.`)
+        ],
         misconceptions: [
           { tag: "zero_solution_as_none", match: "NO_SOLUTION", feedback: a - c === 1 ? "The equation simplifies to x = 0. That is a valid solution; it is NOT No Solution." : `${fmtTerm(a - c)} = 0 has the valid solution x = 0; it is NOT No Solution.` }
         ]
@@ -2758,6 +2796,14 @@ import {
     );
     const lhs = fmtLinearLatex(tuple.a, tuple.b, "x");
     const rhs = fmtLinearLatex(tuple.c, tuple.d, "x");
+    const { a: ta, b: tb, c: tc, d: td, xAns } = tuple;
+    const slips = [
+      numberChoice((td - tb) / (ta + tc), `Use the inverse operation when moving ${fmtTerm(tc)} across the equals sign.`),
+      numberChoice((td + tb) / (ta - tc), `Use the inverse operation when moving ${tb} across the equals sign.`)
+    ].filter((d) => Number.isInteger(d.value) && d.value !== xAns);
+    const wrongNumber = rng.next() < 0.2
+      ? numberChoice(0, `Try x = 0: the left side is ${tb} and the right side is ${td}. They are not equal.`)
+      : slips.length > 0 ? rng.pick(slips) : numberChoice(-xAns, `Check the signs when you divide ${td - tb} by ${ta - tc}.`);
     return makeProblem("U4.S3", seed, mode, "unique", {
       inputType: "equation",
       promptText: "Solve for x (or state No Solution / All Real Numbers):",
@@ -2771,6 +2817,11 @@ import {
         { latex: `${fmtTerm(tuple.a - tuple.c)} ${tuple.b >= 0 ? "+" : "-"} ${Math.abs(tuple.b)} = ${tuple.d}`, annotation: "Collect x-terms on the left." },
         { latex: `${fmtTerm(tuple.a - tuple.c)} = ${tuple.d - tuple.b}`, annotation: "Collect constants on the right." },
         ...(tuple.a - tuple.c === 1 ? [] : [{ latex: `x = ${tuple.xAns}`, annotation: `Divide both sides by ${tuple.a - tuple.c}.` }])
+      ],
+      phoneDistractors: [
+        wrongNumber,
+        noneChoice("The x-terms do not cancel, so there is one solution.", "zero_solution_as_none"),
+        allChoice("The x-terms do not cancel, so only one number works.")
       ],
       misconceptions: tuple.a + tuple.c !== 0 ? [
         { tag: "same_side_sign_flip", match: new Fraction(tuple.d - tuple.b, tuple.a + tuple.c).toCanonical(), feedback: "Use the inverse operation when moving a term across the equals sign." }
@@ -3421,6 +3472,17 @@ import {
     const isAnd = variant === "and_neg" || variant === "and" ? true : variant === "or" ? false : rng.next() < 0.6;
     const opLatex = { "<": "<", "<=": "\\le", ">": ">", ">=": "\\ge" };
 
+    // Phone choices: mistakes on this same inequality.
+    const swapStrict = { "<": "<=", "<=": "<", ">": ">=", ">=": ">" };
+    const between = (lo, o1, o2, hi) => ({ label: `${lo} ${o1} x ${o2} ${hi}`, latex: `${lo} ${opLatex[o1]} x ${opLatex[o2]} ${hi}` });
+    const either = (o1, lo, o2, hi) => ({ label: `$x ${opLatex[o1]} ${lo}$ or $x ${opLatex[o2]} ${hi}$`, latex: null });
+    const andMistakes = (lo, o1, o2, hi, m) => [
+      { ...between(lo, swapStrict[o1], swapStrict[o2], hi), misconceptionTag: "strict_vs_inclusive_err", feedback: "Check which end is included (≤) and which is not (<)." },
+      { ...either(o1, lo, flipInequalityOp(o2), hi), misconceptionTag: "and_or_swap", feedback: "x is between the two numbers, so this is one AND statement, not OR." },
+      ...(hi > 0 ? [{ ...between(lo, o1, o2, m * hi), misconceptionTag: "compound_half_flip", feedback: `Divide all three parts by ${m}, including the right side.` }] : []),
+      ...(lo < 0 ? [{ ...between(m * lo, o1, o2, hi), misconceptionTag: "compound_half_flip", feedback: `Divide all three parts by ${m}, including the left side.` }] : [])
+    ];
+
     if (isAnd) {
       // Mandatory: on negative middle-coeff AND, force asymmetric bounds (one strict <, one inclusive <=)
       const negMid = variant === "and_neg" ? true : rng.next() < 0.6;
@@ -3456,6 +3518,12 @@ import {
             { latex: `${highX} ${opLatex[flipInequalityOp(op1)]} x ${opLatex[flipInequalityOp(op2)]} ${lowX}`, annotation: `Divide all three parts by -${m} and flip BOTH symbols.` },
             { latex: ansLatex, annotation: "Rewrite from smallest to largest." }
           ],
+          phoneDistractors: [
+            ...andMistakes(lowX, ansOp1, ansOp2, highX, m).slice(0, 2),
+            lowX + highX !== 0
+              ? { ...between(-highX, op1, op2, -lowX), misconceptionTag: "compound_half_flip", feedback: `Divide by -${m}, not ${m}, and flip both symbols.` }
+              : { ...between(m * lowX, ansOp1, ansOp2, highX), misconceptionTag: "compound_half_flip", feedback: `Divide all three parts by -${m}.` }
+          ],
           misconceptions: [
             { tag: "compound_half_flip", match: `${lowX} ${op1} x ${op2} ${highX}`, feedback: "Track both strict (<) and inclusive (≤) symbols carefully when flipping both signs." }
           ]
@@ -3482,6 +3550,7 @@ import {
           { latex: `${leftNum - b} ${opLatex[op1]} ${m}x ${opLatex[op2]} ${rightNum - b}`, annotation: "Operate on all three parts." },
           { latex: ansLatex, annotation: `Divide all three parts by ${m}.` }
         ],
+        phoneDistractors: andMistakes(lowX, op1, op2, highX, m),
         misconceptions: []
       });
     }
@@ -3513,6 +3582,13 @@ import {
       steps: [
         { latex: `${a1}x ${opLatex[op1]} ${c1 - b1} \\text{ or } ${a2}x ${opLatex[op2]} ${c2 - b2}`, annotation: "Isolate x-terms in both clauses." },
         { latex: ansLatex, annotation: "Divide each clause by its positive coefficient." }
+      ],
+      phoneLabel: either(op1, lowX, op2, highX).label,
+      phoneDistractors: [
+        { ...either(swapStrict[op1], lowX, swapStrict[op2], highX), misconceptionTag: "strict_vs_inclusive_err", feedback: "The symbols keep their type: < stays strict, and ≤ stays inclusive." },
+        { ...between(lowX, op1, flipInequalityOp(op2), highX), misconceptionTag: "and_or_swap", feedback: "OR means x is in either piece, not between the two numbers." },
+        { ...either(flipInequalityOp(op1), lowX, flipInequalityOp(op2), highX), misconceptionTag: "phantom_sign_flip", feedback: "Both divisors are positive, so neither symbol flips." },
+        { ...either(op1, a1 * lowX, op2, highX), misconceptionTag: "inverted_final_division", feedback: `Divide by ${a1} to finish the first inequality.` }
       ],
       misconceptions: []
     });
@@ -4343,17 +4419,27 @@ import {
         y = rng.nonZeroInt(-8, 8);
         correctLabel = x > 0 && y > 0 ? "Quadrant I" : x < 0 && y > 0 ? "Quadrant II" : x < 0 && y < 0 ? "Quadrant III" : "Quadrant IV";
       }
-      const allLabels = ["Quadrant I", "Quadrant II", "Quadrant III", "Quadrant IV", "x-axis", "y-axis"];
-      const distractors = allLabels
-        .filter((l) => l !== correctLabel)
-        .slice(0, 3)
-        .map((l) => ({
-          label: l,
-          latex: `\\text{${l}}`,
-          misconceptionTag: axisPoint ? "axis_as_quadrant" : "xy_coord_swap",
-          feedback: axisPoint ? "Points with a 0 coordinate lie ON an axis, not inside a quadrant." : "Check the signs of (x, y): x moves left/right, y moves up/down."
-        }));
-      const choices = buildChoices(rng, { label: correctLabel, latex: `\\text{${correctLabel}}` }, distractors);
+      // All six places, always in the same order, so an axis is not offered only when it is the answer.
+      const choices = ["Quadrant I", "Quadrant II", "Quadrant III", "Quadrant IV", "x-axis", "y-axis"].map((label, i) => {
+        const isCorrect = label === correctLabel;
+        const isAxis = label.endsWith("axis");
+        return {
+          id: "ABCDEF"[i],
+          label,
+          latex: `\\text{${label}}`,
+          isCorrect,
+          misconceptionTag: isCorrect ? null : axisPoint !== isAxis ? "axis_as_quadrant" : "xy_coord_swap",
+          feedback: isCorrect
+            ? "Correct!"
+            : !axisPoint && isAxis
+              ? "A point is on an axis only when one of its coordinates is 0."
+              : !axisPoint
+                ? "Check the signs of (x, y): x moves left/right, y moves up/down."
+                : isAxis
+                  ? "When x = 0 the point is on the y-axis. When y = 0 it is on the x-axis."
+                  : "Points with a 0 coordinate lie ON an axis, not inside a quadrant."
+        };
+      });
       return makeProblem("U8.S1", seed, mode, variant || kind, {
         inputType: "choice4",
         promptText: `Where does the point (${x}, ${y}) lie on the coordinate plane?`,
@@ -4577,7 +4663,7 @@ import {
       const wrongAxis = isVert ? `y = ${c}` : `x = ${c}`;
       const choices = buildChoices(rng, { label: eq, latex: eq }, [
         { label: wrongAxis, latex: wrongAxis, misconceptionTag: "horiz_vert_swap", feedback: isVert ? "Vertical lines have constant x (x = c), not y = c." : "Horizontal lines have constant y (y = c), not x = c." },
-        { label: `y = ${c}x`, latex: `y = ${c}x`, misconceptionTag: "horiz_vert_swap", feedback: `y = ${c}x is a slanted line through the origin with slope ${c}.` },
+        { label: `y = ${fmtLinearCanon(c, 0, "x")}`, latex: `y = ${fmtLinearLatex(c, 0, "x")}`, misconceptionTag: "horiz_vert_swap", feedback: `y = ${fmtLinearLatex(c, 0, "x")} is a slanted line through the origin with slope ${c}.` },
         { label: isVert ? `x = ${-c}` : `y = ${-c}`, latex: isVert ? `x = ${-c}` : `y = ${-c}`, misconceptionTag: "rearrange_slope_sign_err", feedback: `Check the sign of the constant (${c}).` }
       ]);
       return makeProblem("U8.S4", seed, mode, "special_line", {
@@ -4589,6 +4675,7 @@ import {
         promptLatex: isVert ? `\\text{Vertical line through } (${c}, 0)` : `\\text{Horizontal line through } (0, ${c})`,
         svgData: { type: "coordGrid", params: { min: -8, max: 8, specialLine: isVert ? { vertical: c } : { horizontal: c } } },
         choices: isDrill ? choices : null,
+        phoneDistractors: choices.filter((c) => !c.isCorrect),
         answer: { type: "equation", canonical: eq, latex: eq, variables: ["x", "y"], meta: { linearEquation: true, targetVar: isVert ? "x" : "y" } },
         hints: [
           isVert ? "Hint 1 (First Move): Every point on a vertical line shares the same x-coordinate." : "Hint 1 (First Move): Every point on a horizontal line shares the same y-coordinate.",
@@ -4618,10 +4705,14 @@ import {
     const partialDiv = new LinearExpr(new Map([["x", Fraction.from(-A)]]), Fraction.from(b));
     const swapped = new LinearExpr(new Map([["x", Fraction.from(b === 0 ? 1 : b)]]), m);
 
+    const wrongConst = new LinearExpr(new Map([["x", m]]), Fraction.from(-b));
+    const flipped = new LinearExpr(new Map([["x", new Fraction(-B, A)]]), Fraction.from(b));
     const choices = buildChoices(rng, { label: canon, latex: ansLatex }, [
       { label: `y = ${wrongSign.toCanonical()}`, latex: `y = ${wrongSign.toLatex()}`, misconceptionTag: "rearrange_slope_sign_err", feedback: `Watch the sign when moving ${fmtTerm(A)} to the right side and dividing by ${B}.` },
       { label: `y = ${partialDiv.toCanonical()}`, latex: `y = ${partialDiv.toLatex()}`, misconceptionTag: "rearrange_partial_divide", feedback: `Divide BOTH the x-term and the constant by ${B}.` },
-      { label: `y = ${swapped.toCanonical()}`, latex: `y = ${swapped.toLatex()}`, misconceptionTag: "rearrange_slope_sign_err", feedback: "Keep the slope m attached to x and the y-intercept b as the constant." }
+      { label: `y = ${swapped.toCanonical()}`, latex: `y = ${swapped.toLatex()}`, misconceptionTag: "rearrange_slope_sign_err", feedback: "Keep the slope m attached to x and the y-intercept b as the constant." },
+      { label: `y = ${wrongConst.toCanonical()}`, latex: `y = ${wrongConst.toLatex()}`, misconceptionTag: "rearrange_slope_sign_err", feedback: `Check the sign of the constant: ${C} divided by ${B} is ${b}.` },
+      { label: `y = ${flipped.toCanonical()}`, latex: `y = ${flipped.toLatex()}`, misconceptionTag: "rearrange_partial_divide", feedback: `Divide ${fmtTerm(-A)} by ${B}, not ${B} by ${-A}.` }
     ]);
 
     return makeProblem("U8.S4", seed, mode, variant || "rearrange", {
@@ -4631,6 +4722,7 @@ import {
       promptLatex: stdLatex,
       svgData: { type: "coordGrid", params: { min: -8, max: 8, slope: m.toDecimal(), intercept: b } },
       choices: isDrill ? choices : null,
+      phoneDistractors: choices.filter((c) => !c.isCorrect),
       answer: { type: "equation", canonical: canon, latex: ansLatex, variables: ["x", "y"], meta: { linearEquation: true, targetVar: "y" } },
       hints: [
         `Hint 1 (First Move): Move the x-term to the right side: ${B}y = ${fmtLinearLatex(-A, C, "x")}.`,
@@ -6086,8 +6178,9 @@ import {
     const canonLatex = (prob.answer && prob.answer.latex && !String(prob.answer.latex).includes("\\text{"))
       ? String(prob.answer.latex)
       : null;
-    const pool = [{ label: canon, latex: canonLatex, isCorrect: true }];
-    const seen = new Set([canon.toLowerCase()]);
+    const rightLabel = prob.phoneLabel || canon;
+    const pool = [{ label: rightLabel, latex: canonLatex, isCorrect: true }];
+    const seen = new Set([rightLabel.toLowerCase()]);
 
     // Wrong answers to this same question, where the skill lists them. Number answers are listed from least to
     // greatest, so first choose how many wrong ones come before the right one; otherwise its place would give it away.
@@ -6141,6 +6234,12 @@ import {
       const tmp = pool[i];
       pool[i] = pool[j];
       pool[j] = tmp;
+    }
+    // Numbers from least to greatest, then "No Solution" and "All Real Numbers".
+    const special = ["No Solution", "All Real Numbers"];
+    if (pool.some((c) => special.includes(c.label))) {
+      const rank = (c) => (special.includes(c.label) ? 1e6 + special.indexOf(c.label) : Number(c.label.split(" = ")[1]));
+      pool.sort((a, b) => rank(a) - rank(b));
     }
     if (isNumeric) pool.sort((a, b) => Number(a.label.split(" = ")[1]) - Number(b.label.split(" = ")[1]));
 
