@@ -2,9 +2,9 @@
  * Study Desk screens in the address bar, so the browser's Back button returns to the last screen instead of leaving
  * the course. Today's Session is the bare `/study` path (its skill is kept in `history.state`); every other screen
  * is a query string: `?tab=lesson&skill=U1.S2`, `?run=recovery&unit=U1`. `look` adds a look back at an earlier skill
- * (`U1.S1`, or `prealgebra:U8.S2` in another course) on top of the practice it was opened from.
+ * (`U1.S1`, or `prealgebra:U8.S2` in another course) on top of the practice, or the readiness results, it was opened from.
  */
-export type StudyTab = "today" | "lesson" | "practice" | "formulas";
+export type StudyTab = "today" | "lesson" | "practice" | "formulas" | "readiness";
 export type RunKind = "warmup" | "review" | "recovery";
 
 export interface Screen {
@@ -14,13 +14,13 @@ export interface Screen {
   look?: LookRef | null;
 }
 
-/** The skill the student is stuck on, and the link they opened from it. */
+/** The skill the student is stuck on (or `readiness` for the readiness results), and the link they opened from it. */
 export interface LookRef {
   from: string;
   to: string;
 }
 
-const TABS: readonly string[] = ["today", "lesson", "practice", "formulas"];
+const TABS: readonly string[] = ["today", "lesson", "practice", "formulas", "readiness"];
 const RUNS: readonly string[] = ["warmup", "review", "recovery"];
 
 /** The screen for a query string, or null when it names none (Today's Session, or the caller's default). */
@@ -32,7 +32,7 @@ export function parseScreen(search: string): Screen | null {
   const look = from && to ? { look: { from, to } } : {};
   if (run && RUNS.includes(run)) return { tab: "practice", skill: q.get("skill"), run: { kind: run as RunKind, unitId: q.get("unit") }, ...look };
   const tab = q.get("tab");
-  return tab && TABS.includes(tab) ? { tab: tab as StudyTab, skill: q.get("skill"), run: null, ...(tab === "practice" ? look : {}) } : null;
+  return tab && TABS.includes(tab) ? { tab: tab as StudyTab, skill: q.get("skill"), run: null, ...(tab === "practice" || tab === "readiness" ? look : {}) } : null;
 }
 
 export function screenSearch(s: Screen): string {
@@ -61,7 +61,7 @@ export function openedFromToday(): boolean {
   return (history.state as { fromToday?: unknown } | null)?.fromToday === true;
 }
 
-/** True when this look back was opened from the practice screen just before it, so returning is one step Back. */
+/** True when this look back was opened from the screen just before it, so returning is one step Back. */
 export function openedFromPractice(): boolean {
   return (history.state as { fromPractice?: unknown } | null)?.fromPractice === true;
 }

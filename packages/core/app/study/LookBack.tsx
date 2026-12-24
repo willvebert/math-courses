@@ -1,5 +1,5 @@
 /**
- * A look back at the lesson for an earlier skill, opened after three misses in a row. The way back to the original
+ * A look back at the lesson for an earlier skill, opened after three misses in a row or from the readiness results. The way back to the original
  * skill is at the top and again after the lesson. An open skill in this course saves progress as its lesson always does; a locked skill or one
  * in another course can be read, but it saves nothing and opens no unit.
  */
@@ -19,11 +19,12 @@ export interface LookBackProps {
   sync: CourseSync;
   data: CourseData;
   link: EarlierLink;
-  fromSkillId: string;
+  /** The skill the student was practicing; null from the readiness results. */
+  fromSkillId: string | null;
   /** What the Back button returns to, such as `U5.S4 practice`. */
   backTo: string;
   onBack: () => void;
-  onOwnLesson: () => void;
+  onOwnLesson?: () => void;
   mathLoader?: () => Promise<boolean>;
   now?: () => number;
 }
@@ -72,12 +73,14 @@ export function LookBack(props: LookBackProps) {
       {saves ? null : <p class="muted">This is extra review. Your answers here are not saved, and they do not open any units.</p>}
       {failed ? (
         <div class="alert alert-warn stack-xs" role="alert">
-          <span>This lesson could not load. It may not be saved on this device yet. Connect to the internet and try again, or use the {props.fromSkillId} lesson.</span>
-          <div>
-            <button type="button" class="btn btn-secondary btn-sm" onClick={props.onOwnLesson}>
-              Review the {props.fromSkillId} lesson
-            </button>
-          </div>
+          <span>This lesson could not load. It may not be saved on this device yet. Connect to the internet and try again{props.fromSkillId ? `, or use the ${props.fromSkillId} lesson` : ""}.</span>
+          {props.fromSkillId ? (
+            <div>
+              <button type="button" class="btn btn-secondary btn-sm" onClick={props.onOwnLesson}>
+                Review the {props.fromSkillId} lesson
+              </button>
+            </div>
+          ) : null}
         </div>
       ) : !found ? (
         <div class="card muted">Loading lesson…</div>
