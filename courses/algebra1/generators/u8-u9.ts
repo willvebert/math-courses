@@ -18,6 +18,8 @@ import {
   pickInt,
   reduceFrac,
   simplifySqrtParts,
+  fmtCoeffVar,
+  solveLinear,
   type RawDraft,
   type SkillGenerator
 } from "./helpers.ts";
@@ -48,7 +50,8 @@ function genU8S1(rng: Rng): RawDraft {
       ],
       steps: [
         { latex: `\\sqrt{${n}} = \\sqrt{${out * out} \\cdot ${inside}}`, annotation: `Split ${n} using its largest perfect square factor ${out * out}.` },
-        { latex: ansLat, annotation: `Take $\\sqrt{${out * out}} = ${out}$ outside the radical.` }
+        { latex: `\\sqrt{${out * out}} \\cdot \\sqrt{${inside}}`, annotation: "Write the square root of a product as a product of square roots." },
+        { latex: ansLat, annotation: `Take $\\sqrt{${out * out}} = ${out}$ outside the radical. No perfect square other than 1 divides ${inside}, so this is finished.` }
       ]
     };
   }
@@ -77,8 +80,9 @@ function genU8S1(rng: Rng): RawDraft {
       inPow === 1 ? `Because ${exp} is odd, one factor of $x$ stays inside the radical.` : `Because ${exp} is even, no $x$ remains inside.`
     ],
     steps: [
-      { latex: `\\sqrt{${outNum * outNum} \\cdot ${inNum} \\cdot x^{${2 * outPow}}${inPow === 1 ? " \\cdot x" : ""}}`, annotation: "Separate perfect-square numeric and variable factors." },
-      { latex: ansLat, annotation: `Take $\\sqrt{${outNum * outNum}x^{${2 * outPow}}} = ${outNum}${outVarLat}$ outside.` }
+      { latex: `\\sqrt{${outNum * outNum} \\cdot ${inNum} \\cdot x^{${2 * outPow}}${inPow === 1 ? " \\cdot x" : ""}}`, annotation: `Separate perfect-square numeric and variable factors: $${radicandNum} = ${outNum * outNum} \\cdot ${inNum}$${inPow === 1 ? ` and $x^{${exp}} = x^{${2 * outPow}} \\cdot x$` : ""}.` },
+      { latex: `\\sqrt{${outNum * outNum}} = ${outNum}, \\quad \\sqrt{x^{${2 * outPow}}} = ${outVarLat}`, annotation: `Take the square root of each perfect-square factor. For $x$, halve the exponent: $${2 * outPow} \\div 2 = ${outPow}$.` },
+      { latex: ansLat, annotation: `Write $${outNum}${outVarLat}$ outside, and leave $${inNum}${inVarLat}$ inside.` }
     ]
   };
 }
@@ -108,9 +112,9 @@ function genU8S2(rng: Rng): RawDraft {
         "Only combine coefficients once the radicands match."
       ],
       steps: [
-        { latex: `${k1}\\sqrt{${base}} + ${c2}(${k2}\\sqrt{${base}}) - ${k3}\\sqrt{${base}}`, annotation: `Simplify each radical into multiples of $\\sqrt{${base}}$.` },
-        { latex: `(${k1} + ${c2 * k2} - ${k3})\\sqrt{${base}}`, annotation: "Combine the coefficients of the like radicals." },
-        { latex: ansLat, annotation: "Simplify the final coefficient." }
+        ...([[k1, ""], [k2, c2], [k3, ""]] as const).map(([k, front], i) => ({ latex: `${front}\\sqrt{${k * k * base}} = ${front}\\sqrt{${k * k} \\cdot ${base}} = ${front === "" ? "" : `${front} \\cdot `}${k}\\sqrt{${base}}`, annotation: `Simplify the ${["first", "second", "third"][i]} radical. ${k * k} is a perfect square.` })),
+        { latex: `${k1}\\sqrt{${base}} + ${c2 * k2}\\sqrt{${base}} - ${k3}\\sqrt{${base}}`, annotation: `Now every term is a multiple of $\\sqrt{${base}}$. The middle coefficient is $${c2} \\cdot ${k2} = ${c2 * k2}$.` },
+        { latex: ansLat, annotation: `Combine the coefficients of the like radicals: $${k1} + ${c2 * k2} - ${k3} = ${total}$.` }
       ]
     };
   }
@@ -133,8 +137,11 @@ function genU8S2(rng: Rng): RawDraft {
     promptLatex: exprLat,
     hints: ["Simplify each radical first, then combine only terms with the same radicand."],
     steps: [
-      { latex: `${a1}\\sqrt{${like}} + ${b1}\\sqrt{${other}} + ${a2}\\sqrt{${like}}`, annotation: "Pull out all perfect square factors." },
-      { latex: ansLat, annotation: `Combine the $\\sqrt{${like}}$ terms and keep $\\sqrt{${other}}$ separate.` }
+      { latex: `\\sqrt{${a1 * a1 * like}} = \\sqrt{${a1 * a1} \\cdot ${like}} = ${a1}\\sqrt{${like}}`, annotation: "Pull the perfect square factor out of the first radical." },
+      { latex: `\\sqrt{${b1 * b1 * other}} = \\sqrt{${b1 * b1} \\cdot ${other}} = ${b1}\\sqrt{${other}}`, annotation: "Do the same for the second radical." },
+      { latex: `\\sqrt{${a2 * a2 * like}} = \\sqrt{${a2 * a2} \\cdot ${like}} = ${a2}\\sqrt{${like}}`, annotation: "Do the same for the third radical." },
+      { latex: `${a1}\\sqrt{${like}} + ${b1}\\sqrt{${other}} + ${a2}\\sqrt{${like}}`, annotation: "Write the sum with the simplified radicals." },
+      { latex: ansLat, annotation: `Combine the $\\sqrt{${like}}$ terms, $${a1} + ${a2} = ${sum3}$, and keep $\\sqrt{${other}}$ separate.` }
     ]
   };
 }
@@ -158,8 +165,8 @@ function genU8S3(rng: Rng): RawDraft {
       promptLatex: `\\frac{${num}}{\\sqrt{${d}}}`,
       hints: [`Multiply top and bottom by $\\sqrt{${d}}$, then reduce the fraction $\\frac{${num}}{${d}}$.`],
       steps: [
-        { latex: `\\frac{${num}}{\\sqrt{${d}}} \\cdot \\frac{\\sqrt{${d}}}{\\sqrt{${d}}} = \\frac{${num}\\sqrt{${d}}}{${d}}`, annotation: `Multiply by $\\frac{\\sqrt{${d}}}{\\sqrt{${d}}}$ to clear the radical from the denominator.` },
-        { latex: ansLat, annotation: `Divide ${num} by ${d} to finish.` }
+        { latex: `\\frac{${num}}{\\sqrt{${d}}} \\cdot \\frac{\\sqrt{${d}}}{\\sqrt{${d}}} = \\frac{${num}\\sqrt{${d}}}{${d}}`, annotation: `Multiply by $\\frac{\\sqrt{${d}}}{\\sqrt{${d}}}$ to clear the radical from the denominator. It works because $\\sqrt{${d}} \\cdot \\sqrt{${d}} = ${d}$.` },
+        { latex: ansLat, annotation: `Divide to finish: $${num} \\div ${d} = ${mult}$.` }
       ]
     };
   }
@@ -176,8 +183,9 @@ function genU8S3(rng: Rng): RawDraft {
       promptLatex: `(${a} + \\sqrt{${b}})(${a} - \\sqrt{${b}})`,
       hints: [`Use $(A + B)(A - B) = A^2 - B^2$, remembering $(\\sqrt{${b}})^2 = ${b}$.`],
       steps: [
+        { latex: `${a}^2 - (\\sqrt{${b}})^2`, annotation: `The factors are conjugates, so the middle terms $-${a}\\sqrt{${b}}$ and $+${a}\\sqrt{${b}}$ cancel.` },
         { latex: `${a}^2 - (\\sqrt{${b}})^2 = ${a * a} - ${b}`, annotation: "Square the first term and subtract the square of the radical." },
-        { latex: String(ans), annotation: "Simplify to an integer." }
+        { latex: String(ans), annotation: `Subtract: $${a * a} - ${b} = ${ans}$.` }
       ]
     };
   }
@@ -199,8 +207,9 @@ function genU8S3(rng: Rng): RawDraft {
     promptLatex: `(${a} + \\sqrt{${d}})(${b} - \\sqrt{${d}})`,
     hints: [`FOIL all four products, simplify $(\\sqrt{${d}})^2 = ${d}$, and combine integers and $\\sqrt{${d}}$ terms separately.`],
     steps: [
-      { latex: `${a * b} - ${a}\\sqrt{${d}} + ${b}\\sqrt{${d}} - ${d}`, annotation: "Multiply all four pairs and simplify $(\\sqrt{" + d + "})^2 = " + d + "$." },
-      { latex: ansLat, annotation: "Combine the integer terms and the like radical terms." }
+      { latex: `${a * b} - ${a}\\sqrt{${d}} + ${b}\\sqrt{${d}} - ${d}`, annotation: `Multiply all four pairs. First, $${a} \\cdot ${b} = ${a * b}$. Last, $(\\sqrt{${d}})^2 = ${d}$, with a minus sign.` },
+      { latex: `(${a * b} - ${d}) + (${b} - ${a})\\sqrt{${d}}`, annotation: "Group the integer terms and the like radical terms." },
+      { latex: ansLat, annotation: `Combine each group: $${a * b} - ${d} = ${intPart}$ and $${b} - ${a} = ${radCoeff}$.` }
     ]
   };
 }
@@ -225,7 +234,8 @@ function genU8S4(rng: Rng): RawDraft {
         `Remember: principal square roots are always $\\ge 0$.`
       ],
       steps: [
-        { latex: `\\sqrt{x + ${k}} = ${e - d}`, annotation: `Subtract ${d} from both sides.` },
+        { latex: `\\sqrt{x + ${k}} = ${e} - ${d} = ${e - d}`, annotation: `Subtract ${d} from both sides.` },
+        { annotation: `Squaring both sides would give the candidate $${trapVal}$. Test it: $\\sqrt{${trapVal} + ${k}} = \\sqrt{${(e - d) ** 2}} = ${d - e}$, which is not $${e - d}$. So $${trapVal}$ is extraneous.` },
         { latex: r`\text{No real solution}`, annotation: `A principal square root cannot equal the negative number ${e - d}; any squared candidate fails the check.` }
       ],
       misconceptions: [
@@ -258,8 +268,10 @@ function genU8S4(rng: Rng): RawDraft {
         ],
         steps: [
           { latex: `${radicand} = (x - ${shift})^2 = x^2 - ${2 * shift}x + ${shift * shift}`, annotation: "Square both sides (expand the binomial carefully)." },
-          { latex: `${x2 === 0 ? `x(x - ${x1})` : `(x - ${x1})(x ${fmtSigned(-x2)})`} = 0 \\Rightarrow x = ${x1},\\ ${x2}`, annotation: "Move all terms to one side and factor." },
-          { latex: `x = ${x1}`, annotation: `Check: $x = ${x2}$ gives RHS $= ${x2 - shift} < 0$ (extraneous), while $x = ${x1}$ checks out.` }
+          { latex: `0 = x^2 ${fmtCoeffVar(-(x1 + x2), "x")}${fmtTail(x1 * x2)}`, annotation: `Move all terms to one side. Subtract $${fmtCoeffVar(a, "x", true)}$ from both sides${b === 0 ? "" : `, and ${b > 0 ? `subtract $${b}$ from` : `add $${-b}$ to`} both sides`}.` },
+          { latex: `${x2 === 0 ? `x(x - ${x1})` : `(x - ${x1})(x ${fmtSigned(-x2)})`} = 0 \\Rightarrow x = ${x1},\\ ${x2}`, annotation: "Factor, and set each factor equal to 0. These are only candidates." },
+          { annotation: `Check $${x2}$ in the original equation. The left side is $\\sqrt{${a * x2 + b}} = ${shift - x2}$, but the right side is $${x2} - ${shift} = ${x2 - shift}$. They are not equal, so $${x2}$ is extraneous.` },
+          { latex: `x = ${x1}`, annotation: `Check $${x1}$. The left side is $\\sqrt{${a * x1 + b}} = ${x1 - shift}$, and the right side is $${x1} - ${shift} = ${x1 - shift}$. They are equal.` }
         ],
         misconceptions: [
           { tag: "extraneous_root_unchecked", match: `${x2}, ${x1}`, feedback: `Check $x = ${x2}$ in the original equation: the right side is $${x2 - shift} < 0$, so $x = ${x2}$ is extraneous!` }
@@ -285,9 +297,10 @@ function genU8S4(rng: Rng): RawDraft {
       `Square both sides, solve for $x$, and verify in the original equation.`
     ],
     steps: [
-      { latex: `\\sqrt{${a}x${fmtTail(b)}} = ${rhs}`, annotation: `Subtract ${k} to isolate the radical.` },
-      { latex: `${a}x${fmtTail(b)} = ${rhs * rhs}`, annotation: "Square both sides." },
-      { latex: `x = ${xSol}`, annotation: `Solve the linear equation and verify $\\sqrt{${rhs * rhs}} + ${k} = ${rhs + k}$.` }
+      { latex: `\\sqrt{${a}x${fmtTail(b)}} = ${rhs + k} - ${k} = ${rhs}`, annotation: `Subtract ${k} from both sides to isolate the radical.` },
+      { latex: `${a}x${fmtTail(b)} = ${rhs}^2 = ${rhs * rhs}`, annotation: "Square both sides." },
+      ...solveLinear("x", a, b, rhs * rhs),
+      { latex: `\\sqrt{${a}(${xSol})${fmtTail(b)}} + ${k} = \\sqrt{${rhs * rhs}} + ${k} = ${rhs + k}`, annotation: `Check $x = ${xSol}$ in the original equation. It works.` }
     ]
   };
 }
@@ -319,8 +332,13 @@ function genU8S5(rng: Rng, surface: Surface): RawDraft {
         `Simplify $\\sqrt{${dSq}}$ by pulling out the largest perfect square.`
       ],
       steps: [
-        { latex: `d = \\sqrt{(${x2} - ${paren(x1)})^2 + (${y2} - ${paren(y1)})^2} = \\sqrt{${dx}^2 + ${dy}^2}`, annotation: "Plug both points into the Distance Formula." },
-        { latex: `d = \\sqrt{${dSq}} = ${ansLat}`, annotation: "Add the squares and simplify the radical." }
+        { latex: `d = \\sqrt{(${x2} - ${paren(x1)})^2 + (${y2} - ${paren(y1)})^2} = \\sqrt{${dx}^2 + ${dy}^2}`, annotation: "Plug both points into the Distance Formula, and subtract." },
+        { latex: `d = \\sqrt{${dx * dx} + ${dy * dy}} = \\sqrt{${dSq}}`, annotation: "Square each difference, and add the squares." },
+        inside === 1
+          ? { latex: `d = ${ansLat}`, annotation: `${dSq} is a perfect square: $${out} \\cdot ${out} = ${dSq}$.` }
+          : out === 1
+            ? { latex: `d = ${ansLat}`, annotation: `No perfect square other than 1 divides ${dSq}, so this is already simplified.` }
+            : { latex: `d = \\sqrt{${out * out} \\cdot ${inside}} = ${ansLat}`, annotation: `Simplify the radical. The largest perfect square factor of ${dSq} is ${out * out}.` }
       ]
     };
   }
@@ -340,7 +358,9 @@ function genU8S5(rng: Rng, surface: Surface): RawDraft {
       promptText: `Find the midpoint of the segment joining $(${x1}, ${y1})$ and $(${x2}, ${y2})$:`,
       hints: [r`Average the $x$-coordinates and average the $y$-coordinates: $\left(\frac{x_1+x_2}{2}, \frac{y_1+y_2}{2}\right)$.`],
       steps: [
-        { latex: `\\left(\\frac{${x1} + ${paren(x2)}}{2},\\ \\frac{${y1} + ${paren(y2)}}{2}\\right) = (${mx}, ${my})`, annotation: "Average each coordinate pair." }
+        { latex: `\\frac{${x1} + ${paren(x2)}}{2} = \\frac{${x1 + x2}}{2} = ${mx}`, annotation: "Average the two $x$-coordinates." },
+        { latex: `\\frac{${y1} + ${paren(y2)}}{2} = \\frac{${y1 + y2}}{2} = ${my}`, annotation: "Average the two $y$-coordinates." },
+        { latex: `(${mx}, ${my})`, annotation: "Write the midpoint as an ordered pair." }
       ]
     };
   }
@@ -480,6 +500,12 @@ const SYMMETRIC_SETTINGS = [
   "The weights of cereal boxes from one factory are symmetric and bell-shaped with no outliers."
 ] as const;
 
+/** "Set A: 5, 4, 3, 0, 3, 4, 5. The distances add to 24." */
+function distanceNote(label: string, values: readonly number[], center: number): string {
+  const far = values.map((v) => Math.abs(v - center));
+  return `The distances in ${label} are ${far.join(", ")}. They add to ${far.reduce((sum, v) => sum + v, 0)}.`;
+}
+
 function genU9S2(rng: Rng): RawDraft {
   // Center, Spread & Standard Deviation (symmetric -> mean/SD vs skewed/outlier -> median/IQR; visual paired dot plot SD comparison)
   const isVisualSd = (rng.int(0, 1) === 1);
@@ -511,7 +537,11 @@ function genU9S2(rng: Rng): RawDraft {
       promptText: `${setting} the same mean ($${center}$). Which statement about their standard deviations is true?`,
       visual: { type: "algebra-dot-plot", data: { seriesA, seriesB, labelA: "Set A", labelB: "Set B" } },
       hints: ["Standard deviation measures the typical distance of data points from the mean."],
-      steps: [{ annotation: `${widerLabel} has points much farther from $${center}$, giving it the larger standard deviation.` }]
+      steps: [
+        { annotation: `Find how far each dot is from the mean, $${center}$. ${distanceNote("Set A", seriesA, center)}` },
+        { annotation: distanceNote("Set B", seriesB, center) },
+        { annotation: `${widerLabel} has points much farther from $${center}$, giving it the larger standard deviation. The mean and the number of dots are the same in both sets, so only the distances matter.` }
+      ]
     };
   }
 
@@ -532,7 +562,17 @@ function genU9S2(rng: Rng): RawDraft {
     studyTools: ["scientific"],
     promptText: `${setting} Which pair best summarizes ${/ is /.test(setting) ? "its" : "their"} center and spread?`,
     hints: ["Symmetric with no outliers $\\to$ Mean & SD; skewed or outliers $\\to$ Median & IQR."],
-    steps: [{ annotation: skewed ? "Median and IQR. They resist skew and extreme outliers." : "Mean and standard deviation. They use every value, which is ideal for a symmetric shape with no outliers." }]
+    steps: skewed
+      ? [
+          { annotation: `Look at the shape. This one is strongly ${setting.includes("left") ? "left" : "right"}-skewed, and it has ${setting.includes("an outlier") ? "an outlier" : "outliers"}.` },
+          { annotation: `Extreme values pull the mean toward them and make the standard deviation larger. Here the mean would be too ${setting.includes("left") ? "low" : "high"} to describe a typical value.` },
+          { annotation: "Median and IQR. They resist skew and extreme outliers." }
+        ]
+      : [
+          { annotation: "Look at the shape. This one is symmetric and bell-shaped, and it has no outliers." },
+          { annotation: "With no extreme values, nothing pulls the mean away from the center, so the mean describes a typical value well." },
+          { annotation: "Mean and standard deviation. They use every value, which is ideal for a symmetric shape with no outliers." }
+        ]
   };
 }
 
@@ -606,8 +646,11 @@ function genU9S3(rng: Rng, surface: Surface): RawDraft {
       `Place the overlap count (${num}) in the numerator and reduce.`
     ],
     steps: [
-      { latex: `\\text{Condition total} = ${den}`, annotation: askRowCond ? "Restrict to the Bus row total." : "Restrict to the On Time column total." },
-      { latex: num === rn ? ansLat : `\\frac{${num}}{${den}} = ${ansLat}`, annotation: num === rn ? "Divide the Bus-and-On-Time count by the condition total. The fraction is already reduced." : "Divide the Bus-and-On-Time count by the condition total and reduce." }
+      { latex: `\\text{Condition total} = ${a} + ${askRowCond ? b : c} = ${den}`, annotation: askRowCond ? `The given condition is Bus, so restrict to the Bus row. Add its two counts.` : `The given condition is On Time, so restrict to the On Time column. Add its two counts.` },
+      { latex: `\\frac{${num}}{${den}}`, annotation: `${num} of those ${den} students are in the Bus-and-On-Time cell. Divide that count by the condition total.` },
+      num === rn
+        ? { latex: ansLat, annotation: `The fraction is already reduced, because ${num} and ${den} have no common factor greater than 1.` }
+        : { latex: `\\frac{${num} \\div ${num / rn}}{${den} \\div ${num / rn}} = ${ansLat}`, annotation: `Reduce. Divide the top and bottom by their greatest common factor, ${num / rn}.` }
     ],
     wordScaffold: surface === "study" ? scaffold : null
   };
@@ -811,7 +854,11 @@ function genU9S5(rng: Rng): RawDraft {
         data: { mode: "residual", points: pts, caption: "Residual Plot (e vs. x)" }
       },
       hints: ["Random horizontal scatter around $0$ supports a linear fit; a curved U-shape or arch signals a nonlinear model is needed."],
-      steps: [{ annotation: curved ? `The ${shape} curve shows systematic error, so a linear model is inappropriate.` : "No pattern appears around $e = 0$, confirming a linear fit is appropriate." }]
+      steps: [
+        { annotation: `Read the residuals from left to right: ${pts.map((p) => `$${p.y}$`).join(", ")}.` },
+        { annotation: curved ? `Look for a pattern. The signs come in long runs: ${pts[0]!.y > 0 ? "positive, then negative, then positive" : "negative, then positive, then negative"} again. The points follow a ${shape} curve.` : `Look for a pattern. The sign changes ${signChanges(pts.map((p) => p.y))} times between neighboring points, and the points do not follow a curve.` },
+        { annotation: curved ? `The ${shape} curve shows systematic error, so a linear model is inappropriate.` : "No pattern appears around $e = 0$, confirming a linear fit is appropriate." }
+      ]
     };
   }
 
@@ -853,7 +900,11 @@ function genU9S5(rng: Rng): RawDraft {
     studyTools: ["scientific", "desmos"],
     promptText: `An observational study finds a correlation of $r = ${sc.r}$ between ${sc.a} and ${sc.b}. Which conclusion is scientifically valid?`,
     hints: ["Check whether a third lurking variable could explain why both quantities rise together."],
-    steps: [{ annotation: `Association ($r = ${sc.r}$) does not prove causation; ${sc.lurking} is a plausible lurking variable.` }]
+    steps: [
+      { annotation: `Read the correlation. $r = ${sc.r}$ is positive and close to 1, so ${sc.a} and ${sc.b} tend to rise together.` },
+      { annotation: "Check the kind of study. It is observational. Nobody controlled either quantity, so the study cannot show that one causes the other." },
+      { annotation: `Association ($r = ${sc.r}$) does not prove causation; ${sc.lurking} is a plausible lurking variable. It could affect both quantities.` }
+    ]
   };
 }
 
