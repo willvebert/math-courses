@@ -417,3 +417,54 @@ No question was rewritten. Only the choice of questions for each test changed.
 2. p² + q² = (p + q)² - 2pq = 64 - 15 = 49.
 
 The sample answers were each checked by a second calculation.
+
+## Step 4: SAT figures and graphs (plan, not built)
+
+**Status:** waiting for the owner's approval. No question has changed yet. The drawn samples are in `docs/v2/audit/sat-figure-samples.html`: five for each new question type, and six geometry figures.
+
+### Today
+
+Measured on 60 versions of each test and 300 practice questions per skill. Every one is a table. No question has a drawn figure or graph.
+
+| | Questions with a figure, graph or table |
+| --- | --- |
+| Practice, all skills | 6% |
+| Mock 1, Module 1 | 0.8 of 22 |
+| Mock 1, easier Module 2 | 1.2 of 22 |
+| Mock 1, harder Module 2 | 2.1 of 22 |
+| Gauntlet | 1.7 of 22 |
+
+### What the spec asks for
+
+The SAT spec gives no percentage. It names where figures belong: graphs with two different scales (1.2), shaded regions (2.4), matching a polynomial to its graph (3.6), dot plots (7.1), box plots and histograms (7.2), scatterplots (7.3), angle figures with "Note: Figure not drawn to scale." (8.1), circles (9.2) and solids (9.3).
+
+**Suggested target:** about 1 in 5 questions in each mock module, and never fewer than 3 of 22. This number is my suggestion, not the spec's.
+
+### The plan
+
+1. **Add eight question types that need the figure.** They join the current types and replace none.
+
+| Skill | New type | Level | Format |
+| --- | --- | --- | --- |
+| 1.2 | Slope from a graph with two different scales | 3 | Typed |
+| 2.4 | Solution of a system from its shaded region | 5 | Multiple choice |
+| 3.6 | Zeros from the graph of a polynomial | 4 | Typed |
+| 4.2 | Equation of a graphed parabola | 4 | Multiple choice |
+| 5.2 | Value of a shifted function from a graph | 4 | Multiple choice in the app, because all 5.2 questions are (the drafts show only the answer) |
+| 7.1 | Mean and median from a dot plot | 4 | Typed |
+| 7.2 | Comparing two box plots | 4 | Multiple choice |
+| 7.3 | Residual from a scatterplot | 3 | Multiple choice |
+
+2. **Draw figures for about half of the geometry questions** in 8.1 to 8.4, 9.2 and 9.3, including the level 6 and 7 types that suit one. The wording and numbers stay the same. The other half stay words only, because the student must also be able to draw the figure.
+3. **Keep every figure honest.** It shows only what the question says and never the answer or an extra step. For example, the pyramid question in 9.3 gets no figure, because the drawing would show the triangle the student has to find.
+4. **Repair the drawing tools first.** The samples show three faults: some labels sit on top of lines (8.1), the right-angle mark is drawn as a small triangle, and some points and lines have no letter (D in 8.2; O, A, B and C in 9.2).
+5. **Add one plain graph tool.** The built one looks like the Desmos screen and is too wide to read on a phone. The new one has numbered axes and passed a check at 390 px.
+6. **Describe each figure for screen readers** without giving the answer.
+
+**What stays:** the level, area and typed-answer mixes from step 2, no repeats, and no strategy questions on tests. Phone drills get no new graph types.
+
+### Checks when built
+
+- Read every answer back from the drawing's own data by a second method.
+- Test that no label covers another and that text stays readable at 390 px, in light, dark and print.
+- Measure the share again on the same tests.
