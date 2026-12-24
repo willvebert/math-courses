@@ -4,6 +4,7 @@
 import { defineCourse, type CourseModule, type Lesson, type MicroLab } from "@vdm/contracts";
 import { config } from "./config.ts";
 import { engine, scorer } from "./engine.ts";
+import { visuals } from "./visuals.ts";
 import { WATCHOUT_LABELS } from "./watchouts.ts";
 
 /** Lesson and lab chunks by unit (lazy-loaded on Study Desk, never pulled into Drill). */
@@ -35,6 +36,7 @@ const course: CourseModule = defineCourse({
   engine,
   scorer,
   watchoutLabels: WATCHOUT_LABELS,
+  visuals,
   tools: {
     defaultAngleMode: "deg",
     referenceSheet: {

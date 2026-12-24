@@ -232,6 +232,7 @@ export default defineConfig({
           // The shared ACT helpers sit with the late questions so the two files never import each other, which would break loading.
           groups: [
             { name: "act-math-questions-late", test: /[\\/]courses[\\/]act-math[\\/]generators[\\/](kit|build|util|hard|late|long)\.ts$/, priority: 2 },
+            { name: "act-math-figures", test: /[\\/]courses[\\/]act-math[\\/]generators[\\/]figure(-kit|s|s-graphs|s-shapes)\.ts$/, priority: 2 },
             { name: "act-math-questions", test: /[\\/]courses[\\/]act-math[\\/]generators[\\/]/, priority: 1 },
             { name: "sat-math-questions", test: /[\\/]courses[\\/]sat-math[\\/]generators[\\/]/ }
           ]

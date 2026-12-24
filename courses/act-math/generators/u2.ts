@@ -1,6 +1,6 @@
 /** Unit 2 generators: linear equations, lines, linear models, systems, sequences. */
 import { Rational } from "@vdm/math-kernel";
-import { metaOf, tracesMatch, type SkillGen } from "./kit.ts";
+import { gcd, metaOf, tracesMatch, type SkillGen } from "./kit.ts";
 import { attempt, money, numDraft, polyTex, ratio, readItem, textDraft, told, whole } from "./build.ts";
 
 const term = (c: number, v: string): string => (c === 1 ? v : c === -1 ? `-${v}` : `${c}${v}`);
@@ -226,8 +226,9 @@ const s2Std = {
   aOnly: (q: any) => q.a,
   bOnly: (q: any) => q.b
 };
+/** A slope in lowest terms. */
 const slopeTex = (p0: number, q0: number): string => {
-  const [p, q] = q0 < 0 ? [-p0, -q0] : [p0, q0];
+  const g = gcd(p0, q0) * Math.sign(q0), [p, q] = [p0 / g, q0 / g];
   return q === 1 ? String(p) : p < 0 ? `-\\frac{${-p}}{${q}}` : `\\frac{${p}}{${q}}`;
 };
 const stdTex = (a: number, b: number, c: number): string => `${term(a, "x")} + ${b === 1 ? "" : b}y = ${c}`;
