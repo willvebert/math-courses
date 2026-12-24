@@ -12,6 +12,7 @@
 - Item 2, parts 1 to 4: ACT ratings approved and applied; 11 level 6 and 7 question types added (`courses/act-math/generators/hard.ts`); five ACT question types that were too close to official questions replaced. Records: `audit/act-rerating-table.md`, `audit/act-hard-question-samples.md`, `audit/act-replacement-samples.md`.
 - Item 2, part 5; item 1, ACT part; item 6: ACT mocks place questions by level and official position with at least four level 6 or 7 questions in the last seven scored places (raise `HARD_LATE_MIN` in `courses/act-math/mocks.ts` as more types are written), no question appears twice on a mock or cumulative test, strategy questions are off cumulative tests and other units' checks, and lesson 8.2 uses 45 questions. The lesson 1.7 example that was too close to an official question is replaced. Record: `audit/act-mock-samples.md`.
 - Item 15, ACT parts: wrong or unfinished math, lesson notes and the 5.1 and 7.2 labs, plus an automatic step check (`tests/act/act-step-accuracy.test.ts`). Record: `audit/act-fix-samples.md`.
+- Item 5, ACT part: lesson 8.2 has four full-problem types at levels 5 to 7 (`courses/act-math/generators/late.ts`) beside its strategy questions. They stay off mocks, cumulative tests, placement and phone drills. Record: `audit/act-8-2-samples.md`.
 - Item 4: 12 of 22 SAT hard-module questions are level 6 or 7, with 21 new types (`courses/sat-math/generators/hard.ts`). Record: `audit/sat-test-samples.md`.
 - Items 9, 10 and 11: unfinished answers, answer formats, and exact questions saved for review. Checked in a browser.
 - Item 20, part: the 16 Prealgebra and Algebra 1 rewrites. Record: `audit/lesson-rewrite-samples.md`. Blank lines now show as paragraph breaks, and math in skill titles displays instead of raw code.
@@ -23,7 +24,7 @@
 | Core course fixes | 15, 16, 12, then 13 (Prealgebra and Algebra 1 parts), the lab repairs in 24 | `courses/prealgebra/`, `courses/algebra1/` except `config.ts`, their tests |
 | Test access and tools | 8, 14, then mock scoring by question level | `packages/`, `server/`, calculator and access settings in `courses/*/config.ts`, their tests |
 | SAT | 15 and 24 (SAT parts), the SAT spec gaps below, 5 (SAT 9.4), then 3 (SAT figures) | `courses/sat-math/` (in `config.ts`, only question counts and area mixes, not calculator settings), their tests |
-| ACT | 5, 7 and 3 | `courses/act-math/` except `config.ts`, their tests, this file |
+| ACT | 7 and 3 | `courses/act-math/` except `config.ts`, their tests, this file |
 
 Each track works on its own branch cut from `fix-plan`, and the branches are merged back only when the owner says so. Only the ACT track edits this file.
 

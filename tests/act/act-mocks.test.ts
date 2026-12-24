@@ -3,6 +3,7 @@ import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { config } from "../../courses/act-math/config.ts";
 import { ACT_SKILLS, ACT_UNITS } from "../../courses/act-math/curriculum.ts";
+import { isLate } from "../../courses/act-math/generators/late.ts";
 import { engine, verifyItem } from "../../courses/act-math/engine.ts";
 import { HARD_LATE_MIN, LATE_PLACES, STRATEGY_SKILLS, describeMock, estimateRange, rawToScale, scoreMock } from "../../courses/act-math/mocks.ts";
 import { metaOf } from "../../courses/act-math/generators/kit.ts";
@@ -169,6 +170,34 @@ describe("strategy questions", () => {
       const seen = engine.generateAssessment(byId[id]!, "A", seed, "exam").items.map((i) => sig(i.problem));
       expect(new Set(seen).size, `${id} ${seed}`).toBe(seen.length);
     }
+  });
+});
+
+describe("8.2 full problems", () => {
+  const seeds = Array.from({ length: 1000 }, (_, i) => 300 + i * 7919);
+  it("make up about half of practice, at levels 5 to 7, with every type and at least 40 questions each", () => {
+    const seen: Record<string, Set<string>> = {};
+    let full = 0;
+    for (const seed of seeds) {
+      const p = engine.generate("U8.S2", seed, { surface: "study" });
+      if (!isLate(p.variant)) continue;
+      full++;
+      expect(p.band).toBeGreaterThanOrEqual(5);
+      (seen[p.variant as string] ??= new Set()).add(p.promptText);
+    }
+    expect(full / seeds.length).toBeGreaterThan(0.45);
+    expect(full / seeds.length).toBeLessThan(0.55);
+    expect(Object.keys(seen).sort()).toEqual(["limit", "limitMedian", "reciprocal", "rectangle", "sharedWork", "sumProduct"]);
+    const count = (...ids: string[]): number => ids.reduce((n, id) => n + seen[id]!.size, 0);
+    for (const type of [["rectangle"], ["limit", "limitMedian"], ["sharedWork"], ["reciprocal", "sumProduct"]]) expect(count(...type), type.join()).toBeGreaterThanOrEqual(40);
+  });
+  it("never appear on Drill, and share the Unit 8 check with strategy questions", () => {
+    for (const seed of seeds) expect(isLate(engine.generate("U8.S2", seed, { surface: "drill" }).variant)).toBe(false);
+    const unit8 = config.assessments.find((a) => a.type === "unit" && a.unitId === "U8")!;
+    const items = seeds.slice(0, 60).flatMap((seed) => engine.generateAssessment(unit8, "A", seed, "exam").items).filter((i) => i.problem.skillId === "U8.S2");
+    const full = items.filter((i) => isLate(i.problem.variant)).length / items.length;
+    expect(full).toBeGreaterThan(0.35);
+    expect(full).toBeLessThan(0.65);
   });
 });
 
