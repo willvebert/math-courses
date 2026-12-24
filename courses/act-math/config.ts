@@ -105,21 +105,18 @@ function assessments(): AssessmentConfig[] {
   cumulative("CUM1", "Cumulative Test 1 (U0–U3)", 3);
   cumulative("CUM2", "Cumulative Test 2 (U0–U6)", 6);
   cumulative("CUM3", "Cumulative Test 3 (U0–U8)", 8);
-  const full = (id: string, title: string, type: "mock-exam" | "final", staffGated: boolean) =>
+  for (let i = 1; i <= 6; i++) {
     mk({
-      id,
-      type,
-      title,
-      staffGated,
+      id: `MOCK${i}`,
+      type: "mock-exam",
+      title: `Full Enhanced ACT Math Mock ${i}`,
       skillIds: ACT_SKILLS.map((s) => s.id),
       itemCount: 45,
       timeLimitMinutes: 50,
       scoreScale,
       sections: [{ id: "M", title: "Mathematics", itemStart: 1, itemEnd: 45, allowedTools: [...TOOLS], timeLimitMinutes: 50, lockOnAdvance: false, instructions: "45 questions, 50 minutes. Four are unscored and look like the rest. Answer every question: there is no penalty for a wrong answer." }]
     });
-  for (let i = 1; i <= 6; i++) full(`MOCK${i}`, `Full Enhanced ACT Math Mock ${i}`, "mock-exam", false);
-  // Same build as a mock, opened by a tutor, to match the SAT Final.
-  full("FINAL", "Cumulative Enhanced ACT Math Final", "final", true);
+  }
   return list;
 }
 

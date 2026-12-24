@@ -48,7 +48,7 @@ function scored(outcomes: ModuleRouteInput["outcomes"]): SatScoredItem[] {
   return outcomes.map((o) => ({ band: o.band ?? BAND_OF.get(o.skillId) ?? 4, mcq: o.mcq ?? MCQ_OF.get(o.skillId) ?? true, correct: o.ok }));
 }
 
-const MOCKS = ["MOCK1", "MOCK2", "FINAL"];
+const MOCKS = ["MOCK1", "MOCK2"];
 
 /** Module 1 routes to `M2E` / `M2H` at the EAP 510 cut; the diagnostic routes `S1` to `S2E` / `S2H` at 7 of 12. */
 export const scorer: CourseScorer = {

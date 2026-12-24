@@ -54,9 +54,9 @@ describe("opening rule", () => {
     expect(tutorTestStatus("MOCK1", boot({ recentAttempts: [attempt("MOCK1", NOW)] })).state).toBe("taken");
   });
 
-  it("covers the Prealgebra, Algebra 1, SAT and ACT tests", () => {
+  it("covers the Prealgebra and Algebra 1 tests; SAT and ACT use their practice tests instead", () => {
     const ids = (m: CourseModule) => tutorTests(m.config).map((a) => a.id);
-    expect([ids(prealgebra), ids(algebra1), ids(sat), ids(act)]).toEqual([["FINAL"], ["MIDTERM", "FINAL"], ["FINAL"], ["FINAL"]]);
+    expect([ids(prealgebra), ids(algebra1), ids(sat), ids(act)]).toEqual([["FINAL"], ["MIDTERM", "FINAL"], [], []]);
   });
 });
 
@@ -201,7 +201,7 @@ describe("paper versions", () => {
     expect(preview.textContent).not.toContain("Answer Key");
   });
 
-  it.each([["Prealgebra Final", prealgebra, "FINAL"], ["Algebra 1 Midterm", algebra1, "MIDTERM"], ["Algebra 1 Final", algebra1, "FINAL"], ["SAT Final", sat, "FINAL"], ["ACT Final", act, "FINAL"]] as const)(
+  it.each([["Prealgebra Final", prealgebra, "FINAL"], ["Algebra 1 Midterm", algebra1, "MIDTERM"], ["Algebra 1 Final", algebra1, "FINAL"]] as const)(
     "%s: Papers A, B and C differ from each other and from the online versions",
     (_name, m, id) => {
       const sig = (f: string) => packet(m, id, f).items.map((i) => `${i.problem.skillId}:${i.problem.seed}`).join("|");
@@ -211,8 +211,8 @@ describe("paper versions", () => {
     }
   );
 
-  it("the SAT Final prints Module 1 and both versions of Module 2, numbered 23 to 44; only the key says which is harder", () => {
-    const p = packet(sat, "FINAL", "Paper A");
+  it("a printed SAT mock has Module 1 and both versions of Module 2, numbered 23 to 44; only the key says which is harder", () => {
+    const p = packet(sat, "MOCK1", "Paper A");
     expect(p.sections.map((s) => [s.title, s.items[0]!.number, s.items.at(-1)!.number])).toEqual([
       ["Module 1", 1, 22],
       ["Module 2 · Version 1", 23, 44],
@@ -224,8 +224,8 @@ describe("paper versions", () => {
     expect(renderToString(<FormPacketView packet={p} staff />)).not.toMatch(/\((easier|harder)\)/);
   });
 
-  it("the ACT Final key marks the four unscored questions; the paper itself does not", () => {
-    const p = packet(act, "FINAL", "Paper A");
+  it("a printed ACT mock marks on its key the four unscored questions; the paper itself does not", () => {
+    const p = packet(act, "MOCK1", "Paper A");
     expect(p.items).toHaveLength(45);
     expect(renderToString(<FormPacketView packet={p} staff />)).not.toMatch(/not scored/);
     const key = renderToString(<FormPacketView packet={p} staff showKey />);

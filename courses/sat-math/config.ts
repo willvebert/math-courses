@@ -114,16 +114,15 @@ function assessments(): AssessmentConfig[] {
     label: "Estimated SAT Math (EAP simulation)",
     anchors: [[0, 200], [0.5, 500], [1, 800]] as Array<[number, number]>
   };
-  const adaptive = (id: string, title: string, type: "mock-exam" | "final", staffGated: boolean) =>
+  const adaptive = (id: string, title: string) =>
     mk({
       id,
-      type,
+      type: "mock-exam",
       title,
       skillIds: SAT_SKILLS.map((s) => s.id),
       /** 3 pools of 22 (`M1`, `M2E`, `M2H`); a student answers 44 (M1 + the routed M2). */
       itemCount: 66,
       timeLimitMinutes: 70,
-      staffGated,
       scoreScale,
       sections: [
         { id: "M1", title: "Module 1", itemStart: 1, itemEnd: 22, allowedTools: [...TOOLS], timeLimitMinutes: 35, lockOnAdvance: true, instructions: "Routing module. Your result here sets Module 2." },
@@ -170,9 +169,8 @@ function assessments(): AssessmentConfig[] {
   for (const u of ["U7", "U8", "U9"]) unitCheck(u);
   checkin("MOD1A", "Module 1 Accuracy & Desmos-Discipline Sprint", SAT_SKILLS.filter((s) => s.band[0] <= 3 && s.domain !== "META").map((s) => s.id), 22, 35);
   checkin("MOD2H", "Hard Module 2 Gauntlet (Band 6–7)", SAT_SKILLS.filter((s) => s.band[1] >= 6).map((s) => s.id), 22, 35);
-  adaptive("MOCK1", "Full Adaptive Digital SAT Math Mock 1", "mock-exam", false);
-  adaptive("MOCK2", "Full Adaptive Digital SAT Math Mock 2", "mock-exam", false);
-  adaptive("FINAL", "Cumulative Adaptive Digital SAT Math Final", "final", true);
+  adaptive("MOCK1", "Full Adaptive Digital SAT Math Mock 1");
+  adaptive("MOCK2", "Full Adaptive Digital SAT Math Mock 2");
   return list;
 }
 

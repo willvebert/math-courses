@@ -144,14 +144,3 @@ describe("pace review and plan adherence", () => {
     expect(planAdherence(plan, 41)).toEqual({ followed: false, over: 16 });
   });
 });
-
-describe("ACT Final", () => {
-  it("is built and scored like a mock, on its own questions", () => {
-    const final = mock("FINAL");
-    expect(final.items).toHaveLength(45);
-    expect(final.items.filter((i) => i.unscored)).toHaveLength(4);
-    expect(scorer.scaledScore!({ assessmentId: "FINAL", correct: 30, total: 41, outcomes: [] })).toBe(scorer.scaledScore!({ assessmentId: "MOCK1", correct: 30, total: 41, outcomes: [] }));
-    const sig = (id: string) => mock(id).items.map((i) => i.problem.seed).join();
-    expect(sig("FINAL")).not.toBe(sig("MOCK1"));
-  });
-});

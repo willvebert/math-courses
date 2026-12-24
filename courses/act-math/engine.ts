@@ -58,7 +58,7 @@ export const engine: CourseEngine = {
   generateAssessment(assessment: AssessmentConfig, form: string, seed: number, surface: Surface) {
     const missing = assessment.skillIds.filter((id) => !IMPLEMENTED_SKILLS.has(id));
     if (missing.length > 0) throw new Error(`ACT assessment ${assessment.id} needs generators that are not implemented yet (${missing.length} skills).`);
-    if (assessment.type === "mock-exam" || assessment.type === "final") return { assessmentId: assessment.id, form, seed, items: buildMock(assessment.id, form, seed, surface) };
+    if (assessment.type === "mock-exam") return { assessmentId: assessment.id, form, seed, items: buildMock(assessment.id, form, seed, surface) };
     if (assessment.type === "checkin") return { assessmentId: assessment.id, form, seed, items: buildCumulative(assessment.id, form, seed, surface) };
     if (assessment.type === "diagnostic") {
       const order = staticProbeOrder();
@@ -92,7 +92,7 @@ export const engine: CourseEngine = {
   }
 };
 
-const MOCKS: readonly string[] = ["MOCK1", "MOCK2", "MOCK3", "MOCK4", "MOCK5", "MOCK6", "FINAL"];
+const MOCKS: readonly string[] = ["MOCK1", "MOCK2", "MOCK3", "MOCK4", "MOCK5", "MOCK6"];
 
 /** Linear mocks convert the raw score (scored items only; the exam machine already drops unscored items) with the average table. */
 export const scorer: CourseScorer = {

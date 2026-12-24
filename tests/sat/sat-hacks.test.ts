@@ -52,11 +52,11 @@ describe("SAT CourseConfig", () => {
     expect(CourseConfigSchema.safeParse(buildConfigInput()).success).toBe(true);
   });
 
-  it("has 10 units, 56 skills and 18 assessments with matching conceptIds", () => {
+  it("has 10 units, 56 skills and 17 assessments with matching conceptIds", () => {
     expect(config.units).toHaveLength(10);
     expect(config.units.flatMap((u) => u.skills)).toHaveLength(56);
-    expect(config.assessments).toHaveLength(18);
-    expect(config.assessments.map((a) => a.id)).toEqual(["DIAG", "U0", "U1", "U2", "U3", "CI1", "U4", "U5", "U6", "CI2", "U7", "U8", "U9", "MOD1A", "MOD2H", "MOCK1", "MOCK2", "FINAL"]);
+    expect(config.assessments).toHaveLength(17);
+    expect(config.assessments.map((a) => a.id)).toEqual(["DIAG", "U0", "U1", "U2", "U3", "CI1", "U4", "U5", "U6", "CI2", "U7", "U8", "U9", "MOD1A", "MOD2H", "MOCK1", "MOCK2"]);
     for (const s of config.units.flatMap((u) => u.skills)) expect(SAT_SKILLS.find((r) => r.id === s.id)?.conceptId).toBe(s.conceptId);
   });
 
@@ -82,14 +82,14 @@ describe("SAT CourseConfig", () => {
     const counts = Object.fromEntries(["U0", "U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9"].map((u) => [u, by[u]?.itemCount]));
     expect(counts).toEqual({ U0: 10, U1: 15, U2: 15, U3: 16, U4: 16, U5: 15, U6: 15, U7: 15, U8: 15, U9: 12 });
     for (const u of ["U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9"]) expect(by[u]?.spiralTailCount, u).toBe(3);
-    for (const id of ["MOCK1", "MOCK2", "FINAL"]) {
+    for (const id of ["MOCK1", "MOCK2"]) {
       expect(by[id]).toMatchObject({ itemCount: 66, timeLimitMinutes: 70 });
       expect(by[id]?.sections.map((s) => s.id)).toEqual(["M1", "M2E", "M2H"]);
       expect(by[id]?.sections.map((s) => s.lockOnAdvance)).toEqual([true, true, true]);
       expect(by[id]?.scoreScale).toMatchObject({ min: 200, max: 800, step: 10 });
     }
-    expect(by.FINAL?.staffGated).toBe(true);
-    expect(by.MOCK1?.staffGated).toBe(false);
+    // The mocks are the final for this course, so nothing waits for a tutor.
+    expect(config.assessments.some((a) => a.staffGated)).toBe(false);
   });
 
   it("every assessment skill exists and unit checks stay within their unit", () => {

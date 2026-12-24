@@ -111,7 +111,7 @@ describe("rebuilding a question", () => {
 
 describe("a test does not lean on one kind of math question", () => {
   it("no kind of math question repeats inside a module", () => {
-    for (const id of ["MOCK1", "MOCK2", "FINAL", "MOD2H", "CI2"])
+    for (const id of ["MOCK1", "MOCK2", "MOD2H", "CI2"])
       for (const form of FORMS)
         for (const seed of SEEDS) {
           const bySkill = new Map<string, string[]>();
