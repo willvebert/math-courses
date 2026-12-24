@@ -4,7 +4,7 @@
  */
 import { Rational } from "@vdm/math-kernel";
 import { tracesMatch, type SkillGen } from "./kit.ts";
-import { attempt, numDraft, polyTex, readItem, told } from "./build.ts";
+import { attempt, numDraft, polyTex, readItem } from "./build.ts";
 import { exact, over } from "./util.ts";
 
 const pos = (v: number | null): number | null => (v !== null && v > 0 && Number.isInteger(v) ? v : null);
@@ -31,7 +31,7 @@ const rectangle: SkillGen = {
     const L = longSide(q), A = q.w * L, key = 2 * (q.w + L);
     return numDraft({
       variant: "rectangle", level: 5, steps: 4, closer: "what", key, params: q, errs: rectErr,
-      specs: told([
+      specs: [
         { why: "width", tag: "answered_intermediate_value", trace: "Solved for the width and stopped.", recipe: "stop-early" },
         { why: "length", tag: "wrong_target_quantity", trace: "Reported the length instead of the perimeter.", recipe: "wrong-side" },
         { why: "half", tag: "answered_intermediate_value", trace: "Added one length and one width. A rectangle has two of each.", recipe: "missing-term" },
@@ -41,7 +41,7 @@ const rectangle: SkillGen = {
         { why: "spread", tag: "less_than_order_reversed", trace: `Changed the width by ${Math.abs(q.a)} before multiplying by ${q.m}, instead of after.`, recipe: "rule-almost-right" },
         { why: "fourLong", tag: "answered_intermediate_value", trace: "Used the length for all four sides.", recipe: "wrong-base" },
         { why: "area", tag: "wrong_target_quantity", trace: "Reported the area instead of the perimeter.", recipe: "read-input" }
-      ]),
+      ],
       stem: `The length of a rectangular ${thing} is ${Math.abs(q.a)} ${Math.abs(q.a) === 1 ? unit.replace("feet", "foot").replace(/(inche|yard|meter)s$/, (_, x) => (x === "inche" ? "inch" : x)) : unit} ${q.a > 0 ? "more" : "less"} than ${COUNT_WORD[q.m as 2 | 3]} its width. The area of the ${thing} is ${A} square ${unit}. What is the perimeter, in ${unit}, of the ${thing}?`,
       solution: [
         { latex: `w(${polyTex([q.m, q.a]).replace("x", "w")}) = ${A}`, annotation: "Let $w$ be the width. Write the length in terms of $w$, then use the area." },
@@ -49,7 +49,7 @@ const rectangle: SkillGen = {
         { latex: `${q.m}(${q.w}) ${q.a < 0 ? "-" : "+"} ${Math.abs(q.a)} = ${L}`, annotation: "Find the length." },
         { latex: `2(${L}) + 2(${q.w}) = ${key}`, annotation: "The question asks for the perimeter, so add both lengths and both widths." }
       ],
-      hints: ["Write the length in terms of the width, then use the area.", "Once you have the width, reread the question. What does it ask for?"]
+      hints: ["Write the length in terms of the width, then use the area.", `If the width is $w$, the length is $${q.m}w ${q.a < 0 ? '-' : '+'} ${Math.abs(q.a)}$. Multiply them and set the product equal to ${A}.`]
     });
   }, { m: 2, a: 3, w: 15, s: 0 }),
   verify(p) {
@@ -84,7 +84,7 @@ const limit: SkillGen = {
     if (q.med ? key <= q.med + 1 : key <= q.M) return null;
     return numDraft({
       variant: q.med ? "limitMedian" : "limit", level: q.med ? 7 : 6, steps: q.med ? 4 : 3, closer: "what", key, params: q, errs: limitErr,
-      specs: told([
+      specs: [
         { why: "same", tag: "answered_intermediate_value", trace: "Repeated an integer, but the integers must all be different.", recipe: "overgeneralize" },
         { why: "zero", tag: "answered_intermediate_value", trace: "Used 0, which is not a positive integer.", recipe: "off-by-one" },
         { why: "row", tag: "answered_intermediate_value", trace: "Assumed the integers are consecutive.", recipe: "rule-almost-right" },
@@ -93,7 +93,7 @@ const limit: SkillGen = {
         { why: "others", tag: "wrong_target_quantity", trace: "Reported the sum of the other integers.", recipe: "wrong-side" },
         { why: "noMedian", tag: "answered_intermediate_value", trace: "Ignored the median and made the other integers 1, 2, 3 and 4.", recipe: "read-input" },
         { why: "repeatMedian", tag: "answered_intermediate_value", trace: "Used the median twice, but the integers must all be different.", recipe: "missing-term" }
-      ]),
+      ],
       stem: `The mean of ${NAMES[q.n]} different positive integers is ${q.M}${q.med ? `, and the median is ${q.med}` : ""}. What is the greatest possible value of the largest of the ${NAMES[q.n]} integers?`,
       solution: [
         { latex: `${q.n}(${q.M}) = ${S}`, annotation: "The sum is the number of integers times the mean." },
@@ -101,7 +101,7 @@ const limit: SkillGen = {
         { latex: `${low.join(" + ")} = ${addAll(low)}`, annotation: "To make the largest integer as great as possible, make each of the others as small as possible." },
         { latex: `${S} - ${addAll(low)} = ${key}`, annotation: "The largest integer is what remains." }
       ],
-      hints: ["The sum of the integers is fixed. What must happen to the others for the largest one to grow?", q.med ? "Write the integers in order with the median in the middle. What are the smallest values for the other places?" : "The integers are positive and all different. What are the smallest ones you can use?"]
+      hints: ["The sum of the integers is fixed. What must happen to the others for the largest one to grow?", q.med ? `The integers add to $${q.n} \\times ${q.M}$, and the third one in order is ${q.med}. What are the smallest values for the other places?` : `The integers add to $${q.n} \\times ${q.M}$. What are the ${q.n - 1} smallest different positive integers you can use for the others?`]
     });
   }, { n: 5, M: 12, med: 0 }),
   verify(p) {
@@ -159,7 +159,7 @@ const sharedWork: SkillGen = {
     if (Number(left.d) > 12) return null;
     return numDraft({
       variant: "sharedWork", level: 6, steps: 4, closer: "howmany", key, params: q, errs: workErr,
-      specs: told([
+      specs: [
         { why: "noHelp", tag: "answered_intermediate_value", trace: `Subtracted the ${first(q.t)} but left out the work that ${W.b} did.`, recipe: "missing-term" },
         { why: "noSelf", tag: "answered_intermediate_value", trace: `Left out the work that ${W.a} did in the first ${first(q.t)}.`, recipe: "wrong-base" },
         { why: "whole", tag: "wrong_target_quantity", trace: `Included the first ${first(q.t)}, but the question asks how many more.`, recipe: "read-input" },
@@ -171,14 +171,14 @@ const sharedWork: SkillGen = {
         { why: "again", tag: "answered_intermediate_value", trace: `Subtracted the first ${first(q.t)} a second time.`, recipe: "off-by-one" },
         { why: "credit", tag: "answered_intermediate_value", trace: `Found how long ${W.a} would take to do the part that ${W.b} did.`, recipe: "stop-early" },
         { why: "onlyB", tag: "wrong_target_quantity", trace: `Subtracted the ${first(q.t)} from the time for ${W.b}.`, recipe: "scale-unit" }
-      ]),
+      ],
       stem: `Working alone, ${W.a} ${W.can(hours(q.a))}, and ${W.b} ${W.can(hours(q.b)).replace(/a (print job|full tank|fence)|an empty pool/, (m) => (m === "a print job" ? "the same job" : m === "a full tank" ? "the same tank" : m === "a fence" ? "the same fence" : "the same pool"))}. ${W.start}, but after ${hours(q.t)}, ${W.stop}. How many more hours does ${W.ask}?`,
       solution: [
         { latex: `${over(1, q.a)} + ${over(1, q.b)} = ${fr(Rational.of(1, q.a).add(Rational.of(1, q.b)))}`, annotation: `Add the rates to find the part of the ${W.whole} done each hour while both work.` },
         { latex: `1 - ${q.t === 1 ? "" : `${q.t} \\cdot `}${fr(Rational.of(1, q.a).add(Rational.of(1, q.b)))} = ${fr(left)}`, annotation: `Subtract the part done in the first ${first(q.t)} to find the part that is left.` },
         { latex: `${fr(left)} \\div ${over(1, q.a)} = ${key}`, annotation: `Only ${W.a} is working now, so divide what is left by that one rate.` }
       ],
-      hints: [`What part of the ${W.whole} does each one do in 1 hour?`, `Find the part that is left after the first ${first(q.t)}. Only ${W.a} works on that part.`]
+      hints: [`What part of the ${W.whole} does each one do in 1 hour?`, `In 1 hour, ${W.a} does $${over(1, q.a)}$ of the ${W.whole} and ${W.b} does $${over(1, q.b)}$. How much is done after ${hours(q.t)}, and how much is left?`]
     });
   }, { a: 6, b: 3, t: 1, c: 0 }),
   verify(p) {
@@ -215,7 +215,7 @@ const structure: SkillGen = {
     const op = q.sgn === 1 ? "+" : "-";
     return numDraft({
       variant: q.recip ? "reciprocal" : "sumProduct", level: 6, steps: 3, closer: "value", key, params: q, errs: structErr,
-      specs: told([
+      specs: [
         { why: "noMiddle", tag: "freshman_square", trace: `Squared the ${q.sgn === 1 ? "sum" : "difference"} and left out the middle term.`, recipe: "missing-term" },
         { why: "sign", tag: "freshman_square", trace: "Moved the middle term across the equals sign and kept its sign.", recipe: "sign-slip" },
         { why: "once", tag: "freshman_square", trace: "Used the product once in the middle term instead of twice.", recipe: "rule-almost-right" },
@@ -224,14 +224,14 @@ const structure: SkillGen = {
         { why: "four", tag: "wrong_target_quantity", trace: `Found the square of the ${q.sgn === 1 ? "difference" : "sum"} instead of the sum of the squares.`, recipe: "wrong-side" },
         { why: "addFirst", tag: "freshman_square", trace: `Added ${q.s} and ${q.p} and squared the result.`, recipe: "overgeneralize" },
         { why: "addSquare", tag: "freshman_square", trace: `Squared both given numbers and added them.`, recipe: "read-input" }
-      ]),
+      ],
       stem: q.recip ? `If $x ${op} \\frac{1}{x} = ${q.s}$, what is the value of $x^2 + \\frac{1}{x^2}$?` : `If $x ${op} y = ${q.s}$ and $xy = ${q.p}$, what is the value of $x^2 + y^2$?`,
       solution: [
         { latex: `\\left(${u} ${op} ${v}\\right)^2 = ${q.s}^2 = ${q.s * q.s}`, annotation: "Square both sides. There is no need to solve for $x$." },
         { latex: `${u2} ${op} ${2 * q.p} + ${v2} = ${q.s * q.s}`, annotation: q.recip ? "The middle term is $2 \\cdot x \\cdot \\frac{1}{x} = 2$." : `The middle term is $2xy = 2(${q.p}) = ${2 * q.p}$.` },
         { latex: `${u2} + ${v2} = ${key}`, annotation: `${q.sgn === 1 ? "Subtract" : "Add"} ${2 * q.p} ${q.sgn === 1 ? "from" : "to"} both sides.` }
       ],
-      hints: [`What do you get when you square $${u} ${op} ${v}$?`, "Write out all three terms of the square. Which term do you already know?"]
+      hints: [`What do you get when you square $${u} ${op} ${v}$?`, `Square both sides: $\\left(${u} ${op} ${v}\\right)^2 = ${q.s}^2$. Write out all three terms on the left. Which one do you already know?`]
     });
   }, { recip: true, sgn: 1, s: 5, p: 1 }),
   verify(p) {

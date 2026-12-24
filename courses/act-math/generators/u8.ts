@@ -1,7 +1,8 @@
 /** Unit 8 generators: nonroutine multi-step reasoning, and the hard-question playbook (strategy items). */
-import { tracesMatch, type SkillGen } from "./kit.ts";
+import { Rational } from "@vdm/math-kernel";
+import { tex, tracesMatch, type SkillGen } from "./kit.ts";
 import { attempt, numDraft, readItem, textDraft } from "./build.ts";
-import { exact } from "./util.ts";
+import { exact, num } from "./util.ts";
 
 /* ---------- U8.S1 · nonroutine reasoning: constraints, structure, multi-step chains (word scaffold + faded steps) ---------- */
 
@@ -19,22 +20,24 @@ export const u8s1: SkillGen = {
     if (which === 0) {
       return attempt(() => ({ s: rng.int(4, 16) }), (q) => {
         const key = digitKey(q.s);
+        const lo = Math.max(1, q.s - 9); // The least tens digit that works.
         return numDraft({
           variant: "digits", level: 5, steps: 3, closer: "howmany", key, params: q, errs: s1Dig, fade: true,
           specs: [
-            { why: "plus", tag: "answered_intermediate_value", trace: "Allowed a tens digit of 0, which is not a two-digit number.", recipe: "off-by-one" },
-            { why: "minus", tag: "answered_intermediate_value", trace: "Left out the case where the units digit is 0.", recipe: "sign-slip" },
-            { why: "raw", tag: "answered_intermediate_value", trace: "Used the digit sum itself as the count, ignoring that digits cannot exceed 9.", recipe: "read-input" },
-            { why: "nine", tag: "wrong_target_quantity", trace: "Assumed every tens digit from 1 to 9 works.", recipe: "overgeneralize" },
-            { why: "half", tag: "wrong_target_quantity", trace: "Counted each pair of digits only once, ignoring order.", recipe: "rule-almost-right" }
+            { why: "plus", tag: "answered_intermediate_value", trace: `${q.s <= 9 ? 'This also counts 0 as a tens digit. A two-digit number cannot start with 0.' : 'This counts one tens digit too many. The units digit cannot be more than 9.'}`, recipe: "off-by-one" },
+            { why: "minus", tag: "answered_intermediate_value", trace: `${q.s <= 9 ? `This misses one number. The units digit can be 0, as in ${q.s}0.` : 'This misses one number. Count both ends of the list.'}`, recipe: "sign-slip" },
+            { why: "raw", tag: "answered_intermediate_value", trace: "This is the sum of the digits. No digit can be more than 9, so not every split of that sum works.", recipe: "read-input" },
+            { why: "nine", tag: "wrong_target_quantity", trace: "This counts every tens digit from 1 to 9. Some of them need a units digit that is not possible.", recipe: "overgeneralize" },
+            { why: "half", tag: "wrong_target_quantity", trace: `This counts each pair of digits once. ${q.s <= 10 ? `${10 + q.s - 1} and ${(q.s - 1) * 10 + 1}` : `${(q.s - 9) * 10 + 9} and ${90 + q.s - 9}`} are different numbers.`, recipe: "rule-almost-right" }
           ],
           stem: `How many positive two-digit integers have digits that add up to ${q.s}?`,
           solution: [
-            { annotation: `The tens digit $t$ runs from 1 to 9, and the units digit is $${q.s} - t$, which must be between 0 and 9.` },
-            { latex: q.s <= 9 ? `t = 1, 2, \\dots, ${q.s}` : `t = ${q.s - 9}, \\dots, 9`, annotation: q.s <= 9 ? `The units digit stays 0 or more only while $t \\le ${q.s}$.` : `The units digit stays 9 or less only when $t \\ge ${q.s - 9}$.` },
-            { latex: `${key}`, annotation: "Count the values of $t$ that work." }
-          ],
-          hints: ["Write the number as tens digit and units digit, and list what each can be."],
+              { latex: `t + u = ${q.s}`, annotation: `The tens digit is from 1 to 9. The units digit is ${q.s} minus the tens digit, and it must be from 0 to 9.` },
+              { latex: `${lo} \\le t \\le ${Math.min(9, q.s)}`, annotation: `${q.s <= 9 ? `The units digit cannot be less than 0, so the tens digit is at most ${q.s}.` : `The units digit cannot be more than 9, so the tens digit is at least ${q.s - 9}.`}` },
+              { latex: `${Array.from({ length: key }, (_, i) => (lo + i) * 10 + q.s - lo - i).join(', ')}`, annotation: "List the numbers." },
+              { latex: `${key}`, annotation: "Count them." }
+            ],
+          hints: ["Write the number as tens digit and units digit, and list what each can be.", `If the tens digit is 1, the units digit would have to be ${q.s - 1}. Is that a single digit? Check each tens digit from 1 to 9 this way.`],
           scaffold: {
             target: "the count of two-digit numbers with a given digit sum", units: "numbers",
             clues: [{ text: "two-digit", role: "tens digit is 1 to 9", math: "1 \\le t \\le 9" }, { text: `digits add up to ${q.s}`, role: "constraint", math: `t + u = ${q.s}` }],
@@ -53,18 +56,18 @@ export const u8s1: SkillGen = {
         return numDraft({
           variant: "pair", level: 3, steps: 3, closer: "value", key: q.y, params: q, errs: s1Pair, fade: true,
           specs: [
-            { why: "smaller", tag: "wrong_target_quantity", trace: "Reported the smaller integer.", recipe: "wrong-side" },
-            { why: "sum", tag: "answered_intermediate_value", trace: "Reported the sum of the two integers.", recipe: "stop-early" },
-            { why: "avg", tag: "wrong_target_quantity", trace: "Assumed the two integers are equal and split the sum.", recipe: "overgeneralize" },
-            { why: "gap", tag: "wrong_target_quantity", trace: "Reported the difference between the integers.", recipe: "wrong-operation" }
+            { why: "smaller", tag: "wrong_target_quantity", trace: "This is the smaller integer. The question asks for the larger one.", recipe: "wrong-side" },
+            { why: "sum", tag: "answered_intermediate_value", trace: "This is the sum of the two integers, which the question gives.", recipe: "stop-early" },
+            { why: "avg", tag: "wrong_target_quantity", trace: `This splits the sum in half. Two equal integers would not multiply to ${P}.`, recipe: "overgeneralize" },
+            { why: "gap", tag: "wrong_target_quantity", trace: "This is the difference between the two integers.", recipe: "wrong-operation" }
           ],
           stem: `The sum of two positive integers is ${S}, and their product is ${P}. What is the value of the larger of the two integers?`,
           solution: [
-            { latex: `a + b = ${S}, \\quad ab = ${P}`, annotation: "Write what you know." },
-            { annotation: `List the pairs of positive integers that multiply to ${P}, and check which pair adds to ${S}.` },
-            { latex: `${q.x} \\cdot ${q.y} = ${P}, \\quad ${q.x} + ${q.y} = ${S}`, annotation: `The integers are ${q.x} and ${q.y}, and the larger is ${q.y}.` }
-          ],
-          hints: ["List the factor pairs of the product and test their sums."],
+              { latex: `a + b = ${S}, \\quad ab = ${P}`, annotation: "Write what you know." },
+              { latex: `${Array.from({ length: q.x }, (_, i) => i + 1).filter((d) => P % d === 0).map((d) => `${d} + ${P / d} = ${d + P / d}`).join(', \\quad ')}`, annotation: `List the pairs that multiply to ${P}, and add each pair. Stop at ${S}.` },
+              { latex: `${q.y} > ${q.x}`, annotation: `The integers are ${q.x} and ${q.y}. The question asks for the larger one.` }
+            ],
+          hints: ["List the factor pairs of the product and test their sums.", `Start with $1 \\times ${P}$. The sum is ${1 + P}, not ${S}. Try the next pair that multiplies to ${P}.`],
           scaffold: {
             target: "the larger of the two integers", units: "",
             clues: [{ text: `sum is ${S}`, role: "constraint 1", math: `a + b = ${S}` }, { text: `product is ${P}`, role: "constraint 2", math: `ab = ${P}` }],
@@ -82,18 +85,19 @@ export const u8s1: SkillGen = {
         return numDraft({
           variant: "areaChain", level: 6, steps: 3, closer: "what", key, params: q, errs: s1Area, fade: true,
           specs: [
-            { why: "same", tag: "answered_intermediate_value", trace: "Assumed the area grows by the same percent as the side.", recipe: "overgeneralize" },
-            { why: "twice", tag: "answered_intermediate_value", trace: "Doubled the percent increase of the side.", recipe: "missing-term" },
-            { why: "total", tag: "wrong_target_quantity", trace: "Reported the new area as a percent of the old area, not the increase.", recipe: "stop-early" },
-            { why: "sqOnly", tag: "answered_intermediate_value", trace: "Squared the decimal growth and kept only the extra part.", recipe: "not-powered" }
+            { why: "same", tag: "answered_intermediate_value", trace: "This is the increase in the side. The area grows more, because the length and the width both grow.", recipe: "overgeneralize" },
+            { why: "twice", tag: "answered_intermediate_value", trace: `This adds ${q.p}% twice. The second increase applies to an area that has already grown.`, recipe: "missing-term" },
+            { why: "total", tag: "wrong_target_quantity", trace: "This is the new area as a percent of the original area. The question asks for the increase.", recipe: "stop-early" },
+            { why: "sqOnly", tag: "answered_intermediate_value", trace: `This squares only the ${q.p}%. Square the whole new side, ${num(1 + q.p / 100)} times the old one.`, recipe: "not-powered" }
           ],
           stem: `The side length of a square is increased by ${q.p}%. By what percent is the area of the square increased?`.replace("By what percent", "What percent").replace("What percent is the area of the square increased?", "What is the percent increase in the area of the square?"),
           solution: [
-            { latex: `(1 + ${q.p / 100})^2 = ${((100 + q.p) ** 2) / 10000}`, annotation: "The new side is the old side times the growth factor, so the area is multiplied by the factor squared." },
-            { latex: `${((100 + q.p) ** 2) / 10000} - 1 = ${(areaKey(q.p)) / 100}`, annotation: "The increase is the new factor minus 1." },
-            { latex: `${key}\\%`, annotation: "Write the result as a percent." }
-          ],
-          hints: ["Pick a side length of 10 and compute both areas."],
+              { latex: `1 + ${num(q.p / 100)} = ${num(1 + q.p / 100)}`, annotation: "Write the increase in the side as a number to multiply by." },
+              { latex: `${num(1 + q.p / 100)}^2 = ${num(((100 + q.p) ** 2) / 10000)}`, annotation: "The length and the width are both multiplied by it, so the area is multiplied by its square." },
+              { latex: `${num(((100 + q.p) ** 2) / 10000)} - 1 = ${num(key / 100)}`, annotation: "Subtract 1, the original area, to find the increase." },
+              { latex: `${num(key / 100)} = ${key}\\%`, annotation: "Write it as a percent." }
+            ],
+          hints: ["Pick a side length of 10 and compute both areas.", `Suppose the side is 10, so the area is 100. After the side grows by ${q.p}%, how long is it? What is the new area?`],
           scaffold: {
             target: "the percent increase in the area", units: "percent",
             clues: [{ text: `side increased by ${q.p}%`, role: "growth factor for the side", math: String(1 + q.p / 100) }, { text: "area of the square", role: "side squared", math: "s^2" }],
@@ -114,19 +118,19 @@ export const u8s1: SkillGen = {
         return numDraft({
           variant: "ratioLeave", level: 5, steps: 3, closer: "howmany", key, params: q, errs: s1Leave, fade: true,
           specs: [
-            { why: "k", tag: "wrong_target_quantity", trace: "Reported the number of boys who left.", recipe: "read-input" },
-            { why: "boys", tag: "answered_intermediate_value", trace: "Reported the original number of boys.", recipe: "stop-early" },
-            { why: "remain", tag: "answered_intermediate_value", trace: "Reported the number of students after the boys left.", recipe: "wrong-base" },
-            { why: "m", tag: "answered_intermediate_value", trace: "Reported the size of one part of the ratio.", recipe: "wrong-operation" },
-            { why: "girls", tag: "wrong_target_quantity", trace: "Reported the number of girls.", recipe: "wrong-side" }
+            { why: "k", tag: "wrong_target_quantity", trace: "This is the number of boys who left.", recipe: "read-input" },
+            { why: "boys", tag: "answered_intermediate_value", trace: "This is the original number of boys. Add the girls.", recipe: "stop-early" },
+            { why: "remain", tag: "answered_intermediate_value", trace: "This is the number of students after the boys left. The question asks for the original number.", recipe: "wrong-base" },
+            { why: "m", tag: "answered_intermediate_value", trace: "This is the number of students in one part of the ratio.", recipe: "wrong-operation" },
+            { why: "girls", tag: "wrong_target_quantity", trace: "This is the number of girls. Add the original number of boys.", recipe: "wrong-side" }
           ],
           stem: `In a class, the ratio of boys to girls is $${q.a} : ${q.b}$. After ${q.k} boys leave the class, the number of boys equals the number of girls. How many students were in the class originally?`,
           solution: [
-            { latex: `${q.a}m - ${q.k} = ${q.b}m`, annotation: `Let the numbers of boys and girls be $${q.a}m$ and $${q.b}m$.` },
-            { latex: `m = ${q.k} \\div ${q.a - q.b} = ${q.m}`, annotation: "Solve for the size of one part." },
-            { latex: `(${q.a} + ${q.b})(${q.m}) = ${key}`, annotation: "The class had $a + b$ parts." }
-          ],
-          hints: ["Write the boys and girls as multiples of the same unknown."],
+              { latex: `${q.a}m - ${q.k} = ${q.b}m`, annotation: `Let one part of the ratio be $m$ students. After ${q.k} boys leave, the boys equal the girls.` },
+              { latex: `${q.a - q.b === 1 ? '' : q.a - q.b}m = ${q.k}${q.a - q.b === 1 ? '' : ` \\Rightarrow m = ${q.m}`}`, annotation: `Subtract $${q.b}m$ from both sides and add ${q.k} to both sides.` },
+              { latex: `${q.a + q.b} \\cdot ${q.m} = ${key}`, annotation: `The class had $${q.a} + ${q.b}$ parts, each with ${q.m} students.` }
+            ],
+          hints: ["Write the boys and girls as multiples of the same unknown.", `Call the boys $${q.a}m$ and the girls $${q.b}m$. The ${q.k} boys who leave are the difference between them. How many parts is that?`],
           scaffold: {
             target: "the original number of students", units: "students",
             clues: [{ text: `boys to girls is ${q.a} : ${q.b}`, role: "ratio", math: `${q.a}m : ${q.b}m` }, { text: `${q.k} boys leave`, role: "change", math: `${q.a}m - ${q.k}` }, { text: "boys equal girls", role: "equation", math: `${q.a}m - ${q.k} = ${q.b}m` }],
@@ -143,18 +147,18 @@ export const u8s1: SkillGen = {
       return numDraft({
         variant: "codes", level: 5, steps: 3, closer: "howmany", key, params: q, errs: s1Code, fade: true,
         specs: [
-          { why: "all", tag: "answered_intermediate_value", trace: "Ignored the condition on the first letter.", recipe: "missing-term" },
-          { why: "repeats", tag: "answered_intermediate_value", trace: "Allowed letters to repeat.", recipe: "overgeneralize" },
-          { why: "noThird", tag: "answered_intermediate_value", trace: "Counted only the first two letters.", recipe: "stop-early" },
-          { why: "cube", tag: "answered_intermediate_value", trace: "Allowed any letter in every position, with repeats.", recipe: "not-powered" }
+          { why: "all", tag: "answered_intermediate_value", trace: `This allows all ${q.n} letters in the first place. Only 2 of them are vowels.`, recipe: "missing-term" },
+          { why: "repeats", tag: "answered_intermediate_value", trace: "This allows a letter to be used again.", recipe: "overgeneralize" },
+          { why: "noThird", tag: "answered_intermediate_value", trace: "This counts only the first two letters. The code has three.", recipe: "stop-early" },
+          { why: "cube", tag: "answered_intermediate_value", trace: `This allows any of the ${q.n} letters in every place, with repeats.`, recipe: "not-powered" }
         ],
         stem: `A 3-letter code is formed from the first ${q.n} letters of the alphabet, $A$ through $${String.fromCharCode(64 + q.n)}$. No letter can be used more than once in a code, and the first letter of the code must be a vowel. How many different codes are possible?`,
         solution: [
-          { latex: `\\text{first letter: } 2 \\text{ choices } (A \\text{ or } E)`, annotation: "Only $A$ and $E$ are vowels among these letters." },
-          { latex: `\\text{second: } ${q.n - 1}, \\quad \\text{third: } ${q.n - 2}`, annotation: "Each later letter has one fewer choice." },
-          { latex: `2 \\cdot ${q.n - 1} \\cdot ${q.n - 2} = ${key}`, annotation: "Multiply the choices for each position." }
-        ],
-        hints: ["Fill the restricted position first."],
+              { latex: "2 \\text{ choices}", annotation: "The first letter must be $A$ or $E$." },
+              { latex: `${q.n} - 1 = ${q.n - 1}, \\quad ${q.n} - 2 = ${q.n - 2}`, annotation: "No letter can be used twice, so each later letter has one fewer choice." },
+              { latex: `2 \\cdot ${q.n - 1} \\cdot ${q.n - 2} = ${key}`, annotation: "Multiply the numbers of choices." }
+            ],
+        hints: ["Fill the restricted position first.", `Only $A$ and $E$ are vowels here, so the first letter has 2 choices. How many of the ${q.n} letters are left for the second?`],
         scaffold: {
           target: "the number of different codes", units: "codes",
           clues: [{ text: `first ${q.n} letters`, role: "pool", math: String(q.n) }, { text: "no repeats", role: "choices shrink", math: `${q.n - 1}, ${q.n - 2}` }, { text: "first letter a vowel", role: "restriction", math: "2" }],
@@ -232,6 +236,9 @@ const FRIENDLY: Readonly<Record<number, string>> = {
   12: "\\frac{1}{8}", 19: "\\frac{1}{5}", 24: "\\frac{1}{4}", 31: "\\frac{3}{10}", 38: "\\frac{3}{8}", 48: "\\frac{1}{2}", 52: "\\frac{1}{2}", 63: "\\frac{5}{8}", 76: "\\frac{3}{4}"
 };
 
+/** The value of that fraction. */
+const evalFriendly = (p: number): number => { const [n, d] = FRIENDLY[p]!.match(/\d+/g)!.map(Number) as [number, number]; return n / d; };
+
 export const u8s2: SkillGen = {
   make(rng) {
     const which = rng.int(0, 4);
@@ -242,17 +249,18 @@ export const u8s2: SkillGen = {
         return numDraft({
           variant: "estimate", level: 2, steps: 1, closer: "closest", key, params: q, errs: s2Est,
           specs: [
-            { why: "shiftUp", tag: "calc_slower_than_mental", trace: "Moved the decimal point one place too far to the right.", recipe: "scale-unit" },
-            { why: "shiftDown", tag: "calc_slower_than_mental", trace: "Moved the decimal point one place too far to the left.", recipe: "rule-almost-right" },
-            { why: "rest", tag: "calc_slower_than_mental", trace: "Found the part left over instead of the part asked for.", recipe: "wrong-side" },
-            { why: "noPct", tag: "answered_intermediate_value", trace: "Divided by the percent instead of multiplying by it.", recipe: "inverted" }
+            { why: "shiftUp", tag: "calc_slower_than_mental", trace: `This is more than ${q.N} itself. A part that is less than 100% has to be smaller.`, recipe: "scale-unit" },
+            { why: "shiftDown", tag: "calc_slower_than_mental", trace: `This is much too small. Even 10% of ${q.N} is ${q.N / 10}.`, recipe: "rule-almost-right" },
+            { why: "rest", tag: "calc_slower_than_mental", trace: `This is the other ${100 - q.p}% of ${q.N}.`, recipe: "wrong-side" },
+            { why: "noPct", tag: "answered_intermediate_value", trace: `This divides ${q.N} by ${q.p}. To find a percent of a number, multiply.`, recipe: "inverted" }
           ],
           stem: `Without a long calculation, which of the following is closest to ${q.p}% of ${q.N}?`,
           solution: [
-            { latex: `${q.p}\\% \\approx ${FRIENDLY[q.p]}`, annotation: "Replace the percent by a friendly fraction to see the size of the answer." },
-            { latex: `${q.p}\\% \\text{ of } ${q.N} = ${key}`, annotation: "Choices that are 10 times too big or too small can be eliminated by magnitude." }
-          ],
-          hints: ["Check the size of the answer first: is the percent more or less than half?"]
+              { latex: `${q.p}\\% \\approx ${FRIENDLY[q.p]}`, annotation: `Replace ${q.p}% with a friendly fraction that is close to it.` },
+              { latex: `${FRIENDLY[q.p]} \\cdot ${q.N} = ${num(evalFriendly(q.p) * q.N)}`, annotation: `Find that fraction of ${q.N}. The answer is close to this.` },
+              { latex: `${num(q.p / 100)} \\cdot ${q.N} = ${key}`, annotation: "Compare the choices with that estimate. The exact value confirms it." }
+            ],
+          hints: ["Check the size of the answer first: is the percent more or less than half?", `${q.p}% is close to $${FRIENDLY[q.p]}$. About how much is that fraction of ${q.N}?`]
         });
       }, { p: 24, N: 800 });
     }
@@ -260,26 +268,32 @@ export const u8s2: SkillGen = {
       return attempt(() => ({ qn: rng.int(36, 44), mins: rng.int(2, 6) }), (q) => textDraft({
         variant: "triage", level: 2, steps: 1, closer: "which", kind: "label", keyText: TRI.late.key, params: q, errs: s2Late,
         specs: [
-          { why: "keep", tag: "time_sink_early_question", trace: "Kept spending time on one stubborn question.", recipe: "wrong-base" },
-          { why: "blank", tag: "blank_left_no_penalty", trace: "Left the answer blank, believing wrong answers are penalized.", recipe: "wrong-operation" },
-          { why: "back", tag: "backsolve_started_at_extreme", trace: "Began backsolving at the first choice on a question with no clear method.", recipe: "rule-almost-right" }
+          { why: "keep", tag: "time_sink_early_question", trace: `This could use all ${q.mins} minutes on one question. An easier question later is worth just as much.`, recipe: "wrong-base" },
+          { why: "blank", tag: "blank_left_no_penalty", trace: "The ACT does not take away points for wrong answers. A blank can never earn a point, but a guess can.", recipe: "wrong-operation" },
+          { why: "back", tag: "backsolve_started_at_extreme", trace: "Testing every choice in a long problem takes a lot of time, and you do not yet know what to test.", recipe: "rule-almost-right" }
         ],
         stem: `You are on question ${q.qn} of 45, and ${q.mins} minutes remain. After about 10 seconds of reading, the question looks like a long multi-step problem, and you do not see a first step. Which of the following is the best next move?`,
-        solution: [{ annotation: "Late questions are often the hardest, and every question is worth the same. Guess now (there is no penalty), mark the question, and spend the time on questions you can finish." }],
-        hints: ["There is no penalty for a wrong answer on the ACT."]
+        solution: [
+              { annotation: `Every question is worth the same, and you have ${q.mins} minutes left. A long problem with no clear first step could use all of them.` },
+              { annotation: "A wrong answer costs nothing, so guess now. Mark the question, and spend the time on questions you can finish." }
+            ],
+        hints: ["There is no penalty for a wrong answer on the ACT.", `You have ${q.mins} minutes for question ${q.qn} and the ${45 - q.qn} after it. What does a wrong guess cost?`]
       }), { qn: 42, mins: 4 });
     }
     if (which === 2) {
       return attempt(() => ({ n: rng.int(2, 5), secs: rng.pick([30, 45, 60]) }), (q) => textDraft({
         variant: "blank", level: 2, steps: 1, closer: "which", kind: "label", keyText: TRI.last.key, params: q, errs: s2Last,
         specs: [
-          { why: "blank", tag: "blank_left_no_penalty", trace: "Left questions blank, believing wrong answers are penalized.", recipe: "wrong-operation" },
-          { why: "check", tag: "time_sink_early_question", trace: "Used the last seconds to recheck instead of filling in blanks.", recipe: "wrong-base" },
-          { why: "one", tag: "time_sink_early_question", trace: "Spent the time on a single question and left the rest blank.", recipe: "stop-early" }
+          { why: "blank", tag: "blank_left_no_penalty", trace: "The ACT does not take away points for wrong answers. A guess can only help.", recipe: "wrong-operation" },
+          { why: "check", tag: "time_sink_early_question", trace: `This leaves ${q.n} questions blank. A blank can never earn a point.`, recipe: "wrong-base" },
+          { why: "one", tag: "time_sink_early_question", trace: `This uses all ${q.secs} seconds on one question. The other blanks can never earn a point.`, recipe: "stop-early" }
         ],
         stem: `There are ${q.secs} seconds left in the Math section, and ${q.n} questions have no answer marked. Which of the following is the best use of the remaining time?`,
-        solution: [{ annotation: "A blank answer can never score. A guess has a 1 in 4 chance, and a wrong answer costs nothing." }],
-        hints: ["How many points does a wrong answer cost?"]
+        solution: [
+              { latex: "\\frac{1}{4} > 0", annotation: "A blank answer never scores, and a wrong answer costs nothing. Each guess has a 1 in 4 chance." },
+              { latex: `${q.n} \\cdot \\frac{1}{4} = ${tex(Rational.of(q.n, 4))}`, annotation: `On average, ${q.n} guesses are worth this many correct answers. Blanks are worth 0.` }
+            ],
+        hints: ["How many points does a wrong answer cost?", `You have ${q.secs} seconds for ${q.n} questions. What can a guess gain, and what can it cost?`]
       }), { n: 3, secs: 45 });
     }
     if (which === 3) {
@@ -288,26 +302,33 @@ export const u8s2: SkillGen = {
         return textDraft({
           variant: "fastest", level: 2, steps: 1, closer: "which", kind: "label", keyText: calcKey(q), params: q, errs: s2Calc,
           specs: [
-            { why: "graph", tag: "calc_slower_than_mental", trace: "Chose a graph for an equation that takes two quick steps by hand.", recipe: "wrong-base" },
-            { why: "back", tag: "backsolve_started_at_extreme", trace: "Chose testing answers when the equation is quick to solve directly.", recipe: "rule-almost-right" },
-            { why: "guess", tag: "calc_slower_than_mental", trace: "Chose trial and error over a direct method.", recipe: "wrong-operation" }
+            { why: "graph", tag: "calc_slower_than_mental", trace: "This works, but typing two equations and finding where they cross takes longer than two short steps.", recipe: "wrong-base" },
+            { why: "back", tag: "backsolve_started_at_extreme", trace: "This works, but you may have to test several choices. Solving takes only two short steps.", recipe: "rule-almost-right" },
+            { why: "guess", tag: "calc_slower_than_mental", trace: "This may take many tries. Solving takes only two short steps.", recipe: "wrong-operation" }
           ],
           stem: `On a late question you need to solve $${q.a}x + ${q.b} = ${q.c}$ for $x$ in the least time. Which of the following is the fastest method?`,
-          solution: [{ annotation: "Two inverse steps by hand take about 10 seconds. Opening the calculator, typing and reading a graph takes longer." }],
-          hints: ["Count the steps by hand before reaching for the calculator."]
+          solution: [
+              { latex: `${q.a}x = ${q.c - q.b}`, annotation: `Subtract ${q.b} from both sides.` },
+              { latex: `x = ${q.x}`, annotation: `Divide both sides by ${q.a}.` },
+              { annotation: "That is two short steps. Typing a graph or testing the choices takes longer." }
+            ],
+          hints: ["Count the steps by hand before reaching for the calculator.", `By hand, the first step gives $${q.a}x = ${q.c - q.b}$. How many steps are left after that?`]
         });
       }, { a: 3, x: 5, b: 7, c: 0 });
     }
     return attempt(() => ({ vals: rng.int(0, 9) }), (q) => textDraft({
       variant: "backsolve", level: 2, steps: 1, closer: "which", kind: "label", keyText: TRI.mid.key, params: q, errs: s2Mid,
       specs: [
-        { why: "low", tag: "backsolve_started_at_extreme", trace: "Started backsolving at the smallest choice.", recipe: "wrong-side" },
-        { why: "high", tag: "backsolve_started_at_extreme", trace: "Started backsolving at the largest choice.", recipe: "wrong-base" },
-        { why: "rand", tag: "backsolve_started_at_extreme", trace: "Tested only the choice that looked familiar.", recipe: "overgeneralize" }
+        { why: "low", tag: "backsolve_started_at_extreme", trace: "If the smallest choice is too small, three choices are still left. A middle choice rules out more.", recipe: "wrong-side" },
+        { why: "high", tag: "backsolve_started_at_extreme", trace: "If the largest choice is too large, three choices are still left. A middle choice rules out more.", recipe: "wrong-base" },
+        { why: "rand", tag: "backsolve_started_at_extreme", trace: "A familiar number can come from a common mistake. One test should also tell you which way to go.", recipe: "overgeneralize" }
       ],
       stem: `A word problem has four numeric answer choices listed in increasing order, and you decide to backsolve by testing the choices in the equation. Which of the following is the best choice to test first?`,
-      solution: [{ annotation: "A middle choice splits the list: if it gives a result that is too big or too small, you know which way to go, and one test can rule out two choices." }],
-      hints: ["Numeric choices are listed in order, so one test can tell you which direction to move."]
+      solution: [
+              { annotation: "The choices are in order. If a middle choice is too large, every choice above it is too large as well. If it is too small, every choice below it is too small." },
+              { annotation: "So one test of a middle choice can rule out two choices. A test at either end may rule out only one." }
+            ],
+      hints: ["Numeric choices are listed in order, so one test can tell you which direction to move.", "Suppose you test the second choice and it is too large. Which other choices can you rule out right away?"]
     }), { vals: 0 });
   },
   verify(p) {

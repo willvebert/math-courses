@@ -4,7 +4,7 @@
  */
 import { Rational } from "@vdm/math-kernel";
 import { gcd, tracesMatch, type SkillGen, type WrongSpec } from "./kit.ts";
-import { attempt, money, numDraft, readItem, told } from "./build.ts";
+import { attempt, money, numDraft, readItem } from "./build.ts";
 import { exact } from "./util.ts";
 
 const R = (n: number, d = 1): Rational => Rational.of(n, d);
@@ -45,14 +45,14 @@ export const rootChange: SkillGen = {
     const root = (n: number | string): string => (z.mul ? `\\sqrt{${z.k}${typeof n === "number" ? `(${n})` : n}}` : `\\sqrt{\\frac{${n}}{${z.k}}}`);
     return numDraft({
       variant: "rootChange", level: 5, steps: 3, closer: "howmany", modeling: true, key, params: q, errs: rootErr,
-      specs: near(key, rootErr, q, told([
+      specs: near(key, rootErr, q, [
         { why: "total", tag: "wrong_target_quantity", trace: `Found the new value of ${r.v}, not how much it goes up.`, recipe: "stop-early" },
         { why: "onlyM", tag: "freshman_square", trace: `Squared only the change in the ${r.out}, not the whole new ${r.out}.`, recipe: "missing-term" },
         { why: "linear", tag: "radical_distribution_error", trace: `Assumed that ${r.v} and the ${r.out} grow at the same rate, as if there were no square root.`, recipe: "overgeneralize" },
         { why: "noK", tag: "answered_intermediate_value", trace: `Subtracted the squares and forgot the ${z.k} under the root.`, recipe: "wrong-operation" },
         { why: "newY", tag: "answered_intermediate_value", trace: `Stopped at the new ${r.out}.`, recipe: "read-input" },
         { why: "sum", tag: "wrong_target_quantity", trace: `Added the old and new values of ${r.v} instead of subtracting.`, recipe: "sign-slip" }
-      ])),
+      ]),
       stem: r.stem(q),
       solution: [
         { latex: `${root(x)} = ${z.y}`, annotation: `Find the ${r.out} now.` },
@@ -60,7 +60,7 @@ export const rootChange: SkillGen = {
         { latex: `${root(r.v)} = ${y1} \\quad\\Rightarrow\\quad ${r.v} = ${z.mul ? `\\frac{${y1}^2}{${z.k}}` : `${z.k}(${y1}^2)`} = ${x1}`, annotation: "Square both sides, then solve." },
         { latex: `${x1} - ${x} = ${key}`, annotation: "The question asks for the increase, so subtract the starting value." }
       ],
-      hints: [`What is the ${r.out} now, before anything changes?`, `Add ${z.m} to that ${r.out} and solve the model for the new value of ${r.v}. Then reread what the question asks for.`]
+      hints: [`What is the ${r.out} now, before anything changes?`, `The ${r.out} is now $${root(x)}$. Work that out and add ${z.m}. What value of $${r.v}$ gives the new ${r.out}?`]
     });
   }, { c: 2, mul: false, k: 16, y: 2, m: 1 }),
   verify(p) {
@@ -100,14 +100,14 @@ export const rateSaves: SkillGen = {
     const q = { ...z, N }, P = z.r * r2;
     return numDraft({
       variant: "rateSaves", level: 5, steps: 4, closer: "what", modeling: true, key: z.r, params: q, errs: rateErr,
-      specs: near(z.r, rateErr, q, told([
+      specs: near(z.r, rateErr, q, [
         { why: "faster", tag: "extraneous_root_unchecked", trace: `Dropped the sign of the negative solution, $-${r2}$. That number is the faster rate, not the one asked for.`, recipe: "extraneous" },
         { why: "time", tag: "wrong_target_quantity", trace: `Found the number of ${k.t}s it takes now, not the rate.`, recipe: "stop-early" },
         { why: "newTime", tag: "wrong_target_quantity", trace: `Found the number of ${k.t}s it takes at the faster rate.`, recipe: "wrong-side" },
         { why: "perT", tag: "fixed_vs_rate_swapped", trace: `Divided by the ${z.t} ${z.t === 1 ? k.t : `${k.t}s`} saved, as if that were the whole time.`, recipe: "read-input" },
         { why: "slower", tag: "answered_intermediate_value", trace: `Subtracted ${z.a} from the rate one extra time.`, recipe: "sign-slip" },
         { why: "middle", tag: "answered_intermediate_value", trace: "Gave the rate halfway between the two rates.", recipe: "rule-almost-right" }
-      ])),
+      ]),
       stem: k.stem(q),
       solution: [
         { latex: `\\frac{${N}}{r} - \\frac{${N}}{r + ${z.a}} = ${z.t}`, annotation: `Let $r$ be the rate asked for. Time is amount divided by rate, and the two times differ by ${z.t}.` },
@@ -115,7 +115,7 @@ export const rateSaves: SkillGen = {
         { latex: `r^2 + ${z.a}r - ${P} = 0`, annotation: "Simplify and move everything to one side." },
         { latex: `(r - ${z.r})(r + ${r2}) = 0`, annotation: `Factor. A rate cannot be negative, so the solution $-${r2}$ is rejected and $r = ${z.r}$.` }
       ],
-      hints: [`Write the time at each rate as a fraction with ${N} on top.`, `The two times differ by ${z.t}. Write that as an equation, then multiply to clear the denominators.`]
+      hints: [`Write the time at each rate as a fraction with ${N} on top.`, `Call the rate $r$. The two times are $\\frac{${N}}{r}$ and $\\frac{${N}}{r + ${z.a}}$, and they differ by ${z.t}. Write that as an equation.`]
     });
   }, { c: 1, r: 30, a: 10, t: 5 }),
   verify(p) {
@@ -159,7 +159,7 @@ export const wholeUnits: SkillGen = {
       if (A % 9 === 0) return null;
       return numDraft({
         variant: "wholeUnits", level: 5, steps: 4, closer: "what", modeling: true, key, params: q, errs: costErr,
-        specs: near(key, costErr, q, told([
+        specs: near(key, costErr, q, [
           { why: "down", tag: "integer_range_extreme_missed", trace: `Rounded down to ${n - 1} square yards, which does not cover the floor.`, recipe: "off-by-one" },
           { why: "three", tag: "unit_mismatch_in_setup", trace: "Divided the square feet by 3. A square yard is 3 feet by 3 feet, so it holds 9 square feet.", recipe: "not-powered" },
           { why: "noFee", tag: "answered_intermediate_value", trace: "Found the cost of the carpet and left out the installation.", recipe: "stop-early" },
@@ -167,7 +167,7 @@ export const wholeUnits: SkillGen = {
           { why: "downNoFee", tag: "answered_intermediate_value", trace: "Rounded the square yards down and left out the installation.", recipe: "missing-term" },
           { why: "noConvert", tag: "unit_mismatch_in_setup", trace: "Charged the price per square yard for every square foot.", recipe: "scale-unit" },
           { why: "sides", tag: "unit_mismatch_in_setup", trace: "Rounded each side up to whole yards before multiplying, which buys more carpet than needed.", recipe: "rule-almost-right" }
-        ])),
+        ]),
         stem: `A rectangular room is ${q.L} feet long and ${q.W} feet wide. Carpet is sold only in whole square yards, at ${money(q.c)} per square yard, and installation costs ${money(q.f)}. What is the least possible total cost, in dollars, to carpet the entire floor?`,
         solution: [
           { latex: `${q.L} \\cdot ${q.W} = ${A}`, annotation: "Find the area of the floor in square feet." },
@@ -175,27 +175,27 @@ export const wholeUnits: SkillGen = {
           { latex: `${n} \\cdot ${q.c} = ${n * q.c}`, annotation: "Find the cost of the carpet." },
           { latex: `${n * q.c} + ${q.f} = ${key}`, annotation: "Add the installation cost." }
         ],
-        hints: ["How many square feet are in one square yard? Draw a square that is 3 feet on each side.", "You cannot buy part of a square yard. Which way must you round so the floor is covered?"]
+        hints: ["How many square feet are in one square yard? Draw a square that is 3 feet on each side.", `The floor is $${q.L} \\times ${q.W}$ square feet. Divide that by 9. You cannot buy part of a square yard, so which way must you round?`]
       });
     }
     const k = CUTS.find((x) => x.kind === q.kind)!, all = q.L * q.W, cut = q.l * q.w, A = all - cut, n = up(A, q.cov), key = n * q.c;
     if (A % q.cov === 0 || n < 3 || q.w > q.l || q.w >= q.W - 2 || up(all, q.cov) < n + 2) return null;
     return numDraft({
       variant: "wholeUnits", level: 5, steps: 4, closer: "what", modeling: true, key, params: q, errs: costErr,
-      specs: near(key, costErr, q, told([
+      specs: near(key, costErr, q, [
         { why: "down", tag: "integer_range_extreme_missed", trace: `Rounded down to ${n - 1} ${k.pack}s, which is not enough.`, recipe: "off-by-one" },
         { why: "part", tag: "integer_range_extreme_missed", trace: `Paid for part of a ${k.pack}. Only whole ${k.pack}s can be bought.`, recipe: "overgeneralize" },
         { why: "whole", tag: "composite_area_double_count", trace: `Forgot to subtract the ${k.cut}.`, recipe: "missing-term" },
         { why: "plus", tag: "composite_area_double_count", trace: `Added the area of the ${k.cut} instead of subtracting it.`, recipe: "wrong-operation" },
         { why: "extra", tag: "integer_range_extreme_missed", trace: `Bought one more ${k.pack} than needed after already rounding up.`, recipe: "rule-almost-right" }
-      ])),
+      ]),
       stem: k.stem(q),
       solution: [
         { latex: `${q.L} \\cdot ${q.W} - ${q.l} \\cdot ${q.w} = ${A}`, annotation: `Subtract the area of the ${k.cut} from the whole area.` },
         { latex: `${A} \\div ${q.cov} > ${n - 1}`, annotation: `More than ${n - 1} ${k.pack}s are needed, so ${n} must be bought.` },
         { latex: `${n} \\cdot ${q.c} = ${key}`, annotation: `Multiply by the price of one ${k.pack}.` }
       ],
-      hints: [`What area does the ${k.pack === "bag" ? "seed" : "paint"} have to cover? It is not the whole rectangle.`, `You cannot buy part of a ${k.pack}. Which way must you round?`]
+      hints: [`What area does the ${k.pack === "bag" ? "seed" : "paint"} have to cover? It is not the whole rectangle.`, `Subtract $${q.l} \\times ${q.w}$ from $${q.L} \\times ${q.W}$, and then divide by ${q.cov}. You cannot buy part of a ${k.pack}, so which way must you round?`]
     });
   }, { kind: "carpet", L: 20, W: 12, c: 9, f: 50 }); },
   verify(p) {
@@ -228,14 +228,14 @@ export const pens: SkillGen = {
     const key = 2 * len + (2 + q.p) * q.w, one = q.p === 1;
     return numDraft({
       variant: "pens", level: 5, steps: 4, closer: "howmany", modeling: true, key, params: q, errs: pensErr,
-      specs: near(key, pensErr, q, told([
+      specs: near(key, pensErr, q, [
         { why: "noDiv", tag: "answered_intermediate_value", trace: `Found the ${fence} around the outside and left out the inside ${one ? fence : `${fence}s`}.`, recipe: "stop-early" },
         { why: "parallel", tag: "answered_intermediate_value", trace: `Made the inside ${one ? fence : `${fence}s`} as long as the length, not the width.`, recipe: "wrong-side" },
         { why: "half", tag: "answered_intermediate_value", trace: `Counted each outside side once. A rectangle has two lengths and two widths.`, recipe: "missing-term" },
         { why: "extra", tag: "sequence_term_slip", trace: `Counted ${q.p + 1} inside ${fence}s, one for each part. It takes only ${q.p} to make ${q.p + 1} parts.`, recipe: "off-by-one" },
         { why: "shared", tag: "composite_area_double_count", trace: `Counted each inside ${fence} twice, once for the part on each side of it.`, recipe: "wrong-operation" },
         { why: "onlyDiv", tag: "composite_area_double_count", trace: `Left out the two outside ${fence}s along the width.`, recipe: "read-input" }
-      ])),
+      ]),
       stem: `The length of a rectangular ${thing} is ${times(q.k)} its width, and the area of the ${thing} is ${A} square ${unit}. A ${fence} will be built around the ${thing}. ${COUNT[q.p]} more ${one ? fence : `${fence}s`} parallel to the width will divide the ${thing} into ${EQUAL[q.p + 1]} equal ${parts}. How many ${unit} of ${stuff} are needed in all?`,
       solution: [
         { latex: `${q.k}w \\cdot w = ${A} \\quad\\Rightarrow\\quad w^2 = ${q.w * q.w}`, annotation: `Let $w$ be the width. The length is $${q.k}w$.` },
@@ -243,7 +243,7 @@ export const pens: SkillGen = {
         { latex: `2(${len}) + 2(${q.w}) = ${2 * len + 2 * q.w}`, annotation: `Find the ${fence} around the outside.` },
         { latex: `${2 * len + 2 * q.w} + ${one ? "" : `${q.p}(`}${q.w}${one ? "" : ")"} = ${key}`, annotation: `Add ${one ? `the inside ${fence}, which is` : `the ${q.p} inside ${fence}s, each`} as long as the width.` }
       ],
-      hints: ["Draw the rectangle. Call the width $w$ and write the length and the area with $w$.", `Mark every ${fence} on your drawing, inside and outside. How many of them are as long as the width?`]
+      hints: ["Draw the rectangle. Call the width $w$ and write the length and the area with $w$.", `The width times the length is $w \\cdot ${q.k}w = ${A}$. Find $w$. Then mark every ${fence} on your drawing. How many are as long as the width?`]
     });
   }, { c: 0, k: 3, w: 20, p: 1 }),
   verify(p) {
@@ -282,7 +282,7 @@ export const twoPaces: SkillGen = {
     const c = PACE[q.c]!, v = q.b === 2 ? "doubles" : "triples", nA = t / q.p1, nB = t / q.p2;
     return numDraft({
       variant: "twoPaces", level: 5, steps: 4, closer: "howmany", modeling: true, key: t, params: q, errs: paceErr,
-      specs: near(t, paceErr, q, told(([
+      specs: near(t, paceErr, q, ([
         { why: "reach", tag: "answered_intermediate_value", trace: `Found when the first amount reaches ${B}, but the second amount has grown by then.`, recipe: "stop-early" },
         { why: "slow", tag: "exponent_period_mult_vs_div", trace: `Used only the slower pace of ${q.p2} ${c.unit}s.`, recipe: "wrong-side" },
         { why: "both", tag: "exponent_period_mult_vs_div", trace: `Added the two paces of ${q.p1} and ${q.p2} ${c.unit}s.`, recipe: "wrong-operation" },
@@ -290,15 +290,15 @@ export const twoPaces: SkillGen = {
         { why: "ratio", tag: "exponent_period_mult_vs_div", trace: `Used ${q.b ** q.j}, how many times as large the second amount starts, in place of the exponent ${q.j}.`, recipe: "wrong-base" },
         { why: "over", tag: "sequence_term_slip", trace: `Went one step of ${q.p2} ${c.unit}s too far.`, recipe: "off-by-one" },
         { why: "product", tag: "exponent_period_mult_vs_div", trace: `Multiplied ${q.p1} and ${q.p2} and ignored the starting amounts.`, recipe: "overgeneralize" }
-      ] as WrongSpec[]).filter((s) => (s.why !== "ratio" || q.b ** q.j <= 9) && (s.why !== "slow" || paceErr.slow(q) !== t)))),
+      ] as WrongSpec[]).filter((s) => (s.why !== "ratio" || q.b ** q.j <= 9) && (s.why !== "slow" || paceErr.slow(q) !== t))),
       stem: c.stem(q, q.P, B, v),
       solution: [
         { latex: `${q.P} \\cdot ${q.b}^{t/${q.p1}} = ${B} \\cdot ${q.b}^{t/${q.p2}}`, annotation: `Write both amounts after $t$ ${c.unit}s. The exponent counts how many times each one ${v}.` },
         { latex: `${B} = ${q.P} \\cdot ${q.b}^${q.j}`, annotation: `Write the larger start with the smaller one, so everything has base ${q.b}.` },
         { latex: `\\frac{t}{${q.p1}} = ${q.j} + \\frac{t}{${q.p2}}`, annotation: "The bases match, so the exponents must be equal." },
-        { latex: `t = ${t}`, annotation: `Solve for $t$. Check: the first amount ${v} ${nA} times and the second ${nB === 1 ? "once" : `${nB} times`}, and both reach ${q.P * q.b ** nA}.` }
+        { latex: `\\frac{t}{${q.p1}} - \\frac{t}{${q.p2}} = ${q.j} \\quad\\Rightarrow\\quad t = ${t}`, annotation: `Solve for $t$. Check: the first amount ${v} ${nA} times and the second ${nB === 1 ? "once" : `${nB} times`}, and both reach ${q.P * q.b ** nA}.` }
       ],
-      hints: [`How many times would ${q.P} have to ${q.b === 2 ? "double" : "triple"} to reach ${B}?`, `Make a table for both amounts, or write each one with the exponent $\\frac{t}{\\text{pace}}$ and compare exponents.`]
+      hints: [`How many times would ${q.P} have to ${q.b === 2 ? "double" : "triple"} to reach ${B}?`, `After $t$ ${c.unit}s, the first amount is $${q.P} \\cdot ${q.b}^{t/${q.p1}}$. Write the second amount the same way, starting from ${B}, and set them equal.`]
     });
   }, { c: 0, p1: 3, p2: 6, b: 3, j: 1, P: 50 }),
   verify(p) {
@@ -335,13 +335,13 @@ export const leftovers: SkillGen = {
     if (key < 2) return null;
     return numDraft({
       variant: "leftovers", level: 7, steps: 4, closer: "howmany", key, params: q, errs: leftErr,
-      specs: near(key, leftErr, q, told(([
+      specs: near(key, leftErr, q, ([
         { why: "full", tag: "answered_intermediate_value", trace: `Used ${z.k * M}, a multiple of all three group sizes, and forgot to take away the ${z.s} that ${z.s === 1 ? "is" : "are"} missing.`, recipe: "stop-early" },
         { why: "plus", tag: "less_than_order_reversed", trace: `Added ${z.s} to the common multiple instead of subtracting.`, recipe: "sign-slip" },
         { why: "pattern", tag: "must_be_true_single_example", trace: `Assumed that a group of ${z.m} would also come up ${z.s} short.`, recipe: "overgeneralize" },
         { why: "missing", tag: "wrong_target_quantity", trace: `Found how many more ${c.noun} would complete the last group.`, recipe: "inverted" },
         { why: "other", tag: "integer_range_extreme_missed", trace: `Used ${z.k > 1 ? n - M : n + M}, which fits the leftovers but is outside the range given.`, recipe: "rule-almost-right" }
-      ] as WrongSpec[]).filter((s) => (leftErr as any)[s.why](q) > 0))),
+      ] as WrongSpec[]).filter((s) => (leftErr as any)[s.why](q) > 0)),
       stem: `${c.box(lo, hi)} ${c.one(z.g[0], r(z.g[0]), true)}; ${c.one(z.g[1], r(z.g[1]), false)}; and ${c.one(z.g[2], r(z.g[2]), false)}. ${c.ask(z.m)}`,
       solution: [
         { latex: `${z.g.map((d: number) => `${d} - ${r(d)} = ${z.s}`).join(", \\quad ")}`, annotation: `Each time, the last group is ${z.s} short. So ${z.s} more would make a multiple of all three sizes.` },
@@ -349,7 +349,7 @@ export const leftovers: SkillGen = {
         { latex: `${z.k === 1 ? M : `${z.k}(${M})`} - ${z.s} = ${n}`, annotation: `This is the only number of this kind between ${lo} and ${hi}.` },
         { latex: `${n} = ${z.m}(${Math.floor(n / z.m)}) + ${key}`, annotation: `Divide by ${z.m}. The remainder is the number left over.` }
       ],
-      hints: ["Compare each leftover with the size of its group. How many more would fill the last group each time?", `Add that number and you have a multiple of ${z.g[0]}, ${z.g[1]} and ${z.g[2]}. Which one fits the range?`]
+      hints: ["Compare each leftover with the size of its group. How many more would fill the last group each time?", `With groups of ${z.g[0]}, ${r(z.g[0])} are left over. How many more would fill the last group? Add that to the total, and you have a multiple of ${z.g[0]}, ${z.g[1]} and ${z.g[2]}.`]
     });
   }, { c: 1, g: [6, 8, 9], s: 2, k: 2, m: 11 } as any),
   verify(p) {
@@ -390,7 +390,7 @@ export const totalsMeet: SkillGen = {
     const c = MEET[z.c]!, S = (z.n * (z.a + lastA)) / 2;
     return numDraft({
       variant: "totalsMeet", level: 7, steps: 4, closer: "howmany", modeling: true, key: z.n, params: q, errs: meetErr,
-      specs: near(z.n, meetErr, q, told([
+      specs: near(z.n, meetErr, q, [
         { why: "same", tag: "wrong_target_quantity", trace: `Found the ${c.p} when the two ${c.p}ly amounts match, not when the totals match.`.replace("dayly", "daily"), recipe: "stop-early" },
         { why: "gaps", tag: "sequence_term_slip", trace: `Counted the changes between the first ${c.p} and the last, which is one fewer than the number of ${c.p}s.`, recipe: "off-by-one" },
         { why: "half", tag: "answered_intermediate_value", trace: `Divided the gap on the first ${c.p} by how fast it closes and stopped.`, recipe: "read-input" },
@@ -398,15 +398,15 @@ export const totalsMeet: SkillGen = {
         { why: "ignore", tag: "answered_intermediate_value", trace: "Used the increase and ignored the decrease.", recipe: "missing-term" },
         { why: "ignoreUp", tag: "answered_intermediate_value", trace: "Used the decrease and ignored the increase.", recipe: "wrong-base" },
         { why: "minus", tag: "distribute_negative_dropped", trace: "Subtracted the two changes. One amount rises and the other falls, so the gap closes by their sum.", recipe: "sign-slip" }
-      ])),
+      ]),
       stem: c.stem(q),
       solution: [
         { latex: `\\text{total} = n \\cdot \\frac{\\text{first} + \\text{last}}{2}`, annotation: `Both totals cover the same number of ${c.p}s, $n$. So they are equal when first plus last is the same for both.` },
         { latex: `${z.a} + [${z.a} + ${z.d === 1 ? "" : z.d}(n - 1)] = ${q.b} + [${q.b} - ${z.e === 1 ? "" : z.e}(n - 1)]`, annotation: `Write first plus last for each. There are $n - 1$ changes in $n$ ${c.p}s.` },
         { latex: `${z.d + z.e}(n - 1) = ${2 * D}`, annotation: "Collect the terms with $n - 1$ on one side." },
-        { latex: `n = ${z.n}`, annotation: `Divide, then add 1. Check: both totals are ${S}.` }
+        { latex: `n - 1 = ${2 * D} \\div ${z.d + z.e} = ${z.n - 1} \\quad\\Rightarrow\\quad n = ${z.n}`, annotation: `Divide, then add 1. Check: both totals are ${S}.` }
       ],
-      hints: [`When the totals match, one person has done more at the end and the other did more at the start. Will the amounts for that last ${c.p} be equal?`.replace("one person has done more at the end and the other did more at the start", "one side is ahead at the end and the other was ahead at the start"), `The total for $n$ ${c.p}s is $n$ times the average of the first and last amounts. What must be true if the totals and $n$ are the same?`]
+      hints: [`When the totals match, one person has done more at the end and the other did more at the start. Will the amounts for that last ${c.p} be equal?`.replace("one person has done more at the end and the other did more at the start", "one side is ahead at the end and the other was ahead at the start"), `One side starts at ${z.a} and goes up by ${z.d}. The other starts at ${q.b} and goes down by ${z.e}. The totals match when first plus last is the same for both.`]
     });
   }, { c: 0, a: 10, d: 4, e: 2, n: 11 }),
   verify(p) {
@@ -437,39 +437,39 @@ export const cutBox: SkillGen = {
       const key = (L - 2) * (W - 2), sheet = ["cardboard", "metal"][q.c]!, made = ["box with no top", "tray"][q.c]!;
       return numDraft({
         variant: "cutBox", level: 5, steps: 4, closer: "value", modeling: true, key, params: q, errs: boxErr,
-        specs: near(key, boxErr, q, told([
+        specs: near(key, boxErr, q, [
           { why: "once", tag: "binomial_coefficient_slip", trace: "Took $x$ off each side once. A square is cut from both ends, so each side loses $2x$.", recipe: "rule-almost-right" },
           { why: "noLead", tag: "binomial_coefficient_slip", trace: "Left out $a$, the coefficient of $x^3$.", recipe: "stop-early" },
           { why: "noMiddle", tag: "freshman_square", trace: "Multiplied only the first terms and the last terms, so the $x^2$ term is missing.", recipe: "missing-term" },
           { why: "plus", tag: "distribute_negative_dropped", trace: "Lost the negative sign on the $x^2$ term.", recipe: "sign-slip" },
           { why: "oneSide", tag: "binomial_coefficient_slip", trace: "Took $2x$ off the length but only $x$ off the width.", recipe: "wrong-side" }
-        ])),
+        ]),
         stem: `A rectangular sheet of ${sheet} is ${L} inches long and ${W} inches wide. A square with sides $x$ inches long is cut from each corner, and the sides are folded up to make a ${made}. The volume of the ${made.replace(" with no top", "")}, in cubic inches, is $ax^3 + bx^2 + cx$, where $a$, $b$ and $c$ are constants. What is the value of $a + b + c$?`,
         solution: [
           { latex: `V = x(${L} - 2x)(${W} - 2x)`, annotation: "The height is $x$. The length and the width each lose $x$ at both ends." },
           { latex: `V = 4x^3 - ${2 * (L + W)}x^2 + ${L * W}x`, annotation: "Expand and match the coefficients." },
           { latex: `4 + (-${2 * (L + W)}) + ${L * W} = ${key}`, annotation: `Add the coefficients. Shortcut: put $x = 1$ into the first line to get $(${L - 2})(${W - 2})$.` }
         ],
-        hints: ["Sketch the sheet with a square missing from each corner. How long is the bottom of the box after the cuts?", "Write the volume as height times length times width, then expand. Or ask what value of $x$ turns $ax^3 + bx^2 + cx$ into $a + b + c$."]
+        hints: ["Sketch the sheet with a square missing from each corner. How long is the bottom of the box after the cuts?", `The height is $x$, the length is $${L} - 2x$ and the width is $${W} - 2x$. Multiply and expand. Or ask what value of $x$ turns $ax^3 + bx^2 + cx$ into $a + b + c$.`]
       });
     }
     const key = 4 + 2 * (L + W), [thing, edge] = ([["photograph", "frame"], ["poster", "border"]] as const)[q.c]!;
     return numDraft({
       variant: "cutBox", level: 5, steps: 4, closer: "value", modeling: true, key, params: q, errs: boxErr,
-      specs: near(key, boxErr, q, told([
+      specs: near(key, boxErr, q, [
         { why: "once", tag: "binomial_coefficient_slip", trace: `Added $x$ to each side once. The ${edge} is on both sides, so each length grows by $2x$.`, recipe: "rule-almost-right" },
         { why: "noLead", tag: "binomial_coefficient_slip", trace: "Left out $a$, which comes from the four corners.", recipe: "stop-early" },
         { why: "oneSide", tag: "binomial_coefficient_slip", trace: "Added $2x$ to the length but only $x$ to the width.", recipe: "wrong-side" },
         { why: "whole", tag: "wrong_target_quantity", trace: `Used the area of the ${thing} and the ${edge} together.`, recipe: "wrong-base" },
         { why: "middleOnly", tag: "binomial_coefficient_slip", trace: `Counted the ${edge} along only one length and one width.`, recipe: "missing-term" }
-      ])),
+      ]),
       stem: `A rectangular ${thing} is ${L} inches long and ${W} inches wide. ${edge === "frame" ? "A frame" : "A border"} that is $x$ inches wide surrounds the ${thing} on all four sides. For all positive values of $x$, the area of the ${edge} alone, in square inches, is $ax^2 + bx$, where $a$ and $b$ are constants. What is the value of $a + b$?`,
       solution: [
         { latex: `(${L} + 2x)(${W} + 2x) - ${L} \\cdot ${W}`, annotation: `Take the ${thing} away from the whole rectangle. The ${edge} adds $x$ at both ends of each side.` },
         { latex: `4x^2 + ${2 * (L + W)}x`, annotation: "Expand and simplify, then match the coefficients." },
         { latex: `4 + ${2 * (L + W)} = ${key}`, annotation: `Add $a$ and $b$.` }
       ],
-      hints: [`How long and how wide is the whole rectangle, with the ${edge} included?`, `Subtract the area of the ${thing}, expand, and match the coefficients of $x^2$ and $x$.`]
+      hints: [`How long and how wide is the whole rectangle, with the ${edge} included?`, `The whole rectangle is $${L} + 2x$ by $${W} + 2x$. Subtract the area of the ${thing}, $${L} \\times ${W}$, and expand.`]
     });
   }, { kind: "box", c: 0, L: 14, W: 10 }),
   verify(p) {
@@ -515,7 +515,7 @@ export const twoHeights: SkillGen = {
     const a = z.ad === 1 ? `${z.up ? "" : "-"}1` : `${z.up ? "" : "-"}\\frac{1}{${z.ad}}`, op = z.up ? "+" : "-";
     return numDraft({
       variant: "twoHeights", level: 6, steps: 4, closer: "what", modeling: true, key, params: q, errs: bowErr,
-      specs: near(Math.max(key, z.up ? 0 : z.H / 4), bowErr, q, told([
+      specs: near(Math.max(key, z.up ? 0 : z.H / 4), bowErr, q, [
         { why: "drop", tag: "answered_intermediate_value", trace: `Found how far the height is from the ${k.top} height and stopped.`, recipe: "stop-early" },
         { why: "straight", tag: "rate_of_change_vs_value", trace: "Used a straight line from the vertex. A parabola does not change at a constant rate.", recipe: "overgeneralize" },
         { why: "aOne", tag: "axis_of_symmetry_not_midpoint", trace: "Found the vertex but took $a$ to be 1 or $-1$ without using the given height.", recipe: "missing-term" },
@@ -526,7 +526,7 @@ export const twoHeights: SkillGen = {
         { why: "fromPoint", tag: "axis_of_symmetry_not_midpoint", trace: `Measured from the point ${x1} feet out instead of from the vertex.`, recipe: "wrong-base" },
         { why: "addH1", tag: "answered_intermediate_value", trace: `${z.up ? "Added to" : "Subtracted from"} ${h1}, the height at the given points, instead of the height at the vertex.`, recipe: "wrong-side" },
         { why: "far", tag: "axis_of_symmetry_not_midpoint", trace: `Used ${x2} feet, the farther point, as the distance to the vertex.`, recipe: "inverted" }
-      ])),
+      ]),
       stem: k.stem(q),
       solution: [
         { latex: `\\frac{${x1} + ${x2}}{2} = ${z.v}`, annotation: `The heights match, so the vertex is halfway between, ${z.v} feet from the start. Its height is ${z.H}.` },
@@ -567,13 +567,13 @@ export const touchCross: SkillGen = {
     const at0 = cubic(z.r, z.s, 0);
     return numDraft({
       variant: "touchCross", level: 6, steps: 4, closer: "value", key, params: q, errs: touchErr,
-      specs: near(key, touchErr, q, told([
+      specs: near(key, touchErr, q, [
         { why: "lead", tag: "answered_intermediate_value", trace: "Left out the constant in front and never used the $y$-intercept.", recipe: "missing-term" },
         { why: "single", tag: "answered_intermediate_value", trace: `Used the factor $${f(z.r)}$ only once. A graph that touches the axis without crossing it needs a squared factor.`, recipe: "rule-almost-right" },
         { why: "swapped", tag: "answered_intermediate_value", trace: `Squared $${f(z.s)}$, the factor where the graph crosses, instead of $${f(z.r)}$.`, recipe: "wrong-side" },
         { why: "signs", tag: "factor_theorem_sign", trace: "Used the wrong sign in both factors.", recipe: "sign-slip" },
         { why: "negate", tag: "distribute_negative_dropped", trace: "Lost a negative sign when solving for the constant in front.", recipe: "inverted" }
-      ]), 5),
+      ], 5),
       stem: `The function $f$ is a polynomial function of degree 3. In the standard $(x, y)$ coordinate plane, the graph of $y = f(x)$ touches the $x$-axis at $(${z.r}, 0)$ without crossing it, crosses the $x$-axis at $(${z.s}, 0)$, and crosses the $y$-axis at $(0, ${c})$. What is the value of $f(${z.t})$?`,
       solution: [
         { latex: `f(x) = a(${f(z.r)})^2(${f(z.s)})`, annotation: "The graph touches without crossing where a factor is squared. The degree is 3, so there is one more factor." },
@@ -581,7 +581,7 @@ export const touchCross: SkillGen = {
         { latex: `a = ${z.a}`, annotation: `Divide by ${at0}.` },
         { latex: `${z.a}(${z.t - z.r})^2(${z.t - z.s}) = ${key}`, annotation: `Put $x = ${z.t}$ into $f(x) = ${z.a}(${f(z.r)})^2(${f(z.s)})$. The factors are ${z.t - z.r} and ${z.t - z.s}.` }
       ],
-      hints: ["What does a factor look like when the graph touches the $x$-axis but does not cross it?", `Write $f(x) = a(\\ldots)^2(\\ldots)$ and use the point $(0, ${c})$ to find $a$.`]
+      hints: ["What does a factor look like when the graph touches the $x$-axis but does not cross it?", `Write $f(x) = a(${f(z.r)})^2(${f(z.s)})$. Then put in $x = 0$ and $f(0) = ${c}$ to find $a$.`]
     });
   }, { r: 2, s: -1, a: 2, t: 4 }),
   verify(p) {

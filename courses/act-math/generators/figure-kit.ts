@@ -5,7 +5,7 @@
 import type { ProblemObject, VisualSpec } from "@vdm/contracts";
 import { Rational, type Rng } from "@vdm/math-kernel";
 import { tex, tracesMatch, type Cand, type Closer, type Draft, type Recipe, type SkillGen } from "./kit.ts";
-import { attempt, numDraft, readItem, textDraft, told, type Errs } from "./build.ts";
+import { attempt, numDraft, readItem, textDraft, type Errs } from "./build.ts";
 
 export type Q = Record<string, any>;
 export type Pt = readonly [number, number];
@@ -56,7 +56,7 @@ export function figure(t: FigureSpec): FigureType {
       variant: t.variant, level: t.level, steps: t.steps, closer: t.closer, stem: it.stem, hints: it.hints, params: q, errs: t.errs,
       ...(t.modeling ? { modeling: true } : {}), ...(FADED.has(t.skill) ? { fade: true } : {}),
       solution: it.sol.map(([annotation, latex]) => ({ annotation, ...(latex ? { latex } : {}) })),
-      specs: told(it.wrong.filter(([why]) => fair(why)).map(([why, tag, recipe, trace]) => ({ why, tag, recipe, trace })))
+      specs: it.wrong.filter(([why]) => fair(why)).map(([why, tag, recipe, trace]) => ({ why, tag, recipe, trace }))
     };
     const d = typeof it.key === "string" ? textDraft({ ...common, kind: "latex", keyText: it.key }) : numDraft({ ...common, key: it.key });
     return d && { ...d, visual: it.visual };
