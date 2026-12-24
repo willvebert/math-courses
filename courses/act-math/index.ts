@@ -1,5 +1,5 @@
 /**
- * Enhanced ACT Math v2 cartridge: 9 units, 46 skills, 46 lessons, 21 Micro-Labs, 36 assessments, formula deck.
+ * Enhanced ACT Math v2 cartridge: 9 units, 46 skills, 46 lessons, 21 Micro-Labs, 37 assessments, formula deck.
  */
 import { defineCourse, type CourseModule, type Lesson, type MicroLab } from "@vdm/contracts";
 import { config } from "./config.ts";

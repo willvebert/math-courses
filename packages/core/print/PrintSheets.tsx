@@ -3,14 +3,14 @@
  * `renderPrint`, so print never falls behind the interactive renderers. Answer keys and rubrics render only
  * when the caller passes `staff` (tutor/admin) as well as asking for them.
  */
-import type { ComponentChildren } from "preact";
+import { Fragment, type ComponentChildren } from "preact";
 import type { CourseConfig, FRQPacket, SyncStateV2 } from "@vdm/contracts";
 import { ItemPrint } from "../items/renderers.tsx";
 import { AnswerKey } from "../items/parts.tsx";
 import { RichText, TeX } from "../render/RichMath.tsx";
 import { Visual } from "../visuals/Visual.tsx";
 import type { CalculatorUse } from "../exam/build.ts";
-import type { FormPacket, GuidedNotes, PacketItem, PracticeSheet } from "./packets.ts";
+import type { FormPacket, GuidedNotes, PacketItem, PacketSection, PracticeSheet } from "./packets.ts";
 
 export function PrintHeader(props: { title: string; subtitle?: string; nameLine?: boolean }) {
   return (
@@ -53,17 +53,29 @@ function ItemsList(props: { items: readonly PacketItem[]; showAnswer?: boolean }
 }
 
 /** Separate answer-key page (tutor/admin only). */
-export function AnswerKeyPage(props: { title: string; items: readonly PacketItem[] }) {
+export function AnswerKeyPage(props: { title: string; items: readonly PacketItem[]; sections?: readonly PacketSection[] }) {
+  const unscored = props.items.filter((it) => it.unscored).length;
+  const groups = props.sections?.map((s) => ({ title: s.keyNote ? `${s.title} (${s.keyNote})` : s.title, items: s.items })) ?? [{ title: "", items: props.items }];
   return (
     <section class="print-page-break-before" data-testid="answer-key">
       <h2>{props.title} — Answer Key (Tutor / Admin Only)</h2>
-      <ol class="print-key-list">
-        {props.items.map((it) => (
-          <li key={it.number} value={it.number}>
-            <AnswerKey problem={it.problem} /> <span class="print-key-skill">[{it.problem.skillId}{it.spiral ? " — Spiral" : ""}]</span>
-          </li>
-        ))}
-      </ol>
+      {unscored > 0 ? (
+        <p class="print-instructions">
+          Score this test out of {props.items.length - unscored}. The {unscored} questions marked “not scored” do not count.
+        </p>
+      ) : null}
+      {groups.map((g) => (
+        <Fragment key={g.title}>
+          {g.title ? <h3>{g.title}</h3> : null}
+          <ol class="print-key-list">
+            {g.items.map((it) => (
+              <li key={it.number} value={it.number}>
+                <AnswerKey problem={it.problem} /> <span class="print-key-skill">[{it.problem.skillId}{it.spiral ? " — Spiral" : ""}]{it.unscored ? " (not scored)" : ""}</span>
+              </li>
+            ))}
+          </ol>
+        </Fragment>
+      ))}
     </section>
   );
 }
@@ -72,12 +84,16 @@ export function FormPacketView(props: { packet: FormPacket; staff: boolean; show
   const p = props.packet;
   const key = !!props.showKey && props.staff;
   const multi = p.sections.length > 1;
+  // An online form is a letter ("A"); a paper version already carries its full label ("Paper A").
+  const label = p.form.startsWith("Paper ") ? p.form : `Form ${p.form}`;
+  const adaptive = p.sections.some((s) => s.alternate);
+  const perStudent = adaptive ? Math.max(...p.items.map((i) => i.number)) : p.items.length;
   let tailShown = false;
   return (
     <PrintSheet testid="print-form">
-      <PrintHeader title={`${p.courseTitle} — ${p.title} (Form ${p.form})`} subtitle={`Form ${p.form} · ${p.items.length} items`} />
+      <PrintHeader title={`${p.courseTitle} — ${p.title} (${label})`} subtitle={`${label} · ${perStudent} items`} />
       {p.sections.map((s) => (
-        <section key={s.id} data-section={s.id}>
+        <section key={s.id} data-section={s.id} {...(s.alternate ? { class: "print-page-break-before" } : {})}>
           {multi ? (
             <div class="print-section-banner">
               {s.title}
@@ -100,7 +116,7 @@ export function FormPacketView(props: { packet: FormPacket; staff: boolean; show
           })}
         </section>
       ))}
-      {key ? <AnswerKeyPage title={`${p.title} Form ${p.form}`} items={p.items} /> : null}
+      {key ? <AnswerKeyPage title={`${p.title} ${label}`} items={p.items} {...(adaptive ? { sections: p.sections } : {})} /> : null}
     </PrintSheet>
   );
 }

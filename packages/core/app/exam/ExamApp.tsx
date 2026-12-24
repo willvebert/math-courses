@@ -29,6 +29,7 @@ import {
   type ExamState
 } from "../../exam/machine.ts";
 import { BLOCK_TEXT, buildExam, calculatorUse, examAccess, resolveForm, type CalculatorUse, type ExamAccess } from "../../exam/build.ts";
+import { tutorTestStatus } from "../../exam/openings.ts";
 import { applyExamResult } from "../../exam/outcome.ts";
 import type { TestRecord } from "../../exam/records.ts";
 import { isCalculator, resolveTools } from "../../tools/resolve.ts";
@@ -69,7 +70,7 @@ export function ExamApp(props: ExamAppProps) {
   const data = useCourseData(module, sync, user);
 
   // Access and the form are decided once, at mount: submitting changes access (e.g. the gate is now passed).
-  const [setup] = useState(() => {
+  const decide = () => {
     const access: ExamAccess = examAccess({
       module,
       assessmentId: props.assessmentId,
@@ -78,12 +79,23 @@ export function ExamApp(props: ExamAppProps) {
       access: data.access,
       boot: data.boot
     });
-    if (!access.ok) return { access, spec: null };
+    if (!access.ok) return { access, spec: null, openedAt: null };
     const gateUnit = config.units.find((u) => (u.gateAssessmentId ?? u.id) === access.assessment.id);
     const form = resolveForm(access, data.state, gateUnit?.id ?? null);
     const spec = buildExam({ module, assessment: access.assessment, mode: access.mode, form, state: data.state, access: data.access, now: now() });
-    return { access, spec };
-  });
+    return { access, spec, openedAt: access.assessment.staffGated ? tutorTestStatus(access.assessment.id, data.boot).openedAt : null };
+  };
+  const [setup, setSetup] = useState(decide);
+  // A closed page looks again whenever fresh account data arrives; an exam that has opened is never re-decided.
+  useEffect(() => {
+    if (!setup.spec) setSetup(decide());
+  }, [data]);
+  const [checking, setChecking] = useState<"idle" | "busy" | "closed" | "offline">("idle");
+  const checkAgain = async () => {
+    setChecking("busy");
+    const res = await sync.bootstrap();
+    setChecking(res.ok ? "closed" : "offline");
+  };
 
   const back = (
     <a class="btn btn-secondary" href={routePath({ name: "study", courseId: config.id })} onClick={onLinkClick}>
@@ -99,19 +111,35 @@ export function ExamApp(props: ExamAppProps) {
         <p class="muted" style={{ margin: 0 }}>
           {BLOCK_TEXT[reason]}
         </p>
-        <div>{back}</div>
+        {checking === "closed" || checking === "offline" ? (
+          <p style={{ margin: 0 }} role="status">
+            {checking === "closed" ? "Checked just now: it is not open yet." : "Could not check. Make sure you are online, then try again."}
+          </p>
+        ) : null}
+        <div class="row-wrap">
+          {reason === "staff_only" || reason === "staff_taken" ? (
+            <button type="button" class="btn btn-primary" disabled={checking === "busy"} onClick={() => void checkAgain()}>
+              {checking === "busy" ? "Checking…" : "Check again"}
+            </button>
+          ) : null}
+          {back}
+        </div>
       </div>
     );
   }
-  return <ExamRunner {...props} spec={setup.spec} back={back} />;
+  return <ExamRunner {...props} spec={setup.spec} openedAt={setup.openedAt} back={back} />;
 }
 
-function ExamRunner(props: ExamAppProps & { spec: ExamSpec; back: preact.ComponentChildren }) {
+function ExamRunner(props: ExamAppProps & { spec: ExamSpec; openedAt: number | null; back: preact.ComponentChildren }) {
   const { module, sync, spec } = props;
   const config = module.config;
   const now = props.now ?? Date.now;
   const scorer = module.scorer;
-  const [st, setSt] = useState<ExamState>(() => restoreState(spec, sync.state().inProgress[initialState(spec).key]) ?? initialState(spec));
+  const [st, setSt] = useState<ExamState>(() => {
+    const saved = restoreState(spec, sync.state().inProgress[initialState(spec).key]);
+    // Work left over from an earlier opening is dropped, so a reopened test starts with a full timer.
+    return saved && (saved.startedAt ?? 0) >= (props.openedAt ?? 0) ? saved : initialState(spec);
+  });
   const [resumed] = useState(() => st.phase === "active");
   const [clock, setClock] = useState(now);
   const [hideTimer, setHideTimer] = useState(false);

@@ -71,15 +71,17 @@ describe("watch-outs (spec 03 §5)", () => {
 
 describe("assessments (spec 03 §6)", () => {
   const byType = (t: string) => config.assessments.filter((a) => a.type === t);
-  it("configures 9 gates, 1 diagnostic, 3 cumulative tests and 6 mocks (36 with Forms A/B and 8 Test-Outs)", () => {
+  it("configures 9 gates, 1 diagnostic, 3 cumulative tests, 6 mocks and a tutor-opened Final (37 with Forms A/B and 8 Test-Outs)", () => {
     expect(byType("unit")).toHaveLength(9);
     expect(byType("diagnostic")).toHaveLength(1);
     expect(byType("checkin")).toHaveLength(3);
     expect(byType("mock-exam")).toHaveLength(6);
-    expect(byType("unit").length * 2 + 8 + 1 + 3 + 6).toBe(36);
+    expect(byType("unit").length * 2 + 8 + 1 + 3 + 6 + byType("final").length).toBe(37);
+    expect(byType("final").map((a) => [a.id, a.staffGated])).toEqual([["FINAL", true]]);
+    expect(byType("mock-exam").every((a) => !a.staffGated)).toBe(true);
   });
-  it("makes each mock 45 items with one 50-minute section and a 1–36 scale", () => {
-    for (const m of byType("mock-exam")) {
+  it("makes each mock and the Final 45 items with one 50-minute section and a 1–36 scale", () => {
+    for (const m of [...byType("mock-exam"), ...byType("final")]) {
       expect(m.itemCount).toBe(45);
       expect(m.sections).toHaveLength(1);
       expect(m.timeLimitMinutes).toBe(50);

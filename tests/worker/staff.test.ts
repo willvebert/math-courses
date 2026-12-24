@@ -85,6 +85,23 @@ describe("v2 worker.ts — overrides and Test-Out reset", () => {
     expect(await json(cleared)).toEqual({ ok: true, removed: 1 });
   });
 
+  it("a tutor opens a final for one student: that student sees it, others do not, and no student can open one", async () => {
+    const body = { studentId: IDS.student, courseId: "algebra1", unitId: "FINAL", state: "unlocked", reason: "Opened from Mentor View" };
+    const ava = await login(v2Worker, "ava.student");
+    for (const method of ["PUT", "DELETE"]) expect((await call(v2Worker, "/api/staff/learning/overrides", { method, cookie: ava, body })).status).toBe(403);
+    const opened = async (cookie: string) =>
+      (await json<{ unitOverrides: Array<{ unitId: string }> }>(await call(v2Worker, "/api/learning/bootstrap?course=algebra1", { cookie }))).unitOverrides.map((o) => o.unitId);
+    expect(await opened(ava)).toEqual([]);
+
+    const tutor = await login(v2Worker, "tess.tutor");
+    expect((await call(v2Worker, "/api/staff/learning/overrides", { method: "PUT", cookie: tutor, body })).status).toBe(200);
+    expect(await opened(ava)).toEqual(["FINAL"]);
+    expect(await opened(await login(v2Worker, "ben@example.test"))).toEqual([]);
+
+    expect((await call(v2Worker, "/api/staff/learning/overrides", { method: "DELETE", cookie: tutor, body })).status).toBe(200);
+    expect(await opened(ava)).toEqual([]);
+  });
+
   it("tutors cannot override staff accounts; invalid bodies are 400", async () => {
     const tutor = await login(v2Worker, "tess.tutor");
     const staff = await call(v2Worker, "/api/staff/learning/overrides", { method: "PUT", cookie: tutor, body: { studentId: IDS.admin, courseId: "sat-math", unitId: "U1", state: "unlocked" } });

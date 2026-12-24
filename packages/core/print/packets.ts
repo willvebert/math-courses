@@ -13,6 +13,8 @@ export interface PacketItem {
   spiral: boolean;
   /** Set when this question allows a calculator in a section that otherwise does not. */
   calculator?: boolean;
+  /** Looks like any other question on the paper; the answer key tells the tutor not to count it. */
+  unscored?: boolean;
 }
 
 export interface PacketSection {
@@ -21,6 +23,10 @@ export interface PacketSection {
   instructions: string;
   calculator: CalculatorUse;
   timeLimitMinutes: number | null;
+  /** Set on the versions of an adaptive module: the student gets only one of them. */
+  alternate?: boolean;
+  /** What the version is, for the answer key only: the paper must not tell the student which one they got. */
+  keyNote?: string;
   items: PacketItem[];
 }
 
@@ -73,7 +79,7 @@ export function buildFormPacket(input: {
   now: number;
 }): FormPacket {
   const spec = buildExam({ ...input, mode: "standard" });
-  const items: PacketItem[] = spec.items.map((it) => ({ number: it.index + 1, problem: it.problem, spiral: it.spiral, ...(it.tools ? { calculator: true } : {}) }));
+  const items: PacketItem[] = spec.items.map((it) => ({ number: it.index + 1, problem: it.problem, spiral: it.spiral, ...(it.tools ? { calculator: true } : {}), ...(it.unscored ? { unscored: true } : {}) }));
   const sections: PacketSection[] = spec.sections.map((s) => ({
     id: s.id,
     title: s.title,
@@ -82,7 +88,19 @@ export function buildFormPacket(input: {
     timeLimitMinutes: s.timeLimitMs ? Math.round(s.timeLimitMs / 60_000) : null,
     items: s.items.map((i) => items[i]!)
   }));
-  // An adaptive form prints every module: a paper packet cannot route, so the proctor picks Module 2.
+  // An adaptive form prints every module: a paper packet cannot route, so the proctor picks Module 2. The versions
+  // get their own titles and share the same question numbers.
+  for (const s of sections) {
+    const same = spec.sections.filter((x) => x.title === spec.sections.find((y) => y.id === s.id)!.title);
+    if (same.length < 2) continue;
+    const at = same.findIndex((x) => x.id === s.id);
+    const first = items[same[0]!.items[0]!]!.number;
+    s.alternate = true;
+    s.title = `${s.title} · Version ${at + 1}`;
+    s.keyNote = s.id.endsWith("H") ? "harder" : s.id.endsWith("E") ? "easier" : "";
+    s.instructions = "";
+    s.items.forEach((it, i) => (it.number = first + i));
+  }
   return { kind: "form", courseTitle: input.module.config.title, title: spec.title, form: spec.form, seed: spec.seed, sections, items };
 }
 

@@ -7,6 +7,7 @@ import { Suspense, lazy } from "preact/compat";
 import { useEffect, useState } from "preact/hooks";
 import type { CourseModule, FRQPacket } from "@vdm/contracts";
 import type { CourseData } from "../course-data.ts";
+import { tutorTests } from "../../exam/openings.ts";
 
 import type { PrintDoc as Doc } from "../../print/StudyPrintDoc.tsx";
 
@@ -14,6 +15,8 @@ import type { PrintDoc as Doc } from "../../print/StudyPrintDoc.tsx";
 const StudyPrintDoc = lazy(() => import("../../print/StudyPrintDoc.tsx").then((m) => ({ default: m.StudyPrintDoc })));
 
 const STAFF_FORMS = ["A", "B", "C"];
+/** Paper midterms and finals have their own versions, so none matches the one a student takes online. */
+const PAPER_FORMS = ["Paper A", "Paper B", "Paper C"];
 
 export function PrintMenu(props: { module: CourseModule; data: CourseData; unitId: string; staff: boolean; now?: () => number }) {
   const { module, data, staff } = props;
@@ -22,6 +25,8 @@ export function PrintMenu(props: { module: CourseModule; data: CourseData; unitI
   const openUnits = config.units.filter((u) => data.access.some((a) => a.unitId === u.id && a.unlocked));
   const [unitId, setUnitId] = useState(openUnits.some((u) => u.id === props.unitId) ? props.unitId : (openUnits[0]?.id ?? config.units[0]!.id));
   const [form, setForm] = useState("A");
+  const staffTests = staff ? tutorTests(config) : [];
+  const [paper, setPaper] = useState(PAPER_FORMS[0]!);
   const [withKey, setWithKey] = useState(false);
   const [doc, setDoc] = useState<Doc | null>(null);
   const [frq, setFrq] = useState<FRQPacket[]>([]);
@@ -84,6 +89,22 @@ export function PrintMenu(props: { module: CourseModule; data: CourseData; unitI
               <button type="button" class="btn btn-secondary btn-sm" onClick={() => setDoc({ kind: "form", assessmentId: gate.id, form })}>
                 {gate.title}
               </button>
+            </>
+          ) : null}
+          {staffTests.length > 0 ? (
+            <>
+              <select value={paper} onChange={(e) => setPaper((e.currentTarget as HTMLSelectElement).value)} aria-label="Paper version">
+                {PAPER_FORMS.map((f) => (
+                  <option key={f} value={f}>
+                    {f}
+                  </option>
+                ))}
+              </select>
+              {staffTests.map((a) => (
+                <button key={a.id} type="button" class="btn btn-secondary btn-sm" data-paper-test={a.id} onClick={() => setDoc({ kind: "form", assessmentId: a.id, form: paper })}>
+                  {a.title}
+                </button>
+              ))}
             </>
           ) : null}
           <label class="checkbox-row">

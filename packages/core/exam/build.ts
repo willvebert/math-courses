@@ -11,6 +11,7 @@ import { buildUnitSpiralTail, formSeed, retakeForm } from "@vdm/math-kernel";
 import type { BootstrapCache } from "../sync/client.ts";
 import { asksForRoundedAnswer, assessmentTools, isCalculator } from "../tools/resolve.ts";
 import type { ExamItem, ExamSection, ExamSpec } from "./machine.ts";
+import { tutorTestStatus } from "./openings.ts";
 
 export const TEST_OUT_FORM = "T";
 export const DEFAULT_SECTION_ID = "S1";
@@ -18,6 +19,7 @@ export const DEFAULT_SECTION_ID = "S1";
 export type ExamBlock =
   | "unknown"
   | "staff_only"
+  | "staff_taken"
   | "unit_locked"
   | "gate_passed"
   | "recovery_required"
@@ -30,6 +32,7 @@ export type ExamAccess = { ok: true; form: string; mode: AttemptMode; assessment
 export const BLOCK_TEXT: Record<ExamBlock, string> = {
   unknown: "This assessment is not part of the course.",
   staff_only: "Your tutor opens this assessment during a session.",
+  staff_taken: "You have taken this assessment. Your tutor can open a new version.",
   unit_locked: "This unit is still locked. Pass the unit before it, or use Test Out if it is offered.",
   gate_passed: "You have already passed this Unit Check. Keep reviewing in Practice and the Daily Warm-Up.",
   recovery_required: "Finish the Recovery Checklist first. It unlocks your retake on a fresh form.",
@@ -56,7 +59,10 @@ export function examAccess(input: {
   if (!a) return { ok: false, reason: "unknown" };
   if (a.itemCount < 1) return { ok: false, reason: "no_items" };
   const staff = input.role === "tutor" || input.role === "admin";
-  if (a.staffGated && !staff) return { ok: false, reason: "staff_only" };
+  if (a.staffGated && !staff) {
+    const { state } = tutorTestStatus(a.id, input.boot);
+    if (state !== "open") return { ok: false, reason: state === "taken" ? "staff_taken" : "staff_only" };
+  }
   const attempts = input.boot.recentAttempts.filter((x) => x.assessmentId === a.id);
   const gateUnit = unitOfGate(input.module, a.id);
   const unitAccess = (id: string | undefined) => input.access.find((x) => x.unitId === id);

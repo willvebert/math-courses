@@ -8,13 +8,14 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import type { CourseModule, ReportStatus, StaffReport, UnitAccess } from "@vdm/contracts";
 import { reviewLink, humanizeTag } from "../../learn/progress.ts";
 import { reviewQuestion } from "../../exam/questions.ts";
+import { tutorTests, tutorTestStatus } from "../../exam/openings.ts";
 import { pacingSummary, testRecord } from "../../exam/records.ts";
 import type { CallSheetData, PortfolioData } from "../../print/PrintSheets.tsx";
 import { ReviewItem } from "../review/ReviewItem.tsx";
 import { onLinkClick } from "../router.ts";
 import { useServices } from "../services.tsx";
 import { createStaffApi, errorText, safeCall, type RosterStudent, type SnapshotAttempt, type StaffApi, type StudentSnapshot } from "./staff-api.ts";
-import { STAGE_LABEL, STAGE_PILL, studentAccess, summarize, type MentorSummary } from "./summary.ts";
+import { STAGE_LABEL, STAGE_PILL, snapshotBoot, studentAccess, summarize, type MentorSummary } from "./summary.ts";
 import { RichText } from "../../render/RichMath.tsx";
 
 const MentorPrintDoc = lazy(() => import("../../print/MentorPrintDoc.tsx").then((m) => ({ default: m.MentorPrintDoc })));
@@ -551,6 +552,8 @@ function UnitsTab(props: { api: StaffApi; snap: StudentSnapshot; module: CourseM
         <p class="muted mentor-layout-note">Locks and unlocks apply on the student's next sync. Reset Test-Out deletes the recorded attempt, for genuine glitches only.</p>
       </section>
 
+      <TutorTests api={api} snap={snap} module={module} summary={summary} unitsPassed={access.filter((a) => a.gate.passed).length} onSaved={props.onSaved} />
+
       <section class="student-progress-block">
         <h4>Skills</h4>
         {summary.skills.length === 0 ? (
@@ -591,6 +594,78 @@ function UnitsTab(props: { api: StaffApi; snap: StudentSnapshot; module: CourseM
         )}
       </section>
     </div>
+  );
+}
+
+const TEST_STATE = { closed: ["Closed", "pill-slate"], open: ["Open to the student", "pill-teal"], taken: ["Taken", "pill-indigo"] } as const;
+
+/** Midterm and finals: the tutor opens one for this student, for one attempt at a time. */
+function TutorTests(props: { api: StaffApi; snap: StudentSnapshot; module: CourseModule; summary: MentorSummary; unitsPassed: number; onSaved: () => Promise<void> }) {
+  const { api, snap, module } = props;
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+  const tests = tutorTests(module.config);
+  if (tests.length === 0) return null;
+  const boot = snapshotBoot(snap);
+
+  const run = async (done: string, call: () => Promise<import("../../sync/api.ts").ApiResult<unknown>>) => {
+    setBusy(true);
+    setStatus("Saving…");
+    const res = await safeCall(call());
+    if (res.ok) await props.onSaved();
+    setStatus(res.ok ? done : errorText(res, "Could not save the change."));
+    setBusy(false);
+  };
+
+  return (
+    <section class="student-progress-block" data-testid="tutor-tests">
+      <h4>Midterm and final</h4>
+      <p class="muted">
+        Unit checks passed: {props.unitsPassed} of {module.config.units.length}
+      </p>
+      {tests.map((t) => {
+        const { state } = tutorTestStatus(t.id, boot);
+        const last = snap.attempts.find((a) => a.assessmentId === t.id && a.mode === "standard");
+        const scaled = last ? (testRecord(props.summary.state, last.id)?.scaledScore ?? null) : null;
+        const key = { studentId: snap.student.userId, courseId: module.config.id, unitId: t.id };
+        return (
+          <div key={t.id} class="unit-access-row" data-test={t.id} data-state={state}>
+            <div>
+              <strong>{t.title}</strong> <span class={`pill ${TEST_STATE[state][1]}`}>{TEST_STATE[state][0]}</span>
+              {last ? (
+                <div class="muted">
+                  Last score {last.score}/{last.total} ({pct(last.pct)}){scaled !== null ? ` · estimated ${scaled}` : ""} · {fmtDate(last.createdAt)}
+                </div>
+              ) : null}
+            </div>
+            <div class="row-wrap">
+              {state === "open" ? (
+                <button type="button" class="btn btn-ghost btn-sm" disabled={busy} onClick={() => void run(`${t.title} is closed.`, () => api.clearOverride(key))}>
+                  Close
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  disabled={busy}
+                  onClick={() => void run(`${t.title} is open for one attempt.`, () => api.setOverride({ ...key, state: "unlocked", reason: "Opened from Mentor View" }))}
+                >
+                  {state === "taken" ? "Open again (new version)" : "Open for this student"}
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })}
+      <Status text={status} />
+      <p class="muted mentor-layout-note">
+        Each opening allows one attempt. A student already in the course can reload the page to see it. To print a paper version, use the Print card on the{" "}
+        <a href={studyHref(module.config.id)} target="_blank" rel="noopener noreferrer">
+          Study Desk
+        </a>
+        , then record the score under Checks.
+      </p>
+    </section>
   );
 }
 
