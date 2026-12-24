@@ -190,3 +190,12 @@ describe("figures on tests", () => {
     for (let k = 1; k <= 12; k++) for (const i of engine.generateAssessment(a, "A", k * 101, "exam").items) expect(isFigure(i.problem.variant)).toBe(false);
   });
 });
+
+it("still builds a triangle-angle question when 100 random draws in a row do not fit (U5.S1, seed 4007025)", () => {
+  for (const surface of ["study", "exam"] as const) {
+    const p = generateSkill("U5.S1", 4007025, { surface });
+    expect(variantOf(p)).toBe("figAngles");
+    expect(verifyItem(p)).toBe(true);
+    expect(choiceIntegrity(p)).toBe(true);
+  }
+});

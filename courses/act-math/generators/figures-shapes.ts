@@ -65,7 +65,7 @@ const angE = { x: (q: Q) => q.x, other: (q: Q) => q.c * q.x + q.d, noK: (q: Q) =
 const figAngles = figure({
   skill: "U5.S1", variant: "figAngles", level: 3, steps: 3, closer: "what", errs: angE,
   draw: (r) => ({ a: r.int(2, 6), b: r.pick([-10, -8, -5, -4, 3, 4, 5, 6, 8, 10, 12]), c: r.int(2, 6), d: r.pick([-10, -6, -5, -3, 2, 5, 7, 10, 15]), x: r.int(6, 20) }),
-  fixed: { a: 3, b: 10, c: 4, d: 5, x: 13 },
+  fixed: { a: 3, b: 10, c: 4, d: 5, x: 15 },
   item: (q) => {
     const A = q.a * q.x + q.b, C = q.c * q.x + q.d, B = 180 - A - C;
     if (A < 40 || A > 62 || C < 65 || C > 100 || B < 35 || B > 62 || A === C || q.a === q.c) return null;
