@@ -3,14 +3,20 @@
  * the only HTML injected is KaTeX's escaped output (see `katex.ts`). Same components serve interactive and print.
  */
 import { Fragment } from "preact";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { looksLikePlainProse, parseRichText, type RichNode } from "@vdm/math-kernel";
 import { renderLatex } from "./katex.ts";
+import { isNarrow, onNarrowChange, watchMath } from "./wide-math.ts";
 
 export function TeX(props: { latex: string; display?: boolean; class?: string }) {
-  const html = renderLatex(props.latex, !!props.display);
+  const [phone, setPhone] = useState(isNarrow);
+  const html = renderLatex(props.latex, !!props.display, phone);
+  const ref = useRef<HTMLElement | null>(null);
+  useEffect(() => onNarrowChange(setPhone), []);
+  useEffect(() => (phone && ref.current ? watchMath(ref.current) : undefined), [html, phone]);
   if (!html) return <code class={props.class}>{props.latex}</code>;
   const Tag = props.display ? "div" : "span";
-  return <Tag class={props.class} data-latex={props.latex} dangerouslySetInnerHTML={{ __html: html }} />;
+  return <Tag ref={(el: HTMLElement | null) => void (ref.current = el)} class={props.class} data-latex={props.latex} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 /** True where a paragraph gap would be doubled: the ends of the text, and beside display math (already a block). */
