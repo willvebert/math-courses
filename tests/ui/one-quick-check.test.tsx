@@ -9,6 +9,7 @@ import { LESSON, linearProblem } from "../../packages/core/dev/fixtures.ts";
 
 afterEach(cleanup);
 const noMathLive = () => Promise.resolve(false);
+const GROUPS = 6;
 const CHECK = '[data-widget="inline-check"]';
 
 /** A typed-answer engine with known answers, so any real lesson can be finished without solving its own items. */
@@ -37,24 +38,27 @@ describe("one Quick Check per lesson", () => {
         return { mod, all: byUnit.flatMap(({ u, lessons }) => u.skills.map((s) => ({ id: s.id, lesson: lessons[s.id]! }))) };
       };
 
-      it("every lesson shows one, and finishing it completes the lesson once", async () => {
-        const { all } = await load();
-        for (const { id, lesson } of all) {
-          expect(lesson, id).toBeTruthy();
-          const onComplete = vi.fn();
-          const { container, unmount } = render(<LessonView lesson={lesson} courseId={entry.id} engine={knownEngine()} mathLoader={noMathLive} onComplete={onComplete} />);
-          const cards = container.querySelectorAll<HTMLElement>(CHECK);
-          expect(cards.length, id).toBe(1);
-          const card = cards[0]!;
-          solve(card);
-          expect(onComplete, id).not.toHaveBeenCalled();
-          fireEvent.click(within(card).getByRole("button", { name: "Next check →" }));
-          solve(card);
-          expect(within(card).getByText("Quick Check complete."), id).toBeTruthy();
-          expect(onComplete, id).toHaveBeenCalledTimes(1);
-          unmount();
-        }
-      });
+      // Rendered in small groups so no single test nears the time limit on a busy computer.
+      for (let group = 0; group < GROUPS; group++) {
+        it(`every lesson shows one, and finishing it completes the lesson once (group ${group + 1} of ${GROUPS})`, async () => {
+          const { all } = await load();
+          for (const { id, lesson } of all.filter((_, i) => i % GROUPS === group)) {
+            expect(lesson, id).toBeTruthy();
+            const onComplete = vi.fn();
+            const { container, unmount } = render(<LessonView lesson={lesson} courseId={entry.id} engine={knownEngine()} mathLoader={noMathLive} onComplete={onComplete} />);
+            const cards = container.querySelectorAll<HTMLElement>(CHECK);
+            expect(cards.length, id).toBe(1);
+            const card = cards[0]!;
+            solve(card);
+            expect(onComplete, id).not.toHaveBeenCalled();
+            fireEvent.click(within(card).getByRole("button", { name: "Next check →" }));
+            solve(card);
+            expect(within(card).getByText("Quick Check complete."), id).toBeTruthy();
+            expect(onComplete, id).toHaveBeenCalledTimes(1);
+            unmount();
+          }
+        });
+      }
 
       it("the second question is never the first one again", async () => {
         const { mod, all } = await load();
