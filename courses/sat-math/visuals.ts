@@ -4,7 +4,7 @@
  * external links and no hex colors: paint is `tone` or `var(--svg-*)` / `var(--text-*)` / `var(--bg-card)`.
  * Pure and deterministic (no randomness), so the same output serves Study, Print and the workbench.
  *
- * Renderers: `sat-desmos-sim`, `sat-angle-tri`, `sat-circle-geo`, `sat-solid-3d`, `sat-ref-card`, plus
+ * Renderers: `sat-graph` (plain numbered graph for questions, readable at 390 px), `sat-desmos-sim`, `sat-angle-tri`, `sat-circle-geo`, `sat-solid-3d`, `sat-ref-card`, plus
  * `sat-stats-plot` (dot / box / histogram / scatter; core ships no stats renderer, so the SAT cartridge owns it).
  */
 import type { CustomVisual, CustomVisualRenderer, SvgNode } from "@vdm/contracts";
@@ -72,17 +72,11 @@ const text = (x: number, y: number, s: string, o: { size?: number; anchor?: "sta
 const frame = (viewBox: string, ariaLabel: string, nodes: SvgNode[]): CustomVisual => ({ viewBox, ariaLabel, nodes });
 const NOT_TO_SCALE = (d: Data, y: number, x = 200): SvgNode[] => (d.notToScale === true ? [text(x, y, "Note: Figure not drawn to scale.", { size: 11, fill: MUTED, italic: true })] : []);
 
-/** Small square marking a right angle at `p`, along unit directions `a` and `b`. */
+/** Square corner marking a right angle at `p`, along unit directions `a` and `b`. */
 function rightBox(p: readonly [number, number], a: readonly [number, number], b: readonly [number, number], s = 12): SvgNode {
   const [px, py] = p;
-  return poly(
-    [
-      [px + a[0] * s, py + a[1] * s],
-      [px + (a[0] + b[0]) * s, py + (a[1] + b[1]) * s],
-      [px + b[0] * s, py + b[1] * s]
-    ],
-    "axis"
-  ) as SvgNode;
+  const corners = [[a[0], a[1]], [a[0] + b[0], a[1] + b[1]], [b[0], b[1]]] as const;
+  return { tag: "polyline", tone: "axis", attrs: { points: corners.map(([x, y]) => `${r1(px + x * s)},${r1(py + y * s)}`).join(" "), fill: "none", "stroke-width": 1.5 } };
 }
 const unit = (a: readonly [number, number], b: readonly [number, number]): [number, number] => {
   const dx = b[0] - a[0];
@@ -118,12 +112,45 @@ const angleTri: CustomVisualRenderer = (d) => {
     nodes.push(line(130, 40, 270, 260, "secondary"));
     const ux = 161.8;
     const lx = 238.2;
-    if (L.a !== undefined) nodes.push(text(ux - 24, y1 - 10, str(L.a), { weight: 700 }));
-    if (L.c !== undefined) nodes.push(text(ux + 26, y1 + 22, str(L.c), { weight: 700 }));
-    if (L.d !== undefined) nodes.push(text(lx - 26, y2 - 12, str(L.d), { weight: 700 }));
-    if (L.b !== undefined) nodes.push(text(lx + 24, y2 + 24, str(L.b), { weight: 700 }));
+    // Each label is anchored on the side away from the slanted line, so long labels grow outward.
+    if (L.a !== undefined) nodes.push(text(ux - 26, y1 - 10, str(L.a), { weight: 700, anchor: "end" }));
+    if (L.c !== undefined) nodes.push(text(ux + 28, y1 + 26, str(L.c), { weight: 700, anchor: "start" }));
+    if (L.d !== undefined) nodes.push(text(lx - 28, y2 - 10, str(L.d), { weight: 700, anchor: "end" }));
+    if (L.b !== undefined) nodes.push(text(lx + 28, y2 + 26, str(L.b), { weight: 700, anchor: "start" }));
+    arr(d.lines).slice(0, 2).forEach((n, i) => nodes.push(text(376, (i ? y2 : y1) + 5, str(n), { italic: true })));
     nodes.push(...NOT_TO_SCALE(d, 288));
     return frame("0 0 400 300", "Two parallel lines cut by a transversal", nodes);
+  }
+  if (kind === "linear") {
+    nodes.push(line(40, 200, 360, 200, "primary"), line(200, 200, 275, 60, "primary"), dot(200, 200, "primary", 3.5));
+    if (L.wide !== undefined) nodes.push(text(182, 184, str(L.wide), { weight: 700, anchor: "end" }));
+    if (L.narrow !== undefined) nodes.push(text(236, 184, str(L.narrow), { weight: 700, anchor: "start" }));
+    nodes.push(...NOT_TO_SCALE(d, 240));
+    return frame("0 0 400 250", "Two angles that form a linear pair", nodes);
+  }
+  if (kind === "pair") {
+    let x = 46;
+    const names = [["A", "B", "C"], ["D", "E", "F"]] as const;
+    names.forEach(([a, b, c], i) => {
+      const s = num(d.bigger, 1) === i + 1 ? 1 : 0.62;
+      const [p0, p1, p2] = [[x, 215], [x + 150 * s, 215], [x + 45 * s, 215 - 130 * s]] as Array<[number, number]>;
+      nodes.push(poly([p0!, p1!, p2!], "primary", TONE_FILL.primary, 0.08));
+      nodes.push(text(p0![0] - 12, 231, a, { weight: 700 }), text(p1![0] + 12, 231, b, { weight: 700 }), text(p2![0], p2![1] - 9, c, { weight: 700 }));
+      if (L[a + b] !== undefined) nodes.push(text((p0![0] + p1![0]) / 2, 237, str(L[a + b]), { weight: 700 }));
+      if (L[a + c] !== undefined) nodes.push(text((p0![0] + p2![0]) / 2 - 10, (p0![1] + p2![1]) / 2, str(L[a + c]), { weight: 700, anchor: "end" }));
+      x += 150 * s + 74;
+    });
+    nodes.push(...NOT_TO_SCALE(d, 270));
+    return frame("0 0 400 280", "Two similar triangles", nodes);
+  }
+  if (kind === "trapezoid") {
+    const [A, B, C, D] = [[50, 220], [120, 80], [280, 80], [350, 220]] as Array<[number, number]>;
+    nodes.push(poly([A!, B!, C!, D!], "primary", TONE_FILL.primary, 0.08), ...ticks(A!, B!, 1), ...ticks(C!, D!, 1));
+    for (const [n, p, dx, dy] of [["A", A, -12, 16], ["B", B, -10, -8], ["C", C, 10, -8], ["D", D, 12, 16]] as Array<[string, [number, number], number, number]>) nodes.push(text(p[0] + dx, p[1] + dy, n, { weight: 700 }));
+    if (L.top !== undefined) nodes.push(text(200, 70, str(L.top), { weight: 700 }));
+    if (L.bottom !== undefined) nodes.push(text(200, 242, str(L.bottom), { weight: 700 }));
+    nodes.push(...NOT_TO_SCALE(d, 278));
+    return frame("0 0 400 290", "Trapezoid with two equal sides", nodes);
   }
   if (kind === "inscribed") {
     const n = Math.max(3, Math.min(8, Math.round(num(d.sides, 5))));
@@ -139,7 +166,7 @@ const angleTri: CustomVisualRenderer = (d) => {
     return frame("0 0 400 300", `Polygon with ${n} sides inscribed in a circle`, nodes);
   }
   const right = kind === "altitude" || d.rightAt !== undefined;
-  const P: Record<string, [number, number]> = right ? { A: [60, 230], B: [340, 230], C: [60, 50] } : { A: [60, 230], B: [340, 230], C: [150, 50] };
+  const P: Record<string, [number, number]> = right ? { A: [60, 230], B: [d.equalLegs === true ? 240 : 340, 230], C: [60, 50] } : { A: [60, 230], B: [340, 230], C: [150, 50] };
   const names = rec(d.vertices);
   nodes.push(poly([P.A!, P.B!, P.C!], "primary", TONE_FILL.primary, 0.08));
   const side = rec(d.sides);
@@ -152,12 +179,22 @@ const angleTri: CustomVisualRenderer = (d) => {
     if (side[id] !== undefined) {
       const mx = (pa[0] + pb[0]) / 2;
       const my = (pa[1] + pb[1]) / 2;
-      const off = id === "AB" ? 22 : id === "CA" ? -14 : 14;
-      nodes.push(text(id === "AB" ? mx : mx + off, id === "AB" ? my + off : my - 4, str(side[id]), { weight: 700, size: 13 }));
+      const at = id === "AB" ? [mx, my + 22, "middle"] as const : id === "CA" ? [mx - 10, my, "end"] as const : [mx + 12, my - 6, "start"] as const;
+      nodes.push(text(at[0], at[1], str(side[id]), { weight: 700, size: 13, anchor: at[2] }));
     }
   }
   const labelAt: Record<string, [number, number]> = { A: [P.A![0] - 14, P.A![1] + 16], B: [P.B![0] + 14, P.B![1] + 16], C: [P.C![0] - (right ? 14 : 0), P.C![1] - 10] };
-  for (const k of ["A", "B", "C"]) nodes.push(text(labelAt[k]![0], labelAt[k]![1], str(names[k], k), { size: 13, weight: 700 }));
+  if (d.hideNames !== true) for (const k of ["A", "B", "C"]) nodes.push(text(labelAt[k]![0], labelAt[k]![1], str(names[k], k), { size: 13, weight: 700 }));
+  const angles = rec(d.angles);
+  for (const [k, b, c] of [["A", "B", "C"], ["B", "A", "C"], ["C", "A", "B"]] as const) {
+    if (angles[k] === undefined) continue;
+    // Inside the corner, on the line that halves the angle, far enough in to clear both sides.
+    const [u, v] = [unit(P[k]!, P[b]!), unit(P[k]!, P[c]!)];
+    const mid = unit([0, 0], [u[0] + v[0], u[1] + v[1]]);
+    const half = Math.acos(Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1]))) / 2;
+    const far = Math.max(40, Math.min(90, 20 / Math.sin(half) + 5));
+    nodes.push(text(P[k]![0] + mid[0] * far, P[k]![1] + mid[1] * far + 5, str(angles[k]), { weight: 700 }));
+  }
   const ra = str(d.rightAt, right ? "A" : "");
   if (ra === "A") nodes.push(rightBox(P.A!, unit(P.A!, P.B!), unit(P.A!, P.C!)));
   if (ra === "B") nodes.push(rightBox(P.B!, unit(P.B!, P.A!), unit(P.B!, P.C!)));
@@ -172,6 +209,10 @@ const angleTri: CustomVisualRenderer = (d) => {
     const F: [number, number] = [bx + t * dx, by + t * dy];
     nodes.push(dashed(P.A![0], P.A![1], F[0], F[1], "secondary"), dot(F[0], F[1], "secondary", 3.5));
     nodes.push(rightBox(F, unit(F, P.A!), unit(F, P.B!), 10));
+    const [ox, oy] = unit(P.A!, F);
+    if (d.foot !== undefined) nodes.push(text(F[0] + ox * 18, F[1] + oy * 18 + 5, str(d.foot), { weight: 700 }));
+    if (L.p !== undefined) nodes.push(text((P.C![0] + F[0]) / 2 + 8, (P.C![1] + F[1]) / 2 - 6, str(L.p), { weight: 700, anchor: "start" }));
+    if (L.q !== undefined) nodes.push(text((F[0] + P.B![0]) / 2 + 12, (F[1] + P.B![1]) / 2 - 6, str(L.q), { weight: 700, anchor: "start" }));
     if (L.h !== undefined) nodes.push(text((P.A![0] + F[0]) / 2 + 12, (P.A![1] + F[1]) / 2 + 14, str(L.h), { weight: 700, fill: TONE_FILL.secondary }));
   }
   nodes.push(...NOT_TO_SCALE(d, 292));
@@ -213,6 +254,24 @@ const circleGeo: CustomVisualRenderer = (d) => {
     }
     return frame("0 0 400 300", "Circle on a coordinate grid", nodes);
   }
+  if (kind === "inscribed-triangle") {
+    nodes.push(circle(cx, cy, R, "primary"), poly([P(90), P(210), P(330)], "secondary", TONE_FILL.secondary, 0.1));
+    return frame("0 0 400 300", "Equilateral triangle inscribed in a circle", nodes);
+  }
+  if (kind === "two-tangents") {
+    // The circle's center is not drawn: finding the radii is the student's step.
+    const [qx, qr, half] = [140, 90, 25];
+    const px = qx + qr / Math.sin(rad(half));
+    nodes.push(circle(qx, cy, qr, "primary"));
+    for (const [s, name] of [[-1, "A"], [1, "B"]] as const) {
+      const [tx, ty] = [qx + qr * Math.sin(rad(half)), cy + s * qr * Math.cos(rad(half))];
+      const [ux, uy] = unit([px, cy], [tx, ty]);
+      nodes.push(line(px - ux * 22, cy - uy * 22, tx + ux * 70, ty + uy * 70, "secondary"), dot(tx, ty, "secondary", 4), text(tx + 6, ty + (s < 0 ? -13 : 24), name, { weight: 700, anchor: "start" }));
+    }
+    nodes.push(dot(px, cy, "secondary", 4), text(px + 32, cy + 5, "P", { weight: 700 }));
+    if (L.angle !== undefined) nodes.push(text(px - 62, cy + 5, str(L.angle), { weight: 700 }));
+    return frame("0 0 400 300", "Two lines tangent to a circle from one point", [...nodes, ...NOT_TO_SCALE(d, 292)]);
+  }
   nodes.push(circle(cx, cy, R, "primary"), dot(cx, cy, "axis", 3.5));
   if (L.center !== undefined) nodes.push(text(cx - 12, cy + 16, str(L.center), { size: 12 }));
   if (kind === "sector") {
@@ -220,14 +279,16 @@ const circleGeo: CustomVisualRenderer = (d) => {
     const a = P(0);
     const b = P(th);
     nodes.push(
-      path(`M ${cx} ${cy} L ${r1(a[0])} ${r1(a[1])} A ${R} ${R} 0 ${th > 180 ? 1 : 0} 0 ${r1(b[0])} ${r1(b[1])} Z`, "secondary", { fill: TONE_FILL.secondary, "fill-opacity": 0.22 })
+      path(`M ${cx} ${cy} L ${r1(a[0])} ${r1(a[1])} A ${R} ${R} 0 ${th > 180 ? 1 : 0} 0 ${r1(b[0])} ${r1(b[1])} Z`, "secondary", { fill: d.arc === true ? "none" : TONE_FILL.secondary, "fill-opacity": 0.22 })
     );
+    if (d.arc === true) nodes.push(path(`M ${r1(a[0])} ${r1(a[1])} A ${R} ${R} 0 ${th > 180 ? 1 : 0} 0 ${r1(b[0])} ${r1(b[1])}`, "secondary", { "stroke-width": 5 }));
     nodes.push(line(cx, cy, a[0], a[1], "axis"), line(cx, cy, b[0], b[1], "axis"));
-    const m = P(th / 2, 38);
+    // A narrow angle needs its label farther out, where there is room between the two radii.
+    const m = P(th / 2, th >= 120 ? 38 : Math.min(84, 20 / Math.sin(rad(th / 2)) + 8));
     nodes.push(text(m[0], m[1] + 4, str(L.angle, `${th}°`), { weight: 700, size: 13 }));
     if (L.radius !== undefined) {
       const rm = P(0, R / 2);
-      nodes.push(text(rm[0], rm[1] + 16, str(L.radius), { size: 12 }));
+      nodes.push(text(rm[0], rm[1] + 20, str(L.radius), { size: 13, weight: 700 }));
     }
     return frame("0 0 400 300", `Circle with a shaded ${th}-degree sector`, nodes);
   }
@@ -251,8 +312,14 @@ const circleGeo: CustomVisualRenderer = (d) => {
   const C = P(a0 + central / 2 + 180);
   nodes.push(line(cx, cy, A[0], A[1], "axis"), line(cx, cy, B[0], B[1], "axis"));
   nodes.push(line(C[0], C[1], A[0], A[1], "secondary"), line(C[0], C[1], B[0], B[1], "secondary"));
-  nodes.push(path(`M ${r1(A[0])} ${r1(A[1])} A ${R} ${R} 0 0 0 ${r1(B[0])} ${r1(B[1])}`, "error", { "stroke-width": 4 }));
+  nodes.push(path(`M ${r1(A[0])} ${r1(A[1])} A ${R} ${R} 0 0 0 ${r1(B[0])} ${r1(B[1])}`, "primary", { "stroke-width": 5 }));
   for (const p of [A, B, C]) nodes.push(dot(p[0], p[1], "primary", 4));
+  if (d.names === true) {
+    for (const [n, a] of [["A", a0], ["B", a0 + central], ["C", a0 + central / 2 + 180]] as const) nodes.push(text(P(a, R + 17)[0], P(a, R + 17)[1] + 5, n, { weight: 700 }));
+    const o = P(a0 + central / 2 + 180, 17);
+    nodes.push(text(o[0], o[1] + 5, "O", { weight: 700 }));
+    return frame("0 0 400 300", "Circle with a central angle and an inscribed angle on the same arc", nodes);
+  }
   const cm = P(a0 + central / 2, 36);
   nodes.push(text(cm[0], cm[1] + 4, str(L.central, `${central}°`), { size: 12, weight: 700 }));
   const im: [number, number] = [C[0] + (cx - C[0]) * 0.22, C[1] + (cy - C[1]) * 0.22];
@@ -292,7 +359,7 @@ const solid3d: CustomVisualRenderer = (d) => {
     nodes.push(path(`M ${cx - rx} ${bot} A ${rx} ${ry} 0 0 1 ${cx + rx} ${bot}`, "primary", { "stroke-dasharray": "5,4", "stroke-width": 1.5 }));
     if (kind === "cylinder") {
       nodes.push({ tag: "ellipse", tone: "primary", attrs: { cx, cy: top, rx, ry, fill: TONE_FILL.primary, "fill-opacity": 0.1, "stroke-width": 2 } });
-      nodes.push(dashed(cx, top, cx + rx, top, "secondary"), dashed(cx + rx + 18, top, cx + rx + 18, bot, "secondary"));
+      nodes.push(dashed(L.d !== undefined ? cx - rx : cx, top, cx + rx, top, "secondary"), ...lab("d", cx, top - ry - 8), dashed(cx + rx + 18, top, cx + rx + 18, bot, "secondary"));
       nodes.push(...lab("r", cx + rx / 2, top - 6), ...lab("h", cx + rx + 28, (top + bot) / 2 + 4, "start"));
     } else {
       nodes.push(path(`M ${cx - rx} ${top} A ${rx} ${rx} 0 0 1 ${cx + rx} ${top}`, "primary"));
@@ -311,7 +378,7 @@ const solid3d: CustomVisualRenderer = (d) => {
     nodes.push(path(`M ${cx - rx} ${bot} A ${rx} ${ry} 0 0 0 ${cx + rx} ${bot}`, "primary"));
     nodes.push(path(`M ${cx - rx} ${bot} A ${rx} ${ry} 0 0 1 ${cx + rx} ${bot}`, "primary", { "stroke-dasharray": "5,4", "stroke-width": 1.5 }));
     nodes.push(dashed(cx, apex, cx, bot, "secondary"), dashed(cx, bot, cx + rx, bot, "secondary"), rightBox([cx, bot], [1, 0], [0, -1], 10));
-    nodes.push(...lab("h", cx - 10, (apex + bot) / 2, "end"), ...lab("r", cx + rx / 2, bot + 18), ...lab("l", cx + rx / 2 + 14, (apex + bot) / 2 - 6, "start"));
+    nodes.push(...lab("h", cx - 10, (apex + bot) / 2, "end"), ...lab("r", cx + rx / 2, bot + 40), ...lab("l", cx + rx / 2 + 14, (apex + bot) / 2 - 6, "start"));
     return frame("0 0 400 300", "Right circular cone with height and slant height", [...nodes, ...NOT_TO_SCALE(d, 290)]);
   }
   if (kind === "sphere") {
@@ -404,6 +471,9 @@ function sampleCurve(c: Data, w: Win): Array<Array<[number, number]>> {
     out.push(Array.from({ length: 73 }, (_, i): [number, number] => [h + r * Math.cos(rad(i * 5)), k + r * Math.sin(rad(i * 5))]));
   } else if (kind === "exp") {
     out.push(xs.map((x): [number, number] => [x, num(c.a, 1) * num(c.b, 2) ** x + num(c.c, 0)]));
+  } else if (kind === "cubic") {
+    const z = nums(c.zeros);
+    out.push(Array.from({ length: 481 }, (_, i) => w.x0 + ((w.x1 - w.x0) * i) / 480).map((x): [number, number] => [x, z.reduce((v, r) => v * (x - r), 1)]));
   } else if (kind === "poly") {
     out.push(arr(c.pts).map((p): [number, number] => [num(arr(p)[0], 0), num(arr(p)[1], 0)]));
   }
@@ -551,6 +621,70 @@ const desmosSim: CustomVisualRenderer = (d) => {
   return frame("0 0 680 320", str(d.ariaLabel, "Offline Desmos-style graphing viewport with an expression list"), nodes);
 };
 
+/* ------------------------------ sat-graph ------------------------------ */
+/** The part of a polygon on one side of `y = mx + b`. */
+function cutPolygon(pts: Array<[number, number]>, m: number, b: number, above: boolean): Array<[number, number]> {
+  const gap = ([x, y]: [number, number]): number => (above ? 1 : -1) * (y - m * x - b);
+  return pts.flatMap((p, i) => {
+    const q = pts[(i + 1) % pts.length]!;
+    const [g, h] = [gap(p), gap(q)];
+    const t = g / (g - h);
+    const cross: Array<[number, number]> = g * h < 0 ? [[p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]] : [];
+    return g >= 0 ? [p, ...cross] : cross;
+  });
+}
+/** Multiples of `step` from `lo` to `hi`. */
+const marks = (lo: number, hi: number, step: number): number[] => {
+  const s = step > 0 ? step : 1;
+  const first = Math.ceil(lo / s - 1e-9);
+  return Array.from({ length: Math.max(0, Math.min(200, Math.floor(hi / s + 1e-9) - first + 1)) }, (_, i) => Math.round((first + i) * s * 1e6) / 1e6);
+};
+/** `window` [x0, x1, y0, y1]; `grid` and `numbers` are the [x, y] spacing of grid lines and printed numbers. */
+const graph: CustomVisualRenderer = (d) => {
+  const [x0 = -10, x1 = 10, y0 = -10, y1 = 10] = nums(d.window);
+  const [gx = 1, gy = 1] = nums(d.grid);
+  const [nx = 2, ny = 2] = nums(d.numbers);
+  const w: Win = { x0, x1, y0, y1 };
+  const X = (x: number): number => 44 + ((x - x0) / (x1 - x0 || 1)) * 336;
+  const Y = (y: number): number => 296 - ((y - y0) / (y1 - y0 || 1)) * 274;
+  const nodes: SvgNode[] = [];
+  for (const x of marks(x0, x1, gx)) nodes.push(line(X(x), 22, X(x), 296, "grid", { "stroke-width": 1 }));
+  for (const y of marks(y0, y1, gy)) nodes.push(line(44, Y(y), 380, Y(y), "grid", { "stroke-width": 1 }));
+  const halves = arr(d.region).map(rec);
+  if (halves.length) {
+    const inside = halves.reduce<Array<[number, number]>>((pts, h) => cutPolygon(pts, num(h.m, 1), num(h.b, 0), h.side === "above"), [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]);
+    if (inside.length >= 3) nodes.push({ tag: "polygon", attrs: { points: inside.map(([x, y]) => `${r1(X(x))},${r1(Y(y))}`).join(" "), fill: TONE_FILL.secondary, "fill-opacity": 0.22, stroke: "none" } });
+  }
+  const ax = Math.max(x0, Math.min(x1, 0));
+  const ay = Math.max(y0, Math.min(y1, 0));
+  nodes.push(line(44, Y(ay), 380, Y(ay)), line(X(ax), 22, X(ax), 296));
+  const [xt, yt] = [str(d.xTitle), str(d.yTitle)];
+  nodes.push(xt ? text(212, 336, xt) : text(390, Y(ay) - 8, "x", { italic: true }), yt ? text(50, 16, yt, { anchor: "start" }) : text(X(ax) + 12, 17, "y", { italic: true }));
+  for (const c of arr(d.curves).map(rec)) {
+    for (const seg of sampleCurve(c, w)) {
+      let cur: string[] = [];
+      const flush = (): void => {
+        if (cur.length >= 2) nodes.push({ tag: "polyline", tone: tone(c.tone, "primary"), attrs: { points: cur.join(" "), fill: "none", "stroke-width": 2.5, ...(c.dashed === true ? { "stroke-dasharray": "7,5" } : {}) } });
+        cur = [];
+      };
+      seg.slice(1).forEach((b, i) => {
+        const part = clipSegment(seg[i]!, b, w).map(([x, y]) => `${r1(X(x))},${r1(Y(y))}`);
+        if (part.length < 2) return flush();
+        if (cur[cur.length - 1] !== part[0]) flush();
+        cur.push(...(cur.length ? part.slice(1) : part));
+      });
+      flush();
+    }
+  }
+  // Numbers sit on a pale patch so a curve behind them never hides a digit.
+  const patch = (x: number, y: number, s: string): SvgNode => ({ tag: "rect", attrs: { x: r1(x), y: r1(y), width: s.length * 9 + 3, height: 15, fill: PAPER, "fill-opacity": 0.8 } });
+  const show = (n: number): string => String(n).replace("-", "−");
+  for (const x of marks(x0, x1, nx)) if (x !== 0 || x0 === 0) nodes.push(patch(X(x) - (show(x).length * 9 + 3) / 2, Y(ay) + 7, show(x)), text(X(x), Y(ay) + 19, show(x)));
+  for (const y of marks(y0, y1, ny)) if (y !== 0) nodes.push(patch(X(ax) - 5 - (show(y).length * 9 + 3), Y(y) - 8, show(y)), text(X(ax) - 7, Y(y) + 4, show(y), { anchor: "end" }));
+  for (const p of arr(d.points)) nodes.push(dot(X(num(arr(p)[0], 0)), Y(num(arr(p)[1], 0)), "primary", 4.5));
+  return frame(`0 0 400 ${xt ? 342 : 330}`, "Graph in the xy-plane", nodes);
+};
+
 /* ------------------------------ sat-stats-plot ------------------------------ */
 export function fiveNumber(values: readonly number[]): [number, number, number, number, number] {
   const v = [...values].sort((a, b) => a - b);
@@ -582,11 +716,30 @@ const statsPlot: CustomVisualRenderer = (d) => {
     }
     return frame("0 0 400 290", "Scatterplot with a line of best fit", nodes);
   }
+  const title = str(d.title);
+  if (kind === "boxes") {
+    const [min, max] = [num(d.min, 0), num(d.max, 10)];
+    const X = (x: number): number => 40 + ((x - min) / (max - min || 1)) * 335;
+    nodes.push(line(30, 190, 385, 190));
+    for (const v of marks(min, max, num(d.step, 10))) nodes.push(line(X(v), 20, X(v), 190, "grid", { "stroke-width": 1 }), line(X(v), 190, X(v), 196), text(X(v), 214, String(v)));
+    arr(d.sets).slice(0, 2).map(rec).forEach((s, i) => {
+      const [mn = 0, q1 = 0, md = 0, q3 = 0, mx = 0] = nums(s.five);
+      const y = 38 + i * 76;
+      nodes.push(text(14, y + 26, str(s.name), { weight: 700 }));
+      nodes.push({ tag: "rect", tone: "primary", attrs: { x: r1(X(q1)), y, width: r1(X(q3) - X(q1)), height: 42, fill: TONE_FILL.primary, "fill-opacity": 0.15, "stroke-width": 2 } });
+      nodes.push(line(X(md), y, X(md), y + 42, "primary", { "stroke-width": 3 }), line(X(mn), y + 21, X(q1), y + 21, "primary"), line(X(q3), y + 21, X(mx), y + 21, "primary"));
+      nodes.push(line(X(mn), y + 8, X(mn), y + 34, "primary"), line(X(mx), y + 8, X(mx), y + 34, "primary"));
+    });
+    if (title) nodes.push(text(208, 236, title));
+    return frame("0 0 400 244", "Two box plots on one number line", nodes);
+  }
   const values = nums(d.values);
   const lo = num(d.min, Math.min(0, ...values));
   const hi = num(d.max, Math.max(1, ...values) + 1);
   const X = (x: number) => 30 + ((x - lo) / (hi - lo || 1)) * 340;
-  const axisY = kind === "hist" ? 250 : 150;
+  // A titled dot plot is only as tall as its tallest column.
+  const tallest = Math.max(1, ...values.map((v) => values.filter((u) => u === v).length));
+  const axisY = kind === "hist" ? 250 : kind === "dot" && title ? 26 + 13 * tallest : 150;
   nodes.push(line(30, axisY, 370, axisY, "axis"));
   const step = Math.max(1, Math.round((hi - lo) / 10));
   for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) nodes.push(line(X(t), axisY, X(t), axisY + 6, "axis"), text(X(t), axisY + 20, String(t), { size: 11 }));
@@ -615,17 +768,21 @@ const statsPlot: CustomVisualRenderer = (d) => {
     stack.set(v, k + 1);
     nodes.push(dot(X(v), axisY - 12 - k * 13, "primary", 5));
   }
-  return frame("0 0 400 190", "Dot plot", nodes);
+  if (title) nodes.push(text(200, axisY + 44, title));
+  return frame(`0 0 400 ${title ? axisY + 54 : 190}`, "Dot plot", nodes);
 };
 
+/** Any figure may carry its own description (`alt`) for screen readers. */
+const described = (draw: CustomVisualRenderer): CustomVisualRenderer => (d) => ({ ...draw(d), ...(str(d.alt) ? { ariaLabel: str(d.alt) } : {}) });
 /** Registered on the SAT `CourseModule.visuals`. */
 export const visuals: Record<string, CustomVisualRenderer> = {
+  "sat-graph": described(graph),
   "sat-desmos-sim": desmosSim,
-  "sat-angle-tri": angleTri,
-  "sat-circle-geo": circleGeo,
-  "sat-solid-3d": solid3d,
+  "sat-angle-tri": described(angleTri),
+  "sat-circle-geo": described(circleGeo),
+  "sat-solid-3d": described(solid3d),
   "sat-ref-card": refCard,
-  "sat-stats-plot": statsPlot
+  "sat-stats-plot": described(statsPlot)
 };
 
 /** Reused by the Micro-Labs so a lab stage and a lesson figure are the same drawing. */

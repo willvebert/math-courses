@@ -8,12 +8,16 @@ import type { AssessmentConfig, GeneratedAssessmentItem, ProblemObject, Surface 
 import { createRng, deriveSeed, type Rng } from "@vdm/math-kernel";
 import { UNIT_CHECK_DIST } from "./config.ts";
 import { SAT_SKILLS } from "./curriculum.ts";
+import { ALWAYS_SHOWN, FIGURE_LEVELS, SOMETIMES_SHOWN } from "./figure-levels.ts";
+import { GRAPH_PREFIX } from "./generators/graphs.ts";
 import { HARD_PREFIX } from "./generators/hard.ts";
 import { CAPSTONE_SKILL, FULL_VARIANT, HARD_VARIANT, STRATEGY_VARIANT, TEST_VARIANT, fullSeed, generateSkill, hardSeed, isStrategySkill, ownUnitSeed, plainSeed, testSeed } from "./generators/index.ts";
 import { MOCK_TOP_TYPES, TOP_TYPES, typeKey, type TopType } from "./top-types.ts";
 
 const ROW = new Map(SAT_SKILLS.map((s) => [s.id, s] as const));
-export const signature = (p: ProblemObject): string => `${p.promptText}||${p.promptLatex ?? ""}||${JSON.stringify(p.visual)}`;
+/** The figure counts only when the question needs it: the same words with and without a drawing are one question. */
+const needed = (p: ProblemObject): unknown => (p.visual && p.visual.type !== "table" && !p.variant?.startsWith(GRAPH_PREFIX) ? null : p.visual);
+export const signature = (p: ProblemObject): string => `${p.promptText}||${p.promptLatex ?? ""}||${JSON.stringify(needed(p))}`;
 
 interface Slot {
   skillId?: string;
@@ -23,6 +27,8 @@ interface Slot {
   section?: string;
   /** A place reserved for one exact level 6–7 question type. */
   type?: TopType;
+  /** In a mock module: whether this place must hold a question with a figure, graph or table. */
+  figure?: boolean;
 }
 
 /** What one test has used so far. `seen` spans the whole test; the rest is per module. */
@@ -41,11 +47,16 @@ const drawOwnUnit = (skillId: string, seed: number, surface: Surface): ProblemOb
 const drawCapstone = (kind: string): Draw => (skillId, seed, surface) => (kind === FULL_VARIANT ? generateSkill(skillId, fullSeed(seed), { surface, variant: FULL_VARIANT }) : generateSkill(skillId, ownUnitSeed(seed), { surface, variant: STRATEGY_VARIANT }));
 type Draw = (skillId: string, seed: number, surface: Surface) => ProblemObject;
 
-/** The kind of a strategy skill's math question, so one test does not ask the same kind twice while others are unused. */
-const mathKind = (p: ProblemObject): string | null => (p.variant?.startsWith("math-") ? `${p.skillId} ${p.variant}` : null);
+/** The kind of a strategy skill's math question or of a graph question, so one test does not ask the same kind twice while others are unused. */
+const mathKind = (p: ProblemObject): string | null => (p.variant?.startsWith("math-") || p.variant?.startsWith(GRAPH_PREFIX) ? `${p.skillId} ${p.variant}` : null);
 
 const bd = (p: ProblemObject): number => p.band ?? 4;
 const inWindow = (band: number, w?: readonly [number, number]): boolean => !w || (band >= w[0] && band <= w[1]);
+
+/** True when some question of the skill has a figure at a level inside the window. */
+const canShow = (id: string, w: readonly [number, number]): boolean => (FIGURE_LEVELS[id] ?? []).some((level) => inWindow(level, w));
+/** A place that needs a figure never settles for less; a place that does not avoids one while other questions remain. */
+const figureFits = (p: ProblemObject, slot: Slot, attempt: number): boolean => slot.figure === undefined || slot.figure === (p.visual !== null) || (!slot.figure && attempt >= 60);
 
 /** Candidate skills for a slot, restricted to those whose band range can reach the window. */
 function candidates(slot: Slot, pool: readonly string[]): string[] {
@@ -57,6 +68,7 @@ function candidates(slot: Slot, pool: readonly string[]): string[] {
     return true;
   });
   if (!slot.window) return base;
+  if (slot.figure) return base.filter((id) => canShow(id, slot.window!));
   const reach = base.filter((id) => {
     const r = ROW.get(id)!;
     return r.band[1] >= slot.window![0] && r.band[0] <= slot.window![1];
@@ -84,6 +96,7 @@ function realize(slot: Slot, pool: readonly string[], rng: Rng, seed: number, su
     }
     if (kind && attempt < 80 && taken(kind)) continue;
     if (attempt < 95 && seen.has(signature(p))) continue;
+    if (!figureFits(p, slot, attempt) && (attempt < 99 || best)) continue;
     const w = slot.window;
     const gap = !w ? 0 : bd(p) < w[0] ? w[0] - bd(p) : bd(p) > w[1] ? bd(p) - w[1] : 0;
     if (gap === 0) {
@@ -111,7 +124,7 @@ function realizeType(slot: Slot, seed: number, surface: Surface, { used, kinds, 
   for (let i = 0; i < 400; i++) {
     const s = deriveSeed(seed, type.skillId, "top", i);
     const p = hard ? generateSkill(type.skillId, hardSeed(s), { surface, variant: HARD_VARIANT }) : draw(type.skillId, s, surface);
-    if (p.variant !== type.variant || p.band !== type.level) continue;
+    if (p.variant !== type.variant || p.band !== type.level || (i < 200 && !figureFits(p, slot, i))) continue;
     if (seen.has(signature(p))) {
       repeat ??= p;
       continue;
@@ -176,6 +189,8 @@ const M2H_RESERVED = { ALG: 4, ADV: 4, PSDA: 2, GEO: 2 } as const;
 const M2H_LEVEL7 = 3;
 /** Of those 12, at least this many must be hard to shortcut with a calculator. */
 const M2H_RESISTANT = 4;
+/** And at least this many must be able to carry a figure, because few level 5 questions can. */
+const M2H_SHOWN = 2;
 const DIAG_STAGE = { ALG: 4, ADV: 4, PSDA: 2, GEO: 2, spr: 3 } as const;
 /** Hard Module 2 Gauntlet: all 22 at levels 6–7. Typed places per area; algebra has only two typed types. */
 const MOD2H_MIX = { ALG: 7, ADV: 8, PSDA: 3, GEO: 4 } as const;
@@ -261,7 +276,7 @@ const planM2H = (rng: Rng, m1: ReadonlySet<TopType>): Slot[] =>
     const typedFirst = (d: string): Slot[] => slots.filter((s) => s.domain === d).sort((x, y) => (d === "ADV" ? Number(y.spr) - Number(x.spr) : 0));
     const top = AREAS.flatMap((d) => (d === "GEO" ? [geo.find((s) => s.spr) as Slot, geo.find((s) => !s.spr) as Slot] : typedFirst(d).slice(0, M2H_RESERVED[d])));
     const types = attempt < 80 ? MOCK_TOP_TYPES.filter((t) => !m1.has(t)) : MOCK_TOP_TYPES;
-    const needs = [{ count: M2H_RESISTANT, test: (t: TopType) => t.resistant }, { count: M2H_LEVEL7, test: (t: TopType) => t.level === 7 }];
+    const needs = [{ count: M2H_RESISTANT, test: (t: TopType) => t.resistant }, { count: M2H_LEVEL7, test: (t: TopType) => t.level === 7 }, { count: M2H_SHOWN, test: (t: TopType) => ALWAYS_SHOWN.has(typeKey(t)) || SOMETIMES_SHOWN.has(typeKey(t)) }];
     return assignTypes(top, types, needs, rng) ? slots : null;
   });
 
@@ -273,6 +288,27 @@ const planMod2H = (rng: Rng): Slot[] =>
     const needs = [...["U3.S7", "U4.S8"].map((id) => ({ count: 1, test: (t: TopType) => t.skillId === id })), { count: MOD2H_LEVEL7, test: (t: TopType) => t.level === 7 }];
     return assignTypes(slots, TOP_TYPES, needs, rng) ? slots : null;
   });
+
+/** Figures, graphs and tables per 22-question mock module: 4 or 5, which is about 1 in 5. */
+const FIGURES_PER_MODULE = [4, 4, 5] as const;
+/**
+ * Chooses which places of a mock module hold a figure. A planned type that always has one counts first. After that every
+ * skill with figures has the same chance, and none is chosen twice, so a module mixes graphs, tables and drawings.
+ */
+function planFigures(slots: Slot[], rng: Rng): Slot[] {
+  slots.forEach((s) => (s.figure = s.type !== undefined && ALWAYS_SHOWN.has(typeKey(s.type))));
+  const need = rng.pick([...FIGURES_PER_MODULE]);
+  const typed = slots.filter((s) => s.type && SOMETIMES_SHOWN.has(typeKey(s.type)));
+  for (const source of rng.shuffle<Slot | string>([...typed, ...Object.keys(FIGURE_LEVELS)])) {
+    if (slots.filter((s) => s.figure).length >= need) break;
+    if (typeof source !== "string") source.figure = true;
+    else {
+      const open = slots.filter((s) => !s.figure && !s.type && candidates({ ...s, figure: true }, [source]).length > 0);
+      if (open.length > 0) Object.assign(rng.pick(open), { figure: true, skillId: source });
+    }
+  }
+  return slots;
+}
 
 /** Items for one section: realize every slot, order easy→hard. `earlier` holds the math kinds of the module before it. */
 function buildSection(slots: Slot[], pool: readonly string[], rng: Rng, seed: number, surface: Surface, orderByBand: boolean, seen: Set<string>, earlier: ReadonlySet<string> = new Set()): ProblemObject[] {
@@ -291,10 +327,11 @@ export function assemble(assessment: AssessmentConfig, form: string, seed: numbe
 
   if (assessment.id === "MOCK1" || assessment.id === "MOCK2" || assessment.id === "FINAL") {
     const all = SAT_SKILLS.filter((s) => s.domain !== "META").map((s) => s.id);
+    const figures = (section: string): Rng => createRng(deriveSeed(seed, form, section, "figures"));
     const m1Slots = planM1(rng);
-    const m1 = buildSection(m1Slots, all, rng, deriveSeed(seed, form, "M1"), surface, true, seen);
-    const e = buildSection(pooledSlots(MOCK_M2, [2, 5], "M2E", rng), all, rng, deriveSeed(seed, form, "M2E"), surface, true, seen, kindsOf(m1));
-    const h = buildSection(planM2H(rng, new Set(m1Slots.flatMap((s) => s.type ?? []))), all, rng, deriveSeed(seed, form, "M2H"), surface, true, seen, kindsOf(m1));
+    const m1 = buildSection(planFigures(m1Slots, figures("M1")), all, rng, deriveSeed(seed, form, "M1"), surface, true, seen);
+    const e = buildSection(planFigures(pooledSlots(MOCK_M2, [2, 5], "M2E", rng), figures("M2E")), all, rng, deriveSeed(seed, form, "M2E"), surface, true, seen, kindsOf(m1));
+    const h = buildSection(planFigures(planM2H(rng, new Set(m1Slots.flatMap((s) => s.type ?? []))), figures("M2H")), all, rng, deriveSeed(seed, form, "M2H"), surface, true, seen, kindsOf(m1));
     return [...tag(m1, "M1", 0), ...tag(e, "M2E", 22), ...tag(h, "M2H", 44)];
   }
   if (assessment.id === "DIAG") {

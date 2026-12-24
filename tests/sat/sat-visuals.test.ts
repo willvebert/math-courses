@@ -34,7 +34,14 @@ const SAMPLES: Record<string, Array<Record<string, unknown>>> = {
     { window: { x: [-3, 3], y: [-2, 2] } },
     {}
   ],
+  "sat-graph": [
+    { window: [-6, 6, -30, 30], grid: [1, 5], numbers: [2, 10], curves: [{ kind: "line", m: 2, b: 5 }, { kind: "cubic", zeros: [-2, 1, 4] }], points: [[0, 5]], alt: "A line and a cubic" },
+    { window: [-7, 7, -7, 7], region: [{ m: 1, b: -1, side: "above" }, { m: -1, b: 3, side: "below" }], curves: [{ kind: "line", m: 1, b: -1, dashed: true }] },
+    { window: [0, 10, 0, 140], grid: [1, 10], numbers: [2, 20], xTitle: "Weeks", yTitle: "Units", points: [[1, 20]] },
+    {}
+  ],
   "sat-stats-plot": [
+    { kind: "boxes", sets: [{ name: "A", five: [1, 2, 3, 4, 5] }], min: 0, max: 10, step: 5, title: "Minutes" },
     { kind: "dot", values: [1, 2, 2, 3, 5] },
     { kind: "box", values: [1, 3, 4, 6, 8, 9, 12] },
     { kind: "hist", bins: [3, 5, 8, 4], min: 0, max: 40 },
@@ -44,8 +51,8 @@ const SAMPLES: Record<string, Array<Record<string, unknown>>> = {
 };
 
 describe("SAT declarative visuals", () => {
-  it("registers the five spec renderers plus the stats plot", () => {
-    expect(Object.keys(visuals).sort()).toEqual(["sat-angle-tri", "sat-circle-geo", "sat-desmos-sim", "sat-ref-card", "sat-solid-3d", "sat-stats-plot"]);
+  it("registers the five spec renderers plus the stats plot and the question graph", () => {
+    expect(Object.keys(visuals).sort()).toEqual(["sat-angle-tri", "sat-circle-geo", "sat-desmos-sim", "sat-graph", "sat-ref-card", "sat-solid-3d", "sat-stats-plot"]);
     expect(Object.keys(SAMPLES).sort()).toEqual(Object.keys(visuals).sort());
   });
 

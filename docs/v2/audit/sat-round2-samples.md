@@ -418,11 +418,33 @@ No question was rewritten. Only the choice of questions for each test changed.
 
 The sample answers were each checked by a second calculation.
 
-## Step 4: SAT figures and graphs (plan, not built)
+## Step 4: SAT figures and graphs (built)
 
-**Status:** waiting for the owner's approval. No question has changed yet. The drawn samples are in `docs/v2/audit/sat-figure-samples.html`: five for each new question type, and six geometry figures.
+**Status:** approved and built. The samples in `docs/v2/audit/sat-figure-samples.html` now come from the finished course: five for each new question type, beside a question the skill already had, and one for each of the 19 kinds of geometry figure.
 
-### Today
+### Results
+
+| Questions with a figure, graph or table | Before | After |
+| --- | --- | --- |
+| Practice, all skills | 6% (all tables) | 15% (9% drawn, 6% tables) |
+| Geometry skills 8.1 to 8.4, 9.2 and 9.3 | 0% | 43% |
+| Mock 1, Module 1 | 0.8 of 22 | 4.3 of 22 |
+| Mock 1, easier Module 2 | 1.2 of 22 | 4.3 of 22 |
+| Mock 1, harder Module 2 | 2.1 of 22 | 4.1 of 22 |
+| Gauntlet | 1.7 of 22 | 2.8 of 22 |
+| Placement test, each 12-question stage | 0.6 to 0.8 | 1.7 to 1.9 |
+
+Across 2,700 mock and final modules, 2,699 had 4 or 5 and one had 3. The target was about 1 in 5, and never fewer than 3.
+
+- **Share in practice:** a skill with a graph type uses it for about 3 questions in 10. Phone drills have no figures.
+- **Answers:** a second method reads each graph answer back from the drawing's own data. In 84,000 practice questions, 3,519 of them graph questions, there were no wrong answers.
+- **Figures and words:** a test confirms that every number printed in a geometry figure is also in the question.
+- **Readability:** a test at phone text size confirms that no label covers another, leaves the drawing, or has a shape's line through it. Numbers on graph axes sit on a pale patch, so a curve can pass behind them. A sample of the figures was also checked by eye at 390 px, in light and dark colors. Print uses the same drawings with the print colors and was not viewed.
+- **Changes from the plan:** the zeros type (3.6) never puts the answer on a grid line, so it cannot be read straight off the graph. The regular-polygon, similar-area, rectangle-diagonal and similar-box questions get no figure, and neither does the pyramid. In the harder Module 2, at least 2 of the 12 hardest places now go to question types that can have a figure, because few level 5 questions can.
+- **Open: file-size limit.** The SAT course file is 112.3 KB compressed, and the limit is 110 KB, so one build test fails. The fix is one more entry in the `groups` list in `vite.config.ts`, the same split the ACT course uses: `{ name: "sat-math-questions", test: /[\\/]courses[\\/]sat-math[\\/]generators[\\/]/ }`. In a trial build it gave files of 15 KB and 82 KB, both loaded and saved with the course. That file is outside this track, so the change waits for approval.
+- **Not possible here:** the spec wants the figure above the question. The app draws it below the words for every course, and that code belongs to `packages/core/items/parts.tsx`.
+
+### Before
 
 Measured on 60 versions of each test and 300 practice questions per skill. Every one is a table. No question has a drawn figure or graph.
 
@@ -463,7 +485,7 @@ The SAT spec gives no percentage. It names where figures belong: graphs with two
 
 **What stays:** the level, area and typed-answer mixes from step 2, no repeats, and no strategy questions on tests. Phone drills get no new graph types.
 
-### Checks when built
+### Checks planned
 
 - Read every answer back from the drawing's own data by a second method.
 - Test that no label covers another and that text stays readable at 390 px, in light, dark and print.

@@ -127,6 +127,7 @@ describe("SAT visuals inside the platform renderer", () => {
       { type: "sat-angle-tri", data: { kind: "parallel", labels: { a: "x°" } } },
       { type: "sat-circle-geo", data: { kind: "sector", angle: 60 } },
       { type: "sat-solid-3d", data: { solid: "cone", labels: { h: "h", r: "r", l: "ℓ" } } },
+      { type: "sat-graph", data: { region: [{ m: 1, b: 0, side: "above" }], curves: [{ kind: "line", m: 1, b: 0 }], points: [[1, 1]] } },
       { type: "sat-ref-card", data: {} },
       { type: "sat-desmos-sim", data: { lines: [{ text: "y=x" }], curves: [{ kind: "line", m: 1, b: 0 }] } },
       { type: "sat-stats-plot", data: { kind: "box", values: [1, 2, 3, 4, 9] } }

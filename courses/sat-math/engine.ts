@@ -7,6 +7,7 @@ import type { AssessmentConfig, CourseEngine, CourseScorer, ModuleRouteInput, Pr
 import { deriveSeed, routeModule1, scoreAdaptiveSatEap, type SatScoredItem } from "@vdm/math-kernel";
 import { assemble, signature } from "./assemble.ts";
 import { SAT_SKILLS } from "./curriculum.ts";
+import { GRAPH_PREFIX } from "./generators/graphs.ts";
 import { HARD_PREFIX } from "./generators/hard.ts";
 import { CAPSTONE_SKILL, FULL_VARIANT, HARD_VARIANT, fullSeed, generateSkill, hardSeed, isFullSeed, isStrategySkill, ownUnitSeed, plainSeed, testSeed } from "./generators/index.ts";
 
@@ -34,6 +35,13 @@ function twin(p: ProblemObject): ProblemObject {
   }
   // On the exam surface a retry keeps its kind: strategy stays strategy, math stays math.
   const keep = (s: number): number => (p.surface !== "exam" || !isStrategySkill(p.skillId) ? plainSeed(s) : p.seed === ownUnitSeed(p.seed) ? ownUnitSeed(s) : testSeed(s));
+  if (p.variant?.startsWith(GRAPH_PREFIX)) {
+    // A graph question is retried with a new graph of the same type.
+    for (let i = 0; i < 100; i++) {
+      const t = generateSkill(p.skillId, keep(deriveSeed(p.skillId, p.seed, "graph", i)), { surface: p.surface });
+      if (t.variant === p.variant && JSON.stringify(t.visual) !== JSON.stringify(p.visual)) return t;
+    }
+  }
   for (let i = 0; i < 100; i++) {
     const t = generateSkill(p.skillId, keep(deriveSeed(p.skillId, p.seed, "twin", i)), { surface: p.surface });
     if (signature(t) !== sig) return t;
