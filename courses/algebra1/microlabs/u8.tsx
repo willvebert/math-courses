@@ -1,5 +1,5 @@
 /** Algebra 1 Unit 8 Micro-Lab: U8.M1 (Radical Square-Factor Extractor). */
-import { Btn, Panel, TONE, Try, Txt, defineLab, type DefinedLab } from "./kit.tsx";
+import { Btn, Panel, TONE, Try, Txt, defineLab, pick, type DefinedLab } from "./kit.tsx";
 
 const r = String.raw;
 
@@ -44,13 +44,55 @@ const U8_M1 = defineLab<{ probIdx: number; pickIdx: number }>({
   skillId: "U8.S1",
   title: "Radical Square-Factor Extractor",
   missions: [
-    { prompt: r`Simplify $\sqrt{72}$ completely by clicking the largest-square split (see why $4 \times 18$ isn't finished yet!).`, init: { probIdx: 0, pickIdx: 0 }, done: (s) => s.probIdx === 0 && s.pickIdx === 2, solve: { probIdx: 0, pickIdx: 2 } },
-    { prompt: r`Simplify $\sqrt{96}$ completely by finding its largest perfect square factor.`, init: { probIdx: 1, pickIdx: 0 }, done: (s) => s.probIdx === 1 && s.pickIdx === 1, solve: { probIdx: 1, pickIdx: 1 } },
-    { prompt: r`Simplify variable radical $\sqrt{48x^5}$ ($x \ge 0$) by extracting BOTH the largest numeric square and largest even $x$-power.`, init: { probIdx: 2, pickIdx: 0 }, done: (s) => s.probIdx === 2 && s.pickIdx === 2, solve: { probIdx: 2, pickIdx: 2 } }
+    {
+      prompt: r`Predict the simplest form of $\sqrt{72}$. Then try the factor splits to check.`,
+      init: { probIdx: 0, pickIdx: 0 },
+      done: (s) => s.probIdx === 0 && s.pickIdx === 2,
+      solve: { probIdx: 0, pickIdx: 2 },
+      predict: [
+        pick(
+          r`$\sqrt{72} =$`,
+          [r`$2\sqrt{18}$`, r`The value is right, but $18$ still has a perfect-square factor.`],
+          [r`$3\sqrt{8}$`, r`The value is right, but $8$ still has a perfect-square factor.`],
+          [r`$6\sqrt{2}$`],
+          [r`$36\sqrt{2}$`, r`The square root of the factor comes out, and $\sqrt{36} = 6$.`]
+        )
+      ]
+    },
+    {
+      prompt: r`Predict the simplest form of $\sqrt{96}$. Then find the split with the largest perfect-square factor to check.`,
+      init: { probIdx: 1, pickIdx: 0 },
+      done: (s) => s.probIdx === 1 && s.pickIdx === 1,
+      solve: { probIdx: 1, pickIdx: 1 },
+      predict: [
+        pick(
+          r`$\sqrt{96} =$`,
+          [r`$4\sqrt{6}$`],
+          [r`$2\sqrt{24}$`, r`The value is right, but $24$ still has a perfect-square factor.`],
+          [r`$16\sqrt{6}$`, r`The square root of the factor comes out, and $\sqrt{16} = 4$.`],
+          [r`$8\sqrt{12}$`, r`$8$ is not the square root of a factor of $96$. Only a perfect square comes out.`]
+        )
+      ]
+    },
+    {
+      prompt: r`Predict the simplest form of $\sqrt{48x^5}$ for $x \ge 0$. Then find the split that takes out both the largest perfect square and the largest even power of $x$.`,
+      init: { probIdx: 2, pickIdx: 0 },
+      done: (s) => s.probIdx === 2 && s.pickIdx === 2,
+      solve: { probIdx: 2, pickIdx: 2 },
+      predict: [
+        pick(
+          r`$\sqrt{48x^5} =$`,
+          [r`$2x\sqrt{12x^3}$`, r`The value is right, but $12$ and $x^3$ both still have square factors.`],
+          [r`$4x^2\sqrt{3x}$`],
+          [r`$4x\sqrt{3x^3}$`, r`The value is right, but $x^3$ still contains $x^2$.`],
+          [r`$16x^4\sqrt{3x}$`, r`The square root of each factor comes out: $\sqrt{16} = 4$ and $\sqrt{x^4} = x^2$.`]
+        )
+      ]
+    }
   ],
   custom: (
     <Try
-      inputs={[["Radicand n", 72]]}
+      inputs={[["Radicand n", 50]]}
       fn={(n) => {
         let out = 1;
         let rem = Math.max(1, Math.floor(Math.abs(n)));
@@ -64,9 +106,9 @@ const U8_M1 = defineLab<{ probIdx: number; pickIdx: number }>({
       }}
     />
   ),
-  view: ({ s, set }) => {
+  view: ({ s, set, known }) => {
     const prob = PROBLEMS[s.probIdx]!;
-    const pick = prob.choices[s.pickIdx]!;
+    const choice = prob.choices[s.pickIdx]!;
     return {
       stage: (
         <g>
@@ -74,21 +116,21 @@ const U8_M1 = defineLab<{ probIdx: number; pickIdx: number }>({
 
           <Panel x={76} y={84} w={230} h={102} active={true} tone={TONE.primary}>
             <Txt x={191} y={118} size={12} weight={700} tone="var(--text-muted)">SELECTED FACTOR SPLIT</Txt>
-            <Txt x={191} y={156} size={18} weight={700} tone={TONE.primary}>{pick.label}</Txt>
+            <Txt x={191} y={156} size={18} weight={700} tone={TONE.primary}>{known ? choice.label : "?"}</Txt>
           </Panel>
 
           <Txt x={340} y={142} size={24} weight={700} tone={TONE.axis}>→</Txt>
 
-          <Panel x={374} y={84} w={230} h={102} active={true} tone={pick.complete ? TONE.secondary : TONE.error}>
+          <Panel x={374} y={84} w={230} h={102} active={true} tone={choice.complete || !known ? TONE.secondary : TONE.error}>
             <Txt x={489} y={118} size={12} weight={700} tone="var(--text-muted)">RESULTING EXPRESSION</Txt>
-            <Txt x={489} y={156} size={19} weight={700} tone={pick.complete ? TONE.secondary : TONE.error}>
-              {pick.out === "—" ? prob.rad : `${pick.out}√${pick.inside.length > 2 ? `(${pick.inside})` : pick.inside}`}
+            <Txt x={489} y={156} size={19} weight={700} tone={choice.complete || !known ? TONE.secondary : TONE.error}>
+              {!known ? "?" : choice.out === "—" ? prob.rad : `${choice.out}√${choice.inside.length > 2 ? `(${choice.inside})` : choice.inside}`}
             </Txt>
           </Panel>
 
-          <Txt x={340} y={238} size={14} weight={700} tone={pick.complete ? TONE.secondary : TONE.error}>
-            {pick.svgHint}
-          </Txt>
+          {known ? <Txt x={340} y={238} size={14} weight={700} tone={choice.complete ? TONE.secondary : TONE.error}>
+            {choice.svgHint}
+          </Txt> : null}
         </g>
       ),
       controls: (
@@ -100,7 +142,7 @@ const U8_M1 = defineLab<{ probIdx: number; pickIdx: number }>({
           ))}
         </div>
       ),
-      takeaway: pick.takeaway
+      takeaway: choice.takeaway
     };
   }
 });

@@ -1,5 +1,5 @@
 /** Algebra 1 Unit 9 Micro-Lab: U9.M1 (Line-of-Best-Fit & Residual Inspector). */
-import { Btn, ControlRows, Dot, Panel, Stepper, TONE, Try, Txt, defineLab, fmt, plane, type DefinedLab } from "./kit.tsx";
+import { ControlRows, Dot, Panel, Stepper, TONE, Try, Txt, defineLab, fmt, plane, pick, type DefinedLab } from "./kit.tsx";
 
 const r = String.raw;
 
@@ -20,13 +20,59 @@ const U9_M1 = defineLab<{ m: number; b: number }>({
   skillId: "U9.S4",
   title: "Line-of-Best-Fit & Residual Inspector",
   missions: [
-    { prompt: r`Adjust slope $m$ to $2$ (keep $b = 4$) to align the trend line's tilt and watch the SSR drop.`, init: { m: 1, b: 4 }, done: (s) => s.m === 2 && s.b === 4, solve: { m: 2, b: 4 } },
-    { prompt: r`Lower intercept $b$ to $2$ (with $m = 2$) to balance positive and negative residuals around $0$ and minimize $\text{SSR} = 2$.`, init: { m: 2, b: 4 }, done: (s) => s.m === 2 && s.b === 2, solve: { m: 2, b: 2 } },
-    { prompt: r`Try over-tilting to $m = 3, b = 0$ and notice the residual plot below tilts downward systematically instead of staying balanced!`, init: { m: 2, b: 2 }, done: (s) => s.m === 3 && s.b === 0, solve: { m: 3, b: 0 } }
+    {
+      prompt: r`The trend line $\hat{y} = x + 4$ is too flat for these points. Predict the better slope, and what happens to the SSR when you use it. Then change $m$ (keep $b = 4$) to check.`,
+      init: { m: 1, b: 4 },
+      done: (s) => s.m === 2 && s.b === 4,
+      solve: { m: 2, b: 4 },
+      predict: [
+        pick(
+          "The points rise about",
+          ["$0.5$ per step in $x$", r`That is flatter than the line you have, and the points rise faster than it.`],
+          ["$2$ per step in $x$"],
+          ["$4$ per step in $x$", r`From $x = 1$ to $x = 8$ the points rise $13$ in $7$ steps, which is less than $2$ each.`]
+        ),
+        pick(
+          "The SSR (sum of squared residuals)",
+          ["goes up", r`The line gets closer to the points overall, so the squared residuals shrink.`],
+          ["stays the same", r`The residuals change when the line tilts, so their squares change too.`],
+          ["goes down"]
+        )
+      ]
+    },
+    {
+      prompt: r`With $\hat{y} = 2x + 4$, every residual is negative. Predict the intercept that balances the residuals around $0$. Then change $b$ to find the smallest SSR.`,
+      init: { m: 2, b: 4 },
+      done: (s) => s.m === 2 && s.b === 2,
+      solve: { m: 2, b: 2 },
+      predict: [
+        pick(
+          "$b =$",
+          ["$0$", r`That moves the line too low, so every residual becomes positive.`],
+          ["$2$"],
+          ["$3$", r`The line is still a little too high. The residuals average $-1$.`],
+          ["$6$", r`Negative residuals mean the line is above the points. Raising it makes them more negative.`]
+        )
+      ]
+    },
+    {
+      prompt: r`Tilt the line too steeply: $\hat{y} = 3x$. Predict the pattern in the residual plot from left to right. Then set $m = 3$ and $b = 0$ to check.`,
+      init: { m: 2, b: 2 },
+      done: (s) => s.m === 3 && s.b === 0,
+      solve: { m: 3, b: 0 },
+      predict: [
+        pick(
+          "The residuals",
+          ["stay balanced around $0$", r`The line rises $3$ per step, but the points rise only about $2$, so the gap keeps changing.`],
+          ["trend upward", r`The line climbs faster than the points. Residuals are actual minus predicted, so they fall.`],
+          ["trend downward"]
+        )
+      ]
+    }
   ],
   custom: (
     <Try
-      inputs={[["Slope m", 2], ["Intercept b", 2], ["Actual x", 5], ["Actual y", 12.5]]}
+      inputs={[["Slope m", 1.5], ["Intercept b", 3], ["Actual x", 4], ["Actual y", 11]]}
       fn={(m, b, x, y) => `Predicted ŷ = ${fmt(m * x + b)} | Residual e = y − ŷ = ${fmt(y - (m * x + b))}`}
     />
   ),
@@ -69,14 +115,14 @@ const U9_M1 = defineLab<{ m: number; b: number }>({
             <Txt x={530} y={88} size={17} weight={700} tone={TONE.secondary}>{lineSvg}</Txt>
             <line x1={414} y1={110} x2={646} y2={110} stroke={TONE.grid} />
 
-            <Txt x={530} y={140} size={12} weight={700} tone="var(--text-muted)">SUM OF SQUARED RESIDUALS</Txt>
+            <Txt x={530} y={140} size={12} weight={700} tone="var(--text-muted)">Sum of squared residuals</Txt>
             <Txt x={530} y={172} size={18} weight={700} tone={balanced ? TONE.secondary : TONE.error}>{`SSR = ${fmt(ssr)}`}</Txt>
             <line x1={414} y1={194} x2={646} y2={194} stroke={TONE.grid} />
 
-            <Txt x={530} y={224} size={12.5} tone="var(--text-muted)">Top: Scatter + vertical e = y − ŷ</Txt>
+            <Txt x={530} y={224} size={12.5} tone="var(--text-muted)">Top: scatter with e = y − ŷ</Txt>
             <Txt x={530} y={246} size={12.5} tone="var(--text-muted)">Bottom: Synced residual plot</Txt>
             <Txt x={530} y={272} size={13} weight={700} tone={balanced ? TONE.secondary : TONE.error}>
-              {balanced ? "✓ Minimal SSR & Balanced!" : "Tune m and b to minimize SSR"}
+              {balanced ? "✓ Minimal SSR & Balanced!" : "Tune m, b to minimize SSR"}
             </Txt>
           </Panel>
         </g>
@@ -87,10 +133,7 @@ const U9_M1 = defineLab<{ m: number; b: number }>({
             <Stepper label="Slope m" value={s.m} min={0} max={4} step={0.5} on={(m) => set({ m })} />
             <Stepper label="Intercept b" value={s.b} min={-2} max={6} step={0.5} on={(b) => set({ b })} />
           </div>
-          <div class="row-wrap">
-            <Btn active={s.m === 2 && s.b === 2} on={() => set({ m: 2, b: 2 })}>Best Fit (2x + 2)</Btn>
-            <Btn active={s.m === 3 && s.b === 0} on={() => set({ m: 3, b: 0 })}>Over-Tilted (3x)</Btn>
-          </div>
+
         </ControlRows>
       ),
       takeaway: r`$${lineLat}$ gives $\text{SSR} = ${fmt(ssr)}$. ${balanced ? "Balanced random residuals around $e = 0$ confirm the best linear fit." : "Systematic residual tilt shows a better line exists."}`

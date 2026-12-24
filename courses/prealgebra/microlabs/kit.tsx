@@ -7,12 +7,19 @@ import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import type { MicroLab } from "@vdm/contracts";
 import { MicroLabShell } from "../../../packages/core/lessons/MicroLab.tsx";
+import { withPredictions, type PredictQuestion } from "./predict.tsx";
+
+export { number, pick } from "./predict.tsx";
 
 export interface Mission<S> {
   prompt: string;
   init: S;
   done(s: S): boolean;
   solve: Partial<S>;
+  /** What the student predicts before the lab opens. */
+  predict: readonly PredictQuestion[];
+  /** Changes to `init` for drawing the question while the student predicts. */
+  show?: Partial<S>;
 }
 
 export interface LabView {
@@ -26,6 +33,8 @@ export interface LabContext<S> {
   s: S;
   set(patch: Partial<S>): void;
   m: number;
+  /** False while the student is still predicting: hide every result. */
+  known: boolean;
 }
 
 export interface LabDef<S extends object> {
@@ -38,14 +47,16 @@ export interface LabDef<S extends object> {
   view(c: LabContext<S>): LabView;
 }
 
-function Lab<S extends object>(props: { def: LabDef<S>; onComplete(): void }) {
+type PredictLab<S extends object> = ReturnType<typeof withPredictions<S, LabDef<S>>>;
+
+function Lab<S extends object>(props: { def: PredictLab<S>; onComplete(): void }) {
   const { def } = props;
   const [m, setM] = useState(0);
-  const [s, setS] = useState<S>(def.missions[0].init);
-  const [hist, setHist] = useState<S[]>([]);
+  const [s, setS] = useState(def.missions[0].init);
+  const [hist, setHist] = useState<(typeof s)[]>([]);
   const finished = m >= def.missions.length;
   const mission = def.missions[Math.min(m, def.missions.length - 1)]!;
-  const set = (patch: Partial<S>) => {
+  const set = (patch: Partial<typeof s>) => {
     setHist((h) => [...h.slice(-30), s]);
     setS({ ...s, ...patch });
   };
@@ -82,9 +93,10 @@ function Lab<S extends object>(props: { def: LabDef<S>; onComplete(): void }) {
   );
 }
 
-export type DefinedLab = MicroLab & { def: LabDef<any> };
+export type DefinedLab = MicroLab & { def: PredictLab<any> };
 
-export function defineLab<S extends object>(def: LabDef<S>): DefinedLab {
+export function defineLab<S extends object>(raw: LabDef<S>): DefinedLab {
+  const def = withPredictions<S, LabDef<S>>(raw);
   return {
     id: def.id,
     title: def.title,
