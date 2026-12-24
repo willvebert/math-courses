@@ -122,17 +122,29 @@ export const U4_LESSONS: Record<string, Lesson> = {
   "U4.S3": lesson({
     id: "U4.S3",
     minutes: 10,
-    why: r`Graph-reading questions — average rate of change, even and odd symmetry, increasing intervals and function shifts — average 1.5 items per Enhanced ACT form. They require almost no heavy algebra once you read the graph's coordinates and inside-vs-outside transformation rules accurately.`,
-    intuition: r`Average rate of change over $[a, b]$ is just the slope of the straight secant line connecting $(a, f(a))$ and $(b, f(b))$ — never a single y-value. For transformations, changes OUTSIDE the parentheses (like $f(x) + 5$ or $-f(x)$) act vertically exactly as they look, while changes INSIDE the parentheses (like $f(x - 3)$) act horizontally in the opposite direction because $x$ must be 3 larger to feed the same input into $f$. Even functions mirror across the y-axis ($f(-x) = f(x)$); odd functions spin 180 degrees around the origin ($f(-x) = -f(x)$).`,
+    why: r`Each Enhanced ACT form has one or two graph-reading questions like these. They ask how fast a function changes, where it is **increasing** (rising from left to right), whether its graph is symmetric, or how the graph moves when the rule changes. This lesson takes the ideas one at a time. Most of these questions need careful reading more than long algebra.`,
+    intuition: r`**1. Average rate of change.** Take $f(x) = x^2$ from $x = 1$ to $x = 3$. The outputs are $f(1) = 1$ and $f(3) = 9$. The output rose 8 while $x$ rose 2:
+
+$\frac{9 - 1}{3 - 1} = 4$
+
+This is the slope of the straight line through $(1, 1)$ and $(3, 9)$. A line through two points of a graph is called a **secant line**. For any **interval** $[a, b]$, meaning $x$ from $a$ to $b$, the **average rate of change** is the slope of the secant line through $(a, f(a))$ and $(b, f(b))$. It is a slope, so one y-value is never enough to find it.
+
+**2. Shifts.** The graph of $f(x) = x^2$ has its lowest point at $(0, 0)$. Add 5 outside the function: $x^2 + 5$. Every output is 5 larger, so the lowest point moves up to $(0, 5)$. A change **outside** the parentheses is vertical, and it acts the way it looks. Likewise, $-f(x)$ changes the sign of every output, so the graph flips over the x-axis.
+
+Now subtract 3 inside: $(x - 3)^2$. The lowest point comes where $x - 3 = 0$, so $x = 3$. The graph moved right 3, not left. Adding or subtracting **inside** the parentheses is horizontal, and it acts opposite to its sign. This is because $x$ must be 3 larger to give $f$ the same input as before.
+
+**3. Symmetry.** For $f(x) = x^2$, $f(2) = 4$ and $f(-2) = 4$. Opposite inputs give the same output, so the y-axis is a mirror line. A function like this is **even**: $f(-x) = f(x)$.
+
+For $f(x) = x^3$, $f(2) = 8$ and $f(-2) = -8$. Opposite inputs give opposite outputs. The graph looks the same after a half turn ($180^\circ$) around the origin. A function like this is **odd**: $f(-x) = -f(x)$.`,
     rule: {
       label: "Average rate of change, symmetry and shifts",
       latex: r`\text{AROC} = \frac{f(b) - f(a)}{b - a};\qquad f(x - h) + k \text{ shifts right } h,\text{ up } k`,
-      summary: "Average rate of change is change in y over change in x. Outside changes act vertically as written; inside changes act horizontally opposite to their sign."
+      summary: "Average rate of change (AROC) is the change in y divided by the change in x. Outside changes act vertically, as written. Inside changes act horizontally, opposite to their sign."
     },
     steps: [
       ["Compute average rate of change as slope", "Find both endpoints (a, f(a)) and (b, f(b)), then divide (f(b) - f(a)) by (b - a)."],
-      ["Check even vs. odd symmetry", "Even means f(-x) = f(x) (y-axis mirror, like x²); odd means f(-x) = -f(x) (origin symmetry, like x³)."],
-      ["Separate inside (horizontal, opposite) from outside (vertical, direct)", "In f(x - 3) + 5, the -3 inside shifts RIGHT 3 and the +5 outside shifts UP 5."]
+      ["Check for even or odd symmetry", "Even means f(-x) = f(x), a mirror image across the y-axis, like x². Odd means f(-x) = -f(x), symmetry about the origin, like x³."],
+      ["Separate inside from outside", "In f(x - 3) + 5, the -3 is inside, so the graph shifts right 3. The +5 is outside, so the graph shifts up 5."]
     ],
     ex: [
       [
@@ -154,24 +166,24 @@ export const U4_LESSONS: Record<string, Lesson> = {
     ],
     traps: [
       ["Giving f(b) - f(a) without dividing by b - a", r`From $x = 1$ to $x = 4$, the change in $y$ is 21, but the average rate of change divides by $4 - 1 = 3$ to get 7.`, r`24 - 3 = 21`, r`\frac{24 - 3}{4 - 1} = 7`],
-      ["Shifting f(x - 3) left instead of right", r`To get the same input as $f(0)$, $x - 3 = 0$ needs $x = +3$, so $f(x - 3)$ moves RIGHT 3.`, r`f(x - 3) \to \text{left } 3`, r`f(x - 3) \to \text{right } 3`]
+      ["Shifting f(x - 3) left instead of right", r`To get the same input as $f(0)$, $x - 3 = 0$ needs $x = +3$, so $f(x - 3)$ moves right 3.`, r`f(x - 3) \to \text{left } 3`, r`f(x - 3) \to \text{right } 3`]
     ],
     dbg: {
       prompt: "Describe how the graph of y = (x + 2)² - 4 shifts from y = x². Find the first line that goes wrong.",
       lines: ["~Compare y = (x + 2)² - 4 to y = x²", "~The +2 inside moves the graph 2 units to the right", "~The -4 outside moves the graph 4 units down"],
       err: 1,
-      reasons: ["Inside changes act opposite to their sign: (x + 2)² shifts the graph 2 units to the LEFT, not right.", "The -4 outside moves the graph 4 units up.", "Squaring cancels the +2 shift completely."],
-      counter: "The vertex of y = (x + 2)² - 4 sits at (-2, -4), which is 2 units LEFT of (0, 0), not 2 units right.",
-      fixed: r`\text{Vertex }(-2, -4):\ \text{2 units LEFT and 4 units DOWN}`
+      reasons: ["Inside changes act opposite to their sign: (x + 2)² shifts the graph 2 units to the left, not right.", "The -4 outside moves the graph 4 units up.", "Squaring cancels the +2 shift completely."],
+      counter: "The vertex of y = (x + 2)² - 4 sits at (-2, -4), which is 2 units left of (0, 0), not 2 units right.",
+      fixed: r`\text{Vertex }(-2, -4):\ \text{2 units left and 4 units down}`
     },
     contrast: [
       "Inside vs. outside transformation",
       "Inside: f(x - 3)",
       r`(0, f(0)) \mapsto (3, f(0))`,
-      "Shifts horizontally 3 units RIGHT (opposite of the minus sign).",
+      "Shifts horizontally 3 units right (opposite of the minus sign).",
       "Outside: f(x) - 3",
       r`(0, f(0)) \mapsto (0, f(0) - 3)`,
-      "Shifts vertically 3 units DOWN (matches the minus sign)."
+      "Shifts vertically 3 units down (matches the minus sign)."
     ],
     prereqs: ["U4.S1", "U2.S2"]
   }),
@@ -229,17 +241,37 @@ export const U4_LESSONS: Record<string, Lesson> = {
   "U4.S5": lesson({
     id: "U4.S5",
     minutes: 6,
-    why: r`Asymptotes, piecewise boundary evaluations and step-function billing models show up in the second half of the Enhanced ACT. Factoring first to distinguish a canceled hole from a vertical asymptote, and checking strict vs. inclusive boundary inequalities, makes these fast points.`,
-    intuition: r`In a rational function $p(x)/q(x)$, factor top and bottom before judging the denominator. A factor $(x - c)$ that cancels from both numerator and denominator punches a single open hole at $x = c$, whereas a factor remaining in the denominator creates a vertical asymptote at $x = c$. For horizontal asymptotes, compare degrees: higher degree on bottom gives $y = 0$; equal degrees give the ratio of leading coefficients. In piecewise functions, always match the input to the single branch whose inequality includes it.`,
+    why: r`Three kinds of questions in the second half of the Enhanced ACT belong together: lines that a graph approaches, functions with different rules on different intervals, and costs that rise in steps. Two habits handle them. Factor before you judge a denominator, and check whether a boundary uses $<$ or $\le$.`,
+    intuition: r`**1. Holes and vertical asymptotes.** Start with a function that is already factored:
+
+$f(x) = \frac{(x - 1)(x + 4)}{(x - 1)(x - 2)}$
+
+A fraction made of two polynomials, $\frac{p(x)}{q(x)}$, is called a **rational function**. This one is undefined at $x = 1$ and at $x = 2$, because each makes the denominator 0. The graph does something different at each.
+
+At $x = 1$, the factor $(x - 1)$ cancels. What is left is $\frac{x + 4}{x - 2}$, and at $x = 1$ that equals $-5$. The graph heads toward $(1, -5)$ but is missing that one point. This is a **hole**.
+
+At $x = 2$, the factor $(x - 2)$ stays in the denominator. Try $x = 2.01$: $\frac{6.01}{0.01} = 601$. Closer to 2, the values are larger still. The graph shoots up or down beside the line $x = 2$. This line is a **vertical asymptote** (VA). An **asymptote** is a line that a graph gets closer and closer to.
+
+So a factor that cancels completely makes a hole, and a factor left in the denominator makes a vertical asymptote.
+
+**2. Horizontal asymptotes.** These describe the graph far to the left or right. Compare the **degrees**, the highest powers of $x$ on the top and bottom.
+
+In $\frac{x}{x^2 + 1}$ the bottom has the higher degree. At $x = 100$ the value is about 0.01, so the graph approaches $y = 0$.
+
+In $\frac{2x + 1}{x - 3}$ the degrees are equal. At $x = 1000$ the value is about 2.007, so the graph approaches $y = 2$. That is the ratio of the **leading coefficients**, the numbers in front of the highest powers: $\frac{2}{1}$.
+
+If the top has the higher degree, there is no horizontal asymptote.
+
+**3. Piecewise functions.** A **piecewise function** uses different rules, called branches, for different inputs. Suppose $f(x) = x + 1$ when $x < 2$, and $f(x) = 3x$ when $x \ge 2$. To find $f(2)$, choose the one branch whose inequality includes 2. That is $x \ge 2$, so $f(2) = 3(2) = 6$.`,
     rule: {
       label: "Holes, asymptotes and piecewise branches",
       latex: r`\text{canceled } (x - c) \to \text{hole};\qquad \text{remaining } (x - d) \text{ in denom} \to \text{VA } x = d`,
-      summary: "Factor before finding vertical asymptotes: canceled factors make holes, leftover denominator factors make vertical asymptotes. For piecewise rules, check <= vs. < at the boundary."
+      summary: "Factor before you look for vertical asymptotes. Canceled factors make holes, and factors left in the denominator make vertical asymptotes. For piecewise rules, check $\\le$ or $<$ at the boundary."
     },
     steps: [
-      ["Factor numerator and denominator first", "Cancel any shared factor (that x-value is a hole, not an asymptote); set leftover denominator factors to 0 for vertical asymptotes."],
-      ["Compare leading degrees for horizontal asymptote", "Bottom degree > top gives y = 0; equal degrees give ratio of leading coefficients."],
-      ["Match the exact branch in piecewise or step rules", "Read whether the boundary uses < or <=, and round up for 'each hour or fraction thereof' ceiling models."]
+      ["Factor numerator and denominator first", "Cancel any shared factor. That x-value is a hole, not an asymptote. Set each factor left in the denominator equal to 0 to find the vertical asymptotes."],
+      ["Compare degrees for the horizontal asymptote", "If the bottom has the higher degree, the asymptote is y = 0. If the degrees are equal, it is y = the ratio of the leading coefficients."],
+      ["Match the exact branch in piecewise or step rules", "Read whether the boundary uses < or ≤. A price for \"each hour or fraction thereof\" is a step function: any part of an hour is billed as a full hour, so round up. This is also called a ceiling model."]
     ],
     ex: [
       [
@@ -255,7 +287,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
         "Ceiling / step-function cost model",
         r`A garage charges 4 dollars for up to 1 hour, plus 3 dollars for each additional hour or fraction of an hour. How much does parking for $2.4$ hours cost, in dollars?`,
         [
-          ["Round $2.4$ hours UP to the next whole hour: 3 billed hours."],
+          ["Round $2.4$ hours up to the next whole hour: 3 billed hours."],
           ["First hour costs 4 dollars; the 2 additional hours cost $2(3) = 6$ dollars.", r`4 + 2(3) = 10 \text{ dollars}`]
         ]
       ]

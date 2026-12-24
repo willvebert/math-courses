@@ -65,24 +65,48 @@ export const U6_LESSONS: Record<string, Lesson> = {
   "U6.S2": lesson({
     id: "U6.S2",
     minutes: 6,
-    why: r`General trigonometry — Law of Sines, Law of Cosines, unit-circle coordinates and the Pythagorean identity $\sin^2\theta + \cos^2\theta = 1$ — averages one question per Enhanced ACT form. Even when the ACT prints a law in a note, you still have to choose which law matches the given parts.`,
-    intuition: r`On the unit circle of radius 1, any point at angle $\theta$ from the positive x-axis has coordinates $(\cos\theta, \sin\theta)$, so the circle equation $x^2 + y^2 = 1$ immediately becomes $\cos^2\theta + \sin^2\theta = 1$. For non-right triangles, ask one quick question: do you know an angle AND its opposite side? If yes, use the Law of Sines (side-angle pairs). If you instead know two sides and the included angle (SAS) or all three sides (SSS), use the Law of Cosines.`,
+    why: r`Each Enhanced ACT form has about one question on general trigonometry: the Law of Sines, the Law of Cosines, unit-circle coordinates or the Pythagorean identity $\sin^2\theta + \cos^2\theta = 1$. Even when the ACT prints a law in a note, you still have to choose the law that matches the parts you are given.`,
+    intuition: r`**1. The Law of Cosines.** A triangle has sides 5 and 8, and the angle between them is $60^\circ$. Find the third side, $c$:
+
+$c^2 = 5^2 + 8^2 - 2(5)(8)\cos 60^\circ$
+
+$c^2 = 25 + 64 - 40 = 49$
+
+So $c = 7$. The angle between two known sides is called the **included angle**. Two sides and the included angle is written **SAS**, for side-angle-side. The law works in any triangle, not only right triangles.
+
+It also works when you know all three sides, written **SSS**. Put in 5, 8 and 7, and solve for the angle instead: $49 = 89 - 80\cos C$, so $\cos C = \frac{1}{2}$ and $C = 60^\circ$.
+
+**2. The Law of Sines.** In another triangle, $A = 30^\circ$, the side opposite it is $a = 5$, and $B = 45^\circ$. Find $b$, the side opposite $B$:
+
+$\frac{\sin 30^\circ}{5} = \frac{\sin 45^\circ}{b}$
+
+$b = \frac{5\sin 45^\circ}{\sin 30^\circ} = 5\sqrt{2} \approx 7.07$
+
+This law needs an **opposite pair**: an angle and the side across from it, both known.
+
+So ask one question first. Do you know an angle and its opposite side? If yes, use the Law of Sines. If you know SAS or SSS instead, use the Law of Cosines.
+
+**3. The unit circle.** The **unit circle** has radius 1 and its center at the origin. Measure an angle of $60^\circ$ from the positive x-axis. The point on the circle there is $(\frac{1}{2}, \frac{\sqrt{3}}{2})$, which is $(\cos 60^\circ, \sin 60^\circ)$. At any angle $\theta$, the point is $(\cos\theta, \sin\theta)$.
+
+Every point on this circle fits $x^2 + y^2 = 1$. Check this one: $\frac{1}{4} + \frac{3}{4} = 1$. Put in $x = \cos\theta$ and $y = \sin\theta$, and you get the **Pythagorean identity**:
+
+$\cos^2\theta + \sin^2\theta = 1$`,
     rule: {
       label: "Law of Sines, Law of Cosines and unit circle",
       latex: r`\frac{\sin A}{a}=\frac{\sin B}{b},\qquad c^2 = a^2 + b^2 - 2ab\cos C,\qquad \sin^2\theta + \cos^2\theta = 1`,
-      summary: "Use Law of Sines when you have an angle-opposite-side pair, Law of Cosines for SAS or SSS, and (cos θ, sin θ) on the unit circle."
+      summary: "Use the Law of Sines when you know an angle and its opposite side. Use the Law of Cosines for SAS or SSS. On the unit circle, the point at angle θ is (cos θ, sin θ)."
     },
     steps: [
-      ["Pick Law of Sines vs. Law of Cosines", "Opposite pair (angle + opposite side) → Law of Sines. SAS (two sides + included angle) or SSS → Law of Cosines."],
-      ["Use the unit circle and Pythagorean identity", "Read (x, y) = (cos θ, sin θ) and find the missing trig ratio with sin²θ + cos²θ = 1 (matching the quadrant's sign)."],
-      ["Apply cofunctions for complementary angles", "In any right triangle, sin(θ) = cos(90° - θ)."]
+      ["Choose the Law of Sines or the Law of Cosines", "With an opposite pair (an angle and the side across from it), use the Law of Sines. With SAS (two sides and the included angle) or SSS (three sides), use the Law of Cosines."],
+      ["Use the unit circle and Pythagorean identity", "Read (x, y) = (cos θ, sin θ). Find a missing sine or cosine with sin²θ + cos²θ = 1. The quadrant tells you whether the answer is positive or negative."],
+      ["Apply cofunctions for complementary angles", "Two angles are complementary when they add to 90°. For any acute angle in a right triangle, sin(θ) = cos(90° - θ). Sine and cosine are called cofunctions."]
     ],
     ex: [
       [
         "Law of Cosines set-up (SAS)",
         r`In $\triangle ABC$, side $a = 7$, side $b = 10$, and the included angle $C = 60^\circ$. What is the length of side $c$?`,
         [
-          ["We have two sides and the included angle (SAS), so use the Law of Cosines.", r`c^2 = 7^2 + 10^2 - 2(7)(10)\cos 60^\circ`],
+          ["You know two sides and the included angle (SAS), so use the Law of Cosines.", r`c^2 = 7^2 + 10^2 - 2(7)(10)\cos 60^\circ`],
           [r`Substitute $\cos 60^\circ = \frac{1}{2}$ and simplify.`, r`c^2 = 49 + 100 - 140\left(\frac{1}{2}\right) = 149 - 70 = 79 \Rightarrow c = \sqrt{79}`]
         ]
       ],
@@ -96,8 +120,8 @@ export const U6_LESSONS: Record<string, Lesson> = {
       ]
     ],
     traps: [
-      ["Using Law of Sines on an SAS triangle", r`When you know $a$, $b$ and included angle $C$ (no opposite pair), Law of Sines has two unknowns; use Law of Cosines.`, r`\frac{\sin 60^\circ}{7} = \frac{\sin B}{10}`, r`c^2 = 7^2 + 10^2 - 2(7)(10)\cos 60^\circ`],
-      ["Evaluating Law of Cosines in radians", r`Typing $\cos(60)$ in radian mode gives $-0.952$ instead of $+0.5$; verify degrees mode first.`, r`\cos(60\text{ rad}) \approx -0.95`, r`\cos 60^\circ = 0.5`]
+      ["Using Law of Sines on an SAS triangle", r`When you know $a$, $b$ and the included angle $C$, there is no opposite pair. The Law of Sines would have two unknowns, so use the Law of Cosines.`, r`\frac{\sin 60^\circ}{7} = \frac{\sin B}{10}`, r`c^2 = 7^2 + 10^2 - 2(7)(10)\cos 60^\circ`],
+      ["Evaluating Law of Cosines in radians", r`Typing $\cos(60)$ in radian mode gives $-0.952$ instead of $0.5$. Check for degree mode first.`, r`\cos(60\text{ rad}) \approx -0.95`, r`\cos 60^\circ = 0.5`]
     ],
     dbg: {
       prompt: "In triangle ABC, a = 6, b = 8 and included angle C = 60°. Find c. Find the first line that goes wrong.",

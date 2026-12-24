@@ -88,12 +88,32 @@ export const U8_LESSONS: Record<string, Lesson> = {
   "U8.S5": lesson({
     id: "U8.S5",
     minutes: 14,
-    why: r`Radians show up in circle and trigonometry questions, and the most common error is a calculator left in the wrong angle mode. Knowing how to convert and the special-angle values by heart lets you check what the calculator says before you trust it.`,
-    intuition: r`A half turn is 180 degrees, which is pi radians, so a degree is pi over 180 radians. To convert degrees to radians multiply by pi over 180, and to go back multiply by 180 over pi. A few special angles have exact values worth memorizing: sine of 30 degrees is one half, and cosine of 60 degrees is one half. The calculator must match the unit of the angle you type, or the answer will look plausible and be wrong.`,
-    rule: { label: "Convert and match the mode", latex: r`180^\circ=\pi\ \text{rad},\quad \sin 30^\circ=\tfrac{1}{2}`, summary: "Multiply by pi/180 to get radians. Match the calculator's mode to the unit you type." },
+    why: r`Angles can be measured in degrees or in radians, and the SAT uses both. In this lesson you will change one into the other and learn the exact sine, cosine and tangent of $30^\circ$, $45^\circ$ and $60^\circ$. Knowing these values lets you catch the most common error here: a calculator left in the wrong angle mode.`,
+    intuition: r`Change $60^\circ$ to radians. Multiply by $\frac{\pi}{180}$:
+
+$60 \cdot \frac{\pi}{180} = \frac{\pi}{3}$
+
+A **radian** is another unit for angles, the way a meter is another unit for length. An angle of 1 radian at the center of a circle cuts off an arc exactly as long as the radius. A half turn is $180^\circ$, and it is also $\pi$ radians. That is why one degree is $\frac{\pi}{180}$ of a radian.
+
+To go back, multiply by $\frac{180}{\pi}$:
+
+$\frac{\pi}{3} \cdot \frac{180}{\pi} = 60$ degrees
+
+Three **special angles** have exact values to memorize.
+
+$30^\circ$ or $\frac{\pi}{6}$: $\sin = \frac{1}{2}$, $\cos = \frac{\sqrt{3}}{2}$, $\tan = \frac{\sqrt{3}}{3}$
+
+$45^\circ$ or $\frac{\pi}{4}$: $\sin = \frac{\sqrt{2}}{2}$, $\cos = \frac{\sqrt{2}}{2}$, $\tan = 1$
+
+$60^\circ$ or $\frac{\pi}{3}$: $\sin = \frac{\sqrt{3}}{2}$, $\cos = \frac{1}{2}$, $\tan = \sqrt{3}$
+
+Notice that $\sin 30^\circ = \cos 60^\circ$ and $\sin 60^\circ = \cos 30^\circ$. The two angles add to $90^\circ$, so in a right triangle the side opposite one angle is adjacent to the other.
+
+A calculator has two **angle modes**, degrees and radians. The mode must match the unit of the angle you type. In the wrong mode the calculator still gives a number. It can look reasonable and be wrong.`,
+    rule: { label: "Convert and match the mode", latex: r`180^\circ=\pi\ \text{rad},\quad \sin 30^\circ=\tfrac{1}{2}`, summary: "Multiply by $\\frac{\\pi}{180}$ to change degrees to radians. Multiply by $\\frac{180}{\\pi}$ to change radians to degrees. Match the calculator's mode to the unit you type." },
     steps: [
-      ["Convert", "Degrees to radians: times pi over 180."],
-      ["Use special values", "Recall sine and cosine of 30, 45 and 60 degrees."],
+      ["Convert", "For degrees to radians, multiply by $\\frac{\\pi}{180}$. For radians to degrees, multiply by $\\frac{180}{\\pi}$."],
+      ["Use special values", "Recall the exact sine, cosine and tangent of $30^\\circ$, $45^\\circ$ and $60^\\circ$."],
       ["Check the mode", "Degrees for degree angles, radians for radian angles."]
     ],
     ex: [

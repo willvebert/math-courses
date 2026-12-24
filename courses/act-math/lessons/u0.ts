@@ -8,14 +8,34 @@ export const U0_LESSONS: Record<string, Lesson> = {
   "U0.S1": lesson({
     id: "U0.S1",
     minutes: 10,
-    why: r`The Math test gives you 45 questions in 50 minutes, and 41 of them count. A wrong answer costs nothing, so the real question is not how fast you can go, but which questions deserve your time. A plan built from your target score and your accuracy tells you how many to work carefully and how many to guess on purpose.`,
-    intuition: r`Think of the test as a budget of 50 minutes. If you rush all 45 questions you spend about a minute on each, and that is not enough time to be accurate on the harder ones. If you decide in advance to guess on a few, every question you do attempt gets more time and your accuracy goes up. A blind guess is right one time in four, so each guess still earns a quarter of a point on average. The plan simply finds the smallest number of questions you must answer correctly, then lets you spend your time there.`,
-    rule: { label: "Attempt plan", latex: r`k=\left\lceil \dfrac{r-0.25\,n}{a-0.25}\right\rceil`, summary: "Attempt k questions and guess the other 41 - k. Here r is the raw score you need, a is your accuracy on the questions you attempt, and n = 41 is the number of scored questions." },
+    why: r`The Math test gives you 45 questions in 50 minutes, and 41 of them count. A wrong answer costs nothing, so you should answer every question, even with a guess. What you must decide is which questions deserve your time. Your target score and your accuracy tell you how many to work carefully and how many to guess on purpose.`,
+    intuition: r`Suppose you need 23 of the 41 scored questions right. When you take your time on a question, you get it right about 80% of the time.
+
+Start with guessing. Each question has four choices, so a blind guess is right one time in four. Each guess earns 0.25 of a point on average. Guessing on all 41 would earn about:
+
+$0.25 \cdot 41 = 10.25$ points
+
+You need $23 - 10.25 = 12.75$ more.
+
+If you work on a question instead of guessing, it earns 0.80 of a point on average instead of 0.25. That is a gain of 0.55 for each question you work. So divide:
+
+$12.75 \div 0.55 \approx 23.2$
+
+Round up. Work on 24 questions and guess on the other $41 - 24 = 17$. Check the plan:
+
+$24(0.80) + 17(0.25) = 23.45$
+
+That is just above 23. These are averages, so a real score can come out a little higher or lower.
+
+Why not work on all 45? You have 50 minutes, so you would get about 67 seconds for each one. That is not enough time to be accurate on the harder ones. When you decide in advance to guess on some, every question you do work on gets more time, and your accuracy goes up.
+
+The plan finds the smallest number of questions you need to work on. Spend your time there.`,
+    rule: { label: "Attempt plan", latex: r`k=\left\lceil \dfrac{r-0.25\,n}{a-0.25}\right\rceil`, summary: "Work on, or attempt, $k$ questions and guess on the other $41 - k$. Here $r$ is the **raw score** you need (the number of scored questions right), $a$ is your accuracy on the questions you attempt, written as a decimal, and $n = 41$ is the number of scored questions. The marks $\\lceil\\ \\rceil$ mean \"round up to the next whole number.\"" },
     steps: [
-      ["Pick a raw target", "Use the score table to find the raw score that gives your target scale score. A raw score is the number of scored questions you answer correctly."],
+      ["Pick a raw target", "Use the score table to find the raw score that gives your target scale score. The scale score is the 1 to 36 score that the ACT reports."],
       ["Estimate your accuracy", "Use your accuracy on the questions you attempt, not on the whole test. Take it from timed practice sets, and use 0.6 if you have no data yet."],
-      ["Compute k and the time per question", "Apply the formula and round up. Then divide 50 minutes by the number of questions you will really work on to see your time per question."],
-      ["Choose what to guess", "Guess the late questions in the topics where your accuracy is lowest. Mark them, answer the rest, and fill in a bubble for every blank before time runs out."]
+      ["Compute k and the time per question", "Apply the formula and round up. Then divide 50 minutes by the number of questions you will really work on. That is your time per question."],
+      ["Choose what to guess", "Guess on the late questions in the topics where your accuracy is lowest. Mark them and answer the rest. Fill in a bubble for every blank before time runs out."]
     ],
     ex: [
       ["Plan for a raw target of 25", r`A student needs 25 of the 41 scored questions right and answers about 85% of the questions she attempts correctly. How many questions should she attempt, and how many should she guess on?`, [
@@ -31,7 +51,7 @@ export const U0_LESSONS: Record<string, Lesson> = {
       ]]
     ],
     traps: [
-      ["Dividing by accuracy instead of the edge over a guess", r`The denominator is a - 0.25, how much better than a blind guess you are. Using a alone makes the plan look easier than it is.`, r`\dfrac{25-10.25}{0.85} \approx 17.4`, r`\dfrac{25-10.25}{0.60} \approx 24.6`],
+      ["Dividing by accuracy instead of the edge over a guess", r`The denominator is $a - 0.25$, which is how much better than a blind guess you are. Dividing by $a$ alone makes the plan look easier than it is.`, r`\dfrac{25-10.25}{0.85} \approx 17.4`, r`\dfrac{25-10.25}{0.60} \approx 24.6`],
       ["Leaving questions blank", r`A blank earns nothing. A guess earns a quarter of a point on average, and there is no penalty, so every planned guess still needs a bubble filled in.`, r`0 \text{ points for a blank}`, r`0.25 \text{ points per guess}`]
     ],
     dbg: {
