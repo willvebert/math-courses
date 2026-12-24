@@ -65,15 +65,15 @@ I simulated 750 students at each of ten true levels, on 30 mocks. The average sc
 - **Check-ins open only after their units are passed** (or tested out of). Each check lists its units in `afterUnits` in the course's `config.ts`, matching its title. The Study Desk shows which units are left. A check a student already started stays open. Mocks and the two SAT module sprints (`MOD1A`, `MOD2H`) stay open, because they are not tied to a set of units.
 - **SAT stretch questions no longer count toward passing Units 3, 4 and 9** or their Test-Outs (skills 3.7, 4.8 and 9.4, approved by the owner). Students still see them, and the result has its own line. `gatePctBasis` in the SAT `config.ts` turns this on; no other course uses it.
 - **Unit 9 swap:** until a student finishes Units 2, 5 and 7, the two 9.4 questions on the Unit 9 check are replaced by review questions.
-- Tests: `tests/exam/review-and-check-ins.test.ts`, `tests/sat/sat-stretch-gate.test.ts`.
+- **SAT lesson 9.4 is locked** until Units 2, 5 and 7 are done. The unit map shows it greyed out with the units left, and its questions stay out of warm-ups, drills, mixed review and printed sheets until then. Staff always see it. A tutor who opens Unit 9 for a student does not open 9.4. Code: `packages/core/learn/skill-lock.ts`.
+- **ACT Support and Watch skills** (6 skills) count toward passing their units. The owner decided on 2026-12-24 to keep it that way.
+- Tests: `tests/exam/review-and-check-ins.test.ts`, `tests/sat/sat-stretch-gate.test.ts`, `tests/ui/skill-lock.test.tsx`.
 
 ### Still open beyond the numbered items
 
 Checked in the code on 2026-12-24. These came from `audit/student-audit.md` or the strict quality test. The smaller audit repairs were spot-checked, not all retested.
 
 - **Strict quality test:** all four courses fail it, mostly because some skills promise a word-problem breakdown or faded steps that some questions lack. In Algebra 1, some questions also have only one hint.
-- **SAT 9.4 lesson is not locked.** The spec keeps it closed until Units 2, 5 and 7 are done. The app opens it with the rest of Unit 9: `resolveSkillAccess` in the math kernel is never used.
-- **ACT Support and Watch skills** (6 skills) count toward passing their units, as before. The ACT spec does not say otherwise, but the shared platform spec leaves "stretch" skills out in every course. Owner's decision.
 - **No study plan by test date,** and no place to enter an SAT target score.
 - **ACT pacing plan** has no cushion: it lands exactly on the target score.
 - **SAT percent card** still teaches typing `162% of 405`, which the audit found fails in Desmos because it adds "of" itself. Recheck in Desmos first.

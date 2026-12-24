@@ -7,6 +7,8 @@ import { stageLabel } from "@vdm/math-kernel";
 import { onLinkClick } from "../router.ts";
 import { RichText } from "../../render/RichMath.tsx";
 import { examHref, gateHref } from "./next-step.ts";
+import { lockedSkills } from "../../learn/skill-lock.ts";
+import { unitList } from "../exam/ReviewScore.tsx";
 
 export interface UnitMapProps {
   config: CourseConfig;
@@ -33,6 +35,7 @@ const REASON_TEXT: Record<UnitAccess["reason"], string> = {
 export function UnitMap(props: UnitMapProps) {
   const { config, access } = props;
   const byUnit = new Map(access.map((a) => [a.unitId, a]));
+  const held = lockedSkills(config, access);
   const assessments = new Set(config.assessments.map((a) => a.id));
 
   return (
@@ -88,18 +91,21 @@ export function UnitMap(props: UnitMapProps) {
             </div>
             {u.skills.map((s) => {
               const stage = (props.state.skills[s.id]?.stage ?? 0) as MasteryStage;
+              const unitsLeft = locked ? undefined : held.get(s.id);
               return (
                 <button
                   key={s.id}
                   type="button"
                   class={`skill-nav-item${s.id === props.activeSkillId ? " active" : ""}`}
-                  disabled={locked}
+                  disabled={locked || !!unitsLeft}
                   aria-current={s.id === props.activeSkillId ? "true" : undefined}
                   onClick={() => props.onSelectSkill(s.id, u.id)}
                   data-skill={s.id}
                 >
                   <span>
+                    {unitsLeft ? "🔒 " : ""}
                     {s.id} <RichText text={s.title} />
+                    {unitsLeft ? <span class="muted" style={{ display: "block", fontSize: "0.85rem" }}>Opens after you pass {unitList(unitsLeft)}</span> : null}
                   </span>
                   <span class={`status-dot s${stage}`} title={stageLabel(stage)} aria-label={stageLabel(stage)} />
                 </button>

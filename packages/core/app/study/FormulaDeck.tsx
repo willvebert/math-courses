@@ -10,6 +10,7 @@ import type { CourseConfig, FormulaDeckEntry, FSRSState, SyncStateV2, UnitAccess
 import { newFsrsState, scheduleFsrs, type FsrsRating } from "@vdm/math-kernel";
 import { RichText, TeX } from "../../render/RichMath.tsx";
 import type { CourseSync } from "../../sync/client.ts";
+import { isSkillOpen } from "../../learn/skill-lock.ts";
 
 export type FormulaCardKind = "recall" | "apply";
 
@@ -32,8 +33,7 @@ export interface FormulaDeckStats {
 function isSkillUnlockedForDeck(skillId: string, config: CourseConfig, state: SyncStateV2, access: readonly UnitAccess[]): boolean {
   const prog = state.skills[skillId];
   if (prog && (prog.reps > 0 || prog.lessonDone || prog.stage > 0)) return true;
-  const unit = config.units.find((u) => u.skills.some((s) => s.id === skillId));
-  return !!unit && !!access.find((a) => a.unitId === unit.id)?.unlocked;
+  return isSkillOpen(config, access, skillId);
 }
 
 export function buildFormulaQueue(

@@ -13,6 +13,7 @@ import type { BootstrapCache } from "../sync/client.ts";
 import { asksForRoundedAnswer, assessmentTools, isCalculator } from "../tools/resolve.ts";
 import type { ExamItem, ExamSection, ExamSpec } from "./machine.ts";
 import { tutorTestStatus } from "./openings.ts";
+import { lockedSkills, unitsUnfinished } from "../learn/skill-lock.ts";
 
 export const TEST_OUT_FORM = "T";
 export const DEFAULT_SECTION_ID = "S1";
@@ -51,13 +52,6 @@ function unitOfGate(module: CourseModule, assessmentId: string) {
 /** Units a student still has to finish before a cumulative check opens (none for staff or for a test without `afterUnits`). */
 export function unitsLeft(a: Pick<AssessmentConfig, "afterUnits">, access: readonly UnitAccess[]): string[] {
   return unitsUnfinished(a.afterUnits, access);
-}
-
-function unitsUnfinished(ids: readonly string[] | undefined, access: readonly UnitAccess[]): string[] {
-  return (ids ?? []).filter((id) => {
-    const ua = access.find((x) => x.unitId === id);
-    return !!ua && ua.reason !== "staff" && !ua.finished;
-  });
 }
 
 /** Whether the student may start `assessmentId` in `requested` mode right now, and on which form. */
@@ -141,7 +135,8 @@ export function buildExam(input: {
   const gateUnit = unitOfGate(module, a.id);
   const skillOf = new Map(config.units.flatMap((u) => u.skills.map((s) => [s.id, s] as const)));
   /** A question on a skill the student cannot have reached yet (staff and printed forms keep it). */
-  const notReached = (skillId: string): boolean => !!gateUnit && unitsUnfinished(skillOf.get(skillId)?.skillGate?.requiresUnits, input.access).length > 0;
+  const held = lockedSkills(config, input.access);
+  const notReached = (skillId: string): boolean => !!gateUnit && held.has(skillId);
   const coreOnly = !!gateUnit && config.unitGating.gatePctBasis === "core-base-items";
   const base = generated.items.filter((g) => !notReached(g.problem.skillId));
   const swapped = generated.items.length - base.length;

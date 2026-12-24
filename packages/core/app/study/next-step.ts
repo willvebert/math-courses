@@ -5,6 +5,7 @@
 import type { CourseConfig, SkillProgress, SyncStateV2, UnitAccess } from "@vdm/contracts";
 import { isRecoveryComplete, PROFICIENT_STREAK, PROFICIENT_WINDOW, PROFICIENT_WINDOW_PCT, retakeForm, VERIFY_DELAY_MS } from "@vdm/math-kernel";
 import { routePath } from "../router.ts";
+import { lockedSkills } from "../../learn/skill-lock.ts";
 
 export function examHref(courseId: string, assessmentId: string, query: Record<string, string> = {}): string {
   const q = new URLSearchParams(query).toString();
@@ -60,10 +61,11 @@ export function nextStep(config: CourseConfig, access: readonly UnitAccess[], st
   const units = [...config.units.slice(at), ...config.units.slice(0, at)].filter((u) => byUnit.get(u.id)?.unlocked);
   const owed = units.find((u) => byUnit.get(u.id)!.gate.recoveryRequired && !isRecoveryComplete(state.recovery[u.id]));
   if (owed) return { kind: "recovery", unitId: owed.id };
+  const held = lockedSkills(config, access);
   const assessments = new Set(config.assessments.map((a) => a.id));
   for (const u of units) {
     const i = u.skills.findIndex((s) => s.id === skillId);
-    const s = [...u.skills.slice(i + 1), ...u.skills.slice(0, i + 1)].find((x) => (state.skills[x.id]?.stage ?? 0) < 2);
+    const s = [...u.skills.slice(i + 1), ...u.skills.slice(0, i + 1)].find((x) => !held.has(x.id) && (state.skills[x.id]?.stage ?? 0) < 2);
     if (s) return { kind: "skill", skillId: s.id, unitId: u.id, title: s.title, lessonDone: !!state.skills[s.id]?.lessonDone };
     const a = byUnit.get(u.id)!;
     const gateId = u.gateAssessmentId ?? u.id;

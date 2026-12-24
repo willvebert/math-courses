@@ -31,6 +31,7 @@ import { examHref } from "./next-step.ts";
 import { SkillProgressLine } from "./SkillProgress.tsx";
 import { UnitMap } from "./UnitMap.tsx";
 import { RichText } from "../../render/RichMath.tsx";
+import { isSkillOpen } from "../../learn/skill-lock.ts";
 
 export type { StudyTab } from "./screen.ts";
 
@@ -118,10 +119,8 @@ export function StudyDesk(props: StudyDeskProps) {
     sync.updateMeta({ sentAlerts: [...sent, ...alerts.map((e) => e.eventId as string)].slice(-50) });
   }, [data.boot.recentAttempts, user?.id]);
 
-  // A skill in a unit that is (now) locked falls back to the current unit's first skill.
-  const activeInfo = data.skills.get(skillId);
-  const activeUnlocked = !!activeInfo && !!data.access.find((a) => a.unitId === activeInfo.unitId)?.unlocked;
-  const activeSkill = activeUnlocked ? skillId : (unit.skills[0]?.id ?? "");
+  // A skill that is (now) locked, or in a locked unit, falls back to the current unit's first skill.
+  const activeSkill = isSkillOpen(config, data.access, skillId) ? skillId : (unit.skills[0]?.id ?? "");
 
   /** Shows a screen and records it, so Back returns to the one before. */
   function show(t: StudyTab, id: string, next: Run = null, opts: Parameters<typeof recordScreen>[1] & { look?: LookRef | null } = {}) {
@@ -162,7 +161,7 @@ export function StudyDesk(props: StudyDeskProps) {
     const next = at?.run?.kind === "recovery" ? recoveryRun(at.run.unitId) : null;
     const t = !at || (at.run && !next) || !hasTab(at.tab) ? "today" : at.tab;
     setMobileOpen(false);
-    if (data.access.find((a) => a.unitId === data.skills.get(id)?.unitId)?.unlocked) rememberSkill(id);
+    if (isSkillOpen(config, data.access, id)) rememberSkill(id);
     show(t, id, next, { replace: true, look: linkFor(t, at?.look) ? at!.look! : null, fromPractice: openedFromPractice() });
   };
   useEffect(() => onNavigation(() => restore.current()), []);

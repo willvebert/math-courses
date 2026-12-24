@@ -6,6 +6,7 @@
 import { hashSeed, buildUnitSpiralTail } from "@vdm/math-kernel";
 import type { AssessmentConfig, CourseModule, Lesson, ProblemObject, SyncStateV2, UnitAccess } from "@vdm/contracts";
 import { buildExam, calculatorUse, type CalculatorUse } from "../exam/build.ts";
+import { lockedSkills } from "../learn/skill-lock.ts";
 
 export interface PacketItem {
   number: number;
@@ -66,9 +67,10 @@ function priorCandidates(module: CourseModule, unitId: string, access: readonly 
   const config = module.config;
   const unitNo = config.units.find((u) => u.id === unitId)?.number ?? 0;
   const ok = open(access);
+  const held = lockedSkills(config, access);
   return config.units
     .filter((u) => u.number < unitNo && ok.has(u.id) && (u.number > 0 || config.spiral.includeUnit0InSpiral))
-    .flatMap((u) => u.skills.map((s) => ({ skillId: s.id, unitId: u.id })));
+    .flatMap((u) => u.skills.filter((s) => !held.has(s.id)).map((s) => ({ skillId: s.id, unitId: u.id })));
 }
 
 /** Form A/B/C (or a retake form) with its Part A/B sections and the automatic Unit 2+ spiral tail. */
@@ -132,9 +134,11 @@ export function buildPracticeSheet(input: {
     now: input.now
   });
   const currentCount = count - tail.length;
+  const held = lockedSkills(config, input.access);
+  const current = unit.skills.filter((s) => !held.has(s.id));
   const items: PacketItem[] = [];
   for (let i = 0; i < currentCount; i++) {
-    const skill = unit.skills[i % unit.skills.length]!;
+    const skill = current[i % current.length]!;
     items.push({ number: items.length + 1, problem: module.engine.generate(skill.id, hashSeed(`${seed}:curr:${i}`), { surface: "print" }), spiral: false });
   }
   for (const t of tail) items.push({ number: items.length + 1, problem: module.engine.generate(t.skillId, t.seed, { surface: "print" }), spiral: true });
@@ -162,12 +166,13 @@ export function buildGuidedNotes(input: {
     count: 2,
     now: input.now
   });
+  const held = lockedSkills(config, input.access);
   return {
     kind: "notes",
     courseTitle: config.title,
     unitTitle: unit.title,
     warmUp: tail.map((t, i) => ({ number: i + 1, problem: module.engine.generate(t.skillId, t.seed, { surface: "print" }), spiral: true })),
-    skills: unit.skills.map((s) => ({ id: s.id, title: s.title, lesson: input.lessons[s.id] ?? null }))
+    skills: unit.skills.filter((s) => !held.has(s.id)).map((s) => ({ id: s.id, title: s.title, lesson: input.lessons[s.id] ?? null }))
   };
 }
 
