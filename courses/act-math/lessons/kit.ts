@@ -3,7 +3,9 @@
  * readable) and expanded into the platform's canonical `Lesson`. The platform contract has a single lesson shape,
  * so every ACT lesson (Full and Lean tier alike) satisfies the full minimums; tiers differ in depth, not in required fields.
  *
- * Added automatically: unit, title, Micro-Lab link, word-scaffold flag, an inline practice check, and a calculator
+ * The Quick Check is not added here: `LessonView` ends every lesson with one, and finishing it completes the lesson.
+ *
+ * Added automatically: unit, title, Micro-Lab link, word-scaffold flag, and a calculator
  * card (Desmos and handheld steps) for every move the skill first teaches (`calcCards`).
  */
 import { LessonSchema, type ContrastCardWidget, type ErrorDebuggerWidget, type Lesson, type LessonWidget, type VisualSpec, type WorkedExampleWidget } from "@vdm/contracts";
@@ -148,7 +150,6 @@ export function lesson(s: Spec): Lesson {
     ...taughtHere.map(calcWidget),
     ...(s.refresherBullets ? [refresherWidget(s.id, s.refresherBullets)] : []),
     ...(s.widgets ?? []),
-    { type: "inline-check", skillId: s.id, reps: 2 },
     ...(meta.hasWordScaffold ? [{ type: "word-scaffold" as const, skillId: s.id }] : [])
   ];
   return LessonSchema.parse({

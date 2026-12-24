@@ -45,7 +45,6 @@ export function generateFresh(engine: CourseEngine, courseId: string, skillId: s
 export function InlineCheck(props: InlineCheckProps) {
   const target = props.reps ?? 2;
   const [n, setN] = useState(0);
-  const [recent, setRecent] = useState<string[]>([]);
   const [completed, setCompleted] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [problem, setProblem] = useState<ProblemObject | null>(() => {
@@ -55,6 +54,8 @@ export function InlineCheck(props: InlineCheckProps) {
       return null;
     }
   });
+  // Starts with the first question so the second one cannot repeat it.
+  const [recent, setRecent] = useState<string[]>(() => (problem ? [promptSignature(problem)] : []));
   const [value, setValue] = useState("");
   const [result, setResult] = useState<GradeResult | null>(null);
   const [hintsShown, setHintsShown] = useState(0);
