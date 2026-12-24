@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { createRng } from "@vdm/math-kernel";
 import { ACT_SKILLS } from "../../courses/act-math/curriculum.ts";
 import { PACE_CHECKPOINTS, attemptPlan, budgetSeconds, chooseGuesses, nextLadderStage } from "../../courses/act-math/attempt-plan.ts";
-import { ANCHORS, DIAG_MAX_ITEMS, nextProbe, recordResult, runDiagnostic, startDiagnostic, staticProbeOrder, summarize } from "../../courses/act-math/diagnostic.ts";
+import { ANCHORS, DIAG_MAX_ITEMS, EXTRA_GEOMETRY, nextProbe, recordResult, runDiagnostic, startDiagnostic, staticProbeOrder, summarize } from "../../courses/act-math/diagnostic.ts";
 
 describe("attempt plan (04 §2)", () => {
   it("matches the worked example: target raw 25, accuracy 0.85 -> attempt 25, guess 16, about 109 seconds each", () => {
@@ -146,7 +146,7 @@ describe("skill-frontier diagnostic (06 §5)", () => {
   });
   it("is deterministic and the static form matches the first probes", () => {
     const a = staticProbeOrder();
-    expect(a).toHaveLength(DIAG_MAX_ITEMS);
+    expect(a).toHaveLength(DIAG_MAX_ITEMS + EXTRA_GEOMETRY.length);
     expect(staticProbeOrder()).toEqual(a);
     expect(a.slice(0, 8)).toEqual(ANCHORS.flatMap((x) => [x, x]));
     const st = startDiagnostic();

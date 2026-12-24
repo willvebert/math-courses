@@ -32,6 +32,11 @@ export interface TestRecord {
   questions?: Array<ProblemObject | Record<string, unknown>>;
   /** Form index of each item (parallel to `items`). */
   indices: number[];
+  /**
+   * Placement only: the units this result opened, fixed when it was submitted so a later rule change never closes one.
+   * Missing on placements taken before courses had a placement rule; those keep the per-unit rule they were taken under.
+   */
+  placementOpens?: string[];
   frq: Record<string, string>;
 }
 
@@ -56,7 +61,8 @@ export function testRecord(state: SyncStateV2, id: string): TestRecord | null {
 export function keepNewest(tests: SyncStateV2["tests"]): SyncStateV2["tests"] {
   const v2 = Object.entries(tests).filter(([, r]) => isRecord(r)) as Array<[string, TestRecord]>;
   if (v2.length <= MAX_TEST_RECORDS) return fitQuestions(tests);
-  const drop = new Set(v2.sort((a, b) => b[1].createdAt - a[1].createdAt).slice(MAX_TEST_RECORDS).map(([k]) => k));
+  // A placement result keeps units open, so it is never dropped.
+  const drop = new Set(v2.filter(([, r]) => r.mode !== "diagnostic").sort((a, b) => b[1].createdAt - a[1].createdAt).slice(MAX_TEST_RECORDS).map(([k]) => k));
   return fitQuestions(Object.fromEntries(Object.entries(tests).filter(([k]) => !drop.has(k))));
 }
 
@@ -66,9 +72,14 @@ export function earlierScoringNote(record: Pick<TestRecord, "scaledScore" | "sco
   return (record.scorerVersion ?? 1) < scorer.version ? (scorer.earlierVersionNote ?? null) : null;
 }
 
-/** Per-unit share correct on the latest diagnostic record (feeds `resolveUnitAccess`). */
+/** Units opened by every saved placement that followed a placement rule. */
+export function placementOpened(state: SyncStateV2): string[] {
+  return [...new Set(testRecords(state).flatMap((r) => (r.mode === "diagnostic" ? (r.placementOpens ?? []) : [])))];
+}
+
+/** Per-unit share correct on the latest diagnostic taken without a placement rule (feeds `resolveUnitAccess`). */
 export function diagnosticUnitPct(config: CourseConfig, state: SyncStateV2): Record<string, number> {
-  const diag = testRecords(state).find((r) => r.mode === "diagnostic");
+  const diag = testRecords(state).find((r) => r.mode === "diagnostic" && !r.placementOpens);
   if (!diag) return {};
   const unitOf = new Map(config.units.flatMap((u) => u.skills.map((sk) => [sk.id, u.id] as const)));
   const tally: Record<string, { ok: number; n: number }> = {};

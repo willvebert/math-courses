@@ -202,9 +202,10 @@ describe("8.2 full problems", () => {
 });
 
 describe("diagnostic form", () => {
-  it("is 30 items from the anchors outward, deterministic, and every item verifies", () => {
+  it("is 32 items from the anchors outward, 6 of them geometry, deterministic, and every item verifies", () => {
     const g = engine.generateAssessment(byId.DIAG!, "A", 9, "exam");
-    expect(g.items).toHaveLength(30);
+    expect(g.items).toHaveLength(32);
+    expect(g.items.filter((i) => i.problem.skillId.startsWith("U5.")).length).toBe(6);
     expect(g.items.slice(0, 8).map((i) => i.problem.skillId)).toEqual(["U1.S1", "U1.S1", "U2.S1", "U2.S1", "U5.S1", "U5.S1", "U7.S1", "U7.S1"]);
     expect(engine.generateAssessment(byId.DIAG!, "A", 9, "exam")).toEqual(g);
     for (let i = 1; i < g.items.length; i++) expect(g.items[i]!.problem.promptText).not.toBe(g.items[i - 1]!.problem.promptText);

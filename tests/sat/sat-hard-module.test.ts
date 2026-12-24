@@ -81,13 +81,18 @@ describe("Module 1", () => {
 });
 
 describe("placement test", () => {
-  it("each 12-question stage has 4 / 4 / 2 / 2 by area and 3 typed", () => {
+  it("has 12 then 16 questions: 4 / 4 / 2 / 2 by area with 3 typed, then 4 / 4 / 4 / 4 with 4 typed, or 8 on the harder half", () => {
     for (const form of FORMS)
       for (const seed of SEEDS)
         for (const stage of ["S1", "S2E", "S2H"]) {
           const ps = items("DIAG", form, seed).filter((i) => i.sectionId === stage).map((i) => i.problem);
-          expect(domains(ps), `${form} ${seed} ${stage}`).toEqual({ ALG: 4, ADV: 4, PSDA: 2, GEO: 2 });
-          expect(typed(ps), `${form} ${seed} ${stage}`).toBe(3);
+          expect(domains(ps), `${form} ${seed} ${stage}`).toEqual(stage === "S1" ? { ALG: 4, ADV: 4, PSDA: 2, GEO: 2 } : { ALG: 4, ADV: 4, PSDA: 4, GEO: 4 });
+          expect(typed(ps), `${form} ${seed} ${stage}`).toBe({ S1: 3, S2E: 4, S2H: 8 }[stage]);
+          if (stage !== "S2H") continue;
+          expect(ps.every((p) => p.band! >= 5), `${form} ${seed}`).toBe(true);
+          const area = (d: string) => ps.filter((p) => ROW.get(p.skillId)!.domain === d);
+          expect(new Set(area("GEO").map((p) => p.skillId)).size, `${form} ${seed}`).toBe(4);
+          expect(new Set(area("PSDA").map((p) => `${p.skillId} ${p.variant}`)).size, `${form} ${seed}`).toBe(4);
         }
   });
 });

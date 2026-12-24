@@ -5,7 +5,7 @@
  * a local review record, cold reps / Recovery / Test-Out effects, and a Test event.
  */
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { AttemptMode, CourseModule } from "@vdm/contracts";
+import type { AttemptMode, CourseModule, UnitAccess } from "@vdm/contracts";
 import { answerFormatIssue } from "../../items/grade.ts";
 import { ITEM_RENDERERS } from "../../items/renderers.tsx";
 import {
@@ -127,10 +127,10 @@ export function ExamApp(props: ExamAppProps) {
       </div>
     );
   }
-  return <ExamRunner {...props} spec={setup.spec} openedAt={setup.openedAt} back={back} />;
+  return <ExamRunner {...props} spec={setup.spec} openedAt={setup.openedAt} access={data.access} back={back} />;
 }
 
-function ExamRunner(props: ExamAppProps & { spec: ExamSpec; openedAt: number | null; back: preact.ComponentChildren }) {
+function ExamRunner(props: ExamAppProps & { spec: ExamSpec; openedAt: number | null; access: readonly UnitAccess[]; back: preact.ComponentChildren }) {
   const { module, sync, spec } = props;
   const config = module.config;
   const now = props.now ?? Date.now;
@@ -147,6 +147,8 @@ function ExamRunner(props: ExamAppProps & { spec: ExamSpec; openedAt: number | n
   const [eliminated, setEliminated] = useState<Record<string, string[]>>({});
   const [record, setRecord] = useState<TestRecord | null>(null);
   const applied = useRef(false);
+  /** Units open just before this attempt was recorded, so the result names only what it opened. */
+  const openBefore = useRef<string[]>([]);
 
   // Clock + deadlines.
   useEffect(() => {
@@ -177,6 +179,7 @@ function ExamRunner(props: ExamAppProps & { spec: ExamSpec; openedAt: number | n
   useEffect(() => {
     if (st.phase !== "submitted" || applied.current) return;
     applied.current = true;
+    openBefore.current = unlockedIds(props.access);
     const result = scoreExam(spec, st, scorer);
     const attemptId = newClientId("att");
     const priorStandardAttempts = sync.boot().recentAttempts.filter((a) => a.assessmentId === spec.assessmentId && a.mode === "standard").length;
@@ -210,7 +213,7 @@ function ExamRunner(props: ExamAppProps & { spec: ExamSpec; openedAt: number | n
 
   if (st.phase === "intro") return <Intro spec={spec} onStart={() => act((s) => start(spec, s, now()))} back={props.back} />;
   if (st.phase === "submitted") {
-    return record ? <Results spec={spec} record={record} module={module} back={props.back} /> : <div class="card muted">Scoring…</div>;
+    return record ? <Results spec={spec} record={record} module={module} newUnits={unlockedIds(props.access).filter((id) => !openBefore.current.includes(id))} back={props.back} /> : <div class="card muted">Scoring…</div>;
   }
 
   const sec = currentSection(spec, st)!;
@@ -392,6 +395,7 @@ function Intro(props: { spec: ExamSpec; onStart: () => void; back: preact.Compon
   const { spec } = props;
   const total = spec.sections.reduce((n, s) => n + s.items.length, 0);
   const adaptive = new Set(spec.sections.map((s) => s.title)).size < spec.sections.length;
+  const moduleMinutes = [...new Set(spec.sections.map((s) => Math.round((s.timeLimitMs ?? 0) / 60_000)))];
   return (
     <div class="card stack-md exam-shell" data-testid="exam-intro">
       <div class="row-wrap">
@@ -420,7 +424,7 @@ function Intro(props: { spec: ExamSpec; onStart: () => void; back: preact.Compon
               </li>
             ))
           : null}
-        {spec.sections.some((s) => s.timeLimitMs) && adaptive ? <li>{Math.round((spec.sections[0]!.timeLimitMs ?? 0) / 60_000)} minutes per module</li> : null}
+        {spec.sections.some((s) => s.timeLimitMs) && adaptive ? <li>{moduleMinutes.length === 1 ? `${moduleMinutes[0]} minutes per module` : `${moduleMinutes[0]} minutes for the first module, ${moduleMinutes[1]} for the second`}</li> : null}
         {spec.sections.length === 1 || adaptive ? <li data-testid="exam-calculator-rule">{calculatorRule(spec)}</li> : null}
         {spec.totalTimeMs ? <li>Time limit: {Math.round(spec.totalTimeMs / 60_000)} minutes</li> : null}
         <li>Skip around and mark questions for review; you get a Check-Your-Work screen before each section ends.</li>
@@ -435,7 +439,40 @@ function Intro(props: { spec: ExamSpec; onStart: () => void; back: preact.Compon
   );
 }
 
-function Results(props: { spec: ExamSpec; record: TestRecord; module: CourseModule; back: preact.ComponentChildren }) {
+const unlockedIds = (access: readonly UnitAccess[]): string[] => access.filter((a) => a.unlocked).map((a) => a.unitId);
+
+/** What a placement opened, by name. It never claims more than the unit map shows. */
+function PlacementResult(props: { config: CourseModule["config"]; newUnits: readonly string[] }) {
+  const { config } = props;
+  const opened = config.units.filter((u) => props.newUnits.includes(u.id));
+  return (
+    <div class="alert alert-info stack-xs" data-testid="placement-result">
+      {opened.length > 0 ? (
+        <>
+          <strong>Your placement opened {opened.length === 1 ? "a new unit" : `${opened.length} new units`}:</strong>
+          <ul style={{ margin: 0 }}>
+            {opened.map((u) => (
+              <li key={u.id}>
+                Unit {u.number}: {u.title}
+              </li>
+            ))}
+          </ul>
+          <span>Open does not mean passed. You still take each unit's check.</span>
+        </>
+      ) : (
+        <>
+          <strong>Placement saved. It did not open any new units.</strong>
+          <span>
+            Start with the units that are already open.
+            {config.unitGating.challengeMaxAttempts > 0 ? " If you already know a locked unit, you can take its Test-Out to open it." : ""}
+          </span>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Results(props: { spec: ExamSpec; record: TestRecord; module: CourseModule; newUnits: readonly string[]; back: preact.ComponentChildren }) {
   const { spec, record } = props;
   const config = props.module.config;
   const pct = Math.round(record.pct * 100);
@@ -470,7 +507,7 @@ function Results(props: { spec: ExamSpec; record: TestRecord; module: CourseModu
           </div>
         )
       ) : spec.mode === "diagnostic" ? (
-        <div class="alert alert-info">Placement saved. Units where you scored {Math.round(config.unitGating.diagnosticUnlockPct * 100)}% or more are open.</div>
+        <PlacementResult config={config} newUnits={props.newUnits} />
       ) : null}
       {ungraded > 0 ? <p class="muted" style={{ margin: 0 }}>{ungraded} written response{ungraded === 1 ? "" : "s"} will be scored with the rubric and are not in this score.</p> : null}
       <p class="muted" style={{ margin: 0 }}>Average pace: {avgSec}s per question.</p>

@@ -7,11 +7,12 @@
  * - Standard attempts record cold reps ("quiz"; spiral-tail items as "spiral", which can lapse a Verified skill but
  *   never relocks a unit). A failed unit gate creates the Recovery Checklist; a pass clears it.
  * - A passed Test-Out marks the unit's skills Stage 2 Proficient with follow-up cold checks (never Stage 3).
- * - The Placement Diagnostic records per-unit share correct (opens units at `diagnosticUnlockPct`) and, when
+ * - The Placement Diagnostic saves which units it opened (the course's placement rule; without one, a unit's own
+ *   share correct at `diagnosticUnlockPct` opens what follows it) and, when
  *   `seedsMastery`, marks skills answered correctly as Proficient with cold checks.
  */
 import type { ConceptDelta, CourseModule, LearningEventInput, SyncStateV2 } from "@vdm/contracts";
-import { buildRecoveryChecklist, scheduleTestOutColdChecks } from "@vdm/math-kernel";
+import { buildRecoveryChecklist, placementOpens, scheduleTestOutColdChecks } from "@vdm/math-kernel";
 import { applyRep } from "../learn/progress.ts";
 import type { ExamResult, ExamSpec } from "./machine.ts";
 import { keepNewest, type TestRecord } from "./records.ts";
@@ -97,6 +98,9 @@ export function applyExamResult(input: {
       state = { ...state, skills: scheduleTestOutColdChecks(state.skills, correct, now, config.unitGating.testOutColdCheckSessions) };
     }
 
+    const rule = spec.mode === "diagnostic" && config.diagnostic?.unlocksUnits ? config.diagnostic.placement : undefined;
+    const unitOf = new Map(config.units.flatMap((u) => u.skills.map((s) => [s.id, u.id] as const)));
+
     const record: TestRecord = {
       v: 2,
       id: input.attemptId,
@@ -118,6 +122,16 @@ export function applyExamResult(input: {
       items: result.items,
       indices: result.indices,
       questions: result.indices.map((i) => spec.items[i]!.problem),
+      ...(rule
+        ? {
+            placementOpens: placementOpens({
+              rule,
+              unlockPct: config.unitGating.diagnosticUnlockPct,
+              served: input.served,
+              items: result.items.map((i) => ({ unitId: unitOf.get(i.s) ?? "", ok: i.ok }))
+            })
+          }
+        : {}),
       frq: result.frq
     };
     const inProgress = { ...state.inProgress };

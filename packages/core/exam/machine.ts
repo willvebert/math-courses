@@ -75,6 +75,8 @@ export interface ExamState {
   sectionDeadline: number | null;
   examDeadline: number | null;
   submittedAt: number | null;
+  /** Questions in the form this snapshot belongs to. Missing on snapshots from before it was saved. */
+  formSize?: number;
   /** True once the scorer has routed at least once. */
   routed: boolean;
 }
@@ -97,17 +99,22 @@ export function initialState(spec: ExamSpec): ExamState {
     sectionDeadline: null,
     examDeadline: null,
     submittedAt: null,
+    formSize: spec.items.length,
     routed: false
   };
 }
 
-/** Accepts a stored snapshot only if it matches this spec (same key and item count); otherwise null. */
+/**
+ * Accepts a stored snapshot only if it matches this spec; otherwise null. A half-finished placement from before the test
+ * grew starts over, because its answers belong to other questions.
+ */
 export function restoreState(spec: ExamSpec, raw: unknown): ExamState | null {
   if (!raw || typeof raw !== "object") return null;
   const s = raw as Partial<ExamState>;
   if (s.v !== 1 || s.key !== examKey(spec.assessmentId, spec.mode, spec.form) || s.phase !== "active") return null;
   if (!Array.isArray(s.served) || s.served.some((id) => !spec.sections.some((sec) => sec.id === id))) return null;
   if (typeof s.cursor !== "number" || !spec.items[s.cursor]) return null;
+  if (spec.mode === "diagnostic" && s.formSize !== spec.items.length) return null;
   return {
     ...initialState(spec),
     ...s,

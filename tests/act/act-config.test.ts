@@ -126,8 +126,9 @@ describe("platform contract fit", () => {
     for (const s of ACT_SKILLS) expect(byId.get(s.id)?.tier, s.id).toBe(s.tier === "Support" || s.tier === "Watch" ? "stretch" : "core");
     for (const s of ACT_SKILLS) expect(byId.get(s.id)?.sourceTier, s.id).toBe(s.tier.toLowerCase());
   });
-  it("never lets the diagnostic unlock units, and uses ACT letters A–D", () => {
-    expect(config.diagnostic).toMatchObject({ unlocksUnits: false, seedsMastery: "provisional" });
+  it("placement opens units by area but never Unit 8, and uses ACT letters A–D", () => {
+    expect(config.diagnostic).toMatchObject({ unlocksUnits: true, seedsMastery: "provisional" });
+    expect(config.diagnostic!.placement!.areas.flatMap((a) => a.opens)).toEqual(["U2", "U7", "U3", "U4", "U6"]);
     expect(config.scoring?.letterStyle).toBe("AD");
   });
   it("reaches the readiness resolver with an official ACT practice score first", () => {

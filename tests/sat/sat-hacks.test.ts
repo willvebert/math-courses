@@ -75,10 +75,10 @@ describe("SAT CourseConfig", () => {
 
   it("assessment shapes follow the matrix", () => {
     const by = Object.fromEntries(config.assessments.map((a) => [a.id, a]));
-    expect(by.DIAG).toMatchObject({ itemCount: 36, timeLimitMinutes: 36 });
-    expect(by.DIAG?.sections.map((s) => [s.itemStart, s.itemEnd])).toEqual([[1, 12], [13, 24], [25, 36]]);
+    expect(by.DIAG).toMatchObject({ itemCount: 44, timeLimitMinutes: 42 });
+    expect(by.DIAG?.sections.map((s) => [s.itemStart, s.itemEnd])).toEqual([[1, 12], [13, 28], [29, 44]]);
     expect(by.DIAG?.sections.map((s) => s.id)).toEqual(["S1", "S2E", "S2H"]);
-    expect(config.diagnostic).toMatchObject({ assessmentId: "DIAG", unlocksUnits: false, seedsMastery: "provisional", adaptive: { routeAfter: 12, harderAtOrAbove: 7 } });
+    expect(config.diagnostic).toMatchObject({ assessmentId: "DIAG", unlocksUnits: true, placement: { requiresSection: "S2H" }, seedsMastery: "provisional", adaptive: { routeAfter: 12, harderAtOrAbove: 7 } });
     const counts = Object.fromEntries(["U0", "U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9"].map((u) => [u, by[u]?.itemCount]));
     expect(counts).toEqual({ U0: 10, U1: 15, U2: 15, U3: 16, U4: 16, U5: 15, U6: 15, U7: 15, U8: 15, U9: 12 });
     for (const u of ["U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9"]) expect(by[u]?.spiralTailCount, u).toBe(3);

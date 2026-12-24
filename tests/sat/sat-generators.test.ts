@@ -195,9 +195,9 @@ describe("all 18 assessments", () => {
     });
   }
 
-  it("DIAG: 12 + 12 on either route, never META, routes at 7 of 12", () => {
+  it("DIAG: 12 then 16 on either route, never META, routes at 7 of 12", () => {
     const g = engine.generateAssessment(byId.DIAG!, "A", 9, "exam");
-    expect([g.items.filter((i) => i.sectionId === "S1").length, g.items.filter((i) => i.sectionId === "S2E").length, g.items.filter((i) => i.sectionId === "S2H").length]).toEqual([12, 12, 12]);
+    expect([g.items.filter((i) => i.sectionId === "S1").length, g.items.filter((i) => i.sectionId === "S2E").length, g.items.filter((i) => i.sectionId === "S2H").length]).toEqual([12, 16, 16]);
     for (const i of g.items) expect(domainOf(i.problem.skillId)).not.toBe("META");
     const out = (ok: boolean) => ({ assessmentId: "DIAG", completedSectionId: "S1", correct: ok ? 7 : 6, total: 12, outcomes: [] });
     expect(scorer.routeNextSection!(out(true))).toBe("S2H");
