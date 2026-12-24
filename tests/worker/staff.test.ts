@@ -134,6 +134,19 @@ describe("v2 worker.ts — overrides and Test-Out reset", () => {
 });
 
 describe("v2 worker.ts — problem-report queue", () => {
+  it("reports saved at the same moment are still listed newest first", async () => {
+    const student = await login(v2Worker, "ava.student");
+    const seeds = [31, 32, 33, 34, 35, 36];
+    for (const seed of seeds) {
+      const body = { courseId: "sat-math", skillId: "U1.S2", seed, surface: "study", studentInput: "1", expectedAnswer: "2", note: "" };
+      expect((await call(v2Worker, "/api/learning/reports", { method: "POST", cookie: student, body })).status).toBe(200);
+    }
+    await env.DB.prepare("UPDATE learning_problem_reports SET created_at = 1000 WHERE skill_id = 'U1.S2'").run();
+    const tutor = await login(v2Worker, "tess.tutor");
+    const list = await json<{ reports: Array<{ seed: number; skillId: string }> }>(await call(v2Worker, "/api/staff/learning/reports", { cookie: tutor }));
+    expect(list.reports.filter((r) => r.skillId === "U1.S2").map((r) => r.seed)).toEqual([...seeds].reverse());
+  });
+
   it("students get 403; tutors list open reports newest first and move them through review", async () => {
     const student = await login(v2Worker, "ava.student");
     for (const seed of [11, 22]) {

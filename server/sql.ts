@@ -51,13 +51,13 @@ export const V2_SQL = {
   reportInsert: `INSERT INTO learning_problem_reports
        (id, user_id, course_id, skill_id, seed, surface, student_input, expected_answer, note, app_version, status, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)`,
-  /** Staff problem-report queue: newest first per status (index on status, created_at). Users joined by primary key. */
+  /** Staff problem-report queue: newest first per status (index on status, created_at); `rowid` orders reports saved in the same millisecond. Users joined by primary key. */
   reportsByStatus: `SELECT r.id, r.user_id, r.course_id, r.skill_id, r.seed, r.surface, r.student_input, r.expected_answer, r.note,
             r.app_version, r.status, r.created_at, r.updated_at, u.display_name, u.username
      FROM learning_problem_reports r
      JOIN users u ON u.id = r.user_id
      WHERE r.status = ?
-     ORDER BY r.created_at DESC
+     ORDER BY r.created_at DESC, r.rowid DESC
      LIMIT 100`,
   reportStatusUpdate: `UPDATE learning_problem_reports SET status = ?, updated_at = ? WHERE id = ?`,
   staffAttempts: `SELECT id, assessment_id, form, mode, score, total, pct, passed_gate, elapsed_ms, items_json, created_at, updated_at

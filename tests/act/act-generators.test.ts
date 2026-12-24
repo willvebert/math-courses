@@ -152,6 +152,18 @@ describe("verify() is not vacuous", () => {
   });
 });
 
+describe("perpendicular lines (U2.S2)", () => {
+  it("prints every slope in lowest terms", () => {
+    const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+    const ps = Array.from({ length: 1500 }, (_, i) => generateSkill("U2.S2", i * 7919 + 1, { surface: "study" })).filter((p) => p.variant === "perp");
+    expect(ps.length).toBeGreaterThan(100);
+    for (const p of ps) {
+      expect(verifyItem(p)).toBe(true);
+      for (const m of (p.promptText + JSON.stringify(p.steps)).matchAll(/frac\{(\d+)\}\{(\d+)\}/g)) expect(gcd(Number(m[1]), Number(m[2])), p.promptText).toBe(1);
+    }
+  });
+});
+
 describe("golden seeds (200 per skill)", () => {
   const file = fileURLToPath(new URL("./golden/act-digests.json", import.meta.url));
   const digest = (id: string): string => {
