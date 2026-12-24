@@ -48,3 +48,20 @@ button { color: inherit; font: inherit; }
 @media (max-width: 1100px) { .skill-bench-cols { grid-template-columns: 1fr; } }
 .print-menu select { width: auto; max-width: 16rem; }
 .print-menu-unit { display: inline-flex; align-items: center; gap: 0.5rem; }
+
+/* Right and wrong in words, so the color is never the only sign. */
+.choice-mark { display: inline-block; width: 100%; margin-top: 0.3rem; font-size: 0.85rem; font-weight: 700; }
+.choice-mark.is-right { color: var(--accent-teal); }
+.choice-mark.is-wrong { color: var(--accent-crimson); }
+.choice-btn.choice-correct, .choice-btn.choice-wrong { opacity: 1; }
+
+/* Finger-sized controls (44 px) on phones and touch screens. Computer screens keep the compact sizes. */
+@media screen and (max-width: 760px), screen and (pointer: coarse) {
+  .btn, .skill-nav-item, .sync-pill, .desk-tab, .desk-nav-tab, .student-tab-btn, .attempt-item, .multi-select-btn, .q-pill { min-height: 44px; }
+  .q-pill { min-width: 44px; }
+  .choice-strike-btn { width: 44px; min-height: 44px; }
+  select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { min-height: 44px; }
+  .checkbox-row, summary, .topbar .workspace-account-menu > summary { min-height: 44px; }
+  summary { padding-block: 0.6rem; }
+  .desk-tab, .desk-nav-tab, .student-tab-btn, a.attempt-item { display: inline-flex; align-items: center; }
+}

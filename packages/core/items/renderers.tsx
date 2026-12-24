@@ -60,6 +60,11 @@ function ChoiceList(props: InteractiveProps) {
               <span class="choice-letter">{choiceLetter(i)}</span>
               <span class="choice-content">
                 <ChoiceContent label={c.label} latex={c.latex} />
+                {props.reveal && c.isCorrect ? (
+                  <span class="choice-mark is-right">✓ Correct answer</span>
+                ) : props.reveal && selected ? (
+                  <span class="choice-mark is-wrong">✗ Your answer</span>
+                ) : null}
               </span>
             </button>
             {props.onToggleEliminate ? (

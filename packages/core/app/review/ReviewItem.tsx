@@ -45,7 +45,8 @@ export function ReviewItem(props: {
     <div class="stack-md" data-testid="review-item" data-revealed={String(revealed)}>
       {renderer.renderInteractive({
         problem: p,
-        value: retry,
+        // Once revealed, "Your answer" marks the one from the test, not a later try.
+        value: revealed && s && p.choices ? s.answer : retry,
         onChange: (v) => {
           setRetry(v);
           setRetryResult(null);

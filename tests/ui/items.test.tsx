@@ -195,3 +195,20 @@ describe("Math input and keypads", () => {
     expect(seen.at(-1)).toBe("\\frac{#@}{#0}");
   });
 });
+
+describe("right and wrong in words", () => {
+  const p = FIXTURES.choice!;
+  const right = p.choices!.find((c) => c.isCorrect)!;
+  const wrong = p.choices!.find((c) => !c.isCorrect)!;
+  const marks = (value: string, reveal: boolean) => {
+    const { container } = render(<ItemView problem={p} value={value} onChange={() => undefined} reveal={reveal} locked={reveal} result={null} mathLoader={noMathLive} />);
+    return Object.fromEntries([...container.querySelectorAll(".choice-mark")].map((m) => [m.closest("[data-choice]")!.getAttribute("data-choice"), m.textContent]));
+  };
+  it("names the correct answer and a wrong pick once the answer is shown, and nothing before", () => {
+    expect(marks(wrong.id, false)).toEqual({});
+    cleanup();
+    expect(marks(wrong.id, true)).toEqual({ [right.id]: "✓ Correct answer", [wrong.id]: "✗ Your answer" });
+    cleanup();
+    expect(marks(right.id, true)).toEqual({ [right.id]: "✓ Correct answer" });
+  });
+});
