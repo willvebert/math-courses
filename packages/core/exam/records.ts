@@ -40,6 +40,12 @@ export interface TestRecord {
   frq: Record<string, string>;
 }
 
+/** Review questions from earlier units on a unit check: reported beside the score, never part of it. Null when there are none. */
+export function reviewScore(record: Pick<TestRecord, "items">): { score: number; total: number } | null {
+  const items = record.items.filter((i) => i.sp);
+  return items.length > 0 ? { score: items.filter((i) => i.ok).length, total: items.length } : null;
+}
+
 function isRecord(v: unknown): v is TestRecord {
   if (!v || typeof v !== "object") return false;
   const r = v as Partial<TestRecord>;

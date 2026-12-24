@@ -21,19 +21,21 @@ export type ExamBlock =
   | "staff_only"
   | "staff_taken"
   | "unit_locked"
+  | "units_first"
   | "gate_passed"
   | "recovery_required"
   | "test_out_unavailable"
   | "diagnostic_taken"
   | "no_items";
 
-export type ExamAccess = { ok: true; form: string; mode: AttemptMode; assessment: AssessmentConfig } | { ok: false; reason: ExamBlock; unitId?: string };
+export type ExamAccess = { ok: true; form: string; mode: AttemptMode; assessment: AssessmentConfig } | { ok: false; reason: ExamBlock; unitId?: string; unitsLeft?: string[] };
 
 export const BLOCK_TEXT: Record<ExamBlock, string> = {
   unknown: "This assessment is not part of the course.",
   staff_only: "Your tutor opens this assessment during a session.",
   staff_taken: "You have taken this assessment. Your tutor can open a new version.",
   unit_locked: "This unit is still locked. Pass the unit before it, or use Test Out if it is offered.",
+  units_first: "This check-in covers units you have not finished yet. It opens when you pass them.",
   gate_passed: "You have already passed this Unit Check. Keep reviewing in Practice and the Daily Warm-Up.",
   recovery_required: "Finish the Recovery Checklist first. It unlocks your retake on a fresh form.",
   test_out_unavailable: "Test Out is not available for this unit (it is open already, it was used, or your tutor turned it off).",
@@ -45,6 +47,14 @@ function unitOfGate(module: CourseModule, assessmentId: string) {
   return module.config.units.find((u) => (u.gateAssessmentId ?? u.id) === assessmentId) ?? null;
 }
 
+/** Units a student still has to finish before a cumulative check opens (none for staff or for a test without `afterUnits`). */
+export function unitsLeft(a: Pick<AssessmentConfig, "afterUnits">, access: readonly UnitAccess[]): string[] {
+  return (a.afterUnits ?? []).filter((id) => {
+    const ua = access.find((x) => x.unitId === id);
+    return !!ua && ua.reason !== "staff" && !ua.finished;
+  });
+}
+
 /** Whether the student may start `assessmentId` in `requested` mode right now, and on which form. */
 export function examAccess(input: {
   module: CourseModule;
@@ -53,6 +63,8 @@ export function examAccess(input: {
   role: Role;
   access: readonly UnitAccess[];
   boot: BootstrapCache;
+  /** Saved unfinished tests by exam key: one the student already started stays open. */
+  inProgress?: Readonly<Record<string, unknown>>;
 }): ExamAccess {
   const config = input.module.config;
   const a = config.assessments.find((x) => x.id === input.assessmentId);
@@ -87,7 +99,10 @@ export function examAccess(input: {
     if (ua.gate.passed) return { ok: false, reason: "gate_passed", unitId: gateUnit.id };
     if (ua.gate.recoveryRequired) return { ok: false, reason: "recovery_required", unitId: gateUnit.id };
   }
-  return { ok: true, form: retakeForm(standard.length + 1), mode: "standard", assessment: a };
+  const form = retakeForm(standard.length + 1);
+  const left = staff || input.inProgress?.[`${a.id}:standard:${form}`] ? [] : unitsLeft(a, input.access);
+  if (left.length > 0) return { ok: false, reason: "units_first", unitsLeft: left };
+  return { ok: true, form, mode: "standard", assessment: a };
 }
 
 /** The Recovery Checklist's form wins for a gate retake (it was fixed when the checklist was made). */

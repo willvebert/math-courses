@@ -487,6 +487,9 @@ export const CourseConfigSchema = z
           ctx.addIssue({ code: "custom", path: ["assessments", ai, "skillIds", si], message: `Unknown skill ${s}` });
         }
       }
+      for (const u of a.afterUnits ?? []) {
+        if (!cfg.units.some((x) => x.id === u)) ctx.addIssue({ code: "custom", path: ["assessments", ai, "afterUnits"], message: `Unknown unit ${u}` });
+      }
     }
   });
 export type CourseConfig = z.infer<typeof CourseConfigSchema>;

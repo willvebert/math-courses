@@ -159,13 +159,13 @@ function assessments(): AssessmentConfig[] {
       spiralTailCount: u === "U0" || u === "U1" ? 0 : 3
     });
   };
-  const checkin = (id: string, title: string, skillIds: string[], itemCount: number, minutes: number) =>
-    mk({ id, type: "checkin", title, skillIds, itemCount, timeLimitMinutes: minutes });
+  const checkin = (id: string, title: string, skillIds: string[], itemCount: number, minutes: number, afterUnits?: string[]) =>
+    mk({ id, type: "checkin", title, skillIds, itemCount, timeLimitMinutes: minutes, ...(afterUnits ? { afterUnits } : {}) });
 
   for (const u of ["U0", "U1", "U2", "U3"]) unitCheck(u);
-  checkin("CI1", "Cumulative Sprint 1 (U0–U3)", skillIdsOfUnits(["U0", "U1", "U2", "U3"]).filter((id) => id !== "U0.S1"), 22, 35);
+  checkin("CI1", "Cumulative Sprint 1 (U0–U3)", skillIdsOfUnits(["U0", "U1", "U2", "U3"]).filter((id) => id !== "U0.S1"), 22, 35, ["U0", "U1", "U2", "U3"]);
   for (const u of ["U4", "U5", "U6"]) unitCheck(u);
-  checkin("CI2", "Cumulative Sprint 2 (U4–U6)", skillIdsOfUnits(["U4", "U5", "U6"]), 22, 35);
+  checkin("CI2", "Cumulative Sprint 2 (U4–U6)", skillIdsOfUnits(["U4", "U5", "U6"]), 22, 35, ["U4", "U5", "U6"]);
   for (const u of ["U7", "U8", "U9"]) unitCheck(u);
   checkin("MOD1A", "Module 1 Accuracy & Desmos-Discipline Sprint", SAT_SKILLS.filter((s) => s.band[0] <= 3 && s.domain !== "META").map((s) => s.id), 22, 35);
   checkin("MOD2H", "Hard Module 2 Gauntlet (Band 6–7)", SAT_SKILLS.filter((s) => s.band[1] >= 6).map((s) => s.id), 22, 35);

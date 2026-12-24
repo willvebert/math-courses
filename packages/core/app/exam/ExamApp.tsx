@@ -37,6 +37,7 @@ import { isCalculator, resolveTools } from "../../tools/resolve.ts";
 import { ToolBar } from "../../tools/Tools.tsx";
 import { newClientId, type CourseSync } from "../../sync/client.ts";
 import { useCourseData } from "../course-data.ts";
+import { ReviewScore, unitList } from "./ReviewScore.tsx";
 import { onLinkClick, routePath } from "../router.ts";
 import { useSessionUser } from "../services.tsx";
 
@@ -78,7 +79,8 @@ export function ExamApp(props: ExamAppProps) {
       requested: props.requestedMode ?? modeFromUrl(),
       role: user?.role ?? "student",
       access: data.access,
-      boot: data.boot
+      boot: data.boot,
+      inProgress: data.state.inProgress
     });
     if (!access.ok) return { access, spec: null, openedAt: null };
     const gateUnit = config.units.find((u) => (u.gateAssessmentId ?? u.id) === access.assessment.id);
@@ -111,6 +113,7 @@ export function ExamApp(props: ExamAppProps) {
         <h2 style={{ margin: 0 }}>This assessment is not open</h2>
         <p class="muted" style={{ margin: 0 }}>
           {BLOCK_TEXT[reason]}
+          {!setup.access.ok && setup.access.unitsLeft ? ` Still to pass: ${unitList(setup.access.unitsLeft)}.` : ""}
         </p>
         {checking === "closed" || checking === "offline" ? (
           <p style={{ margin: 0 }} role="status">
@@ -402,6 +405,7 @@ function Intro(props: { spec: ExamSpec; onStart: () => void; back: preact.Compon
   const sectionLimits = [...new Set(spec.sections.flatMap((s) => (s.timeLimitMs ? [s.timeLimitMs] : [])))];
   const limits = sectionLimits.length > 0 || !spec.totalTimeMs ? sectionLimits : [spec.totalTimeMs];
   const total = spec.sections.reduce((n, s) => n + s.items.length, 0);
+  const reviewCount = spec.items.filter((i) => i.spiral).length;
   const adaptive = new Set(spec.sections.map((s) => s.title)).size < spec.sections.length;
   const moduleMinutes = [...new Set(spec.sections.map((s) => Math.round((s.timeLimitMs ?? 0) / 60_000)))];
   return (
@@ -419,6 +423,7 @@ function Intro(props: { spec: ExamSpec; onStart: () => void; back: preact.Compon
       ) : spec.passPct !== null ? (
         <p class="muted" style={{ margin: 0 }}>
           Score {Math.round(spec.passPct * 100)}% to pass. If you do not pass yet, a short Recovery Checklist unlocks a retake on a fresh form.
+          {reviewCount > 0 ? ` ${reviewCount} of the questions review earlier units. They are scored separately and shape what you review next.` : ""}
         </p>
       ) : null}
       <ul class="stack-xs" style={{ margin: 0 }}>
@@ -501,6 +506,7 @@ function Results(props: { spec: ExamSpec; record: TestRecord; module: CourseModu
       <p style={{ margin: 0 }} data-testid="exam-score">
         Score: {record.score} / {record.total} ({pct}%)
       </p>
+      <ReviewScore record={record} />
       {record.scaledScore !== null ? (
         <div class="alert alert-info">
           <strong>Estimated scaled score: {record.scaledScore}</strong>

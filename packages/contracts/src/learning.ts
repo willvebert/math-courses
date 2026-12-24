@@ -109,6 +109,8 @@ export const UnitAccessSchema = z.object({
   blockedBy: z.array(UnitIdSchema),
   /** True when the unit is open only because gates are advisory on a short runway. */
   advisory: z.boolean().optional(),
+  /** The unit itself is done (gate, Test-Out or mastery), the same test that opens the units after it. */
+  finished: z.boolean().optional(),
   testOut: z.object({
     available: z.boolean(),
     used: z.boolean(),

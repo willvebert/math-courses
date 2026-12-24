@@ -45,7 +45,9 @@ export const AssessmentConfigSchema = z
     sections: z.array(AssessmentSectionSchema).default([]),
     spiralTailCount: z.number().int().min(0).max(10).default(0),
     scoreScale: ScoreScaleSchema.optional(),
-    staffGated: z.boolean().default(false)
+    staffGated: z.boolean().default(false),
+    /** A cumulative check opens only after the student finishes these units (gate or Test-Out passed). Omit for none. */
+    afterUnits: z.array(UnitIdSchema).min(1).optional()
   })
   .superRefine((a, ctx) => {
     if (a.sections.length === 0) return;

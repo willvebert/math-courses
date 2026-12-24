@@ -3,7 +3,7 @@
  * Personal Watch-Outs), the 7-part Lesson, and Practice. Assessments open the exam route (checkpoint 2D).
  */
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import type { CourseConfig, CourseModule, FormulaDeckEntry, Lesson, TestDayCard } from "@vdm/contracts";
+import type { AssessmentConfig, CourseConfig, CourseModule, FormulaDeckEntry, Lesson, TestDayCard } from "@vdm/contracts";
 import { buildWarmUpQueue, hashSeed, isRecoveryComplete, type QueueItem } from "@vdm/math-kernel";
 import { LessonView } from "../../lessons/LessonView.tsx";
 import { humanizeTag, localDayKey, pendingTutorAlerts, topWatchouts, unlockedCandidates } from "../../learn/progress.ts";
@@ -15,6 +15,8 @@ import { isStaffUser } from "../../sync/session.ts";
 import { PrintMenu } from "./PrintMenu.tsx";
 import { onLinkClick, onNavigation, routePath } from "../router.ts";
 import { tutorTestStatus } from "../../exam/openings.ts";
+import { examAccess } from "../../exam/build.ts";
+import { unitList } from "../exam/ReviewScore.tsx";
 import { testRecord, testRecords } from "../../exam/records.ts";
 import { ReviewItem } from "../review/ReviewItem.tsx";
 import { useServices, useSessionUser } from "../services.tsx";
@@ -330,6 +332,10 @@ function TodayTab(
   const practiceTests = config.assessments.filter(
     (a) => (a.type === "checkin" || a.type === "mock-exam" || a.type === "final") && !gateIds.has(a.id) && (!a.staffGated || tutorTestStatus(a.id, data.boot).state === "open") && (!a.unitId || openUnits.has(a.unitId))
   );
+  const testUnitsLeft = (a: AssessmentConfig): string[] => {
+    const ea = examAccess({ module, assessmentId: a.id, requested: "standard", role: user?.role ?? "student", access: data.access, boot: data.boot, inProgress: data.state.inProgress });
+    return ea.ok ? [] : (ea.unitsLeft ?? []);
+  };
   // A test the tutor just opened comes first, above the ones that are always there.
   practiceTests.sort((a, b) => Number(b.staffGated) - Number(a.staffGated));
   const labels = module.watchoutLabels ?? {};
@@ -497,9 +503,13 @@ function TodayTab(
                 {a.title} · {servedCount(a)} questions{a.timeLimitMinutes ? ` · ${timeText(a.timeLimitMinutes, data.boot.accommodations.timeMultiplier)}` : ""}
                 {a.staffGated ? " · Opened by your tutor, one attempt" : ""}
               </span>
-              <a class="btn btn-ghost btn-sm" href={examHref(config.id, a.id)} onClick={onLinkClick}>
-                Start
-              </a>
+              {testUnitsLeft(a).length > 0 ? (
+                <span class="muted">🔒 Opens after you pass {unitList(testUnitsLeft(a))}</span>
+              ) : (
+                <a class="btn btn-ghost btn-sm" href={examHref(config.id, a.id)} onClick={onLinkClick}>
+                  Start
+                </a>
+              )}
             </div>
           ))}
         </div>

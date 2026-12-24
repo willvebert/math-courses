@@ -13,6 +13,7 @@ import { useCourseData } from "../course-data.ts";
 import { navigate, onLinkClick, routePath } from "../router.ts";
 import { useSessionUser } from "../services.tsx";
 import { ReviewItem } from "./ReviewItem.tsx";
+import { ReviewScore } from "../exam/ReviewScore.tsx";
 import { RichText } from "../../render/RichMath.tsx";
 
 type Filter = "all" | "missed" | "marked";
@@ -87,6 +88,7 @@ function ReviewBody(props: { module: CourseModule; sync: CourseSync; record: Tes
         <p style={{ margin: 0 }} data-testid="review-score">
           Score: {record.score} / {record.total} ({Math.round(record.pct * 100)}%){record.scaledScore !== null ? ` · Estimated scaled score ${record.scaledScore}` : ""}
         </p>
+        <ReviewScore record={record} />
         {scoringNote ? (
           <p class="muted" style={{ margin: 0 }} data-testid="earlier-scoring-note">
             {scoringNote}

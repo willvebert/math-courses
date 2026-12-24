@@ -49,6 +49,7 @@ function buildAssessments(): AssessmentConfig[] {
         type: "checkin",
         title: "Cumulative Check-In 1 (Units 1–2)",
         skillIds: skillsOfUnits(["U1", "U2"]),
+        afterUnits: ["U1", "U2"],
         itemCount: 20
       });
     } else if (u.id === "U4") {
@@ -66,6 +67,7 @@ function buildAssessments(): AssessmentConfig[] {
         type: "checkin",
         title: "Cumulative Check-In 2 (Units 5–6 + Spiral)",
         skillIds: skillsOfUnits(["U1", "U2", "U3", "U4", "U5", "U6"]),
+        afterUnits: ["U5", "U6"],
         itemCount: 20
       });
     } else if (u.id === "U8") {
@@ -74,6 +76,7 @@ function buildAssessments(): AssessmentConfig[] {
         type: "checkin",
         title: "Cumulative Check-In 3 (Units 7–8 + Spiral)",
         skillIds: skillsOfUnits(["U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8"]),
+        afterUnits: ["U7", "U8"],
         itemCount: 20
       });
     }

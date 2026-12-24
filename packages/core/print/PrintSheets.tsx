@@ -53,8 +53,10 @@ function ItemsList(props: { items: readonly PacketItem[]; showAnswer?: boolean }
 }
 
 /** Separate answer-key page (tutor/admin only). */
-export function AnswerKeyPage(props: { title: string; items: readonly PacketItem[]; sections?: readonly PacketSection[] }) {
+export function AnswerKeyPage(props: { title: string; items: readonly PacketItem[]; sections?: readonly PacketSection[]; test?: boolean }) {
   const unscored = props.items.filter((it) => it.unscored).length;
+  // On a test, review questions from earlier units are scored apart from the unit's own questions.
+  const review = props.test ? props.items.filter((it) => it.spiral).length : 0;
   const groups = props.sections?.map((s) => ({ title: s.keyNote ? `${s.title} (${s.keyNote})` : s.title, items: s.items })) ?? [{ title: "", items: props.items }];
   return (
     <section class="print-page-break-before" data-testid="answer-key">
@@ -62,6 +64,11 @@ export function AnswerKeyPage(props: { title: string; items: readonly PacketItem
       {unscored > 0 ? (
         <p class="print-instructions">
           Score this test out of {props.items.length - unscored}. The {unscored} questions marked “not scored” do not count.
+        </p>
+      ) : null}
+      {review > 0 ? (
+        <p class="print-instructions">
+          Score this test out of {props.items.length - review}. The {review} questions marked “Spiral” review earlier units: score them separately. They do not decide whether the student passes.
         </p>
       ) : null}
       {groups.map((g) => (
@@ -116,7 +123,7 @@ export function FormPacketView(props: { packet: FormPacket; staff: boolean; show
           })}
         </section>
       ))}
-      {key ? <AnswerKeyPage title={`${p.title} ${label}`} items={p.items} {...(adaptive ? { sections: p.sections } : {})} /> : null}
+      {key ? <AnswerKeyPage title={`${p.title} ${label}`} items={p.items} test {...(adaptive ? { sections: p.sections } : {})} /> : null}
     </PrintSheet>
   );
 }

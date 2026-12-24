@@ -147,15 +147,16 @@ describe("Exam", () => {
     finishSection();
 
     const results = await screen.findByTestId("exam-results");
-    expect(screen.getByTestId("exam-score").textContent).toBe("Score: 7 / 8 (88%)");
+    expect(screen.getByTestId("exam-score").textContent).toBe("Score: 5 / 6 (83%)");
+    expect(screen.getByTestId("review-questions-score").textContent).toContain("2 / 2. These are not part of your score.");
     expect(results.dataset.passed).toBe("true");
     const rec = testRecords(sync.state())[0]!;
-    expect(rec).toMatchObject({ assessmentId: "U2", form: "A", score: 7, total: 8, served: ["PA", "PB"] });
+    expect(rec).toMatchObject({ assessmentId: "U2", form: "A", score: 5, total: 6, served: ["PA", "PB"] });
     expect(rec.items[1]).toMatchObject({ fl: true, a: "", ok: false });
     expect(sync.state().inProgress).toEqual({});
     await waitFor(() => expect(server.attempts.size).toBe(1));
     const posted = [...server.attempts.values()][0] as Record<string, unknown>;
-    expect(posted).toMatchObject({ assessmentId: "U2", form: "A", mode: "standard", score: 7, total: 8, passedGate: true });
+    expect(posted).toMatchObject({ assessmentId: "U2", form: "A", mode: "standard", score: 5, total: 6, passedGate: true });
     expect((posted.items as unknown[]).length).toBe(8);
     expect(server.events.some((e) => (e as { eventType: string }).eventType === "Test")).toBe(true);
     expect(screen.getByTestId("exam-review-link").getAttribute("href")).toBe(`/c/fixture-algebra/review/${rec.id}`);

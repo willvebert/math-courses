@@ -100,7 +100,7 @@ function assessments(): AssessmentConfig[] {
   const cumulative = (id: string, title: string, upTo: number) => {
     const units = ACT_UNITS.filter((u) => u.number <= upTo).map((u) => u.id);
     const items = units.length * 5;
-    mk({ id, type: "checkin", title, skillIds: skillIdsOfUnits(units), itemCount: items, timeLimitMinutes: Math.ceil((items * 67) / 60) });
+    mk({ id, type: "checkin", title, skillIds: skillIdsOfUnits(units), itemCount: items, timeLimitMinutes: Math.ceil((items * 67) / 60), afterUnits: units.filter((u) => u !== "U0") });
   };
   cumulative("CUM1", "Cumulative Test 1 (Units 1–3)", 3);
   cumulative("CUM2", "Cumulative Test 2 (Units 1–6)", 6);

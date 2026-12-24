@@ -305,7 +305,7 @@ export interface ExamResult {
   items: AttemptItem[];
   /** Form index of each stored item (parallel to `items`). */
   indices: number[];
-  /** Auto-graded items correct / served. Typed FRQs are scored later by rubric and excluded. */
+  /** Auto-graded items correct / served. Typed FRQs (scored later by rubric) and review questions (`sp`) are excluded. */
   score: number;
   total: number;
   pct: number;
@@ -325,18 +325,19 @@ export function scoreExam(spec: ExamSpec, st: ExamState, scorer?: CourseScorer):
   const frq: Record<string, string> = {};
   let score = 0;
   let total = 0;
+  // Review questions from earlier units are saved and reported, but never decide a unit's score.
+  const counts = (it: ExamItem): boolean => isAutoGraded(it.problem) && !it.unscored && !it.spiral;
   for (const it of spec.items) {
     if (!servedIdx.has(it.index)) continue;
     const a = st.answers[String(it.index)] ?? "";
     const auto = isAutoGraded(it.problem);
     const g = auto && a.trim() !== "" ? gradeItem(it.problem, a) : null;
     const ok = !!g && countsOnTest(it.problem, g);
-    if (auto) {
-      if (!it.unscored) {
-        total += 1;
-        if (ok) score += 1;
-      }
-    } else if (a) frq[String(it.index)] = a;
+    if (counts(it)) {
+      total += 1;
+      if (ok) score += 1;
+    }
+    if (!auto && a) frq[String(it.index)] = a;
     items.push({
       s: it.problem.skillId,
       sd: it.problem.seed,
@@ -345,14 +346,15 @@ export function scoreExam(spec: ExamSpec, st: ExamState, scorer?: CourseScorer):
       tag: (g?.status === "needs_format" ? "needs_format" : (g?.misconceptionTag ?? "")).slice(0, 64),
       ms: Math.min(24 * 3_600_000, Math.round(st.ms[String(it.index)] ?? 0)),
       fl: st.marked.includes(it.index),
-      err: ""
+      err: "",
+      ...(it.spiral ? { sp: true } : {})
     });
     indices.push(it.index);
   }
   const pct = total > 0 ? score / total : 0;
   const outcomes = items.flatMap((i, k) => {
     const it = spec.items[indices[k]!]!;
-    return isAutoGraded(it.problem) && !it.unscored ? [outcome(it.problem, i.ok)] : [];
+    return counts(it) ? [outcome(it.problem, i.ok)] : [];
   });
   const scaled = scorer?.scaledScore?.({ assessmentId: spec.assessmentId, correct: score, total, outcomes }) ?? null;
   return {

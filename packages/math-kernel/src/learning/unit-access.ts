@@ -195,7 +195,7 @@ export function resolveUnitAccess(input: ResolveUnitAccessInput): UnitAccess[] {
         retakeAvailable: s.retakeAvailable
       };
       const ov = overrides.get(u.id);
-      const base = { unitId: u.id, gate };
+      const base = { unitId: u.id, gate, finished: ev.satisfied(u) };
       const testOutFor = (locked: boolean, disabledByOverride: boolean) => ({
         available: locked && !disabledByOverride && g.challengeMaxAttempts > 0 && !s.testOutUsed && !s.testOutPassed,
         used: s.testOutUsed,
