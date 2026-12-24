@@ -100,9 +100,9 @@ describe("ACT lessons authored so far", () => {
       expect(l.errorDebugger.counterexample, id).toMatch(/\d/);
     }
   });
-  it("word-scaffold lessons embed the scaffold widget and every lesson has an inline check on its own skill", async () => {
+  it("word-scaffold lessons embed the scaffold widget and no lesson embeds a Quick Check, because LessonView adds the only one", async () => {
     for (const [id, l] of Object.entries(await loadAll())) {
-      expect(l.widgets.some((w) => w.type === "inline-check" && w.skillId === id), id).toBe(true);
+      expect(l.widgets.some((w) => w.type === "inline-check"), id).toBe(false);
       expect(l.widgets.some((w) => w.type === "word-scaffold"), id).toBe(WORD_SCAFFOLD.has(id));
     }
   });
