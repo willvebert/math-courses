@@ -344,3 +344,42 @@ In all 16 lessons, the worked examples and error-spotting exercises keep their p
 ## Paragraph breaks need one small change outside this track
 
 The app currently joins the paragraphs of "Core Intuition" into one block. Equations on their own line still break it up, but the blank lines between paragraphs will not show. The fix is small, but it is in `packages/core/lessons/LessonView.tsx`, which belongs to the Scoring track. "Why It Matters" needs the same fix.
+
+---
+
+# Part 3: the last 7 lessons (SAT and ACT)
+
+**Date:** 2026-12-24
+**Status:** Two samples for the owner's approval. Nothing is applied yet. The other five are SAT 4.8 and 9.3, and ACT 0.1, 4.5 and 6.2.
+
+Paragraph breaks now show in the app, so the note above about them no longer applies.
+
+---
+
+## SAT 8.5: Radians and special angles
+
+| Part | Current | Proposed |
+| --- | --- | --- |
+| **Why it matters** | Radians show up in circle and trigonometry questions, and the most common error is a calculator left in the wrong angle mode. Knowing how to convert and the special-angle values by heart lets you check what the calculator says before you trust it. | Angles can be measured in degrees or in radians, and the SAT uses both. In this lesson you will change one into the other and learn the exact sine, cosine and tangent of 30°, 45° and 60°. Knowing these values lets you catch the most common error here: a calculator left in the wrong angle mode. |
+| **Core intuition** | A half turn is 180 degrees, which is pi radians, so a degree is pi over 180 radians. To convert degrees to radians multiply by pi over 180, and to go back multiply by 180 over pi. A few special angles have exact values worth memorizing: sine of 30 degrees is one half, and cosine of 60 degrees is one half. The calculator must match the unit of the angle you type, or the answer will look plausible and be wrong. | Change 60° to radians. Multiply by π/180:<br>60 · π/180 = π/3<br><br>A **radian** is another unit for angles, the way a meter is another unit for length. An angle of 1 radian cuts off an arc exactly as long as the radius. A half turn is 180°, and it is also π radians. That is why one degree is π/180 of a radian.<br><br>To go back, multiply by 180/π:<br>π/3 · 180/π = 60°<br><br>Three **special angles** have exact values to memorize:<br><br>30° (π/6): sin = 1/2, cos = √3/2, tan = √3/3<br>45° (π/4): sin = √2/2, cos = √2/2, tan = 1<br>60° (π/3): sin = √3/2, cos = 1/2, tan = √3<br><br>Notice that sin 30° = cos 60°, and sin 60° = cos 30°. The two angles add to 90°, so the side opposite one angle is adjacent to the other.<br><br>A calculator has two **angle modes**, degrees and radians. The mode must match the unit of the angle you type. In the wrong mode the calculator still gives a number. It can look reasonable and be wrong. |
+| **Key rule** (180° = π rad and sin 30° = 1/2 unchanged) | Multiply by pi/180 to get radians. Match the calculator's mode to the unit you type. | Multiply by π/180 to change degrees to radians. Multiply by 180/π to change radians to degrees. Match the calculator's mode to the unit you type. |
+| **Step 1** | **Convert:** Degrees to radians: times pi over 180. | **Convert:** For degrees to radians, multiply by π/180. For radians to degrees, multiply by 180/π. |
+| **Step 2** | **Use special values:** Recall sine and cosine of 30, 45 and 60 degrees. | **Use special values:** Recall the exact sine, cosine and tangent of 30°, 45° and 60°. |
+| **Step 3** | **Check the mode:** Degrees for degree angles, radians for radian angles. | No change. |
+
+**Kept:** both conversions, the special angles, the mode warning, both examples and the trap. **Added:** what a radian is, and the full table of values. The old lesson told students to memorize them but listed only two.
+
+---
+
+## ACT 4.3: Average rate of change, symmetry and shifts
+
+| Part | Current | Proposed |
+| --- | --- | --- |
+| **Why it matters** | Graph-reading questions — average rate of change, even and odd symmetry, increasing intervals and function shifts — average 1.5 items per Enhanced ACT form. They require almost no heavy algebra once you read the graph's coordinates and inside-vs-outside transformation rules accurately. | Each Enhanced ACT form has one or two graph-reading questions like these. They ask how fast a function changes, where it is **increasing** (rising from left to right), whether its graph is symmetric, or how the graph moves when the rule changes. This lesson takes the ideas one at a time. Most of these questions need careful reading more than long algebra. |
+| **Core intuition** | Average rate of change over [a, b] is just the slope of the straight secant line connecting (a, f(a)) and (b, f(b)) — never a single y-value. For transformations, changes OUTSIDE the parentheses (like f(x) + 5 or −f(x)) act vertically exactly as they look, while changes INSIDE the parentheses (like f(x − 3)) act horizontally in the opposite direction because x must be 3 larger to feed the same input into f. Even functions mirror across the y-axis (f(−x) = f(x)); odd functions spin 180 degrees around the origin (f(−x) = −f(x)). | **1. Average rate of change.** Take f(x) = x² from x = 1 to x = 3. The outputs are f(1) = 1 and f(3) = 9. The output rose 8 while x rose 2:<br>(9 − 1)/(3 − 1) = 4<br><br>This is the slope of the straight line through (1, 1) and (3, 9). A line through two points of a graph is called a **secant line**. For any **interval** [a, b], meaning x from a to b, the **average rate of change** is the slope of the secant line through (a, f(a)) and (b, f(b)). It is never a single y-value.<br><br>**2. Shifts.** The graph of f(x) = x² has its lowest point at (0, 0). Add 5 outside the function: x² + 5. Every output is 5 larger, so the lowest point moves up to (0, 5). A change **outside** the parentheses is vertical, and it acts the way it looks. Likewise, −f(x) changes the sign of every output, so the graph flips over the x-axis.<br><br>Now subtract 3 inside: (x − 3)². The lowest point comes where x − 3 = 0, so x = 3. The graph moved right 3, not left. A change **inside** the parentheses is horizontal, and it acts opposite to its sign. This is because x must be 3 larger to give f the same input as before.<br><br>**3. Symmetry.** For f(x) = x², f(2) = 4 and f(−2) = 4. Opposite inputs give the same output, so the y-axis is a mirror line. A function like this is **even**: f(−x) = f(x).<br><br>For f(x) = x³, f(2) = 8 and f(−2) = −8. Opposite inputs give opposite outputs. The graph looks the same after a half turn (180°) around the origin. A function like this is **odd**: f(−x) = −f(x). |
+| **Key rule** (formula unchanged) | Average rate of change is change in y over change in x. Outside changes act vertically as written; inside changes act horizontally opposite to their sign. | Average rate of change (AROC) is the change in y divided by the change in x. Outside changes act vertically, as written. Inside changes act horizontally, opposite to their sign. |
+| **Step 1** | **Compute average rate of change as slope:** Find both endpoints (a, f(a)) and (b, f(b)), then divide (f(b) - f(a)) by (b - a). | No change. |
+| **Step 2** | **Check even vs. odd symmetry:** Even means f(-x) = f(x) (y-axis mirror, like x²); odd means f(-x) = -f(x) (origin symmetry, like x³). | **Check for even or odd symmetry:** Even means f(−x) = f(x), a mirror image across the y-axis, like x². Odd means f(−x) = −f(x), symmetry about the origin, like x³. |
+| **Step 3** | **Separate inside (horizontal, opposite) from outside (vertical, direct):** In f(x - 3) + 5, the -3 inside shifts RIGHT 3 and the +5 outside shifts UP 5. | **Separate inside from outside:** In f(x − 3) + 5, the −3 is inside, so the graph shifts right 3. The +5 is outside, so the graph shifts up 5. |
+
+**Kept:** the secant line, interval notation, all shift rules and the reason for them, reflection, even and odd in symbols, both examples, both traps and the error-spotting exercise. **Added:** a number example for each idea, and meanings for secant line, interval, increasing, even and odd.
