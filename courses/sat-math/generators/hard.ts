@@ -1,5 +1,5 @@
 /**
- * Level 6 and 7 question types for the reserved places in the hard module (`M2H`). Each has a builder and a second,
+ * Level 6 and 7 question types for the reserved places in the mocks and the final (`M1`, `M2H`) and the Gauntlet (`MOD2H`). Each has a builder and a second,
  * different way to get the answer. They appear only through a marked seed, so practice and other tests are unchanged.
  */
 import { Rational, createRng, type Rng } from "@vdm/math-kernel";

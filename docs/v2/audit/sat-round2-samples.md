@@ -227,20 +227,62 @@ The answer is in bold. Numbers changed only where the old question showed "+ 0" 
 | 4.5 | x² + -6x + -3 - n = 0 | x² - 6x - 3 - n = 0 |
 | 4.5 | x² + -8x + -3 - n = 0 | x² - 8x - 3 - n = 0 |
 
-## Step 2: SAT spec gaps (plan, not built)
+## Step 2: SAT spec gaps
 
-**Status:** waiting for the owner's approval. Nothing below has changed yet.
+**Status:** approved by the owner and built on 2026-12-23, on branch `claude/sat-round2-22e448`. It should go live together with the scoring-by-question-level fix, because Module 1 now has harder questions.
 
-Measured on 2026-12-23: 80 versions of each test, and 600 hard modules for the calculator-resistant count.
+No question was rewritten. Only the choice of questions for each test changed.
 
-| Gap | Spec | Today | Plan |
+| Gap | Spec | Before | Now |
 | --- | --- | --- | --- |
-| Module 1 levels (mocks and final) | `01` §5A: "Bands 1–3 (`10`), Bands 4–5 (`8`), Bands 6–7 (`4`)" | About 11 / 11 / 0 | 10 / 8 / 4, with one level 6 question per area |
+| Module 1 levels (mocks and final) | `01` §5A: "Bands 1–3 (`10`), Bands 4–5 (`8`), Bands 6–7 (`4`)" | About 11 / 11 / 0 | 10 / 8 / 4 every time, with one level 6 question per area |
 | Typed answers (mocks and final) | `01` §5A: Module 1 "`16 MCQ / 6 SPR`"; both Module 2s "`17 MCQ / 5 SPR`" | 5, then 6 | 6, then 5 |
-| Calculator-resistant questions in the hard module | `01` §5A: "Bands 6–7 (`12`, including >= 4 Desmos-resistant structural items from `U3.S7`, `U4.S3`, `U4.S8`, `U7.S2`, `U9.S3`)" | At levels 6–7: fewer than 4 in 479 of 600. At any level: fewer than 4 in 39 of 600. | At least 4 of the 12 at levels 6–7, every time |
+| Calculator-resistant questions in the hard module | `01` §5A: "Bands 6–7 (`12`, including >= 4 Desmos-resistant structural items from `U3.S7`, `U4.S3`, `U4.S8`, `U7.S2`, `U9.S3`)" | At levels 6–7: fewer than 4 in 479 of 600 | At least 4 of the 12 at levels 6–7 in 900 of 900 |
 | Placement areas, per 12-question stage | `03` §4: "4 ALG, 4 ADV, 2 PSDA, 2 GEO" | 3 / 4 / 3 / 2 | 4 / 4 / 2 / 2 |
 | Placement typed answers | `03` §4: "24 (18 / 6)" | 8 of 24 | 6 of 24 |
-| Hard Module 2 Gauntlet areas | `03` §4: "Pure Band 6–7: 7 ALG, 8 ADV (incl. `U3.S7`, `U4.S8`), 3 PSDA, 4 GEO" | About 2 / 12 / 2 / 6, counting U9.S4 as geometry | 7 / 8 / 3 / 4 |
+| Hard Module 2 Gauntlet areas | `03` §4: "Pure Band 6–7: 7 ALG, 8 ADV (incl. `U3.S7`, `U4.S8`), 3 PSDA, 4 GEO" | About 2 / 12 / 2 / 6, counting U9.S4 as geometry | 7 / 8 / 3 / 4, always with a `U3.S7` and a `U4.S8` question |
 | Gauntlet typed answers | `03` §4: "22 (16 / 6)" | About 15 of 22 | 6 of 22 |
+| Gauntlet level 7 questions | No number given | About 2 | At least 4, about 6 on average |
 
-**What stays:** 12 of 22 hard-module questions at level 6 or 7, the other 10 at level 5, no repeats in a test, and no strategy questions.
+**What stayed:** 12 of 22 hard-module questions at level 6 or 7, the other 10 at level 5, no repeats in a test, and no strategy questions.
+
+**How it was checked:** 1,500 tests (76,800 questions). Every answer passed its second method, no test repeated a question, and every mock, final and Gauntlet had the exact mix above. New tests in `tests/sat/sat-hard-module.test.ts` hold every number in the table.
+
+### Two choices made while building
+
+- The hard module does not reuse a level 6 question type that Module 1 just asked.
+- The Gauntlet now runs from easier to harder, like the mocks. It uses 22 different question types. There are only 7 algebra types at levels 6–7, so a retake asks the same 7 with new numbers.
+
+### Side effects to know about
+
+- A student who takes both mocks, the final and the Gauntlet sees the same question twice about 1.5 times in 88 questions (1.3 before). The main sources are special-angle questions in 8.5, slant height in 9.3, and three types with few versions: two in 4.8 (10 versions each) and one in 6.4 (3 versions).
+- The harder placement stage now has about 3 questions from 2.5 out of 12 (about 2 before). It is the only multiple-choice algebra skill that reaches level 5 often.
+
+### Still different from the spec, not in the approved plan
+
+- The Module 1 Accuracy Sprint has about 12 typed answers out of 22. The spec says 6 (`03` §4). Nothing was changed.
+
+### Samples: the four level 6 questions in Module 1 (five versions of Mock 1)
+
+| Version | Skill | Question | Choices | Answer |
+| --- | --- | --- | --- | --- |
+| 1 | 2.5 | Last month, 3 bags of soil and 6 bags of gravel cost a total of $240. This month, the price of each bag of soil is 40% greater and the price of each bag of gravel is 10% less than last month, and the same order costs $246. What was the price, in dollars, of one bag of soil last month? | 20; 30; 50; 60 | 20 |
+| 1 | 5.4 | The mass of a substance is modeled by a function that increases by 10% every 6 months. The initial value is 700 grams. By what percent does the value increase each year? | 10; 20; 21; 31 | 21 |
+| 1 | 7.4 | A school has 100 juniors and 40 seniors. Of the juniors, 60% play a sport. Of the seniors, 55% play a sport. If one of the people who play a sport is selected at random, what is the probability that this person is one of the juniors? | typed | 30/41 |
+| 1 | 8.3 | An equilateral triangle is inscribed in a circle with a radius of 4 units. What is the area, in square units, of the triangle? | 4√3; 12√3; 16√3; 24√3 | 12√3 |
+| 2 | 2.5 | In the xy-plane, the lines y = -4x + 29 and y = 3x - 27 and the y-axis form a triangle. What is the area, in square units, of the triangle? | 56; 84; 224; 232 | 224 |
+| 2 | 3.6 | The polynomial x³ + ax² + bx + 2, where a and b are constants, has x + 2 as a factor. When the polynomial is divided by x - 1, the remainder is 12. What is the value of a + b? | typed | 9 |
+| 2 | 7.1 | The mean typing speed, in words per minute, of 12 employees in group A is 73. The mean typing speed of the employees in group B is 62. The mean typing speed of all the employees in the two groups is 68. How many employees are in group B? | typed | 10 |
+| 2 | 8.3 | An equilateral triangle is inscribed in a circle with a circumference of 32π units. What is the area, in square units, of the triangle? | 48√3; 192√3; 256√3; 384√3 | 192√3 |
+| 3 | 2.5 | Line p is defined by y = -(1/2)x - 8. Line q is perpendicular to line p and passes through the point (-10, -8). Lines p and q intersect at the point (a, b). What is the value of a? | -8; -4; 0; 8 | -8 |
+| 3 | 5.5 | The table shows values of f(x) = a·bˣ + c for constants a, b and c. What is the value of c? (with a table) | -3; 2; 3; 5 | -3 |
+| 3 | 7.1 | The mean test score of 20 students in group A is 67. The mean test score of the students in group B is 56. The mean test score of all the students in the two groups is 60. How many students are in group B? | typed | 35 |
+| 3 | 9.2 | Lines PA and PB are tangent to a circle at points A and B. The radius of the circle is 18 units, and the measure of angle APB is 72°. What is the length, in units, of minor arc AB? | 27π/5; 54π/5; 126π/5; 486π/5 | 54π/5 |
+| 4 | 2.5 | Line p is defined by y = -3x - 3. Line q is perpendicular to line p and passes through the point (4, -5). Lines p and q intersect at the point (a, b). What is the value of a? | -6; -5; -1; 1 | 1 |
+| 4 | 5.5 | The table shows values of f(x) = a·bˣ + c for constants a, b and c. What is the value of c? (with a table) | -7; -6; -2; 6 | -6 |
+| 4 | 6.4 | A shop raised the price of a product by 50%. Afterward, the number of units sold increased by 20%. By what percent did the shop's revenue from this product change? | typed | 80 |
+| 4 | 9.2 | The same tangent-line question with a radius of 9 units and angle APB of 50° | 5π/2; 13π/4; 13π/2; 117π/4 | 13π/2 |
+| 5 | 2.4 | A garden center will buy rose bushes for $16 each and ferns for $4 each. It needs at least 38 items in all and can spend no more than $270. What is the greatest number of rose bushes it can buy? | 9; 10; 13; 16 | 9 |
+| 5 | 5.4 | The mass of a substance is modeled by a function that increases by 20% every 6 months. The initial value is 850 grams. By what percent does the value increase each year? | 20; 40; 44; 64 | 44 |
+| 5 | 6.4 | A shop lowered the price of a product by 20%. Afterward, the number of units sold increased by 10%. By what percent did the shop's revenue from this product change? (Enter a decrease as a negative number.) | typed | -12 |
+| 5 | 9.2 | The same tangent-line question with a radius of 4 units and angle APB of 30° | 2π/3; 5π/3; 10π/3; 14π/3 | 10π/3 |
