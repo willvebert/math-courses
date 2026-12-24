@@ -31,6 +31,10 @@ export function lin(a: number, b: number, v = "x"): string {
   if (!head) return String(b);
   return `${head} ${b < 0 ? "-" : "+"} ${Math.abs(b)}`;
 }
+/** `5x`, `x`, `-x`: a coefficient beside a variable, never `1x`. */
+export const co = (n: number, v = "x"): string => (n === 1 ? v : n === -1 ? `-${v}` : `${n}${v}`);
+/** `5` or `(-5)`: a number that follows an operator, so no two signs sit side by side. */
+export const par = (n: number): string => (n < 0 ? `(${n})` : String(n));
 /** `(x + 3)` / `(x - 3)` / `x` factors for a root `r` of `(x - r)`. */
 export const factorOf = (r: number, v = "x"): string => (r === 0 ? v : `(${v} ${r < 0 ? "+" : "-"} ${Math.abs(r)})`);
 

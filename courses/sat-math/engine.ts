@@ -7,8 +7,9 @@ import type { AssessmentConfig, CourseEngine, CourseScorer, ModuleRouteInput, Pr
 import { deriveSeed, routeModule1, scoreAdaptiveSatEap, type SatScoredItem } from "@vdm/math-kernel";
 import { assemble, signature } from "./assemble.ts";
 import { SAT_SKILLS } from "./curriculum.ts";
+import { GRAPH_PREFIX } from "./generators/graphs.ts";
 import { HARD_PREFIX } from "./generators/hard.ts";
-import { HARD_VARIANT, generateSkill, hardSeed, isStrategySkill, ownUnitSeed, plainSeed, testSeed } from "./generators/index.ts";
+import { CAPSTONE_SKILL, FULL_VARIANT, HARD_VARIANT, fullSeed, generateSkill, hardSeed, isFullSeed, isStrategySkill, ownUnitSeed, plainSeed, testSeed } from "./generators/index.ts";
 
 export { SATGridVal, gradeGrid, isGridCorrect } from "./sat-grid-val.ts";
 export { IMPLEMENTED_SKILLS, generateSkill, verifyItem } from "./generators/index.ts";
@@ -23,8 +24,24 @@ function twin(p: ProblemObject): ProblemObject {
       if (t.variant === p.variant && signature(t) !== sig) return t;
     }
   }
+  const isFull = p.variant?.startsWith("math-") ?? false;
+  if (p.skillId === CAPSTONE_SKILL && (p.surface !== "exam" || isFullSeed(p.seed))) {
+    // A full capstone problem is retried with the same type; a strategy question with another strategy question.
+    for (let i = 0; i < 300; i++) {
+      const s = deriveSeed(p.skillId, p.seed, "twin", i);
+      const t = generateSkill(p.skillId, isFull ? fullSeed(s) : s, { surface: p.surface, ...(isFull ? { variant: FULL_VARIANT } : {}) });
+      if ((isFull ? t.variant === p.variant : !t.variant?.startsWith("math-")) && signature(t) !== sig) return t;
+    }
+  }
   // On the exam surface a retry keeps its kind: strategy stays strategy, math stays math.
   const keep = (s: number): number => (p.surface !== "exam" || !isStrategySkill(p.skillId) ? plainSeed(s) : p.seed === ownUnitSeed(p.seed) ? ownUnitSeed(s) : testSeed(s));
+  if (p.variant?.startsWith(GRAPH_PREFIX)) {
+    // A graph question is retried with a new graph of the same type.
+    for (let i = 0; i < 100; i++) {
+      const t = generateSkill(p.skillId, keep(deriveSeed(p.skillId, p.seed, "graph", i)), { surface: p.surface });
+      if (t.variant === p.variant && JSON.stringify(t.visual) !== JSON.stringify(p.visual)) return t;
+    }
+  }
   for (let i = 0; i < 100; i++) {
     const t = generateSkill(p.skillId, keep(deriveSeed(p.skillId, p.seed, "twin", i)), { surface: p.surface });
     if (signature(t) !== sig) return t;

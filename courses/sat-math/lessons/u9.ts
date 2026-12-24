@@ -68,7 +68,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
 
   "U9.S4": lesson({
     id: "U9.S4",
-    minutes: 18,
+    minutes: 24,
     why: r`This capstone gathers every Desmos habit from the course into one routine. The calculator is fastest when you point it at the right question, and every hack has a cousin that misleads, so the last skill is knowing when to type, when to trust, and when to put the calculator down and use your head.`,
     intuition: r`Before typing anything, spend two seconds asking what the calculator will show and what it will hide. A solution can be off screen, a hole can be invisible, a slider can look like an answer, and a mode setting can silently change a number. Keep the six traps in mind: the non-x variable slider, the unclicked coordinate, the nonconsecutive table step, the hidden hole, the tilde with the wrong variable, and the Degrees or Radians mismatch. When a problem has a shortcut by hand, such as Vieta, take it.`,
     rule: { label: "The 2-second pre-typing check", summary: "Ask: which variable, which window, which mode, and is there a faster way by hand? Then type, read, and sanity check." },
@@ -80,7 +80,24 @@ export const U9_LESSONS: Record<string, Lesson> = {
     ],
     ex: [
       ["Trap: the hidden hole", r`What is the value of $\dfrac{x^2-9}{x-3}$ at $x = 3$?`, [["Desmos draws a solid line for $x + 3$ and hides the hole."], ["The expression is undefined at 3, so there is no value there."], ["Answer by reading the original expression, not the graph."]]],
-      ["Trap: a hand shortcut", r`What is the sum of the solutions of $4x^2 - 20x + 9 = 0$?`, [["Vieta: $-b/a = 20/4 = 5$."], ["No graph or formula is needed. Putting Desmos down is the faster choice."], ["Check the other five traps with the capstone lab."]]]
+      ["Trap: a hand shortcut", r`What is the sum of the solutions of $4x^2 - 20x + 9 = 0$?`, [["Vieta: $-b/a = 20/4 = 5$."], ["No graph or formula is needed. Putting Desmos down is the faster choice."], ["Check the other five traps with the capstone lab."]]],
+      ["Full problem: a line that touches a circle", r`In the $xy$-plane, the graph of $y = 2x + c$, where $c$ is a positive constant, is tangent to the circle with equation $(x + 1)^2 + (y + 1)^2 = 5$. What is the value of $c$?`, [
+        [r`Choose the approach: "tangent" means the line and the circle share exactly one point. Substitute to get a quadratic, then set its discriminant to 0. The discriminant is $b^2 - 4ac$, and 0 means one solution.`],
+        ["Put the line's expression in place of $y$.", r`(x + 1)^2 + (2x + c + 1)^2 = 5`],
+        ["Expand and collect terms in $x$.", r`5x^2 + (4c + 6)x + (c^2 + 2c - 3) = 0`],
+        ["Set the discriminant equal to 0.", r`(4c + 6)^2 - 4(5)(c^2 + 2c - 3) = 0`],
+        ["Simplify and factor.", r`c^2 - 2c - 24 = 0 \Rightarrow (c - 6)(c + 4) = 0`],
+        ["The question says $c$ is positive, so $c = 6$."],
+        ["Desmos check: graph the circle and $y = 2x + 6$. They touch at one point, $(-3, 0)$."]
+      ]],
+      ["Full problem: a triangle inside a parabola", r`The graph of $y = x^2 - 14x + k$, where $k$ is a constant, intersects the $x$-axis at points $A$ and $B$ and has its vertex at point $V$. The area of triangle $ABV$ is 64 square units. What is the value of $k$?`, [
+        ["Choose the approach: the area needs a base on the $x$-axis and a height down to the vertex. Complete the square, because vertex form shows both."],
+        ["Complete the square.", r`y = (x - 7)^2 + k - 49 \Rightarrow V(7, k - 49)`],
+        ["Let $w$ be the distance from the axis of symmetry to each $x$-intercept. At an intercept, $y = 0$.", r`w^2 = 49 - k`],
+        ["The base is $2w$. The height is $49 - k$, which is also $w^2$.", r`\frac{1}{2}(2w)(w^2) = w^3 = 64 \Rightarrow w = 4`],
+        ["Solve for $k$.", r`49 - k = 16 \Rightarrow k = 33`],
+        ["Check: $x^2 - 14x + 33 = 0$ gives $x = 3$ and $x = 11$. The base is 8 and the height is 16, so the area is 64."]
+      ]]
     ],
     traps: [["Trusting the first picture", r`A graph can hide a hole, an off-screen intersection, or a mode setting. Check the window, the mode and the restrictions before you answer.`, r`\text{trust the first dot}`, r`\text{check window, mode, holes}`]],
     dbg: { prompt: "Find the first wrong line for the sum of the roots of 4x^2 - 20x + 9 = 0.", lines: ["~Graph y = 4x^2 - 20x + 9 and click both zeros", "~The zeros are about 0.5 and 4.5", "~The sum is 4"], err: 2, reasons: ["0.5 + 4.5 is 5, not 4, and Vieta gives the same sum without reading any dots", "The sum should be the product", "The zeros are never needed"], counter: "Vieta's sum is 20/4 = 5 exactly, and 0.5 + 4.5 = 5.", fixed: r`0.5+4.5=5` }

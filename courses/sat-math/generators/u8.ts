@@ -1,6 +1,6 @@
 /** Unit 8 generators: angles, similarity, right triangles, trigonometry and radians. */
 import { Rational } from "@vdm/math-kernel";
-import { R, choiceIntegrity, faded, fits, gcd, metaOf, numeric, rs, sample, type Draft, type SkillGen } from "./kit.ts";
+import { co, R, choiceIntegrity, faded, fits, gcd, metaOf, numeric, rs, sample, type Draft, type SkillGen } from "./kit.ts";
 import { sg, st } from "./kit2.ts";
 
 /* ---------- U8.S1 · angles ---------- */
@@ -30,17 +30,17 @@ export const u8s1: SkillGen = {
           // alternate interior: ca x + k1 = cb' x + k2
           const cc = rng.int(1, 4);
           if (cc === ca) return null;
-          const k1 = rng.int(-15, 15);
+          const k1 = rng.nonZeroInt(-15, 15);
           const k2 = ca * x + k1 - cc * x;
           const ang = ca * x + k1;
-          if (ang < 10 || ang > 170) return null;
+          if (ang < 10 || ang > 170 || k2 === 0) return null;
           return {
-            stem: `Lines $\\ell$ and $m$ are parallel and are cut by a transversal. Two alternate interior angles measure $(${ca}x ${sg(k1)})^\\circ$ and $(${cc}x ${sg(k2)})^\\circ$. What is the measure, in degrees, of each angle?`,
+            stem: `Lines $\\ell$ and $m$ are parallel and are cut by a transversal. Two alternate interior angles measure $(${ca}x ${sg(k1)})^\\circ$ and $(${co(cc)} ${sg(k2)})^\\circ$. What is the measure, in degrees, of each angle?`,
             variant,
             band: 3,
             spr: true,
             answer: String(ang),
-            steps: [st("Alternate interior angles are equal.", `${ca}x ${sg(k1)} = ${cc}x ${sg(k2)}`), st("Solve for $x$, then evaluate an angle.", `x = ${x},\\ ${ang}^\\circ`)],
+            steps: [st("Alternate interior angles are equal.", `${ca}x ${sg(k1)} = ${co(cc)} ${sg(k2)}`), st("Solve for $x$, then evaluate an angle.", `x = ${x},\\ ${ang}^\\circ`)],
             hints: ["Set the two expressions equal, then substitute back."],
             traps: [{ tag: "wrong_target_quantity", match: String(x), feedback: "That is $x$; the question asks for the angle measure." }].filter((t) => fits(t.match) && Number(t.match) !== ang),
             params: { variant, ca, k1, cc, k2 }
@@ -48,17 +48,17 @@ export const u8s1: SkillGen = {
         }
         void cb;
         const cc = rng.int(1, 4);
-        const k1 = rng.int(-10, 10);
+        const k1 = rng.nonZeroInt(-10, 10);
         const k2 = 180 - (ca + cc) * x - k1;
         const ang = ca * x + k1;
-        if (ang < 10 || ang > 170 || cc * x + k2 < 10) return null;
+        if (ang < 10 || ang > 170 || cc * x + k2 < 10 || k2 === 0) return null;
         return {
-          stem: `Two angles form a linear pair and measure $(${ca}x ${sg(k1)})^\\circ$ and $(${cc}x ${sg(k2)})^\\circ$. What is the measure, in degrees, of the first angle?`,
+          stem: `Two angles form a linear pair and measure $(${ca}x ${sg(k1)})^\\circ$ and $(${co(cc)} ${sg(k2)})^\\circ$. What is the measure, in degrees, of the first angle?`,
           variant,
           band: 3,
           spr: true,
           answer: String(ang),
-          steps: [st("A linear pair sums to $180^\\circ$.", `(${ca}x ${sg(k1)}) + (${cc}x ${sg(k2)}) = 180`), st("Solve for $x$ and evaluate.", `x = ${x},\\ ${ang}^\\circ`)],
+          steps: [st("A linear pair sums to $180^\\circ$.", `(${ca}x ${sg(k1)}) + (${co(cc)} ${sg(k2)}) = 180`), st("Solve for $x$ and evaluate.", `x = ${x},\\ ${ang}^\\circ`)],
           hints: ["Supplementary angles add to 180."],
           traps: [{ tag: "wrong_target_quantity", match: String(x), feedback: "That is $x$; the question asks for the angle." }].filter((t) => fits(t.match) && Number(t.match) !== ang),
           params: { variant, ca, k1, cc, k2 }

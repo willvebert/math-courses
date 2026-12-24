@@ -61,7 +61,7 @@ export const U8_LESSONS: Record<string, Lesson> = {
       ["Composite figure", r`A figure is made of a $10 \times 6$ rectangle with a right triangle of legs 6 and 8 attached to one 6-unit side. What is the total area?`, [["Rectangle: $10 \\times 6 = 60$."], ["Triangle: $\\tfrac{1}{2}(6)(8) = 24$."], ["Total area $= 84$."]]]
     ],
     traps: [["Calling a leg the hypotenuse", r`In 5-12-13, the hypotenuse is the longest side, 13. Using 12 as the hypotenuse breaks the theorem.`, r`5^2+13^2=12^2`, r`5^2+12^2=13^2`]],
-    dbg: { prompt: "Find the first wrong line for a right triangle with legs 6 and 8.", lines: [r`a^2+b^2=c^2`, r`6+8=c`, r`c=14`], err: 1, reasons: ["The legs must be squared before adding", "The hypotenuse should be 6 times 8", "c should be 2"], counter: "A hypotenuse of 14 would exceed the sum of the two legs, which a triangle never allows.", fixed: r`36+64=100,\ c=10` },
+    dbg: { prompt: "Find the first wrong line for a right triangle with legs 6 and 8.", lines: [r`a^2+b^2=c^2`, r`6+8=c`, r`c=14`], err: 1, reasons: ["The legs must be squared before adding", "The hypotenuse should be 6 times 8", "c should be 2"], counter: "A hypotenuse of 14 would equal the sum of the two legs, 6 + 8. In a triangle, the longest side must be less than the sum of the other two.", fixed: r`36+64=100,\ c=10` },
     contrast: ["Two special triangles", "45-45-90", r`1:1:\sqrt{2}`, "Two equal legs.", "30-60-90", r`1:\sqrt{3}:2`, "Hypotenuse is twice the short leg."]
   }),
 

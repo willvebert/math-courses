@@ -431,9 +431,9 @@ const RAW: Raw[] = [
       "Then put Desmos down: sin x = cos(90 - x) is a 3-second rule."
     ],
     example: {
-      prompt: "If $\\sin(37^\\circ) = \\frac{3}{5}$, what is $\\cos(53^\\circ)$?",
-      desmos: "sin(37) and cos(53) show the same value, 0.6018.",
-      byHand: "37 + 53 = 90, so cos(53°) = sin(37°) = 3/5.",
+      prompt: "The two acute angles of a right triangle are $A$ and $B$. If $\\sin A = \\frac{3}{5}$, what is $\\cos B$?",
+      desmos: "Try any pair that adds to 90: sin(37) and cos(53) show the same value, 0.6018.",
+      byHand: "A + B = 90°, so cos B = sin A = 3/5.",
       answer: "3/5"
     },
     guardRail: "trig_opp_adj_swap",

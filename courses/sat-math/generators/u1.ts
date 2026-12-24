@@ -1,6 +1,6 @@
 /** Unit 1 generators: linear equations, slope, models, constant solutions, inequalities, absolute value. */
 import { Rational } from "@vdm/math-kernel";
-import { R, choiceIntegrity, faded, finish, fits, gcd, lin, metaOf, numeric, pickDistinct, rs, sample, scaffold, visualTable, type Draft, type SkillGen } from "./kit.ts";
+import { R, choiceIntegrity, co, faded, finish, fits, gcd, lin, metaOf, numeric, par, pickDistinct, rs, sample, scaffold, tex, visualTable, type Draft, type SkillGen } from "./kit.ts";
 
 const evalLin = (a: number, b: number, x: Rational): Rational => x.mul(a).add(b);
 
@@ -125,7 +125,7 @@ export const u1s2: SkillGen = {
             spr: true,
             answer: s,
             steps: [
-              { latex: `m = \\frac{${y1 + dy} - ${y1}}{${x1 + dx} - ${x1}} = ${rs(m)}`, annotation: "Rise over run." },
+              { latex: `m = \\frac{${y1 + dy} - ${par(y1)}}{${x1 + dx} - ${par(x1)}} = ${rs(m)}`, annotation: "Rise over run." },
               ...(variant === "perp" ? [{ latex: `-\\frac{1}{m} = ${s}`, annotation: "Perpendicular slopes are negative reciprocals." }] : [])
             ],
             hints: ["Subtract $y$ over subtract $x$ in the same order."],
@@ -146,18 +146,18 @@ export const u1s2: SkillGen = {
           const m = Rational.of(-A, B);
           if (!fits(rs(m))) return null;
           return {
-            stem: `In the $xy$-plane, a line has the equation $${A}x + ${B}y = ${C}$. What is the slope of the line?`,
+            stem: `In the $xy$-plane, a line has the equation $${co(A)} + ${co(B, "y")} = ${C}$. What is the slope of the line?`,
             variant,
             band: 2,
             spr: true,
             answer: rs(m),
-            steps: [{ latex: `y = ${rs(m)}x + ${rs(Rational.of(C, B))}`, annotation: "Solve for $y$; the slope is $-A/B$." }],
+            steps: [{ latex: `y = ${m.eq(1) ? "" : m.eq(-1) ? "-" : tex(m)}x${C === 0 ? "" : ` ${C < 0 ? "-" : "+"} ${tex(Rational.of(Math.abs(C), B))}`}`, annotation: "Solve for $y$; the slope is $-A/B$." }],
             hints: ["Solve for $y$ and read the coefficient of $x$."],
             traps: fits(rs(Rational.of(A, B))) && !m.eq(Rational.of(A, B)) ? [{ tag: "slope_vs_intercept_swap", match: rs(Rational.of(A, B)), feedback: "Moving $Ax$ across flips its sign." }] : [],
             params: { variant, A, B, C }
           };
         },
-        () => ({ stem: "In the $xy$-plane, a line has the equation $2x + 1y = 5$. What is the slope of the line?", variant: "standard", band: 2, spr: true, answer: "-2", steps: [{ annotation: "y = -2x + 5." }], hints: [], params: { variant: "standard", A: 2, B: 1, C: 5 } })
+        () => ({ stem: "In the $xy$-plane, a line has the equation $2x + y = 5$. What is the slope of the line?", variant: "standard", band: 2, spr: true, answer: "-2", steps: [{ annotation: "y = -2x + 5." }], hints: [], params: { variant: "standard", A: 2, B: 1, C: 5 } })
       );
     }
     const step = rng.pick([2, 3, 4, 5]);
@@ -176,7 +176,7 @@ export const u1s2: SkillGen = {
       band: 3,
       spr: true,
       answer: String(mm),
-      steps: [{ latex: `\\frac{${ys2[1]} - ${ys2[0]}}{${xs[1]} - ${xs[0]}} = ${mm}`, annotation: `The rows are ${step} apart in $x$, so divide the change in $y$ by ${step}.` }],
+      steps: [{ latex: `\\frac{${ys2[1]} - ${par(ys2[0] as number)}}{${xs[1]} - ${xs[0]}} = ${mm}`, annotation: `The rows are ${step} apart in $x$, so divide the change in $y$ by ${step}.` }],
       hints: ["How far apart are the $x$-values?"],
       traps: [{ tag: "non_consecutive_table_step", match: String((ys2[1] as number) - (ys2[0] as number)), feedback: "Divide by the change in $x$ (it is not $1$)." }].filter((t) => Number(t.match) !== mm),
       params: { variant, xs, ys: ys2, slope: mm }
@@ -304,7 +304,7 @@ export const u1s4: SkillGen = {
     }
     const c = rng.int(2, 9);
     const b = rng.int(1, 9);
-    const d = sample(() => { const v = rng.int(-9, 12); return v === b ? null : v; }, () => b + 1);
+    const d = sample(() => { const v = rng.int(-9, 12); return v === b || v === 0 ? null : v; }, () => b + 1);
     return {
       stem: `In the equation $a x + ${b} = ${c}x ${d < 0 ? "-" : "+"} ${Math.abs(d)}$, $a$ is a constant. The equation has no solution. What is the value of $a$?`,
       variant,
@@ -338,7 +338,7 @@ export const u1s5: SkillGen = {
     if (variant === "flip") {
       const a = rng.int(2, 7);
       const r = rng.int(-9, 9);
-      const b = rng.int(-10, 10);
+      const b = rng.nonZeroInt(-10, 10);
       // -a x + b <= c has solution x >= (b - c)/a = r  =>  c = b - a r
       const c = b - a * r;
       const op = rng.pick(["\\le", "<"] as const);
@@ -359,7 +359,7 @@ export const u1s5: SkillGen = {
             { latex: `x ${sense} ${r + 1}`, tag: null, fb: "Check the arithmetic." }
           ]
         },
-        steps: [{ latex: `-${a}x ${op} ${c - b}`, annotation: `Subtract ${b}.` }, { latex: `x ${sense} ${r}`, annotation: `Divide by $-${a}$ and flip the sign.` }],
+        steps: [{ latex: `-${a}x ${op} ${c - b}`, annotation: b < 0 ? `Add ${-b}.` : `Subtract ${b}.` }, { latex: `x ${sense} ${r}`, annotation: `Divide by $-${a}$ and flip the sign.` }],
         hints: ["What happens to the inequality when you divide by a negative?"],
         params: { variant, a, b, c, r, op: op === "\\le" ? "le" : "lt" }
       };
@@ -396,6 +396,8 @@ export const u1s5: SkillGen = {
     const bonus = rng.int(5, 20);
     const need = q * rng.int(6, 12) + rng.int(1, q - 1);
     const minN = Math.ceil((need - bonus) / q);
+    // A test number that is never the answer (the answer can be as small as 2).
+    const probe = minN === 2 ? 1 : 2;
     const steps = [
       { latex: `${q}n + ${bonus} \\ge ${need}`, annotation: "\"At least\" means $\\ge$." },
       { latex: `n \\ge ${rs(Rational.of(need - bonus, q))}`, annotation: "Subtract the bonus, then divide." },
@@ -424,7 +426,7 @@ export const u1s5: SkillGen = {
           { text: `at least $${need}$`, role: "floor", math: `\\ge ${need}` }
         ],
         variable: { good: "$n$ = number of quizzes", bad: "$n$ = points needed" },
-        anchor: { prompt: `What is the score after ${minN} quizzes?`, answer: String(bonus + q * minN) },
+        anchor: { prompt: `What is the score after ${probe} ${probe === 1 ? "quiz" : "quizzes"}?`, answer: String(bonus + q * probe) },
         translation: [
           { english: "bonus points", math: String(bonus) },
           { english: "plus points per quiz", math: `+ ${q}n` },
@@ -493,7 +495,7 @@ export const u1s6: SkillGen = {
         const k = Math.abs((b * (s1 - s2)) / 2);
         const c = -(b * (s1 + s2)) / 2;
         const a = rng.int(2, 5);
-        const d = rng.int(-6, 8);
+        const d = rng.nonZeroInt(-6, 8);
         const none = variant === "none";
         const e = none ? d - a * rng.int(1, 6) : a * k + d;
         const eq = `${a}\\left|${lin(b, c)}\\right| ${d < 0 ? "-" : "+"} ${Math.abs(d)} = ${e}`;

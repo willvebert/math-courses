@@ -225,11 +225,14 @@ export default defineConfig({
         entryFileNames: (chunk) => (chunk.name === "sw" ? "sw.js" : "assets/[name]-[hash].js"),
         chunkFileNames: "assets/[name]-[hash].js",
         assetFileNames: "assets/[name]-[hash][extname]",
-        // The ACT question generators get their own file, so the course chunk stays inside the single-chunk budget. The course
-        // imports it statically, so it is loaded and cached with the course.
+        // The ACT and SAT question generators each get their own file, so the course chunks stay inside the single-chunk budget.
+        // Each course imports its file statically, so it is loaded and cached with the course.
         codeSplitting: {
           includeDependenciesRecursively: false,
-          groups: [{ name: "act-math-questions", test: /[\\/]courses[\\/]act-math[\\/]generators[\\/]/ }]
+          groups: [
+            { name: "act-math-questions", test: /[\\/]courses[\\/]act-math[\\/]generators[\\/]/ },
+            { name: "sat-math-questions", test: /[\\/]courses[\\/]sat-math[\\/]generators[\\/]/ }
+          ]
         }
       }
     }

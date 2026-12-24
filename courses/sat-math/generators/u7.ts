@@ -41,7 +41,7 @@ export const u7s1: SkillGen = {
             fadedSteps: faded(steps),
             hints: ["Order the data before choosing the middle."],
             traps: [{ tag: "median_unsorted_or_freq_ignored", match: String(data[(n - 1) / 2]), feedback: "Sort the values before taking the middle one." }].filter((t) => Number(t.match) !== med),
-            wordScaffold: ws({ target: "the median", clues: [[`${n} values`, "data set", String(n)]], good: "$m$ = the middle value of the sorted list", bad: "$m$ = the middle value of the list as given", anchorQ: "What is the smallest value?", anchorA: String(Math.min(...data)), trans: [["sort", sortedStr], ["pick the middle", String(med)]], canon: String(med), latex: String(med) }),
+            wordScaffold: ws({ target: "the median", clues: [[`${n} values`, "data set", String(n)]], good: "$m$ = the middle value of the sorted list", bad: "$m$ = the middle value of the list as given", anchorQ: "What is the smallest value?", anchorA: String(Math.min(...data)), trans: [["sort", sortedStr], ["count in to the middle position", `\\frac{${n} + 1}{2} = ${(n + 1) / 2}`]], canon: `(${n}+1)/2`, latex: `m = \\text{value number }${(n + 1) / 2}\\text{ in the sorted list}` }),
             params: { variant, data }
           };
         }
@@ -64,7 +64,7 @@ export const u7s1: SkillGen = {
             fadedSteps: faded(steps),
             hints: ["Use the frequencies to count positions, not the number of rows."],
             traps: [{ tag: "median_unsorted_or_freq_ignored", match: rs(Rational.of(Math.round(median(vals) * 2), 2)), feedback: "Each score counts as many times as its frequency." }].filter((t) => t.match !== rs(Rational.of(Math.round(med * 2), 2))),
-            wordScaffold: ws({ target: "the median score", clues: [["frequency table", "weights", fr.join(",")]], good: "$m$ = the middle of all individual values", bad: "$m$ = the middle row of the table", anchorQ: "How many values are in the data set?", anchorA: String(total), trans: [["total count", String(total)], ["middle position", String(Math.ceil(total / 2))]], canon: String(med), latex: String(med) }),
+            wordScaffold: ws({ target: "the median score", clues: [["frequency table", "weights", fr.join(",")]], good: "$m$ = the middle of all individual values", bad: "$m$ = the middle row of the table", anchorQ: "How many values are in the data set?", anchorA: String(total), trans: [["total count", String(total)], ["middle position", total % 2 ? String((total + 1) / 2) : `${total / 2}\\text{ and }${total / 2 + 1}`]], canon: `(${total}+1)/2`, latex: total % 2 ? `m = \\text{value number }${(total + 1) / 2}\\text{ in order}` : `m = \\text{mean of values }${total / 2}\\text{ and }${total / 2 + 1}\\text{ in order}` }),
             params: { variant, vals, fr }
           };
         }

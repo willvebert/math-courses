@@ -214,14 +214,14 @@ export const u5s3: SkillGen = {
         wordScaffold: ws({
           target: `a function for the amount after $t$ ${cx.units}`,
           units: cx.thing,
-          clues: [[`${a} at the start`, "initial value", String(a)], [`${up ? "increases" : "decreases"} by ${r}% each ${cx.unit}`, "factor per period", String(fac)]],
+          clues: [[`${a} at the start`, "initial value", String(a)], [`${up ? "increases" : "decreases"} by ${r}% each ${cx.unit}`, "factor per period", `1 ${up ? "+" : "-"} ${r / 100}`]],
           good: `$t$ = number of ${cx.units}, $f(t)$ = amount`,
           bad: `$t$ = the amount after one ${cx.unit}`,
           anchorQ: `What is the amount after 1 ${cx.unit}?`,
           anchorA: String(Math.round(a * fac * 1e6) / 1e6),
-          trans: [["starting amount", String(a)], [`multiply by the factor each ${cx.unit}`, `(${fac})^t`]],
-          canon: `${a}*${fac}^t`,
-          latex: key
+          trans: [["starting amount", String(a)], [`multiply by the factor each ${cx.unit}`, "(\\text{factor})^t"]],
+          canon: "f(t)=start*factor^t",
+          latex: "f(t) = (\\text{start})(\\text{factor})^t"
         }),
         params: { variant, a, fac }
       };
@@ -250,14 +250,14 @@ export const u5s3: SkillGen = {
         wordScaffold: ws({
           target: `a function for the amount after $t$ ${cx.units}`,
           units: cx.thing,
-          clues: [[`${a} at the start`, "initial value", String(a)], [`increases by ${d} each ${cx.unit}`, "constant change", `${d}t`]],
+          clues: [[`${a} at the start`, "initial value", String(a)], [`increases by ${d} each ${cx.unit}`, "constant change", String(d)]],
           good: `$t$ = number of ${cx.units}, $f(t)$ = amount`,
           bad: `$t$ = the amount added`,
           anchorQ: `What is the amount after 2 ${cx.units}?`,
           anchorA: String(a + 2 * d),
-          trans: [["starting amount", String(a)], [`plus ${d} each ${cx.unit}`, `+ ${d}t`]],
-          canon: `${a}+${d}t`,
-          latex: key
+          trans: [["starting amount", String(a)], [`plus ${d} each ${cx.unit}`, "+ (\\text{change})t"]],
+          canon: "f(t)=start+change*t",
+          latex: "f(t) = \\text{start} + (\\text{change})t"
         }),
         params: { variant, a, d }
       };
@@ -267,7 +267,7 @@ export const u5s3: SkillGen = {
     const ts = [0, stepSize, 2 * stepSize];
     const vals = ts.map((t) => a * b ** t);
     const key = expLatex(a, String(b));
-    const steps = [st(`Between rows the amount multiplies by $${b ** stepSize}$ over ${stepSize} ${cx.units}.`), st(`Per ${cx.unit} that is the ${stepSize}th root: $${b}$.`, key)];
+    const steps = [st(`Between rows the amount multiplies by $${b ** stepSize}$ over ${stepSize} ${cx.units}.`), st(`Per ${cx.unit} that is the ${stepSize === 2 ? "square" : "cube"} root: $${b}$.`, key)];
     return {
       stem: `The table shows the amount $f(t)$ of ${cx.thing} after $t$ ${cx.units}. Which function models the data?`,
       visual: visualTable(["t", "f(t)"], ts.map((t, i) => [String(t), String(vals[i])])),
@@ -290,14 +290,14 @@ export const u5s3: SkillGen = {
       wordScaffold: ws({
         target: `a function matching the table`,
         units: cx.thing,
-        clues: [["$t = 0$ row", "initial value", String(a)], [`rows ${stepSize} ${cx.units} apart`, "factor per ${stepSize} periods", String(b ** stepSize)]],
+        clues: [["$t = 0$ row", "initial value", String(a)], [`rows ${stepSize} ${cx.units} apart`, `factor per ${stepSize} periods`, String(b ** stepSize)]],
         good: `$t$ = number of ${cx.units}`,
         bad: `$t$ = the row number`,
         anchorQ: `What is $f(0)$?`,
         anchorA: String(a),
-        trans: [["initial value", String(a)], [`factor per ${cx.unit}`, String(b)]],
-        canon: `${a}*${b}^t`,
-        latex: key
+        trans: [["initial value", String(a)], [`factor $b$ per ${cx.unit}`, `b^${stepSize} = ${b ** stepSize}`]],
+        canon: "f(t)=start*b^t",
+        latex: "f(t) = (\\text{start})\\,b^t"
       }),
       params: { variant, a, b, ts, vals }
     };
@@ -518,14 +518,14 @@ export const u5s6: SkillGen = {
         wordScaffold: ws({
           target: "the number of items that gives the greatest profit",
           units: "items",
-          clues: [[`$P(n) = ${polyLatex(poly, "n")}$`, "model", "P(n)"], ["greatest profit", "maximum", "vertex"]],
+          clues: [[`$P(n) = ${polyLatex(poly, "n")}$`, "model", "P(n)"], ["greatest profit", "maximum", "\\text{vertex}"]],
           good: "$n$ = number of items made",
           bad: "$n$ = the profit in dollars",
           anchorQ: "Is the parabola opening up or down?",
           anchorA: "down",
-          trans: [["maximum of a downward parabola", "vertex"], ["number of items", "$n = -b/2a$"]],
-          canon: `n=${n0}`,
-          latex: `n = ${n0}`
+          trans: [["maximum of a downward parabola", "\\text{vertex}"], ["number of items", "n = -\\frac{b}{2a}"]],
+          canon: `n=-${2 * n0}/(2*(-1))`,
+          latex: `n = -\\frac{${2 * n0}}{2(-1)}`
         }),
         params: { variant, poly, n0, peak }
       };
@@ -559,9 +559,9 @@ export const u5s6: SkillGen = {
         bad: "$t$ = height in feet",
         anchorQ: "What is the height at $t = 0$?",
         anchorA: String(a * r * s),
-        trans: [["on the ground", "h(t) = 0"], ["keep the positive time", `t = ${r}`]],
-        canon: `t=${r}`,
-        latex: `t = ${r}`
+        trans: [["on the ground", "h(t) = 0"], ["time after the throw", "t > 0"]],
+        canon: `${polyLatex(poly, "t")}=0`,
+        latex: `${polyLatex(poly, "t")} = 0`
       }),
       params: { variant, poly, r }
     };

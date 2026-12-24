@@ -1,10 +1,10 @@
 /**
- * Level 6 and 7 question types for the reserved places in the hard module (`M2H`). Each has a builder and a second,
+ * Level 6 and 7 question types for the reserved places in the mocks and the final (`M1`, `M2H`) and the Gauntlet (`MOD2H`). Each has a builder and a second,
  * different way to get the answer. They appear only through a marked seed, so practice and other tests are unchanged.
  */
 import { Rational, createRng, type Rng } from "@vdm/math-kernel";
 import type { ProblemObject } from "@vdm/contracts";
-import { R, choiceIntegrity, fits, metaOf, numeric, polyLatex, rs, sample, tex, visualTable, type Cand, type Draft, type SkillGen } from "./kit.ts";
+import { R, choiceIntegrity, co, fits, metaOf, numeric, polyLatex, rs, sample, tex, visualTable, type Cand, type Draft, type SkillGen } from "./kit.ts";
 import { sg, st } from "./kit2.ts";
 
 type Wrong = Array<[Rational | number, string | null, string]>;
@@ -37,7 +37,7 @@ const spread = (rng: Rng, key: Rational, wrong: Wrong): Wrong => {
   }
   return rng.pick(byPlace.get(rng.pick([...byPlace.keys()].sort()))!);
 };
-const mcq = (rng: Rng, band: number, stem: string, key: Rational, wrong: Wrong, steps: Draft["steps"], hint: string, params: Record<string, unknown>, unit = "", visual: Draft["visual"] = null): Draft | null => {
+export const mcq = (rng: Rng, band: number, stem: string, key: Rational, wrong: Wrong, steps: Draft["steps"], hint: string, params: Record<string, unknown>, unit = "", visual: Draft["visual"] = null): Draft | null => {
   const w = distinct(key, wrong);
   if (!w) return null;
   const mk = (v: Rational, tag: string | null, fb: string): Cand => ({ latex: unit && v.eq(1) ? unit : `${tex(v)}${unit}`, value: v, tag, fb });
@@ -50,7 +50,6 @@ const spr = (band: number, stem: string, key: Rational, wrong: Wrong, steps: Dra
   const traps = wrong.filter(([v, t]) => t && fits(rs(val(v))) && !val(v).eq(key)).map(([v, tag, feedback]) => ({ tag: tag as string, match: rs(val(v)), feedback }));
   return { stem, band, spr: true, answer: a, traps, steps, hints: [hint], params };
 };
-const co = (n: number, v: string) => (n === 1 ? v : n === -1 ? `-${v}` : `${n}${v}`);
 const line = (m: Rational, b: number) => `y = ${m.eq(1) ? "" : m.eq(-1) ? "-" : tex(m)}x${b === 0 ? "" : ` ${sg(b)}`}`;
 const TRIPLES: ReadonlyArray<readonly [number, number, number]> = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25]];
 

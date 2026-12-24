@@ -8,11 +8,16 @@ import type { AssessmentConfig, GeneratedAssessmentItem, ProblemObject, Surface 
 import { createRng, deriveSeed, type Rng } from "@vdm/math-kernel";
 import { UNIT_CHECK_DIST } from "./config.ts";
 import { SAT_SKILLS } from "./curriculum.ts";
-import { HARD, HARD_PREFIX } from "./generators/hard.ts";
-import { HARD_VARIANT, TEST_VARIANT, generateSkill, hardSeed, isStrategySkill, ownUnitSeed, plainSeed, testSeed } from "./generators/index.ts";
+import { ALWAYS_SHOWN, FIGURE_LEVELS, SOMETIMES_SHOWN } from "./figure-levels.ts";
+import { GRAPH_PREFIX } from "./generators/graphs.ts";
+import { HARD_PREFIX } from "./generators/hard.ts";
+import { CAPSTONE_SKILL, FULL_VARIANT, HARD_VARIANT, STRATEGY_VARIANT, TEST_VARIANT, fullSeed, generateSkill, hardSeed, isStrategySkill, ownUnitSeed, plainSeed, testSeed } from "./generators/index.ts";
+import { MOCK_TOP_TYPES, TOP_TYPES, typeKey, type TopType } from "./top-types.ts";
 
 const ROW = new Map(SAT_SKILLS.map((s) => [s.id, s] as const));
-export const signature = (p: ProblemObject): string => `${p.promptText}||${p.promptLatex ?? ""}||${JSON.stringify(p.visual)}`;
+/** The figure counts only when the question needs it: the same words with and without a drawing are one question. */
+const needed = (p: ProblemObject): unknown => (p.visual && p.visual.type !== "table" && !p.variant?.startsWith(GRAPH_PREFIX) ? null : p.visual);
+export const signature = (p: ProblemObject): string => `${p.promptText}||${p.promptLatex ?? ""}||${JSON.stringify(needed(p))}`;
 
 interface Slot {
   skillId?: string;
@@ -20,8 +25,10 @@ interface Slot {
   spr?: boolean;
   window?: readonly [number, number];
   section?: string;
-  /** A place reserved for level 6–7 (hard module). */
-  hard?: boolean;
+  /** A place reserved for one exact level 6–7 question type. */
+  type?: TopType;
+  /** In a mock module: whether this place must hold a question with a figure, graph or table. */
+  figure?: boolean;
 }
 
 /** What one test has used so far. `seen` spans the whole test; the rest is per module. */
@@ -36,13 +43,20 @@ interface State {
 const draw = (skillId: string, seed: number, surface: Surface): ProblemObject => generateSkill(skillId, testSeed(seed), { surface, variant: TEST_VARIANT });
 /** A unit check: strategy skills keep their strategy question. */
 const drawOwnUnit = (skillId: string, seed: number, surface: Surface): ProblemObject => generateSkill(skillId, isStrategySkill(skillId) ? ownUnitSeed(seed) : plainSeed(seed), { surface });
-type Draw = typeof draw;
+/** The Unit 9 check asks one strategy question and one full problem from the capstone. */
+const drawCapstone = (kind: string): Draw => (skillId, seed, surface) => (kind === FULL_VARIANT ? generateSkill(skillId, fullSeed(seed), { surface, variant: FULL_VARIANT }) : generateSkill(skillId, ownUnitSeed(seed), { surface, variant: STRATEGY_VARIANT }));
+type Draw = (skillId: string, seed: number, surface: Surface) => ProblemObject;
 
-/** The kind of a strategy skill's math question, so one test does not ask the same kind twice while others are unused. */
-const mathKind = (p: ProblemObject): string | null => (p.variant?.startsWith("math-") ? `${p.skillId} ${p.variant}` : null);
+/** The kind of a strategy skill's math question or of a graph question, so one test does not ask the same kind twice while others are unused. */
+const mathKind = (p: ProblemObject): string | null => (p.variant?.startsWith("math-") || p.variant?.startsWith(GRAPH_PREFIX) ? `${p.skillId} ${p.variant}` : null);
 
 const bd = (p: ProblemObject): number => p.band ?? 4;
 const inWindow = (band: number, w?: readonly [number, number]): boolean => !w || (band >= w[0] && band <= w[1]);
+
+/** True when some question of the skill has a figure at a level inside the window. */
+const canShow = (id: string, w: readonly [number, number]): boolean => (FIGURE_LEVELS[id] ?? []).some((level) => inWindow(level, w));
+/** A place that needs a figure never settles for less; a place that does not avoids one while other questions remain. */
+const figureFits = (p: ProblemObject, slot: Slot, attempt: number): boolean => slot.figure === undefined || slot.figure === (p.visual !== null) || (!slot.figure && attempt >= 60);
 
 /** Candidate skills for a slot, restricted to those whose band range can reach the window. */
 function candidates(slot: Slot, pool: readonly string[]): string[] {
@@ -54,6 +68,7 @@ function candidates(slot: Slot, pool: readonly string[]): string[] {
     return true;
   });
   if (!slot.window) return base;
+  if (slot.figure) return base.filter((id) => canShow(id, slot.window!));
   const reach = base.filter((id) => {
     const r = ROW.get(id)!;
     return r.band[1] >= slot.window![0] && r.band[0] <= slot.window![1];
@@ -81,6 +96,7 @@ function realize(slot: Slot, pool: readonly string[], rng: Rng, seed: number, su
     }
     if (kind && attempt < 80 && taken(kind)) continue;
     if (attempt < 95 && seen.has(signature(p))) continue;
+    if (!figureFits(p, slot, attempt) && (attempt < 99 || best)) continue;
     const w = slot.window;
     const gap = !w ? 0 : bd(p) < w[0] ? w[0] - bd(p) : bd(p) > w[1] ? bd(p) - w[1] : 0;
     if (gap === 0) {
@@ -100,35 +116,26 @@ function realize(slot: Slot, pool: readonly string[], rng: Rng, seed: number, su
   return out;
 }
 
-/**
- * One reserved level 6–7 item: picks evenly among the question types that fit the slot (the hard types plus skills
- * whose own questions reach the level) and never uses a type twice in a module.
- */
-function realizeHard(slot: Slot, pool: readonly string[], rng: Rng, seed: number, surface: Surface, { used, kinds, seen }: State): ProblemObject {
-  const [lo, hi] = slot.window as readonly [number, number];
-  const own = candidates(slot, pool).filter((id) => !isStrategySkill(id) && ROW.get(id)!.band[1] >= lo);
-  const types = HARD.filter((h) => ROW.get(h.skillId)?.domain === slot.domain && (ROW.get(h.skillId)?.drill === "sat_spr") === slot.spr && h.level >= lo && h.level <= hi);
-  const sources = [...types.map((h) => ({ skillId: h.skillId, variant: `${HARD_PREFIX}${h.id}` as string | null })), ...own.map((skillId) => ({ skillId, variant: null as string | null }))];
+/** One question of the exact level 6–7 type planned for the slot. */
+function realizeType(slot: Slot, seed: number, surface: Surface, { used, kinds, seen }: State): ProblemObject {
+  const type = slot.type as TopType;
+  const hard = type.variant.startsWith(HARD_PREFIX);
   let repeat: ProblemObject | null = null;
-  for (let attempt = 0; attempt < 100; attempt++) {
-    const src = rng.pick(sources);
-    if (src.variant && kinds.has(`${src.skillId} ${src.variant}`)) continue;
-    for (let i = 0; i < 30; i++) {
-      const s = deriveSeed(seed, src.skillId, "hard", attempt, i);
-      const p = src.variant ? generateSkill(src.skillId, hardSeed(s), { surface, variant: HARD_VARIANT }) : draw(src.skillId, s, surface);
-      if (src.variant ? p.variant !== src.variant : !inWindow(bd(p), slot.window)) continue;
-      const kind = `${p.skillId} ${p.variant}`;
-      if (kinds.has(kind) || seen.has(signature(p))) {
-        repeat ??= p;
-        continue;
-      }
-      used.set(p.skillId, (used.get(p.skillId) ?? 0) + 1);
-      kinds.add(kind);
-      seen.add(signature(p));
-      return p;
+  for (let i = 0; i < 400; i++) {
+    const s = deriveSeed(seed, type.skillId, "top", i);
+    const p = hard ? generateSkill(type.skillId, hardSeed(s), { surface, variant: HARD_VARIANT }) : draw(type.skillId, s, surface);
+    if (p.variant !== type.variant || p.band !== type.level || (i < 200 && !figureFits(p, slot, i))) continue;
+    if (seen.has(signature(p))) {
+      repeat ??= p;
+      continue;
     }
+    used.set(p.skillId, (used.get(p.skillId) ?? 0) + 1);
+    const kind = mathKind(p);
+    if (kind) kinds.add(kind);
+    seen.add(signature(p));
+    return p;
   }
-  if (!repeat) throw new Error(`No level ${lo}–${hi} SAT question for slot ${JSON.stringify(slot)}`);
+  if (!repeat) throw new Error(`No question of type ${typeKey(type)}`);
   return repeat;
 }
 
@@ -173,18 +180,33 @@ function interleave(plan: readonly string[]): string[] {
 }
 
 /** Per-module domain mix and SPR count; M1 + M2 together give 15 ALG / 15 ADV / 7 PSDA / 7 GEO and 33 MCQ / 11 SPR. */
-const MOCK_M1 = { ALG: 8, ADV: 7, PSDA: 4, GEO: 3, spr: 5 } as const;
-const MOCK_M2 = { ALG: 7, ADV: 8, PSDA: 3, GEO: 4, spr: 6 } as const;
+const MOCK_M1 = { ALG: 8, ADV: 7, PSDA: 4, GEO: 3, spr: 6 } as const;
+const MOCK_M2 = { ALG: 7, ADV: 8, PSDA: 3, GEO: 4, spr: 5 } as const;
+/** Module 1: 10 places at levels 1–3, 8 at levels 4–5, and 4 at level 6 (one per area). */
+const M1_LOW = 10;
 /** Hard module: 12 of 22 places hold level 6–7, at least 3 of them level 7; the other 10 stay at level 5. */
 const M2H_RESERVED = { ALG: 4, ADV: 4, PSDA: 2, GEO: 2 } as const;
 const M2H_LEVEL7 = 3;
-const DIAG_STAGE = { ALG: 3, ADV: 4, PSDA: 3, GEO: 2, spr: 4 } as const;
+/** Of those 12, at least this many must be hard to shortcut with a calculator. */
+const M2H_RESISTANT = 4;
+/** And at least this many must be able to carry a figure, because few level 5 questions can. */
+const M2H_SHOWN = 2;
+const DIAG_STAGE = { ALG: 4, ADV: 4, PSDA: 2, GEO: 2, spr: 3 } as const;
+/** Hard Module 2 Gauntlet: all 22 at levels 6–7. Typed places per area; algebra has only two typed types. */
+const MOD2H_MIX = { ALG: 7, ADV: 8, PSDA: 3, GEO: 4 } as const;
+const MOD2H_TYPED = [
+  { ALG: 2, ADV: 2, PSDA: 1, GEO: 1 },
+  { ALG: 2, ADV: 2, PSDA: 2, GEO: 0 },
+  { ALG: 2, ADV: 3, PSDA: 1, GEO: 0 }
+] as const;
+const MOD2H_LEVEL7 = 4;
+const AREAS = ["ALG", "ADV", "PSDA", "GEO"] as const;
 
 type Mix = { ALG: number; ADV: number; PSDA: number; GEO: number; spr: number };
 
 function pooledSlots(mix: Mix, window: readonly [number, number], section: string, rng: Rng): Slot[] {
   const slots: Slot[] = [];
-  for (const d of ["ALG", "ADV", "PSDA", "GEO"] as const) for (let i = 0; i < mix[d]; i++) slots.push({ domain: d, window, section });
+  for (const d of AREAS) for (let i = 0; i < mix[d]; i++) slots.push({ domain: d, window, section });
   const order = rng.shuffle(slots.map((_, i) => i));
   order.slice(0, mix.spr).forEach((i) => ((slots[i] as Slot).spr = true));
   slots.forEach((s) => {
@@ -193,44 +215,105 @@ function pooledSlots(mix: Mix, window: readonly [number, number], section: strin
   return slots;
 }
 
-/** Marks the reserved places of the hard module. A format can hold only as many level 7 places as it has level 7 types. */
-function reserveHard(slots: Slot[], rng: Rng): Slot[] {
-  // Geometry has few level 5 types per format, so give it two typed places and reserve one place in each format.
-  const geo = (spr: boolean): Slot[] => slots.filter((s) => s.domain === "GEO" && s.spr === spr);
-  for (let i = 0; i < 4 && geo(true).length !== 2; i++) {
-    const more = geo(true).length < 2;
-    const [here, there] = [rng.pick(geo(!more)), rng.pick(slots.filter((s) => s.domain !== "GEO" && s.spr === more))];
-    here.spr = more;
-    there.spr = !more;
+interface Need {
+  count: number;
+  test: (t: TopType) => boolean;
+}
+
+/** Gives every slot its own level 6–7 type and meets each need, or returns false when the draw gets stuck. */
+function assignTypes(slots: readonly Slot[], types: readonly TopType[], needs: readonly Need[], rng: Rng): boolean {
+  const left = new Set(types);
+  const open = new Set(slots);
+  const chosen: TopType[] = [];
+  const fits = (t: TopType, s: Slot): boolean => t.domain === s.domain && t.spr === s.spr;
+  const take = (options: TopType[]): boolean => {
+    if (options.length === 0) return false;
+    const type = rng.pick(options);
+    const slot = [...open].find((s) => fits(type, s)) as Slot;
+    slot.type = type;
+    slot.window = [type.level, type.level];
+    left.delete(type);
+    open.delete(slot);
+    chosen.push(type);
+    return true;
+  };
+  for (const { count, test } of needs) while (chosen.filter(test).length < count) if (!take([...left].filter((t) => test(t) && [...open].some((s) => fits(t, s))))) return false;
+  while (open.size > 0) {
+    const slot = [...open][0] as Slot;
+    if (!take([...left].filter((t) => fits(t, slot)))) return false;
   }
-  for (const d of ["ALG", "ADV", "PSDA", "GEO"] as const) {
-    let mine = rng.shuffle(slots.filter((s) => s.domain === d));
-    if (d === "GEO") mine = [...mine.filter((s) => s.spr).flatMap((s, i) => [s, mine.filter((m) => !m.spr)[i] as Slot])];
-    // Algebra has only two typed types at level 6–7, so at most two typed places are reserved.
-    if (d === "ALG") {
-      const typed = mine.filter((s) => s.spr);
-      mine = [...mine.filter((s) => !typed.slice(2).includes(s)), ...typed.slice(2)];
+  return true;
+}
+
+/** Bounded retries of a random plan until it is feasible. */
+function plan(build: (attempt: number) => Slot[] | null): Slot[] {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const slots = build(attempt);
+    // Reserved places choose first, so their skills count as used when the rest spread out.
+    if (slots) return [...slots.filter((s) => s.type), ...slots.filter((s) => !s.type)];
+  }
+  throw new Error("No feasible SAT test plan in 100 tries");
+}
+
+/** Module 1: one level 6 question per area, none from the five calculator-resistant skills kept for the hard module. */
+const planM1 = (rng: Rng): Slot[] =>
+  plan(() => {
+    const slots = rng.shuffle(pooledSlots(MOCK_M1, [1, 5], "M1", rng));
+    const top = AREAS.map((d) => slots.find((s) => s.domain === d) as Slot);
+    if (!assignTypes(top, MOCK_TOP_TYPES.filter((t) => t.level === 6 && !t.resistant), [], rng)) return null;
+    slots.filter((s) => !s.type).forEach((s, i) => (s.window = i < M1_LOW ? [1, 3] : [4, 5]));
+    return slots;
+  });
+
+/** Hard module: 12 different level 6–7 types, avoiding the types Module 1 used; the rest at level 5. */
+const planM2H = (rng: Rng, m1: ReadonlySet<TopType>): Slot[] =>
+  plan((attempt) => {
+    const slots = rng.shuffle(pooledSlots(MOCK_M2, [5, 5], "M2H", rng));
+    // Geometry has few level 5 types per format, so it gets two typed places and reserves one place in each format.
+    const geo = slots.filter((s) => s.domain === "GEO");
+    if (geo.filter((s) => s.spr).length !== 2) return null;
+    // Advanced Math reserves its typed places first; otherwise nearly every hard module would lean on the same few types.
+    const typedFirst = (d: string): Slot[] => slots.filter((s) => s.domain === d).sort((x, y) => (d === "ADV" ? Number(y.spr) - Number(x.spr) : 0));
+    const top = AREAS.flatMap((d) => (d === "GEO" ? [geo.find((s) => s.spr) as Slot, geo.find((s) => !s.spr) as Slot] : typedFirst(d).slice(0, M2H_RESERVED[d])));
+    const types = attempt < 80 ? MOCK_TOP_TYPES.filter((t) => !m1.has(t)) : MOCK_TOP_TYPES;
+    const needs = [{ count: M2H_RESISTANT, test: (t: TopType) => t.resistant }, { count: M2H_LEVEL7, test: (t: TopType) => t.level === 7 }, { count: M2H_SHOWN, test: (t: TopType) => ALWAYS_SHOWN.has(typeKey(t)) || SOMETIMES_SHOWN.has(typeKey(t)) }];
+    return assignTypes(top, types, needs, rng) ? slots : null;
+  });
+
+/** Hard Module 2 Gauntlet: 22 different level 6–7 types, always with a `U3.S7` and a `U4.S8` question. */
+const planMod2H = (rng: Rng): Slot[] =>
+  plan(() => {
+    const typed = rng.pick([...MOD2H_TYPED]);
+    const slots: Slot[] = rng.shuffle(AREAS.flatMap((d) => Array.from({ length: MOD2H_MIX[d] }, (_, i) => ({ domain: d, spr: i < typed[d] }))));
+    const needs = [...["U3.S7", "U4.S8"].map((id) => ({ count: 1, test: (t: TopType) => t.skillId === id })), { count: MOD2H_LEVEL7, test: (t: TopType) => t.level === 7 }];
+    return assignTypes(slots, TOP_TYPES, needs, rng) ? slots : null;
+  });
+
+/** Figures, graphs and tables per 22-question mock module: 4 or 5, which is about 1 in 5. */
+const FIGURES_PER_MODULE = [4, 4, 5] as const;
+/**
+ * Chooses which places of a mock module hold a figure. A planned type that always has one counts first. After that every
+ * skill with figures has the same chance, and none is chosen twice, so a module mixes graphs, tables and drawings.
+ */
+function planFigures(slots: Slot[], rng: Rng): Slot[] {
+  slots.forEach((s) => (s.figure = s.type !== undefined && ALWAYS_SHOWN.has(typeKey(s.type))));
+  const need = rng.pick([...FIGURES_PER_MODULE]);
+  const typed = slots.filter((s) => s.type && SOMETIMES_SHOWN.has(typeKey(s.type)));
+  for (const source of rng.shuffle<Slot | string>([...typed, ...Object.keys(FIGURE_LEVELS)])) {
+    if (slots.filter((s) => s.figure).length >= need) break;
+    if (typeof source !== "string") source.figure = true;
+    else {
+      const open = slots.filter((s) => !s.figure && !s.type && candidates({ ...s, figure: true }, [source]).length > 0);
+      if (open.length > 0) Object.assign(rng.pick(open), { figure: true, skillId: source });
     }
-    mine.forEach((s, i) => Object.assign(s, i < M2H_RESERVED[d] ? { hard: true, window: [6, 7] } : { window: [5, 5] }));
   }
-  const room = new Map<string, number>();
-  let left = M2H_LEVEL7;
-  for (const s of rng.shuffle(slots.filter((x) => x.hard))) {
-    const key = `${s.domain} ${s.spr}`;
-    const cap = room.get(key) ?? HARD.filter((h) => h.level === 7 && ROW.get(h.skillId)?.domain === s.domain && (ROW.get(h.skillId)?.drill === "sat_spr") === s.spr).length;
-    if (left === 0 || cap === 0) continue;
-    room.set(key, cap - 1);
-    s.window = [7, 7];
-    left--;
-  }
-  // Level 7 places choose first, so a type they need is still unused.
-  return [...slots].sort((a, b) => (b.window?.[0] ?? 0) - (a.window?.[0] ?? 0));
+  return slots;
 }
 
 /** Items for one section: realize every slot, order easy→hard. `earlier` holds the math kinds of the module before it. */
 function buildSection(slots: Slot[], pool: readonly string[], rng: Rng, seed: number, surface: Surface, orderByBand: boolean, seen: Set<string>, earlier: ReadonlySet<string> = new Set()): ProblemObject[] {
   const state: State = { used: new Map(), kinds: new Set(), earlier, seen };
-  const items = slots.map((slot, i) => ({ slot, problem: (slot.hard ? realizeHard : realize)(slot, pool, rng, deriveSeed(seed, "slot", i), surface, state) }));
+  const items = slots.map((slot, i) => ({ slot, problem: slot.type ? realizeType(slot, deriveSeed(seed, "slot", i), surface, state) : realize(slot, pool, rng, deriveSeed(seed, "slot", i), surface, state) }));
   return arrange(items, rng, seed, surface, orderByBand);
 }
 
@@ -242,11 +325,13 @@ export function assemble(assessment: AssessmentConfig, form: string, seed: numbe
   const seen = new Set<string>();
   const tag = (ps: ProblemObject[], sectionId: string, start: number): GeneratedAssessmentItem[] => ps.map((problem, i) => ({ index: start + i + 1, problem, sectionId }));
 
-  if (assessment.id === "MOCK1" || assessment.id === "MOCK2" || assessment.id === "FINAL") {
+  if (assessment.id === "MOCK1" || assessment.id === "MOCK2") {
     const all = SAT_SKILLS.filter((s) => s.domain !== "META").map((s) => s.id);
-    const m1 = buildSection(pooledSlots(MOCK_M1, [1, 5], "M1", rng), all, rng, deriveSeed(seed, form, "M1"), surface, true, seen);
-    const e = buildSection(pooledSlots(MOCK_M2, [2, 5], "M2E", rng), all, rng, deriveSeed(seed, form, "M2E"), surface, true, seen, kindsOf(m1));
-    const h = buildSection(reserveHard(pooledSlots(MOCK_M2, [5, 7], "M2H", rng), rng), all, rng, deriveSeed(seed, form, "M2H"), surface, true, seen, kindsOf(m1));
+    const figures = (section: string): Rng => createRng(deriveSeed(seed, form, section, "figures"));
+    const m1Slots = planM1(rng);
+    const m1 = buildSection(planFigures(m1Slots, figures("M1")), all, rng, deriveSeed(seed, form, "M1"), surface, true, seen);
+    const e = buildSection(planFigures(pooledSlots(MOCK_M2, [2, 5], "M2E", rng), figures("M2E")), all, rng, deriveSeed(seed, form, "M2E"), surface, true, seen, kindsOf(m1));
+    const h = buildSection(planFigures(planM2H(rng, new Set(m1Slots.flatMap((s) => s.type ?? []))), figures("M2H")), all, rng, deriveSeed(seed, form, "M2H"), surface, true, seen, kindsOf(m1));
     return [...tag(m1, "M1", 0), ...tag(e, "M2E", 22), ...tag(h, "M2H", 44)];
   }
   if (assessment.id === "DIAG") {
@@ -256,6 +341,7 @@ export function assemble(assessment: AssessmentConfig, form: string, seed: numbe
     const h = buildSection(pooledSlots(DIAG_STAGE, [5, 7], "S2H", rng), all, rng, deriveSeed(seed, form, "S2H"), surface, true, seen, kindsOf(s1));
     return [...tag(s1, "S1", 0), ...tag(e, "S2E", 12), ...tag(h, "S2H", 24)];
   }
+  if (assessment.id === "MOD2H") return buildSection(planMod2H(rng), pool, rng, deriveSeed(seed, form, "MOD2H"), surface, true, seen).map((problem, i) => ({ index: i + 1, problem }));
 
   const dist = assessment.type === "unit" ? UNIT_CHECK_DIST[assessment.id] : undefined;
   let plan: string[] = [];
@@ -265,15 +351,17 @@ export function assemble(assessment: AssessmentConfig, form: string, seed: numbe
     while (plan.length < assessment.itemCount) plan = [...plan, ...rng.shuffle([...pool])];
     plan = plan.slice(0, assessment.itemCount);
   }
-  const window: readonly [number, number] | undefined = assessment.id === "MOD1A" ? [1, 3] : assessment.id === "MOD2H" ? [6, 7] : undefined;
+  const window: readonly [number, number] | undefined = assessment.id === "MOD1A" ? [1, 3] : undefined;
   const slots: Slot[] = interleave(plan).map((skillId) => ({ skillId, ...(window ? { window } : {}) }));
   const drawWith: Draw = assessment.type === "unit" ? drawOwnUnit : draw;
   const kinds = new Set<string>();
-  const items = slots.map((slot, i) => ({ slot, problem: realizeFixed(slot, rng, deriveSeed(seed, form, assessment.id, i), surface, kinds, seen, pool, drawWith) }));
+  let capstones = 0;
+  const drawFor = (slot: Slot): Draw => (assessment.type === "unit" && slot.skillId === CAPSTONE_SKILL ? drawCapstone(capstones++ === 0 ? STRATEGY_VARIANT : FULL_VARIANT) : drawWith);
+  const items = slots.map((slot, i) => ({ slot, problem: realizeFixed(slot, rng, deriveSeed(seed, form, assessment.id, i), surface, kinds, seen, pool, drawFor(slot)) }));
   return items.length > 0 ? arrange(items, rng, seed, surface, false, drawWith).map((problem, i) => ({ index: i + 1, problem })) : [];
 }
 
-/** A fixed-skill slot; with a band window it may swap to a sibling skill that reaches the window (MOD2H). */
+/** A fixed-skill slot; with a band window it may swap to a sibling skill that reaches the window. */
 function realizeFixed(slot: Slot, rng: Rng, seed: number, surface: Surface, kinds: Set<string>, seen: Set<string>, pool: readonly string[], drawWith: Draw): ProblemObject {
   const keep = (p: ProblemObject): ProblemObject => {
     const kind = mathKind(p);
