@@ -87,11 +87,11 @@ function genU8S2(rng: Rng): RawDraft {
   // Adding & Subtracting Radical Expressions (unlike radicands until simplified; 20% mixed-radicand answers)
   const mixed = rng.int(1, 5) === 1;
   if (!mixed) {
-    const base = rng.pick([2, 3, 5]);
+    const base = rng.pick([2, 3, 5, 6, 7]);
     const k1 = rng.pick([3, 4, 5]);
     const k2 = rng.pick([2, 3].filter((v) => v !== k1));
     const c2 = rng.pick([2, 3]);
-    const k3 = 2;
+    const k3 = rng.pick([2, 3].filter((v) => v !== k1));
     const total = k1 + c2 * k2 - k3;
     const exprLat = `\\sqrt{${k1 * k1 * base}} + ${c2}\\sqrt{${k2 * k2 * base}} - \\sqrt{${k3 * k3 * base}}`;
     const ansLat = fmtRadicalLatex(total, base);
@@ -119,10 +119,11 @@ function genU8S2(rng: Rng): RawDraft {
   const a1 = rng.pick([2, 3]);
   const a2 = rng.pick([2, 3]);
   const b1 = rng.pick([2, 4]);
+  const [like, other] = rng.pick([[3, 2], [3, 2], [2, 3], [5, 2], [5, 3], [2, 5]] as const);
   const sum3 = a1 + a2;
-  const exprLat = `\\sqrt{${a1 * a1 * 3}} + \\sqrt{${b1 * b1 * 2}} + \\sqrt{${a2 * a2 * 3}}`;
-  const ansLat = `${sum3}\\sqrt{3} + ${b1}\\sqrt{2}`;
-  const ansCanon = `${sum3}*sqrt(3) + ${b1}*sqrt(2)`;
+  const exprLat = `\\sqrt{${a1 * a1 * like}} + \\sqrt{${b1 * b1 * other}} + \\sqrt{${a2 * a2 * like}}`;
+  const ansLat = `${sum3}\\sqrt{${like}} + ${b1}\\sqrt{${other}}`;
+  const ansCanon = `${sum3}*sqrt(${like}) + ${b1}*sqrt(${other})`;
   return {
     answerType: "radical",
     canonical: ansCanon,
@@ -132,8 +133,8 @@ function genU8S2(rng: Rng): RawDraft {
     promptLatex: exprLat,
     hints: ["Simplify each radical first, then combine only terms with the same radicand."],
     steps: [
-      { latex: `${a1}\\sqrt{3} + ${b1}\\sqrt{2} + ${a2}\\sqrt{3}`, annotation: "Pull out all perfect square factors." },
-      { latex: ansLat, annotation: "Combine the $\\sqrt{3}$ terms and keep $\\sqrt{2}$ separate." }
+      { latex: `${a1}\\sqrt{${like}} + ${b1}\\sqrt{${other}} + ${a2}\\sqrt{${like}}`, annotation: "Pull out all perfect square factors." },
+      { latex: ansLat, annotation: `Combine the $\\sqrt{${like}}$ terms and keep $\\sqrt{${other}}$ separate.` }
     ]
   };
 }
@@ -433,13 +434,59 @@ function genU9S1(rng: Rng): RawDraft {
   };
 }
 
+/** Dot-plot settings for 9.2, written to fit "Set A and Set B show …". */
+const DOT_PLOT_SETTINGS = [
+  "quiz scores from two study groups",
+  "minutes two students spent reading each day for a week",
+  "daily high temperatures, in °C, in two towns",
+  "points two players scored in seven games",
+  "ages of the members of two chess teams",
+  "minutes two buses were on the road each day for a week",
+  "lengths, in centimeters, of fish from two ponds",
+  "numbers of customers in two shops during seven hours"
+] as const;
+/** Distances from the mean. Each row adds to 0, so both sets always share the mean; every tight row stays within 2 and every wide row reaches 4 or more. */
+const TIGHT = [[-1, -1, 0, 0, 0, 1, 1], [-1, 0, 0, 0, 0, 0, 1], [-2, -1, 0, 0, 0, 1, 2]] as const;
+const WIDE = [[-5, -4, -3, 0, 3, 4, 5], [-5, -5, -2, 0, 2, 5, 5], [-4, -4, -3, 0, 3, 4, 4], [-6, -4, -2, 0, 2, 4, 6]] as const;
+const SKEWED_SETTINGS = [
+  "A neighborhood's home-price distribution is strongly right-skewed with two multimillion-dollar outliers.",
+  "The commute times at an office are strongly right-skewed with two very long commutes as outliers.",
+  "The salaries at a company are strongly right-skewed with three executive salaries as outliers.",
+  "The scores on an easy quiz are strongly left-skewed with two very low scores as outliers.",
+  "The numbers of followers of 50 musicians are strongly right-skewed with two worldwide stars as outliers.",
+  "The hospital stays in one month are strongly right-skewed with three stays of over 60 days as outliers.",
+  "The ages at a retirement party are strongly left-skewed with two small children as outliers.",
+  "The donations to a food bank are strongly right-skewed with one very large gift as an outlier.",
+  "The daily rainfall amounts for a desert town are strongly right-skewed with two major storms as outliers.",
+  "The finishing times of a fun run are strongly right-skewed with three walkers as outliers.",
+  "The repair bills at a garage are strongly right-skewed with two engine replacements as outliers.",
+  "The battery lives of a set of phones are strongly left-skewed with two faulty phones as outliers."
+] as const;
+const SYMMETRIC_SETTINGS = [
+  "A set of lab measurements is symmetric and bell-shaped with no outliers.",
+  "The heights of 200 adult penguins are symmetric and bell-shaped with no outliers.",
+  "The weights of apples from one orchard are symmetric and bell-shaped with no outliers.",
+  "The reaction times of 80 drivers are symmetric and bell-shaped with no outliers.",
+  "The widths of bolts from one machine are symmetric and bell-shaped with no outliers.",
+  "The scores on a reading test are symmetric and bell-shaped with no outliers.",
+  "The lengths of leaves from one tree are symmetric and bell-shaped with no outliers.",
+  "The amounts of juice in 100 bottles are symmetric and bell-shaped with no outliers.",
+  "The body temperatures of 150 healthy adults are symmetric and bell-shaped with no outliers.",
+  "The baking times of 60 loaves of bread are symmetric and bell-shaped with no outliers.",
+  "The wingspans of 90 butterflies are symmetric and bell-shaped with no outliers.",
+  "The weights of cereal boxes from one factory are symmetric and bell-shaped with no outliers."
+] as const;
+
 function genU9S2(rng: Rng): RawDraft {
   // Center, Spread & Standard Deviation (symmetric -> mean/SD vs skewed/outlier -> median/IQR; visual paired dot plot SD comparison)
   const isVisualSd = (rng.int(0, 1) === 1);
   if (isVisualSd) {
     const center = rng.int(12, 20);
-    const tight = [center - 1, center - 1, center, center, center, center + 1, center + 1];
-    const wide = [center - 5, center - 4, center - 3, center, center + 3, center + 4, center + 5];
+    // One in six keeps the original wording and dots.
+    const original = rng.int(1, 6) === 1;
+    const tight = (original ? TIGHT[0] : rng.pick(TIGHT)).map((d) => center + d);
+    const wide = (original ? WIDE[0] : rng.pick(WIDE)).map((d) => center + d);
+    const setting = original ? "Both datasets shown have" : `Set A and Set B show ${rng.pick(DOT_PLOT_SETTINGS)}. Both sets have`;
     const aIsWider = (rng.int(0, 1) === 1);
     const seriesA = aIsWider ? wide : tight;
     const seriesB = aIsWider ? tight : wide;
@@ -458,7 +505,7 @@ function genU9S2(rng: Rng): RawDraft {
       canonical: choices.find((c) => c.isCorrect)!.id,
       choices,
       studyTools: ["scientific"],
-      promptText: `Both datasets shown have the same mean ($${center}$). Which statement about their standard deviations is true?`,
+      promptText: `${setting} the same mean ($${center}$). Which statement about their standard deviations is true?`,
       visual: { type: "algebra-dot-plot", data: { seriesA, seriesB, labelA: "Set A", labelB: "Set B" } },
       hints: ["Standard deviation measures the typical distance of data points from the mean."],
       steps: [{ annotation: `${widerLabel} has points much farther from $${center}$, giving it the larger standard deviation.` }]
@@ -466,6 +513,7 @@ function genU9S2(rng: Rng): RawDraft {
   }
 
   const skewed = (rng.int(0, 1) === 1);
+  const setting = rng.pick(skewed ? SKEWED_SETTINGS : SYMMETRIC_SETTINGS);
   const choices = buildChoices(rng, [
     {
       label: skewed ? "Median and IQR (resistant to skew and extreme outliers)" : "Mean and Standard Deviation (captures every value cleanly on a symmetric shape)",
@@ -500,9 +548,7 @@ function genU9S2(rng: Rng): RawDraft {
     canonical: choices.find((c) => c.isCorrect)!.id,
     choices,
     studyTools: ["scientific"],
-    promptText: skewed
-      ? "A neighborhood's home-price distribution is strongly right-skewed with two multimillion-dollar outliers. Which pair best summarizes its center and spread?"
-      : "A set of lab measurements is symmetric and bell-shaped with no outliers. Which pair best summarizes its center and spread?",
+    promptText: `${setting} Which pair best summarizes ${/ is /.test(setting) ? "its" : "their"} center and spread?`,
     hints: ["Symmetric with no outliers $\\to$ Mean & SD; skewed or outliers $\\to$ Median & IQR."],
     steps: [{ annotation: skewed ? "Median and IQR resist extreme outliers." : "Mean and standard deviation are ideal for symmetric distributions without outliers." }]
   };

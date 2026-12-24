@@ -5,6 +5,20 @@
  */
 
 import { LITERAL_FAMILIES } from "./literal-bank.js";
+import {
+  BOUNDARY_SETTINGS,
+  CHANGE_PAIRS,
+  CHANGE_SETTINGS,
+  DISCOUNT_SETTINGS,
+  MARKUP_SETTINGS,
+  MORE_RADICALS_HYP,
+  MORE_RADICALS_LEG,
+  MORE_TRIPLES_HYP,
+  MORE_TRIPLES_LEG,
+  MULTIPLIER_RATES,
+  SALE_CASES,
+  SALE_ITEMS
+} from "./variety-bank.js";
 
   const VERSION = "1.0.0";
 
@@ -1022,6 +1036,15 @@ import { LITERAL_FAMILIES } from "./literal-bank.js";
 
   const GENERATORS = {};
 
+  /**
+   * A random stream of its own for skills with extra questions, so drawing one never disturbs the numbers behind an
+   * original question. Returns null when the original should be kept.
+   */
+  function extraQuestions(skillId, seed, share) {
+    const more = createRng(hashSeed(`more:${skillId}:${seed}`));
+    return more.next() < share ? more : null;
+  }
+
   // ---- UNIT 0: Fluency Skill Check ----
 
   GENERATORS["U0.S1"] = function (rng, seed, mode, variant) {
@@ -1437,7 +1460,9 @@ import { LITERAL_FAMILIES } from "./literal-bank.js";
   GENERATORS["U1.S4"] = function (rng, seed, mode, variant) {
     const a = rng.int(2, 6);
     const n = rng.next() < 0.7 ? rng.pick([2, 4]) : 3;
-    const base = a > 4 && n === 4 ? rng.int(2, 3) : a;
+    const firstBase = a > 4 && n === 4 ? rng.int(2, 3) : a;
+    const more = n === 2 ? extraQuestions("U1.S4", seed, 0.6) : null;
+    const base = more ? more.int(7, 12) : firstBase;
     const kind = rng.pick(["neg_bare", "neg_paren", "neg_neg_paren"]);
     const mag = Math.pow(base, n);
     let promptLatex, ans, steps, misc;
@@ -1486,7 +1511,8 @@ import { LITERAL_FAMILIES } from "./literal-bank.js";
         `Hint 2 (Halfway Checkpoint): ${base}^{${n}} = ${mag}; now apply the sign rule carefully.`
       ],
       steps,
-      misconceptions: misc
+      // For a base and exponent of 2, multiplying them gives the right size by luck.
+      misconceptions: misc.filter((m) => m.match !== String(ans))
     });
   };
 
@@ -3500,7 +3526,13 @@ import { LITERAL_FAMILIES } from "./literal-bank.js";
       { phrase: "exceeds", op: ">", v: "h", limit: rng.pick([48, 52, 54, 60]), text: (L) => `A rider's height h must exceed ${L} inches. Write an inequality for h.` },
       { phrase: "fewer than", op: "<", v: "n", limit: rng.pick([12, 15, 20, 25]), text: (L) => `A box holds fewer than ${L} items. Write an inequality for count n.` }
     ];
-    const sc = rng.pick(scenarios);
+    const first = rng.pick(scenarios);
+    const more = extraQuestions("U5.S5", seed, 0.75);
+    let sc = first;
+    if (more) {
+      const setting = more.pick(BOUNDARY_SETTINGS[first.phrase]);
+      sc = { ...setting, limit: more.pick(setting.limits) };
+    }
     const opLatex = { "<": "<", "<=": "\\le", ">": ">", ">=": "\\ge" };
     const allOps = ["<", "<=", ">", ">="];
     const canon = `${sc.v} ${sc.op} ${sc.limit}`;
@@ -3768,14 +3800,18 @@ import { LITERAL_FAMILIES } from "./literal-bank.js";
   GENERATORS["U6.S5"] = function (rng, seed, mode, variant) {
     const isDrill = mode === "drill";
     const kind = variant === "reverse" ? "reverse_pct" : variant === "change" ? "pct_change" : rng.pick(["pct_change", "reverse_pct", "multiplier_id"]);
+    const more = extraQuestions("U6.S5", seed, 0.7);
 
     if (kind === "multiplier_id" || isDrill) {
-      const r = rng.pick([15, 20, 25, 30, 40]);
+      const firstRate = rng.pick([15, 20, 25, 30, 40]);
+      const r = more ? more.pick(MULTIPLIER_RATES) : firstRate;
       const isDisc = rng.next() < 0.6;
       const mult = isDisc ? new Fraction(100 - r, 100).toExactDecimalString() : new Fraction(100 + r, 100).toExactDecimalString();
       const decR = new Fraction(r, 100).toExactDecimalString();
       const oppMult = isDisc ? new Fraction(100 + r, 100).toExactDecimalString() : new Fraction(100 - r, 100).toExactDecimalString();
-      const promptText = isDisc
+      const promptText = more
+        ? more.pick(isDisc ? DISCOUNT_SETTINGS : MARKUP_SETTINGS)(r)
+        : isDisc
         ? `An item originally costing p dollars is discounted by ${r}%. Which expression gives the sale price?`
         : `An item originally costing p dollars is marked up by ${r}%. Which expression gives the new price?`;
       const choices = buildChoices(rng, { label: `${mult}p`, latex: `${mult}p` }, [
@@ -3811,11 +3847,13 @@ import { LITERAL_FAMILIES } from "./literal-bank.js";
         { oldVal: 50, newVal: 80, pct: 60, wrongPct: 37.5, dir: "increase" },
         { oldVal: 80, newVal: 60, pct: 25, wrongPct: 33.3, dir: "decrease" }
       ];
-      const p = rng.pick(pairs);
+      const first = rng.pick(pairs);
+      const p = more ? more.pick(CHANGE_PAIRS.filter((q) => q.pct === first.pct && q.dir === first.dir)) : first;
+      const setting = more ? more.pick(CHANGE_SETTINGS) : null;
       return makeProblem("U6.S5", seed, mode, "pct_change", {
         inputType: "numeric",
-        promptText: `A price changes from $${p.oldVal} to $${p.newVal}. Find the percent ${p.dir} (number without %):`,
-        promptLatex: `\\$${p.oldVal} \\to \\$${p.newVal}`,
+        promptText: `${setting ? setting.text(p.oldVal, p.newVal) : `A price changes from $${p.oldVal} to $${p.newVal}.`} Find the percent ${p.dir} (number without %):`,
+        promptLatex: setting ? setting.latex(p.oldVal, p.newVal) : `\\$${p.oldVal} \\to \\$${p.newVal}`,
         answer: { type: "numeric", canonical: String(p.pct), latex: `${p.pct}\\%`, variables: [], meta: {} },
         hints: [
           `Hint 1 (First Move): Always divide the amount of change (|${p.newVal} - ${p.oldVal}| = ${Math.abs(p.newVal - p.oldVal)}) by the ORIGINAL value (${p.oldVal}).`,
@@ -3840,11 +3878,13 @@ import { LITERAL_FAMILIES } from "./literal-bank.js";
       { disc: 25, sale: 120, orig: 160, trap: 150 },
       { disc: 40, sale: 60, orig: 100, trap: 84 }
     ];
-    const rc = rng.pick(revCases);
+    const first = rng.pick(revCases);
+    const rc = more ? more.pick(SALE_CASES.filter((q) => q.disc === first.disc)) : first;
+    const item = more ? more.pick(SALE_ITEMS) : "a jacket";
     const multStr = new Fraction(100 - rc.disc, 100).toExactDecimalString();
     return makeProblem("U6.S5", seed, mode, "reverse_pct", {
       inputType: "numeric",
-      promptText: `After a ${rc.disc}% discount, a jacket costs $${rc.sale}. Find the original price (in dollars):`,
+      promptText: `After a ${rc.disc}% discount, ${item} costs $${rc.sale}. Find the original price (in dollars):`,
       promptLatex: `${multStr}P = ${rc.sale}`,
       answer: { type: "numeric", canonical: String(rc.orig), latex: `${rc.orig}`, variables: [], meta: {} },
       hints: [
@@ -5029,6 +5069,27 @@ import { LITERAL_FAMILIES } from "./literal-bank.js";
     });
   };
 
+  /** Wrong answers for one right triangle, each from a real mistake on that triangle. The right length is never among them. */
+  function triangleMistakes({ leg, other, hyp }) {
+    const findLeg = hyp !== undefined;
+    const given = findLeg ? hyp : other;
+    const [square, wrongSquare] = findLeg ? [hyp * hyp - leg * leg, hyp * hyp + leg * leg] : [leg * leg + other * other, Math.abs(other * other - leg * leg)];
+    const root = (n) => new Radical(Fraction.ONE, n).simplify();
+    const right = root(square);
+    const outside = right.coeff.n;
+    const list = [
+      { value: new Radical(Fraction.from(square), 1), misconceptionTag: "pyth_forgot_sqrt", feedback: `${square} is the square of the missing side. Take the square root to find the side.` },
+      ...(wrongSquare > 0
+        ? [{ value: root(wrongSquare), misconceptionTag: "pyth_always_add_hypotenuse", feedback: findLeg ? `${hyp} is the hypotenuse, so subtract: ${hyp}² - ${leg}².` : `${leg} and ${other} are both legs, so add their squares: ${leg}² + ${other}².` }]
+        : []),
+      { value: new Radical(Fraction.from(findLeg ? given - leg : given + leg), 1), misconceptionTag: "radical_add_distribute", feedback: `Square each side before you ${findLeg ? "subtract" : "add"}. The sides themselves do not ${findLeg ? "subtract" : "add"} to the missing length.` },
+      ...(right.rad > 1 ? [{ value: new Radical(Fraction.from(outside * outside), right.rad), misconceptionTag: "incomplete_square_extract", feedback: `√${outside * outside} = ${outside}, so ${outside} goes outside the root, not ${outside * outside}.` }] : [])
+    ];
+    return list
+      .filter((d) => !d.value.equals(right))
+      .map(({ value, misconceptionTag, feedback }) => ({ label: value.toCanonical(), latex: value.toLatex(), misconceptionTag, feedback: cleanPlainMath(feedback) }));
+  }
+
   GENERATORS["U9.S4"] = function (rng, seed, mode, variant) {
     const isDrill = mode === "drill";
     const missingLeg = variant === "hyp_triple" ? false : variant === "leg_triple" ? true : rng.next() < 0.55;
@@ -5101,6 +5162,8 @@ import { LITERAL_FAMILIES } from "./literal-bank.js";
       });
     }
 
+    const more = extraQuestions("U9.S4", seed, 0.7);
+
     // Tier 2: Exact simplified radical (no-calc)
     const isRadical = variant === "radical" ? true : variant === "hyp_triple" || variant === "leg_triple" ? false : rng.next() < 0.35;
     if (isRadical) {
@@ -5113,7 +5176,8 @@ import { LITERAL_FAMILIES } from "./literal-bank.js";
         { a: 3, c: 7, missingLeg: true },  // sqrt(40) = 2sqrt(10)
         { a: 6, c: 12, missingLeg: true }  // sqrt(108) = 6sqrt(3)
       ];
-      const rc = rng.pick(radCases.filter((r) => !(r.a === 6 && r.c === 10)));
+      const first = rng.pick(radCases.filter((r) => !(r.a === 6 && r.c === 10)));
+      const rc = more ? more.pick(first.missingLeg ? MORE_RADICALS_LEG : MORE_RADICALS_HYP) : first;
       const radSq = rc.missingLeg ? rc.c * rc.c - rc.a * rc.a : rc.a * rc.a + rc.b * rc.b;
       const ansRad = new Radical(Fraction.ONE, radSq).simplify();
       return makeProblem("U9.S4", seed, mode, "radical", {
@@ -5124,6 +5188,7 @@ import { LITERAL_FAMILIES } from "./literal-bank.js";
         promptLatex: rc.missingLeg ? `a = ${rc.a},\\; c = ${rc.c},\\; b = \\text{?}` : `a = ${rc.a},\\; b = ${rc.b},\\; c = \\text{?}`,
         svgData: { type: "rightTriangle", params: rc.missingLeg ? { a: rc.a, b: "x", c: rc.c } : { a: rc.a, b: rc.b, c: "x" } },
         answer: { type: "radical", canonical: ansRad.toCanonical(), latex: ansRad.toLatex(), variables: [], meta: {} },
+        phoneDistractors: triangleMistakes(rc.missingLeg ? { leg: rc.a, hyp: rc.c } : { leg: rc.a, other: rc.b }),
         hints: [
           rc.missingLeg ? `Hint 1 (First Move): Subtract squares: b² = ${rc.c}² - ${rc.a}² = ${radSq}.` : `Hint 1 (First Move): Add squares: c² = ${rc.a}² + ${rc.b}² = ${radSq}.`,
           `Hint 2 (Halfway Checkpoint): Take √${radSq} and extract the largest perfect square factor.`
@@ -5144,7 +5209,8 @@ import { LITERAL_FAMILIES } from "./literal-bank.js";
       [3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25],
       [6, 8, 10], [9, 12, 15], [10, 24, 26], [12, 16, 20]
     ];
-    const [a, b, c] = rng.pick(triples);
+    const first = rng.pick(triples);
+    const [a, b, c] = more ? more.pick(missingLeg ? MORE_TRIPLES_LEG : MORE_TRIPLES_HYP) : first;
     const ans = missingLeg ? b : c;
     return makeProblem("U9.S4", seed, mode, variant || (missingLeg ? "leg_triple" : "hyp_triple"), {
       inputType: "numeric",
@@ -5154,6 +5220,7 @@ import { LITERAL_FAMILIES } from "./literal-bank.js";
       promptLatex: missingLeg ? `a = ${a},\\; c = ${c},\\; b = \\text{?}` : `a = ${a},\\; b = ${b},\\; c = \\text{?}`,
       svgData: { type: "rightTriangle", params: missingLeg ? { a, b: "x", c } : { a, b, c: "x" } },
       answer: { type: "numeric", canonical: String(ans), latex: String(ans), variables: [], meta: {} },
+      phoneDistractors: triangleMistakes(missingLeg ? { leg: a, hyp: c } : { leg: a, other: b }),
       hints: [
         missingLeg ? `Hint 1 (First Move): Set up ${a}² + b² = ${c}² and subtract ${a}² from ${c}².` : `Hint 1 (First Move): Set up ${a}² + ${b}² = c².`,
         missingLeg ? `Hint 2 (Halfway Checkpoint): b² = ${c * c} - ${a * a} = ${b * b}; take the square root.` : `Hint 2 (Halfway Checkpoint): c² = ${a * a} + ${b * b} = ${c * c}; take the square root.`

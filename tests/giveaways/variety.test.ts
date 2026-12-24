@@ -5,7 +5,7 @@ import { engine as prealgebra } from "../../courses/prealgebra/engine.ts";
 import { gradeItem } from "../../packages/core/items/grade.ts";
 import { chain, close, evalMath } from "../worked-steps/evaluate.ts";
 
-/* Skills that once had 3 to 6 questions. Each must keep at least 40, and every one must have exactly one right answer. */
+/* Skills that once had fewer than 40 questions. Each must keep at least 40, and every one must have exactly one right answer. */
 
 const MINIMUM = 40;
 const SEEDS = Array.from({ length: 800 }, (_, i) => i + 1);
@@ -18,8 +18,22 @@ const SKILLS: Array<[name: string, course: Course, id: string]> = [
   ["Algebra 1 6.4", algebra1, "U6.S4"],
   ["Algebra 1 7.5", algebra1, "U7.S5"],
   ["Algebra 1 9.5", algebra1, "U9.S5"],
-  ["Prealgebra 4.5", prealgebra, "U4.S5"]
+  ["Prealgebra 4.5", prealgebra, "U4.S5"],
+  ["Algebra 1 4.1", algebra1, "U4.S1"],
+  ["Algebra 1 4.4", algebra1, "U4.S4"],
+  ["Algebra 1 4.5", algebra1, "U4.S5"],
+  ["Algebra 1 6.5", algebra1, "U6.S5"],
+  ["Algebra 1 8.2", algebra1, "U8.S2"],
+  ["Algebra 1 9.2", algebra1, "U9.S2"],
+  ["Prealgebra 1.4", prealgebra, "U1.S4"],
+  ["Prealgebra 5.5", prealgebra, "U5.S5"],
+  ["Prealgebra 6.5", prealgebra, "U6.S5"],
+  ["Prealgebra 9.4", prealgebra, "U9.S4"]
 ];
+/** These ask for a typed answer on the phone too. */
+const TYPED = ["Algebra 1 4.1", "Algebra 1 4.4", "Algebra 1 6.5", "Algebra 1 8.2", "Prealgebra 1.4"];
+/** These mix typed and multiple-choice questions. */
+const MIXED = ["Prealgebra 6.5"];
 
 const cache = new Map<string, ProblemObject[]>();
 function questions(course: Course, id: string, surface: "study" | "drill"): ProblemObject[] {
@@ -37,14 +51,23 @@ describe("skills that need many different questions", () => {
     for (const surface of SURFACES) expect(new Set(questions(course, id, surface).map(wording)).size, surface).toBeGreaterThanOrEqual(MINIMUM);
   });
 
-  it.each(SKILLS)("%s: four different choices, with the right one spread over A to D", (_, course, id) => {
+  it.each(SKILLS.filter(([name]) => !TYPED.includes(name)))("%s: four different choices, with the right one spread over A to D", (name, course, id) => {
     const places = new Map<string, number>();
-    for (const p of questions(course, id, "drill")) {
+    const list = questions(course, id, "drill").filter((p) => p.choices || !MIXED.includes(name));
+    expect(list.length).toBeGreaterThan(SEEDS.length / 5);
+    for (const p of list) {
       expect(new Set(p.choices!.map((c) => c.label)).size, wording(p)).toBe(4);
       expect(p.choices!.filter((c) => c.isCorrect)).toHaveLength(1);
       places.set(p.answer.canonical, (places.get(p.answer.canonical) ?? 0) + 1);
     }
-    for (const letter of ["A", "B", "C", "D"]) expect(places.get(letter) ?? 0, letter).toBeGreaterThan(SEEDS.length * 0.15);
+    for (const letter of ["A", "B", "C", "D"]) expect(places.get(letter) ?? 0, letter).toBeGreaterThan(list.length * 0.15);
+  });
+
+  it.each(SKILLS)("%s: the answer key grades as right, and no mistake message matches it", (_, course, id) => {
+    for (const p of unique(questions(course, id, "study"))) {
+      expect(gradeItem(p, p.answer.canonical).status, wording(p)).toBe("correct");
+      for (const m of p.misconceptions) expect(m.match, wording(p)).not.toBe(p.answer.canonical);
+    }
   });
 });
 
@@ -166,6 +189,159 @@ describe("9.5 residual plots and studies", () => {
         expect(e[0]! > 0, where).toBe(/U-shaped/.test(label));
         expect(e[0]! > 0, where).toBe(e[7]! > 0);
       } else expect(crossings, where).toBeGreaterThanOrEqual(4);
+    }
+  });
+});
+
+/** Every question of a skill, from both surfaces, once each. */
+const every = (course: Course, id: string) => SURFACES.flatMap((s) => unique(questions(course, id, s)));
+const nums = (s: string) => (s.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+
+describe("answers recalculated from the question alone", () => {
+  it("Algebra 1 4.1 and Prealgebra 1.4 powers", () => {
+    for (const p of [...every(algebra1, "U4.S1"), ...every(prealgebra, "U1.S4")]) expect(close(evalMath(p.promptLatex!), evalMath(p.answer.canonical)), p.promptLatex!).toBe(true);
+  });
+
+  it("Algebra 1 4.4 sequences", () => {
+    for (const p of every(algebra1, "U4.S4")) {
+      const [a, b, c] = p.promptLatex!.split(/,\\ /).slice(0, 3).map((t) => evalMath(t)) as [number, number, number];
+      expect(close(b / a, c / b), p.promptLatex!).toBe(true);
+      expect(close(evalMath(p.answer.canonical), (c * b) / a), p.promptLatex!).toBe(true);
+      expect(a, "a first term equal to the ratio hides which one is raised to a power").not.toBe(b / a);
+    }
+  });
+
+  it("Algebra 1 4.5 tables", () => {
+    const settings = new Set<string>();
+    for (const surface of SURFACES) {
+      for (const p of questions(algebra1, "U4.S5", surface)) {
+        const setting = /shows (.+?), \$f\(x\)\$/.exec(p.promptText);
+        if (setting) settings.add(setting[1]!);
+        expect(p.promptText).not.toMatch(/linear|exponential|constant|percent|doubl|tripl|each/i);
+        const rows = (p.visual as unknown as { rows: string[][] }).rows.map((r) => r.map(Number));
+        expect(rows.map((r) => r[0])).toEqual([0, 1, 2, 3]);
+        const y = rows.map((r) => r[1]!);
+        const same = (list: number[]) => list.every((v) => close(v, list[0]!));
+        const diffs = y.slice(1).map((v, i) => v - y[i]!);
+        const ratios = y.slice(1).map((v, i) => v / y[i]!);
+        expect(same(diffs)).not.toBe(same(ratios));
+        for (const c of p.choices!) {
+          const n = nums(c.label)[0];
+          const holds = c.label.startsWith("Linear") ? same(diffs) && diffs[0] === n : c.label.startsWith("Exponential") ? same(ratios) && ratios[0] === n : false;
+          expect(holds, `${y} ${c.label}`).toBe(c.isCorrect);
+        }
+      }
+    }
+    expect(settings.size).toBeGreaterThanOrEqual(5);
+  });
+
+  it("Algebra 1 6.5 greatest heights", () => {
+    const settings = new Set<string>();
+    for (const p of every(algebra1, "U6.S5")) {
+      settings.add(p.promptText.split(/'s height| upward/)[0]!);
+      const rule = /\$h\(t\) = ([^$]+)\$/.exec(p.promptText)![1]!;
+      let best = -Infinity;
+      for (let t = 0; t <= 8; t += 0.125) best = Math.max(best, evalMath(rule, { t }));
+      expect(Number(p.answer.canonical), p.promptText).toBe(best);
+    }
+    expect(settings.size).toBeGreaterThanOrEqual(10);
+  });
+
+  it("Algebra 1 8.2 radicals are equal to the question and fully simplified", () => {
+    for (const p of every(algebra1, "U8.S2")) {
+      expect(close(evalMath(p.promptLatex!), evalMath(p.answer.latex!)), p.promptLatex!).toBe(true);
+      const inside = [...p.answer.latex!.matchAll(/\\sqrt\{(\d+)\}/g)].map((m) => Number(m[1]));
+      expect(inside.length).toBeGreaterThan(0);
+      expect(new Set(inside).size, p.answer.latex!).toBe(inside.length);
+      for (const n of inside) for (const k of [2, 3, 5, 7]) expect(n % (k * k), p.answer.latex!).not.toBe(0);
+    }
+  });
+
+  it("Algebra 1 9.2 spreads and shapes", () => {
+    const seen = { dots: new Set<string>(), skewed: new Set<string>(), symmetric: new Set<string>() };
+    for (const surface of SURFACES) {
+      for (const p of questions(algebra1, "U9.S2", surface)) {
+        const label = right(p);
+        if (p.visual) {
+          seen.dots.add(p.promptText.split(".")[0]!);
+          const { seriesA, seriesB } = (p.visual as unknown as { data: Record<"seriesA" | "seriesB", number[]> }).data;
+          const mean = (v: number[]) => v.reduce((s, x) => s + x, 0) / v.length;
+          const sd = (v: number[]) => Math.sqrt(mean(v.map((x) => (x - mean(v)) ** 2)));
+          const stated = nums(/mean \(\$(\d+)\$\)/.exec(p.promptText)![0])[0];
+          expect([mean(seriesA), mean(seriesB)]).toEqual([stated, stated]);
+          expect(seriesA.length).toBe(seriesB.length);
+          const [wide, tight, name] = sd(seriesA) > sd(seriesB) ? [seriesA, seriesB, "Set A"] : [seriesB, seriesA, "Set B"];
+          expect(sd(wide)).toBeGreaterThan(2 * sd(tight));
+          expect(label.startsWith(`${name} has the larger`), label).toBe(true);
+          const atCenter = (v: number[]) => v.filter((x) => x === stated).length;
+          expect(atCenter(tight)).toBeGreaterThan(atCenter(wide));
+        } else {
+          const skewed = /strongly (?:left|right)-skewed .*outlier/.test(p.promptText);
+          expect(skewed).not.toBe(/symmetric and bell-shaped with no outliers/.test(p.promptText));
+          seen[skewed ? "skewed" : "symmetric"].add(p.promptText);
+          expect(label).toMatch(skewed ? /^Median and IQR/ : /^Mean and Standard Deviation/);
+          for (const c of p.choices!) if (!c.isCorrect) expect(c.label).not.toMatch(skewed ? /^Median and IQR/ : /^Mean and Standard Deviation/);
+        }
+      }
+    }
+    for (const [kind, set] of Object.entries(seen)) expect(set.size, kind).toBeGreaterThanOrEqual(5);
+  });
+
+  it("Prealgebra 5.5 phrases", () => {
+    const PHRASES: Array<[RegExp, string]> = [[/at most|no more than/, "<="], [/at least|no fewer than/, ">="], [/exceed/, ">"], [/fewer than/, "<"]];
+    const settings = new Map<string, Set<string>>();
+    for (const p of unique(questions(prealgebra, "U5.S5", "drill"))) {
+      const op = PHRASES.find(([words]) => words.test(p.promptText))![1];
+      const [limit, ...rest] = nums(p.promptText);
+      expect(rest, p.promptText).toEqual([]);
+      const letter = right(p)[0]!;
+      expect(p.promptText).toMatch(new RegExp(`\\b${letter}\\b`));
+      expect(right(p)).toBe(`${letter} ${op} ${limit}`);
+      expect(p.choices!.map((c) => c.label).sort()).toEqual(["<", "<=", ">", ">="].map((o) => `${letter} ${o} ${limit}`).sort());
+      settings.set(op, (settings.get(op) ?? new Set()).add(p.promptText.replace(/\d+/, "")));
+    }
+    for (const set of settings.values()) expect(set.size).toBeGreaterThanOrEqual(4);
+  });
+
+  it("Prealgebra 6.5 percents", () => {
+    const settings = new Set<string>();
+    for (const p of every(prealgebra, "U6.S5")) {
+      settings.add(p.promptText.replace(/\d+/g, "#"));
+      const n = nums(p.promptText);
+      if (p.choices) {
+        const rate = n[0]! / 100;
+        const up = /marked up|marks it up|goes up|rises|raised/.test(p.promptText);
+        expect(up).not.toBe(/discounted|% off|reduced|falls/.test(p.promptText));
+        for (const cost of [40, 170]) {
+          const target = up ? cost + rate * cost : cost - rate * cost;
+          for (const c of p.choices) expect(close(evalMath(c.label, { p: cost }), target), `${p.promptText} ${c.label}`).toBe(c.isCorrect);
+        }
+      } else if (/discount/.test(p.promptText)) {
+        const [off, paid] = n as [number, number];
+        const original = Number(p.answer.canonical);
+        expect(close(original - (off / 100) * original, paid), p.promptText).toBe(true);
+        expect(p.misconceptions.map((m) => Number(m.match))).toEqual([paid + (off / 100) * paid]);
+      } else {
+        const [from, to] = n as [number, number];
+        expect(close(Number(p.answer.canonical), (Math.abs(to - from) / from) * 100), p.promptText).toBe(true);
+        expect(p.promptText).toContain(to > from ? "percent increase" : "percent decrease");
+        expect(Math.abs(Number(p.misconceptions[0]!.match) - (Math.abs(to - from) / to) * 100)).toBeLessThan(0.05);
+      }
+    }
+    expect(settings.size).toBeGreaterThanOrEqual(20);
+  });
+
+  it("Prealgebra 9.4 triangles, with every phone choice from a mistake on the same triangle", () => {
+    const value = (s: string) => evalMath(s.replace(/sqrt\((\d+)\)/, "\\sqrt{$1}"));
+    for (const p of unique(questions(prealgebra, "U9.S4", "drill"))) {
+      const [x, y] = nums(p.promptText) as [number, number];
+      const side = /hypotenuse c = \d+ and leg/.test(p.promptText) ? Math.sqrt(x * x - y * y) : Math.sqrt(x * x + y * y);
+      for (const c of p.choices!) {
+        expect(close(value(c.label), side), `${p.promptText} ${c.label}`).toBe(c.isCorrect);
+        expect(close(value(c.label), evalMath(c.latex!)), c.label).toBe(true);
+        if (!c.isCorrect) expect(c.misconceptionTag, c.label).not.toBe("mobile_distractor");
+      }
+      expect(new Set(p.choices!.map((c) => value(c.label))).size).toBe(4);
     }
   });
 });

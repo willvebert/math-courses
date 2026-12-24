@@ -606,6 +606,18 @@ function genU6S4(rng: Rng): RawDraft {
   };
 }
 
+/** Launch settings for 6.5: how the question names the object first, and then again. */
+const LAUNCHES = [
+  ["A model rocket", "rocket"],
+  ["A signal flare", "flare"],
+  ["A firework shell", "shell"],
+  ["A water-bottle rocket", "rocket"],
+  ["A catapulted pumpkin", "pumpkin"],
+  ["A launched T-shirt", "shirt"],
+  ["A slingshot stone", "stone"]
+] as const;
+const THROWS = ["A ball is thrown", "A softball is thrown", "A tennis ball is hit", "A baseball is hit", "A volleyball is hit", "A basketball is thrown"] as const;
+
 function genU6S5(rng: Rng, surface: Surface): RawDraft {
   // Projectile & Area Optimization Modeling
   // Clean integer peaks: allowedTools: []; applied decimal items: ["scientific", "desmos"] in Study Mode only!
@@ -616,9 +628,10 @@ function genU6S5(rng: Rng, surface: Surface): RawDraft {
     const v0 = 32 * tPeak;
     const h0 = rng.pick([4, 8, 12, 16, 20]);
     const maxH = -16 * tPeak * tPeak + v0 * tPeak + h0;
+    const [thing, it] = rng.pick(LAUNCHES);
     const eqLat = `h(t) = -16t^2 + ${v0}t + ${h0}`;
     const scaffold: WordScaffold = {
-      targetPrompt: "Find the maximum height reached by the rocket.",
+      targetPrompt: `Find the maximum height reached by the ${it}.`,
       targetQuantity: "maximum height $h(t_{\\text{peak}})$",
       targetUnits: "feet",
       noisePhrases: [],
@@ -630,7 +643,7 @@ function genU6S5(rng: Rng, surface: Surface): RawDraft {
         { label: "The $y$-value ($h$ coordinate) after plugging in $t_{\\text{peak}}$", correct: true },
         { label: "The $x$-value ($t_{\\text{peak}}$) alone", correct: false }
       ],
-      concreteCheck: { prompt: "How high is the rocket after 1 second?", answer: `$h(1) = -16 + ${v0} + ${h0} = ${v0 + h0 - 16}$ feet. It is still rising, so the maximum is greater.` },
+      concreteCheck: { prompt: `How high is the ${it} after 1 second?`, answer: `$h(1) = -16 + ${v0} + ${h0} = ${v0 + h0 - 16}$ feet. It is still rising, so the maximum is greater.` },
       translationSteps: [
         { english: "Find the time of the peak", mathLatex: r`t = -\frac{b}{2a}` },
         { english: "Put that time into the height model", mathLatex: eqLat }
@@ -639,7 +652,7 @@ function genU6S5(rng: Rng, surface: Surface): RawDraft {
       modelLatex: eqLat,
       unitLabel: "feet",
       sanityQuestion: `Should the maximum height exceed the launch height of ${h0} ft?`,
-      sanityAnswer: "Yes. The rocket rises from its launch height before it peaks.",
+      sanityAnswer: `Yes. The ${it} rises from its launch height before it peaks.`,
       unitTrapCheck: "Report the height in feet, not the time in seconds."
     };
 
@@ -648,7 +661,7 @@ function genU6S5(rng: Rng, surface: Surface): RawDraft {
       canonical: String(maxH),
       answerLatex: String(maxH),
       studyTools: [],
-      promptText: `A model rocket's height in feet after $t$ seconds is modeled by $${eqLat}$. What is the **maximum height** (in feet) reached by the rocket?`,
+      promptText: `${thing}'s height in feet after $t$ seconds is modeled by $${eqLat}$. What is the **maximum height** (in feet) reached by the ${it}?`,
       hints: [
         r`Find the peak time using $t = -\frac{b}{2a} = -\frac{${v0}}{2(-16)}$.`,
         `Plug $t = ${tPeak}$ back into $h(t)$ to find the maximum height.`
@@ -667,6 +680,7 @@ function genU6S5(rng: Rng, surface: Surface): RawDraft {
   // Applied decimal fencing / projectile item with Study Desmos + Scientific
   const v0 = rng.pick([44, 52, 60, 68]);
   const h0 = rng.pick([5, 7, 9]);
+  const thrown = rng.pick(THROWS);
   const tPeak = v0 / 32;
   const maxH = -16 * tPeak * tPeak + v0 * tPeak + h0;
   const rounded = Math.round(maxH * 100) / 100;
@@ -676,7 +690,7 @@ function genU6S5(rng: Rng, surface: Surface): RawDraft {
     answerLatex: rounded.toFixed(2),
     tolerance: 0.05,
     studyTools: ["scientific", "desmos"],
-    promptText: `A ball is thrown upward with height $h(t) = -16t^2 + ${v0}t + ${h0}$ feet. Find its maximum height (in feet), rounded to the nearest hundredth.`,
+    promptText: `${thrown} upward with height $h(t) = -16t^2 + ${v0}t + ${h0}$ feet. Find its maximum height (in feet), rounded to the nearest hundredth.`,
     hints: [
       `Find the vertex time $t = \\frac{${v0}}{32} = ${tPeak}$ and evaluate $h(${tPeak})$.`,
       "In Study Mode you can also graph $y = -16x^2 + " + v0 + "x + " + h0 + "$ in Desmos and click the vertex."

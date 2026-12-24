@@ -429,22 +429,20 @@ function genU3S6(rng: Rng, surface: Surface): RawDraft {
 
 const ROOT_NAMES = { 2: "square root", 3: "cube root", 4: "fourth root", 5: "fifth root" } as const;
 
+/** [root, index, power]: the base is root^index, so the root is always a whole number a student can find by hand. */
+const RATIONAL_POWERS: ReadonlyArray<readonly [root: number, den: 2 | 3 | 4 | 5, num: number]> = [
+  [2, 2, 3], [3, 2, 3], [4, 2, 3], [5, 2, 3], [6, 2, 3], [10, 2, 3], [2, 2, 5],
+  [2, 3, 2], [3, 3, 2], [4, 3, 2], [5, 3, 2], [6, 3, 2], [10, 3, 2], [2, 3, 4], [3, 3, 4], [2, 3, 5],
+  [2, 4, 3], [3, 4, 3], [10, 4, 3], [2, 4, 5],
+  [2, 5, 2], [3, 5, 2], [2, 5, 3], [2, 5, 4]
+];
+
 function genU4S1(rng: Rng): RawDraft {
   // Exponent Fluency & Rational Exponents (clean perfect powers like 8^(2/3) = 4, 16^(-3/4) = 1/8)
-  const items = [
-    { base: 8, num: 2, den: 3, root: 2, neg: false, ansCanon: "4", ansLat: "4", isFrac: false },
-    { base: 27, num: 2, den: 3, root: 3, neg: false, ansCanon: "9", ansLat: "9", isFrac: false },
-    { base: 16, num: 3, den: 4, root: 2, neg: false, ansCanon: "8", ansLat: "8", isFrac: false },
-    { base: 32, num: 2, den: 5, root: 2, neg: false, ansCanon: "4", ansLat: "4", isFrac: false },
-    { base: 64, num: 2, den: 3, root: 4, neg: false, ansCanon: "16", ansLat: "16", isFrac: false },
-    { base: 25, num: 3, den: 2, root: 5, neg: false, ansCanon: "125", ansLat: "125", isFrac: false },
-    { base: 8, num: 2, den: 3, root: 2, neg: true, ansCanon: "1/4", ansLat: r`\frac{1}{4}`, isFrac: true },
-    { base: 16, num: 3, den: 4, root: 2, neg: true, ansCanon: "1/8", ansLat: r`\frac{1}{8}`, isFrac: true },
-    { base: 27, num: 2, den: 3, root: 3, neg: true, ansCanon: "1/9", ansLat: r`\frac{1}{9}`, isFrac: true },
-    { base: 9, num: 3, den: 2, root: 3, neg: true, ansCanon: "1/27", ansLat: r`\frac{1}{27}`, isFrac: true }
-  ] as const;
-
-  const p = rng.pick(items);
+  const neg = rng.int(1, 10) <= 4;
+  const [root, den, num] = rng.pick(RATIONAL_POWERS);
+  const value = Math.pow(root, num);
+  const p = { base: Math.pow(root, den), num, den, root, neg, isFrac: neg, ansCanon: neg ? `1/${value}` : String(value), ansLat: neg ? `\\frac{1}{${value}}` : String(value) };
   const expLat = p.neg ? `-\\frac{${p.num}}{${p.den}}` : `\\frac{${p.num}}{${p.den}}`;
   return {
     answerType: p.isFrac ? "fraction" : "integer",
@@ -613,7 +611,7 @@ function genU4S4(rng: Rng): RawDraft {
   // Geometric Sequences (forbid a_1 = r to prevent index confusion)
   const ratios: readonly [number, number][] = [[2, 1], [-2, 1], [3, 1], [-3, 1], [1, 2], [-1, 2], [1, 3]];
   const [rNum, rDen] = rng.pick(ratios);
-  const a1Pool = rDen === 1 ? [-5, -4, 4, 5, 6] : [16, 24, 27, 32, 48, 54, 81].filter((v) => v % Math.pow(rDen, 3) === 0);
+  const a1Pool = rDen === 1 ? [-7, -6, -5, -4, 4, 5, 6, 7] : [16, 24, 27, 32, 40, 48, 54, 56, 81, 108].filter((v) => v % Math.pow(rDen, 3) === 0);
   const a1 = rng.pick(a1Pool.filter((v) => v !== rNum / rDen));
   const n = 4;
   const [ansN, ansD] = reduceFrac(a1 * Math.pow(rNum, n - 1), Math.pow(rDen, n - 1));
@@ -641,28 +639,57 @@ function genU4S4(rng: Rng): RawDraft {
   };
 }
 
+/** Settings for 4.5. None of them says how the amount grows, so only the table can. */
+const GROWTH_SETTINGS: ReadonlyArray<readonly [quantity: string, units: readonly string[]]> = [
+  ["the number of members in a hiking club", ["weeks", "months", "years"]],
+  ["the number of followers of an art account", ["days", "weeks", "months"]],
+  ["the number of water lilies on a pond", ["days", "weeks", "months"]],
+  ["the number of shops a bakery owns", ["months", "years"]],
+  ["the number of downloads of a game, in thousands", ["days", "weeks", "months"]],
+  ["the number of rabbits in a field", ["weeks", "months", "years"]],
+  ["the number of cells in a sample, in thousands", ["hours", "days"]],
+  ["the amount in a savings account, in dollars", ["weeks", "months", "years"]],
+  ["the number of videos on a cooking channel", ["days", "weeks", "months"]],
+  ["the number of users of a new app, in hundreds", ["days", "weeks", "months"]],
+  ["the height of a vine, in centimeters", ["days", "weeks", "months"]],
+  ["the number of bikes in a rental program", ["weeks", "months", "years"]],
+  ["the value of a card collection, in dollars", ["months", "years"]],
+  ["the number of players in an online league", ["days", "weeks", "months"]],
+  ["the number of trees in a new orchard", ["months", "years"]],
+  ["the number of recipes on a shared website", ["days", "weeks", "months"]]
+];
+
 function genU4S5(rng: Rng, surface: Surface): RawDraft {
   // Linear vs. Exponential Growth Models (constant first differences vs constant ratios)
   const isExp = (rng.int(0, 1) === 1);
   const x0 = 0;
-  const start = rng.int(2, 6);
+  // One in six keeps the original wording and its smaller set of tables.
+  const original = rng.int(1, 6) === 1;
+  const start = original ? rng.int(2, 6) : rng.int(2, 9);
   const step = rng.pick([2, 3]);
+  const diff = original ? step * 3 : rng.int(4, 12);
+  const [quantity, units] = rng.pick(GROWTH_SETTINGS);
+  const setting = original ? "" : `The table shows ${quantity}, $f(x)$, after $x$ ${rng.pick(units)}. `;
   const rows = isExp
     ? [0, 1, 2, 3].map((i) => [String(x0 + i), String(start * Math.pow(step, i))])
-    : [0, 1, 2, 3].map((i) => [String(x0 + i), String(start + i * (step * 3))]);
+    : [0, 1, 2, 3].map((i) => [String(x0 + i), String(start + i * diff)]);
+
+  // The usual mistake is to test only the first pair of outputs.
+  const firstDiff = original ? step : start * (step - 1);
+  const firstRatio = !original && diff % start === 0 ? diff / start + 1 : diff;
 
   const choices = buildChoices(rng, [
     {
       label: isExp
         ? `Exponential — consecutive outputs multiply by a constant ratio of $${step}$.`
-        : `Linear — consecutive outputs increase by a constant difference of $${step * 3}$.`,
+        : `Linear — consecutive outputs increase by a constant difference of $${diff}$.`,
       latex: null,
       isCorrect: true
     },
     {
       label: isExp
-        ? `Linear — consecutive outputs increase by a constant difference of $${step}$.`
-        : `Exponential — consecutive outputs multiply by a constant ratio of $${step * 3}$.`,
+        ? `Linear — consecutive outputs increase by a constant difference of $${firstDiff}$.`
+        : `Exponential — consecutive outputs multiply by a constant ratio of $${firstRatio}$.`,
       latex: null,
       isCorrect: false,
       misconceptionTag: "decay_rate_as_base",
@@ -716,7 +743,7 @@ function genU4S5(rng: Rng, surface: Surface): RawDraft {
     canonical: choices.find((c) => c.isCorrect)!.id,
     choices,
     studyTools: ["scientific"],
-    promptText: `Which model best describes the function shown in the table?`,
+    promptText: `${setting}Which model best describes the function${original ? " shown in the table" : ""}?`,
     visual: {
       type: "table",
       caption: "Values of $f(x)$",
@@ -728,7 +755,7 @@ function genU4S5(rng: Rng, surface: Surface): RawDraft {
       "Then compute consecutive ratios ($y_2 / y_1$, $y_3 / y_2$)."
     ],
     steps: [
-      { latex: isExp ? `\\frac{${rows[1]![1]}}{${rows[0]![1]}} = \\frac{${rows[2]![1]}}{${rows[1]![1]}} = ${step}` : `${rows[1]![1]} - ${rows[0]![1]} = ${rows[2]![1]} - ${rows[1]![1]} = ${step * 3}`, annotation: isExp ? "Consecutive ratios are constant, so the function is exponential." : "Consecutive differences are constant, so the function is linear." }
+      { latex: isExp ? `\\frac{${rows[1]![1]}}{${rows[0]![1]}} = \\frac{${rows[2]![1]}}{${rows[1]![1]}} = ${step}` : `${rows[1]![1]} - ${rows[0]![1]} = ${rows[2]![1]} - ${rows[1]![1]} = ${diff}`, annotation: isExp ? "Consecutive ratios are constant, so the function is exponential." : "Consecutive differences are constant, so the function is linear." }
     ],
     wordScaffold: surface === "study" ? scaffold : null
   };
