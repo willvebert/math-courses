@@ -1,7 +1,7 @@
 /** Unit 4 generators: quadratics (solve, forms, Vieta, discriminant, nonlinear systems, regression, triage, structure). */
 import { Rational } from "@vdm/math-kernel";
-import { R, agreeAt, choiceIntegrity, faded, fits, lin, metaOf, numeric, pickDistinct, polyLatex, rs, sample, valueAt, visualTable, type Draft, type SkillGen } from "./kit.ts";
-import { polyAt, sg, st } from "./kit2.ts";
+import { R, agreeAt, choiceIntegrity, co, faded, fits, lin, metaOf, numeric, par, pickDistinct, polyLatex, rs, sample, tex, valueAt, visualTable, type Draft, type Step, type SkillGen } from "./kit.ts";
+import { chain, factored, fracEq, negate, plus, polyAt, sg, st, subAt, termsAt } from "./kit2.ts";
 
 const PROBES = [-4, -3, -2, -1, 1, 2, 3, 4, 6];
 const sameOnlyKey = (p: import("@vdm/contracts").ProblemObject, stem: string): boolean => {
@@ -50,13 +50,19 @@ export const u4s1: SkillGen = {
           band: 2,
           spr: true,
           answer: String(ans),
-          steps: [{ latex: `${a === 1 ? "" : `${a}`}(x ${sg(-r1)})(x ${sg(-r2)}) = 0`.replace("(x - 0)", "x").replace("(x + 0)", "x"), annotation: "Move everything to one side and factor (or use Desmos zeros)." }, { annotation: `Solutions: $x = ${lo}$ or $x = ${hi}$.` }],
-          hints: ["Set the equation equal to zero, then factor."],
+          steps: [
+            ...(variant === "zero" ? [] : [st("Move everything to one side.", `${polyLatex([a, b, c])} = 0`)]),
+            ...(a === 1 ? [] : [st(`Divide every term by ${a}.`, `${polyLatex([1, b / a, c / a])} = 0`)]),
+            st(c === 0 ? "Factor out $x$." : `Find two numbers that multiply to ${c / a} and add to ${b / a}. They are ${-r1} and ${-r2}, so factor.`, `${r1 === 0 ? factored(r2, r1) : factored(r1, r2)} = 0`),
+            st("Set each factor equal to 0.", `x = ${r1}\\ \\text{or}\\ x = ${r2}`),
+            st(`Choose the ${ask} solution.`, `${ans} ${wantMax ? ">" : "<"} ${wantMax ? lo : hi}`)
+          ],
+          hints: ["Set the equation equal to zero, then factor.", c === 0 ? `Write it as $${polyLatex([a, b, c])} = 0$. Both terms share an $x$, so factor it out.` : `Write it as $${polyLatex([1, b / a, c / a])} = 0$${a === 1 ? "" : ` (after you divide by ${a})`}. Find two numbers that multiply to ${c / a} and add to ${b / a}.`],
           traps: [{ tag: "factor_root_sign_flip", match: String(-ans), feedback: "A factor $(x - r)$ gives the solution $x = +r$." }].filter((t) => Number(t.match) !== ans),
           params: { variant, lhs, rhs, wantMax }
         };
       },
-      () => ({ stem: "What is the greater solution to the equation $x^2 - 5x + 6 = 0$?", variant: "zero", band: 2, spr: true, answer: "3", steps: [{ annotation: "(x - 2)(x - 3) = 0." }], hints: [], params: { variant: "zero", lhs: [1, -5, 6], rhs: [0], wantMax: true } })
+      () => ({ stem: "What is the greater solution to the equation $x^2 - 5x + 6 = 0$?", variant: "zero", band: 2, spr: true, answer: "3", steps: [st("Factor.", "(x - 2)(x - 3) = 0"), st("Set each factor equal to 0.", "x = 2\\quad\\text{or}\\quad x = 3"), st("Choose the greater solution.", "x = 3")], hints: ["Can the left side be factored?", "Find two numbers that multiply to 6 and add to $-5$."], params: { variant: "zero", lhs: [1, -5, 6], rhs: [0], wantMax: true } })
     );
   },
   verify(p) {
@@ -98,8 +104,13 @@ export const u4s2: SkillGen = {
             { latex: fx(h, k + 1), tag: null, fb: "Expand to check." }
           ]
         },
-        steps: [st("Complete the square: factor out $a$, add and subtract the square of half the $x$-coefficient.", `${stem} = ${fx(h, k)}`)],
-        hints: ["Expand each choice or test a value of $x$."],
+        steps: [
+          ...(a === 1 ? [] : [st(`Factor ${a} out of the $x$ terms.`, `${stem} = ${a}(x^2 ${plus(-2 * h, "x")}) ${sg(poly[2] as number)}`.replace(" + 0", ""))]),
+          st(`Half of ${-2 * h} is ${-h}, and its square is ${h * h}. Add and subtract it inside.`, `${a === 1 ? "" : a}(x^2 ${plus(-2 * h, "x")} + ${h * h} - ${h * h})${poly[2] === 0 ? "" : ` ${sg(poly[2] as number)}`}`),
+          st("Write the first three terms as a square, and combine the numbers.", `${fx(h, k)}`),
+          st(`The vertex is $(${h}, ${k})$, and both numbers show in this form. Check at $x = ${h}$.`, `${chain(subAt(poly, h), termsAt(poly, h), k)}`)
+        ],
+        hints: ["Expand each choice or test a value of $x$.", `To build the form yourself, start with $x^2 ${plus(-2 * h, "x")}$. Take half of ${-2 * h} and square it: $${par(-h)}^2 = ${h * h}$.`],
         params: { variant, stem }
       };
     }
@@ -117,8 +128,12 @@ export const u4s2: SkillGen = {
         [key + 2, null, "Complete the square to check."],
         [key - 2, null, "Complete the square to check."]
       ]),
-      steps: [st(`Rewrite as $${fx(h, k)}$: vertex $(${h}, ${k})$.`)],
-      hints: ["Complete the square or use $-b/2a$."],
+      steps: [
+        st(`Use $x = -\\frac{b}{2a}$ with $a = 1$ and $b = ${-2 * h}$.`, `x = \\frac{${negate(-2 * h)}}{2(1)} = ${h}`),
+        st(variant === "minimum" ? "The graph opens up, so the minimum is the value of $f$ at that $x$." : "Check by completing the square. The same number shows in the vertex form.", variant === "minimum" ? `f(${h}) = ${chain(subAt(poly, h), termsAt(poly, h), k)}` : `${stem} = ${fx(h, k)}`),
+        st(`The vertex is $(${h}, ${k})$. The question asks for the ${label}.`, String(key))
+      ],
+      hints: ["Complete the square or use $-b/2a$.", `Here $a = 1$ and $b = ${-2 * h}$, so the vertex is at $x = -\\frac{b}{2a} = ${negate(-2 * h)} \\div 2$.${variant === "minimum" ? " The minimum is the value of $f$ there." : ""}`],
       params: { variant, poly, h, k }
     };
   },
@@ -160,8 +175,12 @@ export const u4s3: SkillGen = {
             band: 5,
             spr: true,
             answer: rs(ans),
-            steps: [st("The vertex lies halfway between the zeros, at $x = -b/2a$.", `x = \\frac{-(${b})}{2(${a})}`)],
-            hints: ["The parabola is symmetric about its vertex."],
+            steps: [
+              st("The vertex is halfway between the zeros, at $x = -\\frac{b}{2a}$.", `a = ${a},\\quad b = ${b}`),
+              st("Substitute the numbers.", `x = ${chain(`\\frac{${negate(b)}}{2(${a})}`, tex(ans))}`),
+              st(`Check with the zeros, $x = ${r1}$ and $x = ${r2}$. Their midpoint is the same.`, `${chain(`\\frac{${r1} ${sg(r2)}}{2}`.replace(" + 0", ""), tex(ans))}`)
+            ],
+            hints: ["The parabola is symmetric about its vertex.", `Here $a = ${a}$ and $b = ${b}$. The vertex is halfway between the zeros, at $x = -\\frac{b}{2a}$.`],
             traps: [{ tag: "vieta_missing_negative", match: rs(Rational.of(b, 2 * a)), feedback: "Axis $x = -b/(2a)$: keep the negative sign." }].filter((t) => t.match !== rs(ans) && fits(t.match)),
             params: { variant, a, b, c }
           };
@@ -179,13 +198,17 @@ export const u4s3: SkillGen = {
           band: 4,
           spr: true,
           answer: rs(ans),
-          steps: [st(`For $ax^2 + bx + c = 0$, the ${variant === "sum" ? "sum is $-b/a$" : "product is $c/a$"}.`, variant === "sum" ? `\\frac{-(${b})}{${a}}` : `\\frac{${c}}{${a}}`)],
-          hints: ["You do not need to find the solutions."],
+          steps: [
+            st(`For $ax^2 + bx + c = 0$, the ${variant} of the solutions is $${variant === "sum" ? "-\\frac{b}{a}" : "\\frac{c}{a}"}$.`, `a = ${a},\\quad ${variant === "sum" ? `b = ${b}` : `c = ${c}`}`),
+            st("Substitute the numbers.", `${chain(`\\frac{${variant === "sum" ? negate(b) : c}}{${a}}`, tex(ans))}`),
+            st(`Check: the solutions are ${r1} and ${r2}.`, variant === "sum" ? `${r1} + ${par(r2)} = ${r1 + r2}` : `${par(r1)}\\cdot ${par(r2)} = ${r1 * r2}`)
+          ],
+          hints: ["You do not need to find the solutions.", variant === "sum" ? `Here $a = ${a}$ and $b = ${b}$. The sum of the solutions is $-\\frac{b}{a}$.` : `Compare $${poly}$ with $ax^2 + bx + c$ to find $a$ and $c$. The product of the solutions is $\\frac{c}{a}$.`],
           traps,
           params: { variant, a, b, c }
         };
       },
-      () => ({ stem: "What is the sum of the solutions to $x^2 - 7x + 10 = 0$?", variant: "sum", band: 4, spr: true, answer: "7", steps: [{ annotation: "-b/a = 7." }], hints: [], params: { variant: "sum", a: 1, b: -7, c: 10 } })
+      () => ({ stem: "What is the sum of the solutions to $x^2 - 7x + 10 = 0$?", variant: "sum", band: 4, spr: true, answer: "7", steps: [st("The sum of the solutions is $-\\frac{b}{a}$. Here $a = 1$ and $b = -7$.", "-\\frac{-7}{1} = 7"), st("Check by factoring.", "(x - 2)(x - 5) = 0 \\Rightarrow 2 + 5 = 7")], hints: ["You can find the sum without solving.", "Here $a = 1$ and $b = -7$. Use $-\\frac{b}{a}$."], params: { variant: "sum", a: 1, b: -7, c: 10 } })
     );
   },
   verify(p) {
@@ -209,7 +232,12 @@ export const u4s4: SkillGen = {
       const m = rng.int(1, 9);
       const b = 2 * m;
       const sign = rng.next() < 0.5 ? 1 : -1;
-      const steps = [st("One real solution means the discriminant is zero.", `b^2 - 4ac = 0`), st("Substitute and solve for $k$.", `${b * b} - 4k = 0`), st("Result.", `k = ${m * m}`)];
+      const steps = [
+        st("One real solution means the discriminant is zero.", `b^2 - 4ac = 0`),
+        st("Substitute.", `${par(sign * b)}^2 - 4(1)(k) = 0 \\Rightarrow ${b * b} - 4k = 0`),
+        st("Add $4k$ to both sides.", `4k = ${b * b}`),
+        st("Divide by 4.", `k = \\frac{${b * b}}{4} = ${m * m}`)
+      ];
       return {
         stem: `In the equation $x^2 ${sg(sign * b)}x + k = 0$, $k$ is a constant. The equation has exactly one real solution. What is the value of $k$?`,
         variant,
@@ -218,7 +246,7 @@ export const u4s4: SkillGen = {
         answer: String(m * m),
         steps,
         fadedSteps: faded(steps),
-        hints: ["Exactly one real solution: set $b^2 - 4ac$ equal to zero."],
+        hints: ["Exactly one real solution: set $b^2 - 4ac$ equal to zero.", `Here $a = 1$, $b = ${sign * b}$ and $c = k$. Substitute: $${par(sign * b)}^2 - 4(1)(k) = 0$.`],
         traps: [{ tag: "discriminant_sign_or_4a_drop", match: String(b * b), feedback: "The discriminant is $b^2 - 4ac$; do not drop the $4a$." }],
         params: { variant, b: sign * b }
       };
@@ -228,7 +256,12 @@ export const u4s4: SkillGen = {
       const c = rng.pick([1, 2, 3, 4, 6, 9, 12]);
       const ans = Rational.of(m * m, c);
       const b = 2 * m;
-      const steps = [st("Zero discriminant for one real solution.", `b^2 - 4kc = 0`), st("Substitute.", `${b * b} - ${4 * c}k = 0`), st("Solve.", `k = ${rs(ans)}`)];
+      const steps = [
+        st("One real solution means the discriminant is zero.", `b^2 - 4ac = 0`),
+        st("Substitute.", `${b}^2 - 4(k)(${c}) = 0 \\Rightarrow ${b * b} - ${4 * c}k = 0`),
+        st(`Add $${4 * c}k$ to both sides.`, `${4 * c}k = ${b * b}`),
+        st(`Divide by ${4 * c}.`, `k = ${fracEq(b * b, 4 * c)}`)
+      ];
       return {
         stem: `In the equation $kx^2 + ${b}x + ${c} = 0$, $k$ is a nonzero constant. The equation has exactly one real solution. What is the value of $k$?`,
         variant,
@@ -237,14 +270,19 @@ export const u4s4: SkillGen = {
         answer: rs(ans),
         steps,
         fadedSteps: faded(steps),
-        hints: ["Set the discriminant to zero; $k$ is the leading coefficient."],
+        hints: ["Set the discriminant to zero; $k$ is the leading coefficient.", `Here $a = k$, $b = ${b}$ and $c = ${c}$. Substitute: $${b}^2 - 4(k)(${c}) = 0$.`],
         traps: [{ tag: "discriminant_sign_or_4a_drop", match: rs(Rational.of(b * b, c)), feedback: "Include the factor $4$ in $4ac$." }].filter((t) => fits(t.match) && t.match !== rs(ans)),
         params: { variant, b, c }
       };
     }
     const b = rng.int(3, 11) * rng.pick([1, -1]);
     const ans = Math.floor((b * b) / 4) + 1;
-    const steps = [st("No real solutions means a negative discriminant.", `b^2 - 4k < 0`), st("Solve the inequality.", `k > ${rs(Rational.of(b * b, 4))}`), st("Take the least integer greater than that.", `k = ${ans}`)];
+    const steps = [
+      st("No real solutions means a negative discriminant.", `b^2 - 4ac < 0`),
+      st("Substitute.", `${par(b)}^2 - 4(1)(k) < 0 \\Rightarrow ${b * b} - 4k < 0`),
+      st("Solve for $k$.", `4k > ${b * b} \\Rightarrow k > ${fracEq(b * b, 4)}`),
+      st("Take the least integer greater than that.", `k = ${ans}`)
+    ];
     return {
       stem: `The equation $x^2 ${sg(b)}x + k = 0$ has no real solutions, where $k$ is an integer. What is the least possible value of $k$?`,
       variant,
@@ -253,7 +291,7 @@ export const u4s4: SkillGen = {
       answer: String(ans),
       steps,
       fadedSteps: faded(steps),
-      hints: ["No real solutions: the discriminant is negative. $k$ must be strictly greater than the boundary."],
+      hints: ["No real solutions: the discriminant is negative. $k$ must be strictly greater than the boundary.", `Here $a = 1$, $b = ${b}$ and $c = k$. Substitute: $${par(b)}^2 - 4(1)(k) < 0$.`],
       traps: [{ tag: "discriminant_sign_or_4a_drop", match: String(Math.floor((b * b) / 4)), feedback: "At the boundary the discriminant is zero (one solution), so $k$ must be larger." }].filter((t) => Number(t.match) !== ans),
       params: { variant, b }
     };
@@ -287,8 +325,13 @@ export const u4s5: SkillGen = {
             band: 6,
             spr: true,
             answer: String(n),
-            steps: [st("Set the expressions equal and move everything to one side.", `${polyLatex([1, b - mm, c])} - n = 0`), st("One intersection means the discriminant is zero; solve for $n$.", `n = ${n}`)],
-            hints: ["Equate the two $y$-expressions. One solution means the discriminant is zero."],
+            steps: [
+              st("Set the expressions equal and move everything to one side.", `${polyLatex([1, b - mm, c])} - n = 0`),
+              st(`One intersection means the discriminant is zero. Here $a = 1$, $b = ${b - mm}$ and $c = ${c === 0 ? "-n" : `${c} - n`}$.`, `${par(b - mm)}^2 - 4(1)(${c === 0 ? "-n" : `${c} - n`}) = 0`),
+              st("Multiply out.", `${(b - mm) ** 2}${c === 0 ? "" : ` ${sg(-4 * c)}`} + 4n = 0`),
+              st("Move the numbers to the other side, and divide by 4.", `4n = ${4 * n} \\Rightarrow n = ${n}`)
+            ],
+            hints: ["Equate the two $y$-expressions. One solution means the discriminant is zero.", `Set them equal, and move everything to one side: $${polyLatex([1, b - mm, c])} - n = 0$. Then use $b^2 - 4ac = 0$.`],
             traps: [{ tag: "discriminant_sign_or_4a_drop", match: String(c - (b - mm) * (b - mm)), feedback: "The discriminant subtracts $4ac$, not $ac$." }].filter((t) => Number(t.match) !== n && fits(t.match)),
             params: { variant, b, c, m: mm }
           };
@@ -306,13 +349,19 @@ export const u4s5: SkillGen = {
           band: 5,
           spr: true,
           answer: String(hi),
-          steps: [st("Set the two expressions for $y$ equal.", `${polyLatex([1, b2, c2])} = ${lin(m, n)}`), st("Collect on one side and factor.", `${polyLatex([1, b2 - m, c2 - n])} = 0`)],
-          hints: ["Equate the right sides, then solve the quadratic."],
+          steps: [
+            st("Set the two expressions for $y$ equal.", `${polyLatex([1, b2, c2])} = ${lin(m, n)}`),
+            st("Move everything to one side.", `${polyLatex([1, b2 - m, c2 - n])} = 0`),
+            st("Factor.", `${r1 === 0 ? factored(r2, r1) : factored(r1, r2)} = 0`),
+            st("Set each factor equal to 0.", `x = ${r1}\\ \\text{or}\\ x = ${r2}`),
+            st("The question asks for the greater $x$-coordinate.", `${hi} > ${Math.min(r1, r2)}`)
+          ],
+          hints: ["Equate the right sides, then solve the quadratic.", `Set them equal: $${polyLatex([1, b2, c2])} = ${lin(m, n)}$. Then move everything to the left side.`],
           traps: [{ tag: "wrong_coordinate_reported", match: String(m * hi + n), feedback: "That is the $y$-coordinate; the question asks for $x$." }].filter((t) => Number(t.match) !== hi && fits(t.match)),
           params: { variant, b2, c2, m, n }
         };
       },
-      () => ({ stem: "$$\\begin{aligned} y &= x^2 - 3x \\\\ y &= x + 5 \\end{aligned}$$ The system above has two solutions $(x, y)$. What is the greater $x$-coordinate?", variant: "intersect", band: 5, spr: true, answer: "5", steps: [{ annotation: "x^2 - 4x - 5 = 0." }], hints: [], params: { variant: "intersect", b2: -3, c2: 0, m: 1, n: 5 } })
+      () => ({ stem: "$$\\begin{aligned} y &= x^2 - 3x \\\\ y &= x + 5 \\end{aligned}$$ The system above has two solutions $(x, y)$. What is the greater $x$-coordinate?", variant: "intersect", band: 5, spr: true, answer: "5", steps: [st("Set the two expressions for $y$ equal.", "x^2 - 3x = x + 5"), st("Move every term to one side and factor.", "x^2 - 4x - 5 = 0 \\Rightarrow (x - 5)(x + 1) = 0"), st("The solutions are $5$ and $-1$. Choose the greater one.", "x = 5")], hints: ["Both equations give the same $y$ where the graphs meet.", "Set the two expressions for $y$ equal: $x^2 - 3x = x + 5$."], params: { variant: "intersect", b2: -3, c2: 0, m: 1, n: 5 } })
     );
   },
   verify(p) {
@@ -345,6 +394,27 @@ export const u4s5: SkillGen = {
 
 /* ---------- U4.S6 · quadratic regression from tables ---------- */
 
+/** Finds `a`, `b` and `c` of `ax^2 + bx + c` from the first three rows of a table. */
+function fromRows(xs: number[], ys: number[], [a, b, c]: [number, number, number]): { hint: string; steps: Step[] } {
+  const [x1, x2, x3] = xs as [number, number, number];
+  const [y1, y2, y3] = ys as [number, number, number];
+  const row = (x: number, y: number) => (x === 0 ? `c = ${y}` : `${co(x * x, "a")} + ${co(x, "b")} + c = ${y}`);
+  const [s1, s2] = [(y2 - y1) / (x2 - x1), (y3 - y2) / (x3 - x2)];
+  const each = (p: number, q: number, s: number) => `${co(p + q, "a")} + b = ${s}`;
+  const over = (p: number, q: number) => (q - p === 1 ? "" : ` and divide by ${q - p}`);
+  return {
+    hint: `The first two rows give $${row(x1, y1)}$ and $${row(x2, y2)}$. Subtract them to remove $c$.`,
+    steps: [
+      st("Write $f(x) = ax^2 + bx + c$, and substitute the first three rows.", `${row(x1, y1)},\\quad ${row(x2, y2)},\\quad ${row(x3, y3)}`),
+      st(`Subtract the first equation from the second${over(x1, x2)}.`, each(x1, x2, s1)),
+      st(`Subtract the second equation from the third${over(x2, x3)}.`, each(x2, x3, s2)),
+      st("Subtract those two results to find $a$.", `${co(x3 - x1, "a")} = ${s2} - ${par(s1)} = ${s2 - s1}${x3 - x1 === 1 ? "" : ` \\Rightarrow a = ${a}`}`),
+      st("Substitute $a$ to find $b$.", `${x1 + x2 === 1 ? a : `${x1 + x2}(${a})`} + b = ${s1} \\Rightarrow b = ${b}`),
+      st("Substitute into the first row to find $c$.", x1 === 0 ? `c = ${c}` : `${subAt([a, b, 0], x1)} + c = ${y1} \\Rightarrow c = ${c}`)
+    ]
+  };
+}
+
 export const u4s6: SkillGen = {
   make(rng) {
     const variant = rng.pick(["equation", "predict"] as const);
@@ -354,6 +424,7 @@ export const u4s6: SkillGen = {
     const xs = rng.shuffle([0, 1, 2, 3, 4, 5, 6, 7]).slice(0, 4).sort((u, v) => u - v);
     const ys = xs.map((x) => polyAt([a, b, c], x));
     const visual = visualTable(["x", "f(x)"], xs.map((x, i) => [String(x), String(ys[i])]));
+    const fit = fromRows(xs, ys, [a, b, c]);
     if (variant === "equation") {
       const eq = (aa: number, bb: number, cc: number) => polyLatex([aa, bb, cc]);
       return {
@@ -372,8 +443,12 @@ export const u4s6: SkillGen = {
             { latex: eq(a, b + 1, c), tag: null, fb: "Test your equation against a table row." }
           ]
         },
-        steps: [st("Enter the table in Desmos, type $y_1 \\sim ax_1^2 + bx_1 + c$, and read the fitted values.")],
-        hints: ["Test each equation at two table rows."],
+        steps: [
+          ...fit.steps,
+          st("Write the equation, and check it with the last row.", `f(${xs[3]}) = ${chain(subAt([a, b, c], xs[3] as number), ys[3] as number)}`),
+          st("In Desmos, you can also enter the table and type $y_1 \\sim ax_1^2 + bx_1 + c$. It gives the same values.", `f(x) = ${eq(a, b, c)}`)
+        ],
+        hints: ["Test each equation at two table rows.", `Use the row $x = ${xs[1]}$. Substitute ${xs[1]} for $x$ in each choice. Which choices give ${ys[1]}?`],
         params: { variant, pts: xs.map((x, i) => [x, ys[i]]) }
       };
     }
@@ -392,8 +467,12 @@ export const u4s6: SkillGen = {
         [key - 2 * a, null, "Fit all four rows to find the equation first."],
         [key + 7, null, "Fit all four rows to find the equation first."]
       ]),
-      steps: [st("Run a quadratic regression in Desmos, then evaluate at the requested input.")],
-      hints: ["The rows give the equation; do not extrapolate with a constant difference."],
+      steps: [
+        ...fit.steps,
+        st(`Substitute $x = ${t}$ into $f(x) = ${polyLatex([a, b, c])}$.`, `f(${t}) = ${chain(subAt([a, b, c], t), termsAt([a, b, c], t), key)}`),
+        st("In Desmos, you can also enter the table, type $y_1 \\sim ax_1^2 + bx_1 + c$, and evaluate the result.")
+      ],
+      hints: ["The rows give the equation; do not extrapolate with a constant difference.", `Write $f(x) = ax^2 + bx + c$. ${fit.hint}`],
       params: { variant, pts: xs.map((x, i) => [x, ys[i]]), t }
     };
   },
@@ -439,21 +518,39 @@ export const u4s7: SkillGen = {
     const kind = rng.pick(["sum", "count", "ugly", "small", "vertex"] as const);
     const [r1, r2] = pickDistinct(rng, 1, 9, 2) as [number, number];
     let stem: string;
+    let look: string;
+    let why: Step[];
     switch (kind) {
       case "sum":
         stem = `What is the sum of the solutions to $${polyLatex([1, -(r1 + r2), r1 * r2])} = 0$? Which approach is fastest?`;
+        look = `The question asks for the sum of the solutions, not for each one. Which method uses only the ${-(r1 + r2)} in front of $x$?`;
+        why = [st("The sum of the solutions is $-\\frac{b}{a}$. Here $a = 1$ and $b = " + -(r1 + r2) + "$, so one step gives the answer without solving.", `\\frac{-(${-(r1 + r2)})}{1} = ${r1 + r2}`)];
         break;
       case "count":
         stem = `For which value of $k$ does $x^2 ${sg(2 * r1)}x + k = 0$ have exactly one real solution? Which approach is fastest?`;
+        look = `Here $a = 1$, $b = ${2 * r1}$ and $c = k$. Which expression built from $a$, $b$ and $c$ tells you how many real solutions there are?`;
+        why = [st("\"Exactly one real solution\" means $b^2 - 4ac = 0$, and that leaves one short equation for $k$.", `${2 * r1}^2 - 4k = 0 \\Rightarrow k = ${r1 * r1}`)];
         break;
       case "ugly":
         stem = `What is the positive solution to $0.37x^2 - 1.82x - 4.15 = 0$, to the nearest hundredth? Which approach is fastest?`;
+        look = "The numbers are 0.37, 1.82 and 4.15, and the answer is rounded. Would you expect small whole-number factors?";
+        why = [
+          st("Decimal numbers and a rounded answer mean that factoring won't work. By hand, the quadratic formula takes a lot of arithmetic.", "x = \\frac{1.82 + \\sqrt{1.82^2 + 4(0.37)(4.15)}}{2(0.37)} \\approx 6.61"),
+          st("In Desmos, you type the equation once and read the same positive zero from the graph.")
+        ];
         break;
       case "vertex":
         stem = `What is the minimum value of $${polyLatex([1, -2 * r1, r1 * r1 + r2])}$? Which approach is fastest?`;
+        look = `The question asks for a minimum value, not for solutions. Compare $x^2 - ${2 * r1}x$ with the expanded form of $(x - ${r1})^2$.`;
+        why = [
+          st(`Half of ${2 * r1} is ${r1}, so the first two terms fit a square.`, `${polyLatex([1, -2 * r1, r1 * r1 + r2])} = (x - ${r1})^2 + ${r2}`),
+          st("A square is never less than 0, so the number that is added is the minimum. You can read it from this form.", `(x - ${r1})^2 \\ge 0`)
+        ];
         break;
       default:
-        stem = `What is the positive solution to $${polyLatex([1, -(r1 + r2), r1 * r2])} = 0$ ? Which approach is fastest?`;
+        stem = `What are the solutions to $${polyLatex([1, -(r1 + r2), r1 * r2])} = 0$? Which approach is fastest?`;
+        look = `The numbers are small. Can you find two whole numbers that multiply to ${r1 * r2} and add to ${r1 + r2}?`;
+        why = [st(`Two whole numbers multiply to ${r1 * r2} and add to ${r1 + r2}, so the factors take a few seconds to find.`, `(x - ${r1})(x - ${r2}) = 0 \\Rightarrow x = ${r1}\\ \\text{or}\\ x = ${r2}`)];
     }
     const f = { asksSumOrProduct: kind === "sum", asksCountOrK: kind === "count", ugly: kind === "ugly", vertex: kind === "vertex" };
     const key = bestQuad(f);
@@ -464,8 +561,11 @@ export const u4s7: SkillGen = {
       band: 5,
       answer: key,
       choices: { key: { label: key }, wrong: pool.map((label) => ({ label, tag: label === ZEROS && kind === "sum" ? "desmos_time_sink_m1" : null, fb: "A faster, guaranteed path exists for this question." })) },
-      steps: [st(`Triage: ${key}`)],
-      hints: ["What is asked, and how ugly are the numbers?"],
+      steps: [
+        ...why,
+        st(`Fastest approach: ${key}.`)
+      ],
+      hints: ["What is asked, and how ugly are the numbers?", look],
       params: { kind, ...f },
       refresherId: "REF.DESMOS_HACKS"
     };
@@ -486,7 +586,10 @@ export const u4s8: SkillGen = {
       const b = 2 * m;
       const c = rng.int(1, 20);
       const ans = c + m * m;
-      const steps = [st("Notice $x^2 + bx$ is part of $(x + b/2)^2$.", `(x + ${m})^2 = x^2 + ${b}x + ${m * m}`), st("Substitute the given value.", `(x + ${m})^2 = ${c} + ${m * m} = ${ans}`)];
+      const steps = [
+        st(`Expand the square. Half of ${b} is ${m}, so the $x$ terms match.`, `(x + ${m})^2 = x^2 + ${b}x + ${m * m}`),
+        st(`Replace $x^2 + ${b}x$ with ${c}.`, `(x + ${m})^2 = ${c} + ${m * m} = ${ans}`)
+      ];
       return {
         stem: `If $x^2 + ${b}x = ${c}$, what is the value of $(x + ${m})^2$?`,
         variant,
@@ -495,7 +598,7 @@ export const u4s8: SkillGen = {
         answer: String(ans),
         steps,
         fadedSteps: faded(steps),
-        hints: ["Do not solve for $x$: compare the expression with an expanded square."],
+        hints: ["Do not solve for $x$: compare the expression with an expanded square.", `Expand the square: $(x + ${m})^2 = x^2 + ${b}x + ${m * m}$. Which part of that do you already know?`],
         traps: [{ tag: "structure_sub_expanded_slow", match: String(c), feedback: "The square also contributes $(b/2)^2$." }],
         params: { variant, b, c, m }
       };
@@ -503,7 +606,11 @@ export const u4s8: SkillGen = {
     if (variant === "intcount") {
       const b = rng.int(5, 14);
       const ans = Math.ceil((b * b) / 4) - 1;
-      const steps = [st("Two distinct real solutions need a positive discriminant.", `${b}^2 - 4k > 0`), st("Count the positive integers $k$ below the bound.", `k < ${rs(Rational.of(b * b, 4))}`)];
+      const steps = [
+        st("Two distinct real solutions need a positive discriminant.", `${b}^2 - 4(1)(k) > 0`),
+        st("Solve for $k$.", `4k < ${b * b} \\Rightarrow k < ${fracEq(b * b, 4)}`),
+        st(`The boundary does not count. The greatest integer that works is ${ans}, so $k$ can be any integer from 1 to ${ans}.`, `k = 1,\\ 2,\\ 3,\\ \\ldots,\\ ${ans}`)
+      ];
       return {
         stem: `For how many positive integer values of $k$ does $x^2 + ${b}x + k = 0$ have two distinct real solutions?`,
         variant,
@@ -512,15 +619,21 @@ export const u4s8: SkillGen = {
         answer: String(ans),
         steps,
         fadedSteps: faded(steps),
-        hints: ["Two distinct real solutions: discriminant $> 0$. Is the boundary value included?"],
+        hints: ["Two distinct real solutions: discriminant $> 0$. Is the boundary value included?", `Here $a = 1$, $b = ${b}$ and $c = k$. Substitute: $${b}^2 - 4(1)(k) > 0$.`],
         traps: [{ tag: "discriminant_sign_or_4a_drop", match: String(ans + 1), feedback: "At the boundary the discriminant is zero (one solution), so it does not count." }],
         params: { variant, b }
       };
     }
     const P = rng.pick([12, 18, 20, 24, 30, 36, 40, 48, 60, 72]);
-    let n = 0;
-    for (let d = 1; d * d <= P; d++) if (P % d === 0) n++;
-    const steps = [st("Factorable with integer coefficients means $k = p + q$ for integers with $pq$ equal to the constant.", `pq = ${P}`), st("Count the positive factor pairs.")];
+    const pairs: Array<[number, number]> = [];
+    for (let d = 1; d * d <= P; d++) if (P % d === 0) pairs.push([d, P / d]);
+    const n = pairs.length;
+    const steps = [
+      st("The factors are $(x + p)(x + q)$, so $pq$ is the constant and $k = p + q$.", `pq = ${P},\\quad k = p + q`),
+      st("List the positive factor pairs.", pairs.map(([u, v]) => `${u}\\cdot ${v}`).join(",\\ ")),
+      st("Add each pair to get its value of $k$.", pairs.map(([u, v]) => `${u} + ${v} = ${u + v}`).join(",\\ ")),
+      st(`Every pair gives a different $k$, so count the pairs. There are ${n}.`)
+    ];
     return {
       stem: `For how many positive integer values of $k$ can $x^2 + kx + ${P}$ be factored into two linear factors with integer coefficients?`,
       variant,
@@ -529,7 +642,7 @@ export const u4s8: SkillGen = {
       answer: String(n),
       steps,
       fadedSteps: faded(steps),
-      hints: ["List the factor pairs of the constant; each gives one $k$."],
+      hints: ["List the factor pairs of the constant; each gives one $k$.", `Start with $1\\cdot ${P} = ${P}$, which gives $k = 1 + ${P} = ${1 + P}$. Then try the next factor.`],
       traps: [{ tag: "structure_sub_expanded_slow", match: String(2 * n), feedback: "Pairs like $(3, 4)$ and $(4, 3)$ give the same $k$." }],
       params: { variant, P }
     };

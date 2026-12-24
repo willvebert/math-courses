@@ -1,6 +1,7 @@
 /** Unit 3 generators: equivalent expressions, exponents, radical equations, literal equations, zeros, rationals. */
 import { Rational } from "@vdm/math-kernel";
-import { co, par, factorOf, R, agreeAt, choiceIntegrity, faded, fits, gcd, lin, metaOf, numeric, pickDistinct, polyLatex, rs, sample, valueAt, type Draft, type SkillGen } from "./kit.ts";
+import { co, par, factorOf, R, agreeAt, choiceIntegrity, faded, fits, gcd, lin, metaOf, numeric, pickDistinct, polyLatex, rs, sample, valueAt, type Draft, type Step, type SkillGen } from "./kit.ts";
+import { div, factored, plus, sg, st, subAt, termsAt } from "./kit2.ts";
 
 const PROBES = [-3, -2, -1, 1, 2, 3, 4, 5, 7];
 
@@ -39,8 +40,12 @@ export const u3s1: SkillGen = {
             { latex: polyLatex([a * a, a * b, b * b]), tag: "freshman_dream_square", fb: "The middle term is twice the product." }
           ]
         },
-        steps: [{ latex: `(${lin(a, b)})^2 = ${polyLatex([a * a, 2 * a * b, b * b])}`, annotation: "Expand with the square of a binomial." }],
-        hints: ["Do not distribute the exponent across addition."],
+        steps: [
+          st("Write the square as a product.", `(${lin(a, b)})(${lin(a, b)})`),
+          st("Multiply each term by each term.", `${co(a * a, "x^2")} ${plus(a * b, "x")} ${plus(a * b, "x")} + ${b * b}`),
+          st("Combine the two middle terms.", polyLatex([a * a, 2 * a * b, b * b]))
+        ],
+        hints: ["Do not distribute the exponent across addition.", `Write it as $(${lin(a, b)})(${lin(a, b)})$. Then multiply each term in the first by each term in the second.`],
         params: { variant, stem }
       };
     }
@@ -62,8 +67,12 @@ export const u3s1: SkillGen = {
             { latex: `(${lin(a, -b * b)})(${lin(a, 1)})`, tag: null, fb: "Expand to check." }
           ]
         },
-        steps: [{ latex: `${stem} = (${lin(a, -b)})(${lin(a, b)})`, annotation: "A difference of squares factors as a sum times a difference." }],
-        hints: ["Is each term a perfect square?"],
+        steps: [
+          st("Write each term as a square.", `${stem} = ${a === 1 ? "x^2" : `(${a}x)^2`} - ${b}^2`),
+          st("Use the pattern $p^2 - q^2 = (p - q)(p + q)$.", `(${lin(a, -b)})(${lin(a, b)})`),
+          st("Check by multiplying. The middle terms cancel.", `${co(a * a, "x^2")} ${plus(a * b, "x")} ${plus(-a * b, "x")} - ${b * b} = ${stem}`)
+        ],
+        hints: ["Is each term a perfect square?", `Write each term as a square: $${a === 1 ? "x^2" : `(${a}x)^2`} - ${b}^2$.`],
         params: { variant, stem }
       };
     }
@@ -84,8 +93,12 @@ export const u3s1: SkillGen = {
           { latex: polyLatex([p1 - p2, q1 + q2, r1 - r2]), tag: "neg_distrib_drop", fb: "The minus sign also applies to the $x$ term." }
         ]
       },
-      steps: [{ annotation: "Distribute the minus sign, then combine like terms." }],
-      hints: ["Change every sign inside the second parentheses."],
+      steps: [
+        st("Distribute the minus sign to every term in the second parentheses.", `${polyLatex([p1, q1, r1])} ${polyLatex([-p2, -q2, -r2]).replace(/^-/, "- ")}`),
+        st("Group like terms.", `(${p1} - ${p2})x^2 + (${q1} ${sg(-q2)})x + (${r1} ${sg(-r2)})`),
+        st("Combine them.", polyLatex([p1 - p2, q1 - q2, r1 - r2]))
+      ],
+      hints: ["Change every sign inside the second parentheses.", `Drop the second pair of parentheses and flip each sign: $${polyLatex([-p2, -q2, -r2])}$.`],
       params: { variant, stem }
     };
   },
@@ -120,8 +133,12 @@ export const u3s2: SkillGen = {
               [k - 2, null, "Expand and collect the $x$ terms."],
               [2 * k, null, "Expand and collect the $x$ terms."]
             ]),
-            steps: [{ latex: `(${lin(a, b)})(${lin(c, d)})`, annotation: `Expand: the $x$-coefficient is $${a}\\cdot ${par(d)} + ${par(b)}\\cdot ${c} = ${k}$.` }],
-            hints: ["Multiply out and match the coefficient of $x$."],
+            steps: [
+              st("Find the two products that give an $x$ term.", `${co(a)}\\cdot ${par(d)} = ${co(a * d)},\\quad ${par(b)}\\cdot ${co(c)} = ${co(b * c)}`),
+              st("Add them.", `${co(a * d)} ${plus(b * c, "x")} = ${co(k)}`),
+              st("Match this with $kx$.", `k = ${k}`)
+            ],
+            hints: ["Multiply out and match the coefficient of $x$.", `Two products give an $x$ term: $${co(a)}\\cdot ${par(d)}$ and $${par(b)}\\cdot ${co(c)}$.`],
             params: { variant, a, b, c, d, k }
           };
         },
@@ -131,8 +148,8 @@ export const u3s2: SkillGen = {
           band: 4,
           answer: "5",
           choices: numeric(R(5), [[6, "desmos_regression_nonzero_residual", "Check with a list identity."], [-1, null, "Both cross terms add."], [7, null, "Expand and collect."], [1, null, "Expand and collect."]]),
-          steps: [{ annotation: "2 + 3 = 5." }],
-          hints: ["Multiply out and match the coefficient of $x$."],
+          steps: [st("Multiply out the left side.", "x^2 + 3x + 2x + 6 = x^2 + 5x + 6"), st("Match the numbers in front of $x$.", "k = 3 + 2 = 5")],
+          hints: ["Multiply out and match the coefficient of $x$.", "The $x$ terms on the left are $3 \\cdot x$ and $2 \\cdot x$. Add them."],
           params: { variant: "identity", a: 1, b: 2, c: 1, d: 3, k: 5 }
         })
       );
@@ -157,8 +174,12 @@ export const u3s2: SkillGen = {
           { latex: lin(1, 2 * b), tag: null, fb: "Factor the numerator and cancel." }
         ]
       },
-      steps: [{ latex: `\\frac{(x + ${a})(${lin(1, b)})}{x + ${a}} = ${lin(1, b)}`, annotation: "Factor the numerator and cancel the common factor." }],
-      hints: ["Factor the numerator."],
+      steps: [
+        st(`Find two numbers that multiply to ${a * b} and add to ${a + b}.`, `${a}\\cdot ${par(b)} = ${a * b},\\quad ${a} ${sg(b)} = ${a + b}`),
+        st("Use them to factor the numerator.", `\\frac{(x + ${a})(${lin(1, b)})}{x + ${a}}`),
+        st(`Cancel the common factor $x + ${a}$.`, lin(1, b))
+      ],
+      hints: ["Factor the numerator.", `Find two numbers that multiply to ${a * b} and add to ${a + b}. One of them is ${a}, because $x + ${a}$ must cancel.`],
       params: { variant, stem: `(${num})/(x + ${a})`, a, b },
       refresherId: "REF.DESMOS_HACKS"
     };
@@ -225,15 +246,18 @@ export const u3s3: SkillGen = {
             spr: true,
             answer: String(x0),
             steps: [
-              { latex: `${root}^{${a1}(${lin(p, q)})} = ${root}^{${a2}(${lin(r, s)})}`, annotation: `Write both sides with base ${root}.` },
-              { latex: `${a1}(${lin(p, q)}) = ${a2}(${lin(r, s)})`, annotation: "Set the exponents equal and solve." }
+              st(`Write both bases as powers of ${root}.`, `${b1} = ${root}^{${a1}},\\quad ${b2} = ${root}^{${a2}}`),
+              st("Multiply the exponents.", `${root}^{${a1}(${lin(p, q)})} = ${root}^{${a2}(${lin(r, s)})}`),
+              st("The bases match, so the exponents are equal.", `${lin(a1 * p, a1 * q)} = ${lin(a2 * r, a2 * s)}`),
+              st("Collect the $x$ terms on one side.", `${co(a1 * p - a2 * r)} = ${a2 * s - a1 * q}`),
+              ...div(a1 * p - a2 * r, a2 * s - a1 * q)
             ],
-            hints: ["Rewrite both bases as powers of the same number."],
+            hints: ["Rewrite both bases as powers of the same number.", `Both bases are powers of ${root}: $${b1} = ${root}^{${a1}}$ and $${b2} = ${root}^{${a2}}$.`],
             traps: [{ tag: "exponent_add_vs_mult", match: String(q - s), feedback: "Multiply the exponent by the base's exponent; do not add." }].filter((t) => fits(t.match) && Number(t.match) !== x0),
             params: { variant, b1, b2, root, p, q, r, s, x0 }
           };
         },
-        () => ({ stem: "If $9^{2x} = 27^{x + 4}$, what is the value of $x$?", variant, band: 4, spr: true, answer: "12", steps: [{ annotation: "3^(4x) = 3^(3x+12)." }], hints: [], params: { variant, b1: 9, b2: 27, root: 3, p: 2, q: 0, r: 1, s: 4, x0: 12 } })
+        () => ({ stem: "If $9^{2x} = 27^{x + 4}$, what is the value of $x$?", variant, band: 4, spr: true, answer: "12", steps: [st("Write both sides with base 3.", "3^{2(2x)} = 3^{3(x + 4)}"), st("The bases match, so the exponents are equal.", "4x = 3x + 12"), st("Subtract $3x$ from both sides.", "x = 12")], hints: ["Can both bases be written as powers of the same number?", "Write both bases as powers of 3: $9 = 3^2$ and $27 = 3^3$."], params: { variant, b1: 9, b2: 27, root: 3, p: 2, q: 0, r: 1, s: 4, x0: 12 } })
       );
     }
     if (variant === "rational") {
@@ -248,8 +272,12 @@ export const u3s3: SkillGen = {
         band: 3,
         spr: true,
         answer: String(ans),
-        steps: [{ latex: `${base}^{\\frac{${m}}{${n}}} = (\\sqrt[${n}]{${base}})^{${m}} = ${k}^{${m}} = ${ans}`, annotation: "Take the root first, then the power." }],
-        hints: ["The denominator of the exponent is the root."],
+        steps: [
+          st("The denominator is the root, and the numerator is the power.", `${base}^{\\frac{${m}}{${n}}} = \\left(${n === 2 ? `\\sqrt{${base}}` : `\\sqrt[${n}]{${base}}`}\\right)^{${m}}`),
+          st("Find the root.", `${k}^{${n}} = ${base} \\Rightarrow ${n === 2 ? `\\sqrt{${base}}` : `\\sqrt[${n}]{${base}}`} = ${k}`),
+          st("Raise it to the power.", `${k}^{${m}} = ${ans}`)
+        ],
+        hints: ["The denominator of the exponent is the root.", `The denominator is ${n}, so first find the number that gives ${base} when raised to the power ${n}.`],
         traps: [{ tag: "exponent_add_vs_mult", match: String(base * m), feedback: "A fractional exponent is a root and a power, not a product." }].filter((t) => fits(t.match) && Number(t.match) !== ans),
         params: { variant, k, n, m, base }
       };
@@ -263,8 +291,12 @@ export const u3s3: SkillGen = {
       band: 3,
       spr: true,
       answer: String(ans),
-      steps: [{ latex: `-${a}^2 = -${a * a}, \\quad (-${b})^3 = -${b ** 3}`, annotation: "The exponent applies only to what is inside the parentheses." }],
-      hints: ["Is the negative sign inside or outside the parentheses?"],
+      steps: [
+        st("There are no parentheses around the first negative sign, so square first.", `-${a}^2 = -(${a}\\cdot ${a}) = -${a * a}`),
+        st("The second negative sign is inside the parentheses, so it is cubed too.", `(-${b})^3 = (-${b})(-${b})(-${b}) = -${b ** 3}`),
+        st("Add.", `-${a * a} + (-${b ** 3}) = ${ans}`)
+      ],
+      hints: ["Is the negative sign inside or outside the parentheses?", `Work out each part on its own: $-(${a}\\cdot ${a})$ and $(-${b})(-${b})(-${b})$.`],
       traps: [{ tag: "neg_base_no_parens", match: String(a * a - b ** 3), feedback: "$-a^2$ is the negative of $a^2$, not $(-a)^2$." }],
       params: { variant, a, b }
     };
@@ -304,10 +336,12 @@ export const u3s4: SkillGen = {
         if (a < 1 || a > 12) return null;
         const radicand = lin(a, b);
         const steps = [
-          { latex: `${radicand} = (${lin(1, c)})^2`, annotation: "Square both sides." },
-          { latex: `${polyLatex([1, 2 * c - a, c * c - b])} = 0`, annotation: "Move everything to one side and factor." },
-          { latex: `x = ${r1}\\ \\text{or}\\ x = ${r2}`, annotation: "Two candidates." },
-          { latex: `${lin(1, c).replace("x", String(r2))} < 0`, annotation: `Check: $x = ${r2}$ makes the right side negative, so it is extraneous.` }
+          st("Square both sides.", `${radicand} = ${c === 0 ? "x" : `(${lin(1, c)})`}^2`),
+          ...(c === 0 ? [] : [st("Expand the right side.", `${radicand} = ${polyLatex([1, 2 * c, c * c])}`)]),
+          st("Move everything to one side.", `${polyLatex([1, 2 * c - a, c * c - b])} = 0`),
+          st("Factor. Each factor gives a candidate.", `${factored(r1, r2)} = 0 \\Rightarrow x = ${r1}\\ \\text{or}\\ x = ${r2}`),
+          st(`Check $x = ${r2}$. The right side is negative, and a square root can't be, so reject it.`, `${c === 0 ? r2 : `${r2} ${sg(c)} = ${r2 + c}`} < 0`),
+          st(`Check $x = ${r1}$. Both sides match.`, `\\sqrt{${subAt([a, b], r1)}} = \\sqrt{${a * r1 + b}} = ${r1 + c}${c === 0 ? "" : `,\\quad ${r1} ${sg(c)} = ${r1 + c}`}`)
         ];
         return {
           stem: `What is the solution to the equation $\\sqrt{${radicand}} = ${lin(1, c)}$?`,
@@ -317,12 +351,12 @@ export const u3s4: SkillGen = {
           answer: String(r1),
           steps,
           fadedSteps: faded(steps),
-          hints: ["Check each candidate in the original equation."],
+          hints: ["Check each candidate in the original equation.", `Start by squaring both sides: $${radicand} = ${c === 0 ? "x" : `(${lin(1, c)})`}^2$.`],
           traps: [{ tag: "extraneous_root_unchecked", match: String(r2), feedback: "A square root cannot equal a negative number: check both candidates." }],
           params: { a, b, c, r1, r2 }
         };
       },
-      () => ({ stem: "What is the solution to the equation $\\sqrt{x + 6} = x$?", variant: "extraneous", band: 5, spr: true, answer: "3", steps: [{ annotation: "x^2 - x - 6 = 0 gives 3 or -2; -2 is extraneous." }, { annotation: "Check." }], hints: [], params: { a: 1, b: 6, c: 0, r1: 3, r2: -2 } })
+      () => ({ stem: "What is the solution to the equation $\\sqrt{x + 6} = x$?", variant: "extraneous", band: 5, spr: true, answer: "3", steps: [st("Square both sides.", "x + 6 = x^2"), st("Move every term to one side and factor.", "x^2 - x - 6 = 0 \\Rightarrow (x - 3)(x + 2) = 0"), st("Check both numbers in the original equation. A square root is not negative, so $-2$ fails.", "\\sqrt{3 + 6} = 3,\\quad \\sqrt{-2 + 6} = 2 \\ne -2"), st("Only one number works.", "x = 3")], hints: ["Squaring can add a solution that does not work, so check at the end.", "Start by squaring both sides: $x + 6 = x^2$."], params: { a: 1, b: 6, c: 0, r1: 3, r2: -2 } })
     );
   },
   verify(p) {
@@ -348,6 +382,9 @@ interface Literal {
   key: string;
   wrong: string[];
   given: string;
+  /** The first move, written for this equation. */
+  start: string;
+  work: Step[];
   resid: (v: Record<string, number>, k: number) => number;
 }
 /** `k` is a per-item integer coefficient so each prompt is distinct. */
@@ -357,6 +394,12 @@ const LITERALS: Record<string, (k: number) => Literal> = {
     key: `\\frac{b}{${k}} - m`,
     wrong: [`\\frac{b - m}{${k}}`, `${k}b - m`, `\\frac{b}{${k}} + m`, `\\frac{${k}}{b} - m`, `${k}(b - m)`],
     given: "$b$ and $m$",
+    start: `Divide both sides by ${k} first: $\\frac{b}{${k}} = a + m$.`,
+    work: [
+      st(`Divide both sides by ${k}.`, `\\frac{b}{${k}} = a + m`),
+      st("Subtract $m$ from both sides.", `\\frac{b}{${k}} - m = a`),
+      st(`Check with easy numbers. If $a = 2$ and $m = 1$, then $b = ${k}(2 + 1) = ${3 * k}$.`, `\\frac{${3 * k}}{${k}} - 1 = 2`)
+    ],
     resid: (v, kk) => v.b! - kk * (v.a! + v.m!)
   }),
   twice: (k) => ({
@@ -364,6 +407,12 @@ const LITERALS: Record<string, (k: number) => Literal> = {
     key: `\\frac{c}{${k}(d - b)}`,
     wrong: [`\\frac{c}{${k}(d + b)}`, `\\frac{c}{${k}(b - d)}`, `${k}c(d - b)`, `\\frac{c - b}{${k}d}`, `\\frac{c}{d - b}`],
     given: "$b$, $c$, and $d$",
+    start: `Subtract $${k}ab$ from both sides: $c = ${k}ad - ${k}ab$. What do the two terms on the right share?`,
+    work: [
+      st(`Subtract $${k}ab$ from both sides, so every $a$ is on one side.`, `c = ${k}ad - ${k}ab`),
+      st(`Factor out $${k}a$.`, `c = ${k}a(d - b)`),
+      st(`Divide both sides by $${k}(d - b)$.`, `a = \\frac{c}{${k}(d - b)}`)
+    ],
     resid: (v, kk) => kk * v.a! * v.b! + v.c! - kk * v.a! * v.d!
   }),
   frac: (k) => ({
@@ -371,6 +420,12 @@ const LITERALS: Record<string, (k: number) => Literal> = {
     key: `${k}b(c - m)`,
     wrong: [`${k}bc - m`, `\\frac{c - m}{${k}b}`, `${k}b(c + m)`, `\\frac{${k}b}{c - m}`, `b(c - m)`],
     given: "$b$, $c$, and $m$",
+    start: `Subtract $m$ from both sides: $\\frac{a}{${k}b} = c - m$.`,
+    work: [
+      st("Subtract $m$ from both sides.", `\\frac{a}{${k}b} = c - m`),
+      st(`Multiply both sides by $${k}b$.`, `a = ${k}b(c - m)`),
+      st(`Check with easy numbers. If $b = 1$, $c = 3$ and $m = 1$, then $a = ${k}(1)(3 - 1) = ${2 * k}$.`, `\\frac{${2 * k}}{${k}(1)} + 1 = 3`)
+    ],
     resid: (v, kk) => v.a! / (kk * v.b!) + v.m! - v.c!
   })
 };
@@ -395,8 +450,10 @@ export const u3s5: SkillGen = {
         key: { latex: `a = ${L.key}` },
         wrong: L.wrong.map((w) => ({ latex: `a = ${w}`, tag: null, fb: "Substitute sample numbers to check the rearrangement." }))
       },
-      steps: [{ latex: `a = ${L.key}`, annotation: "Isolate $a$: gather every $a$-term on one side, factor, then divide." }],
-      hints: ["Plug in easy numbers for the other letters to test each choice."],
+      steps: [
+        ...L.work
+      ],
+      hints: ["Plug in easy numbers for the other letters to test each choice.", L.start],
       params: { variant, k }
     };
   },
@@ -443,13 +500,17 @@ export const u3s6: SkillGen = {
             band: 5,
             spr: true,
             answer: String(val),
-            steps: [{ latex: `p(${r}) = ${val}`, annotation: "The remainder theorem: the remainder is $p(r)$, the value at the root of the divisor." }],
-            hints: ["Evaluate $p$ at the number that makes the divisor zero."],
+            steps: [
+              st("Find the number that makes the divisor 0.", `x ${r < 0 ? "+" : "-"} ${Math.abs(r)} = 0 \\Rightarrow x = ${r}`),
+              st("By the remainder theorem, the remainder is the value of $p$ there.", `p(${r}) = ${subAt([a, b, c, d], r)}`),
+              st("Simplify.", `p(${r}) = ${termsAt([a, b, c, d], r)} = ${val}`)
+            ],
+            hints: ["Evaluate $p$ at the number that makes the divisor zero.", `The divisor is 0 when $x = ${r}$. Substitute that number: $${subAt([a, b, c, d], r)}$.`],
             traps: [{ tag: "factor_root_sign_flip", match: String(a * (-r) ** 3 + b * r ** 2 - c * r + d), feedback: "The divisor $x - r$ means evaluate at $+r$." }].filter((t) => fits(t.match) && Number(t.match) !== val),
             params: { variant, a, b, c, d, r }
           };
         },
-        () => ({ stem: "When $p(x) = x^3 - 2x + 3$ is divided by $x - 2$, what is the remainder?", variant, band: 5, spr: true, answer: "7", steps: [{ annotation: "p(2) = 8 - 4 + 3 = 7." }], hints: [], params: { variant, a: 1, b: 0, c: -2, d: 3, r: 2 } })
+        () => ({ stem: "When $p(x) = x^3 - 2x + 3$ is divided by $x - 2$, what is the remainder?", variant, band: 5, spr: true, answer: "7", steps: [st("The remainder is the value of $p$ where the divisor is 0.", "x - 2 = 0 \\Rightarrow x = 2"), st("Substitute.", "p(2) = 2^3 - 2(2) + 3 = 8 - 4 + 3 = 7")], hints: ["You don't need long division. Use the remainder theorem.", "The divisor is 0 when $x = 2$. Substitute that number: $2^3 - 2(2) + 3$."], params: { variant, a: 1, b: 0, c: -2, d: 3, r: 2 } })
       );
     }
     if (variant === "factor") {
@@ -462,8 +523,12 @@ export const u3s6: SkillGen = {
         band: 5,
         spr: true,
         answer: String(k),
-        steps: [{ latex: `p(${r}) = ${r * r} + ${par(b)}\\cdot ${par(r)} + k = 0`, annotation: "A factor $(x - r)$ means $p(r) = 0$." }],
-        hints: ["If $(x - r)$ is a factor, what is $p(r)$?"],
+        steps: [
+          st("Find the number that makes the factor 0. At that number, $p(x) = 0$ too.", `x ${r < 0 ? "+" : "-"} ${Math.abs(r)} = 0 \\Rightarrow x = ${r}`),
+          st("Substitute it into $p$.", `p(${r}) = ${subAt([1, b, 0], r)} + k = 0`),
+          st("Simplify, and solve for $k$.", `${termsAt([1, b, 0], r)} + k = 0 \\Rightarrow k = ${k}`)
+        ],
+        hints: ["If $(x - r)$ is a factor, what is $p(r)$?", `Substitute $x = ${r}$ and set the result equal to 0: $${subAt([1, b, 0], r)} + k = 0$.`],
         traps: [{ tag: "factor_root_sign_flip", match: String(-(r * r) + b * r), feedback: "Evaluate at $+r$ for the factor $(x - r)$." }].filter((t) => Number(t.match) !== k),
         params: { variant, r, b, k }
       };
@@ -479,13 +544,17 @@ export const u3s6: SkillGen = {
           band: 5,
           spr: true,
           answer: `${bb}/${a}`,
-          steps: [{ latex: `${a}x - ${bb} = 0 \\Rightarrow x = \\frac{${bb}}{${a}}`, annotation: "A zero comes from setting the factor equal to zero." }],
-          hints: ["Set the factor equal to zero and solve."],
+          steps: [
+            st("When a factor is 0, the whole product $p(x)$ is 0.", `${a}x - ${bb} = 0`),
+            st(`Add ${bb} to both sides.`, `${a}x = ${bb}`),
+            st(`Divide both sides by ${a}.`, `x = \\frac{${bb}}{${a}}`)
+          ],
+          hints: ["Set the factor equal to zero and solve.", `Write $${a}x - ${bb} = 0$. Then get $x$ alone.`],
           traps: [{ tag: "factor_root_sign_flip", match: `-${bb}/${a}`, feedback: "$(ax - b)$ has a zero at $+b/a$." }],
           params: { variant, a, bb }
         };
       },
-      () => ({ stem: "For the polynomial function $p$, $(2x - 3)$ is a factor of $p(x)$. For what value of $x$ does $p(x) = 0$?", variant: "zero", band: 5, spr: true, answer: "3/2", steps: [{ annotation: "2x - 3 = 0." }], hints: [], params: { variant: "zero", a: 2, bb: 3 } })
+      () => ({ stem: "For the polynomial function $p$, $(2x - 3)$ is a factor of $p(x)$. For what value of $x$ does $p(x) = 0$?", variant: "zero", band: 5, spr: true, answer: "3/2", steps: [st("A product is 0 when one of its factors is 0.", "2x - 3 = 0"), st("Add 3 to both sides, and then divide by 2.", "2x = 3 \\Rightarrow x = \\frac{3}{2}")], hints: ["What value of $x$ makes the factor 0?", "Set the factor equal to 0: $2x - 3 = 0$."], params: { variant: "zero", a: 2, bb: 3 } })
     );
   },
   verify(p) {
@@ -513,8 +582,9 @@ export const u3s7: SkillGen = {
       const b = rng.nonZeroInt(-8, 8);
       const num = polyLatex([1, b - a, -a * b]);
       const steps = [
-        { latex: `${num} = (x - ${a})(${lin(1, b)})`, annotation: "Factor the numerator." },
-        { latex: `${lin(1, b)},\\ x \\ne ${a}`, annotation: "Cancel the common factor and remember the excluded value." }
+        st(`Find two numbers that multiply to ${-a * b} and add to ${b - a}.`, `-${a}\\cdot ${par(b)} = ${-a * b},\\quad -${a} ${sg(b)} = ${b - a}`),
+        st("Use them to factor the numerator.", `\\frac{(x - ${a})(${lin(1, b)})}{x - ${a}}`),
+        st("Cancel the common factor, and remember the excluded value.", `${lin(1, b)},\\ x \\ne ${a}`)
       ];
       return {
         stem: `For $x \\ne ${a}$, which expression is equivalent to $\\frac{${num}}{x - ${a}}$?`,
@@ -535,7 +605,7 @@ export const u3s7: SkillGen = {
         },
         steps,
         fadedSteps: faded(steps),
-        hints: ["Factor the numerator and cancel."],
+        hints: ["Factor the numerator and cancel.", `One factor must be $x - ${a}$. What number times $-${a}$ gives ${-a * b}?`],
         params: { variant, stem: `(${num})/(x - ${a})`, a }
       };
     }
@@ -552,8 +622,10 @@ export const u3s7: SkillGen = {
       const num = polyLatex([1, pp, qq]);
       const key = `${lin(1, lead)} ${rem < 0 ? "-" : "+"} \\frac{${Math.abs(rem)}}{x + ${m}}`;
       const steps = [
-        { latex: `${num} = (x + ${m})(${lin(1, lead)}) ${rem < 0 ? "-" : "+"} ${Math.abs(rem)}`, annotation: "Divide: find the quotient and the remainder." },
-        { latex: key, annotation: "Write the quotient plus the remainder over the divisor." }
+        st(`Take out $x(x + ${m})$ first.`, `(${num}) - x(x + ${m}) = ${lin(lead, qq)}`),
+        ...(lead === 0 ? [] : [st(`Then take out $${co(lead, `(x + ${m})`)}$. What is left is the remainder.`, `(${lin(lead, qq)}) - ${lead < 0 ? `(${co(lead, `(x + ${m})`)})` : co(lead, `(x + ${m})`)} = ${rem}`)]),
+        st(`The quotient is $${lin(1, lead)}$, and the remainder is ${rem}.`, `${num} = (x + ${m})(${lin(1, lead)}) ${rem < 0 ? "-" : "+"} ${Math.abs(rem)}`),
+        st("Write the quotient plus the remainder over the divisor.", key)
       ];
       return {
         stem: `Which expression is equivalent to $\\frac{${num}}{x + ${m}}$ for $x \\ne -${m}$?`,
@@ -573,7 +645,7 @@ export const u3s7: SkillGen = {
         },
         steps,
         fadedSteps: faded(steps),
-        hints: ["Use polynomial division or test a value of $x$ in each choice."],
+        hints: ["Use polynomial division or test a value of $x$ in each choice.", `Divide the first terms: $x^2 \\div x = x$. Then subtract $x(x + ${m})$ from the numerator.`],
         params: { variant, stem: `(${num})/(x + ${m})`, m }
       };
     }
@@ -587,8 +659,9 @@ export const u3s7: SkillGen = {
     /** `5(x - a)`, `(x - a)` or `-(x - a)`. */
     const times = `${co(Math.abs(b), `(x - ${a})`)}`;
     const steps = [
-      { latex: `x(x - ${a}) ${b < 0 ? "+" : "-"} ${times} = 0`, annotation: "Move everything to one side; do not divide by $(x - a)$." },
-      { latex: `(x - ${a})${factorOf(b)} = 0`, annotation: "Factor out the common factor." }
+      st(`Move everything to one side; do not divide by $x - ${a}$.`, `x(x - ${a}) ${b < 0 ? "+" : "-"} ${times} = 0`),
+      st("Factor out the common factor.", `(x - ${a})${factorOf(b)} = 0`),
+      st("Set each factor equal to 0.", `x - ${a} = 0 \\Rightarrow x = ${a},\\quad ${lin(1, -b)} = 0 \\Rightarrow x = ${b}`)
     ];
     return {
       stem: `What are all the solutions of $x(x - ${a}) = ${b < 0 ? "-" : ""}${Math.abs(b) === 1 && b > 0 ? `x - ${a}` : times}$?`,
@@ -606,7 +679,7 @@ export const u3s7: SkillGen = {
       },
       steps,
       fadedSteps: faded(steps),
-      hints: ["Never divide by an expression that can be zero."],
+      hints: ["Never divide by an expression that can be zero.", `Subtract the right side so that one side is 0. Both terms then share the factor $x - ${a}$.`],
       params: { variant, a, b }
     };
   },

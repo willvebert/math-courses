@@ -5,8 +5,8 @@
  */
 import { Rational } from "@vdm/math-kernel";
 import type { ProblemObject, VisualSpec } from "@vdm/contracts";
-import { R, choiceIntegrity, co, faded, fits, gcd, rs, sample, tex, valueAt, type Cand, type Draft, type SkillGen } from "./kit.ts";
-import { sg, st, ws } from "./kit2.ts";
+import { R, choiceIntegrity, co, faded, fits, par, rs, sample, tex, valueAt, type Cand, type Draft, type SkillGen } from "./kit.ts";
+import { chain, div, fracEq, sg, st, subAt, undo, ws } from "./kit2.ts";
 import { mcq } from "./hard.ts";
 
 /** Prefix of `variant` on every question from this file. */
@@ -47,8 +47,11 @@ const slopeGraph: SkillGen = {
         band: 3,
         spr: true,
         answer: rs(m),
-        steps: [st("Read each point from the numbers on the axes, not by counting boxes.", `${pt(pts[0]!)},\\ ${pt(pts[1]!)}`), st("Divide the change in $y$ by the change in $x$.", `m = \\frac{${rise}}{${run}}${m.d === 1n || gcd(rise, run) > 1 ? ` = ${tex(m)}` : ""}`)],
-        hints: ["Look at the numbers on both axes. Is one box worth the same amount on each?", "Read the coordinates of the two marked points, and then use the slope formula."],
+        steps: [
+          st("Read each point from the numbers on the axes, not by counting boxes.", `${pt(pts[0]!)},\\ ${pt(pts[1]!)}`),
+          st("Divide the change in $y$ by the change in $x$.", `m = \\frac{${b + rise} - ${par(b)}}{${run} - 0} = ${fracEq(rise, run)}`)
+        ],
+        hints: ["Look at the numbers on both axes. Is one box worth the same amount on each?", `One marked point is $${pt(pts[0]!)}$. Read the other one from the numbers on the axes, and then divide the change in $y$ by the change in $x$.`],
         traps: [
           { tag: "axis_scale_counting_trap", match: rs(boxes), feedback: `This counts boxes. Each box is 1 unit wide but ${box} units tall.` },
           ...(b !== 0 ? [{ tag: "slope_vs_intercept_swap", match: String(b), feedback: "That is the $y$-intercept, not the slope." }] : [])
@@ -95,7 +98,11 @@ const regionGraph: SkillGen = {
       const says = (h: Half): string => `a ${h.dashed ? "dashed" : "solid"} line through ${say([0, h.b])} and ${say([1, h.m + h.b])}, with shading ${h.side} it`;
       const sign = (h: Half): string => (h.side === "above" ? (h.dashed ? ">" : "\\ge") : h.dashed ? "<" : "\\le");
       const why = (h: Half): string => `y ${sign(h)} ${co(h.m)} ${sg(h.b)}`;
-      const steps = [st("Write the inequality for each edge. A solid edge is included, and a dashed edge is not.", `${why(low)},\\quad ${why(high)}`), st("Check the point in both inequalities.", `${pt(key)}:\\ ${key[1]} ${sign(low)} ${low.m * key[0] + low.b},\\quad ${key[1]} ${sign(high)} ${high.m * key[0] + high.b}`)];
+      const steps = [
+          st("Write the inequality for each edge. A solid edge is included, and a dashed edge is not.", `${why(low)},\\quad ${why(high)}`),
+          st(`Check $${pt(key)}$ in the first inequality. It is true.`, `${key[1]} ${sign(low)} ${chain(subAt([low.m, low.b], key[0]), low.m * key[0] + low.b)}`),
+          st("Check the same point in the second inequality. It is also true, so the point is a solution.", `${key[1]} ${sign(high)} ${chain(subAt([high.m, high.b], key[0]), high.m * key[0] + high.b)}`)
+        ];
       const cand = (q: Pt, tag: string | null, fb: string): Cand => ({ latex: pt(q), tag, fb });
       return {
         stem: rng.pick(["The shaded region shown represents the solutions to a system of two linear inequalities. Which ordered pair $(x, y)$ is a solution to the system?", "A system of two linear inequalities is graphed in the $xy$-plane shown, where the shaded region represents all of its solutions. Which ordered pair $(x, y)$ is a solution to the system?", "In the $xy$-plane shown, the shaded region is the set of all solutions to a system of two linear inequalities. Which point $(x, y)$ is a solution to the system?"]),
@@ -107,7 +114,7 @@ const regionGraph: SkillGen = {
         steps,
         fadedSteps: faded(steps),
         wordScaffold: ws({ target: "a point that makes both inequalities true", clues: [["shaded region", "all solutions"], ["solid line", "included"], ["dashed line", "not included"]], good: "$(x, y)$ = a point in the shaded region or on its solid edge", bad: "$(x, y)$ = any point on either line", anchorQ: "Is a point on a dashed line a solution?", anchorA: "No", trans: [["first edge", why(low)], ["second edge", why(high)]], canon: `y=${low.m}x${low.b}`, latex: `${why(low)},\\ ${why(high)}`, sanityQ: "Does the point make both inequalities true?" }),
-        hints: ["Plot each choice. Is it in the shaded region?", "What does a dashed line tell you about the points on it?"],
+        hints: ["Plot each choice. Is it in the shaded region?", `The dashed line passes through $${pt([0, dash.b])}$ and $${pt([1, dash.m + dash.b])}$. What does a dashed line tell you about the points on it?`],
         params: { variant: "graph-region" }
       };
     }),
@@ -140,8 +147,13 @@ const zerosGraph: SkillGen = {
         band: 4,
         spr: true,
         answer: String(ans),
-        steps: [st("Read the zeros from the $x$-intercepts.", z.map((r) => `x = ${r}`).join(",\\ ")), st("Each zero gives a factor.", `${name}(x) = ${z.map(factor).join("")}`), st("Substitute $0$ for $x$.", `${name}(0) = ${z.map(minus).join("")} = ${ans}`)],
-        hints: ["Where does the graph cross the $x$-axis?", "If the graph crosses at $x = r$, then $(x - r)$ is a factor."],
+        steps: [
+          st("Read the zeros from the $x$-intercepts.", z.map((r) => `x = ${r}`).join(",\\ ")),
+          st("Each zero gives a factor.", `${name}(x) = ${z.map(factor).join("")}`),
+          st("Substitute $0$ for $x$.", `${name}(0) = ${z.map(minus).join("")}`),
+          st("Multiply.", `${name}(0) = ${z.map((r) => `(${-r})`).join("")} = ${ans}`)
+        ],
+        hints: ["Where does the graph cross the $x$-axis?", `The graph crosses at $x = ${z[0]}$, so one factor is $${factor(z[0])}$. Find the other two factors, and then put in $0$ for $x$.`],
         traps: [{ tag: "factor_root_sign_flip", match: String(-ans), feedback: "A zero at $x = r$ gives the factor $(x - r)$, so check each sign." }],
         params: { variant: "graph-zeros" }
       };
@@ -182,8 +194,14 @@ const parabolaGraph: SkillGen = {
             { latex: eq(a, h, -k), tag: null, fb: "Check the $y$-coordinate of the vertex." }
           ]
         },
-        steps: [st("Read the vertex and use vertex form.", `y = a(x ${sg(-h)})^2 ${sg(k)}`), st(`Substitute the second marked point, $${pt(second)}$.`, `${second[1]} = a(${step})^2 ${sg(k)}`), st("Solve for $a$.", `a = ${tex(a)}`)],
-        hints: ["Which marked point is the vertex?", "Put the other marked point into $y = a(x - h)^2 + k$ to find $a$."],
+        steps: [
+          st(`Read the vertex, $${pt([h, k])}$, and use vertex form.`, `y = a(x ${sg(-h)})^2 ${sg(k)}`),
+          st(`Substitute the second marked point, $${pt(second)}$.`, `${second[1]} = a(${second[0]} ${sg(-h)})^2 ${sg(k)} \\Rightarrow ${second[1]} = ${co(step * step, "a")} ${sg(k)}`),
+          st(`${undo(k)}.`, `${second[1] - k} = ${co(step * step, "a")}`),
+          ...div(step * step, second[1] - k, "a"),
+          st("Put $a$ into the equation.", eq(a, h, k))
+        ],
+        hints: ["Which marked point is the vertex?", `The marked point that is not the vertex is $${pt(second)}$. Put it into $y = a(x - h)^2 + k$, with the vertex as $(h, k)$, to find $a$.`],
         params: { variant: "graph-parabola" }
       };
     }),
@@ -214,12 +232,16 @@ const shiftGraph: SkillGen = {
       const [F, G] = rng.pick([["f", "g"], ["g", "h"], ["p", "q"]]) as [string, string];
       const d = mcq(rng, 4, `The graph of $y = ${F}(x)$ is shown. The function $${G}$ is defined by $${G}(x) = ${F}(x ${sg(-h)}) ${sg(k)}$. What is the value of $${G}(${x})$?`, R(v + k),
         [[flip + k, "horiz_shift_direction_flip", `This uses $${F}(${x + h})$. The input is $${x} ${sg(-h)} = ${x - h}$.`], [same + k, null, `This leaves out the change inside the parentheses.`], [v, null, `This is $${F}(${x - h})$; the ${k > 0 ? "addition" : "subtraction"} of ${Math.abs(k)} is missing.`], [v - k, null, "Check the sign of the number outside the parentheses."], [flip - k, null, "Check both signs."]],
-        [st(`Substitute $${x}$ into $${G}$.`, `${G}(${x}) = ${F}(${x} ${sg(-h)}) ${sg(k)} = ${F}(${x - h}) ${sg(k)}`), st("Read the value from the graph.", `${F}(${x - h}) = ${v}`), st("Finish the calculation.", `${v} ${sg(k)} = ${v + k}`)], "", { variant: "graph-shift", h, k, x });
+        [
+          st(`Substitute $${x}$ into $${G}$.`, `${G}(${x}) = ${F}(${x} ${sg(-h)}) ${sg(k)} = ${F}(${x - h}) ${sg(k)}`),
+          st(`Find $x = ${x - h}$ on the graph, and read the height there.`, `${F}(${x - h}) = ${v}`),
+          st("Finish the calculation.", `${v} ${sg(k)} = ${v + k}`)
+        ], [], { variant: "graph-shift", h, k, x });
       if (!d) return null;
       return {
         ...d,
         variant: "graph-shift",
-        hints: [`What input does $${F}$ get when $x = ${x}$?`, `Find that input on the $x$-axis, and read $${F}$ there.`],
+        hints: [`What input does $${F}$ get when $x = ${x}$?`, `Work out $${x} ${sg(-h)}$, and read $${F}$ at that $x$-value on the graph. Then ${k > 0 ? "add" : "subtract"} ${Math.abs(k)}.`],
         visual: custom("sat-graph", { window: [-7, 7, -7, 7], grid: [1, 1], numbers: [2, 2], curves: [{ kind: "poly", pts }], points: pts, alt: `Graph of y = ${F}(x), made of line segments that join the marked points ${pts.map(say).join(", ")}.` })
       };
     }),
@@ -257,7 +279,14 @@ const dotPlot: SkillGen = {
       const ans = rs(diff.abs());
       const [title, shows, noun] = rng.pick(COUNTS);
       const sum = v.reduce((a, b) => a + b, 0);
-      const steps = [st("Multiply each value by its number of dots, and add.", `${values.map((x, i) => `${x}(${times[i]})`).join(" + ")} = ${sum}`), st("Divide by the number of dots to get the mean.", `\\frac{${sum}}{${n}} = ${tex(mean)}`), st(n % 2 ? `The median is the value of dot number ${(n + 1) / 2}, counting from the left.` : `The median is halfway between dots number ${n / 2} and ${n / 2 + 1}, counting from the left.`, `${tex(med)}`), st("Subtract.", more ? `${tex(mean)} - ${tex(med)} = ${tex(diff.abs())}` : `${tex(med)} - ${tex(mean)} = ${tex(diff.abs())}`)];
+      const first = values.findIndex((x) => x > 0);
+      const steps = [
+          st("Multiply each value by its number of dots.", values.map((x, i) => `${x} \\cdot ${times[i]}`).join(" + ")),
+          st("Add the products.", `${values.map((x, i) => x * times[i]!).join(" + ")} = ${sum}`),
+          st("Divide by the number of dots to get the mean.", fracEq(sum, n)),
+          n % 2 ? st(`There are ${n} dots, so the median is the value of dot number ${(n + 1) / 2}, counting from the left.`, `${tex(med)}`) : st(`There are ${n} dots, so the median is halfway between dots number ${n / 2} and ${n / 2 + 1}, counting from the left.`, `\\frac{${v[n / 2 - 1]} + ${v[n / 2]}}{2} = ${tex(med)}`),
+          st("Subtract.", more ? `${tex(mean)} - ${tex(med)} = ${tex(diff.abs())}` : `${tex(med)} - ${tex(mean)} = ${tex(diff.abs())}`)
+        ];
       const flat = meanOf(values).sub(middle(values)).abs();
       return {
         stem: `The dot plot shows ${shows.replace("$N", String(n))}. How much ${more ? "greater" : "less"} is the mean number of ${noun} than the median number of ${noun}?`,
@@ -269,7 +298,7 @@ const dotPlot: SkillGen = {
         steps,
         fadedSteps: faded(steps),
         wordScaffold: ws({ target: `the difference between the mean and the median number of ${noun}`, units: noun, clues: [[`${n} dots`, "number of values", String(n)], [`${more ? "greater" : "less"} than`, "subtract", "-"]], good: "each dot = one value in the data set", bad: "each number on the line = one value in the data set", anchorQ: "How many dots are there?", anchorA: String(n), trans: [["mean", `\\frac{${sum}}{${n}}`], ["median", tex(med)]], canon: more ? `${sum}/${n}-${rs(med)}` : `${rs(med)}-${sum}/${n}`, latex: more ? `\\frac{${sum}}{${n}} - ${tex(med)}` : `${tex(med)} - \\frac{${sum}}{${n}}` }),
-        hints: ["Each dot is one value, so a column of three dots counts three times.", "Find the mean and the median separately, and then subtract."],
+        hints: ["Each dot is one value, so a column of three dots counts three times.", `For the mean, the dots above ${values[first]} add $${values[first]} \\cdot ${times[first]}$ to the total. Do the same for each column, and divide by ${n}. For the median, count dots from the left to the middle.`],
         traps: [{ tag: "median_unsorted_or_freq_ignored", match: rs(flat), feedback: "Count every dot, not just each number on the line once." }, { tag: "wrong_target_quantity", match: rs(mean), feedback: "That is the mean. The question asks how far it is from the median." }].filter((t) => fits(t.match) && t.match !== ans && t.match !== "0"),
         params: { variant: "graph-dots" }
       };
@@ -315,8 +344,12 @@ const boxPlots: SkillGen = {
         band: 4,
         answer: compare(dm, dr),
         choices: { key: { label: compare(dm, dr) }, wrong: [wrong(-dm, dr, "The median is the line inside the box. Compare those two lines again."), wrong(dm, -dr, "The range is the whole width, from the end of one whisker to the end of the other."), wrong(-dm, -dr, "Compare the lines inside the boxes, and then compare the whole widths.")] },
-        steps: [st("The median is the line inside each box.", `${A[2]} ${dm > 0 ? ">" : "<"} ${B[2]}`), st("The range is the maximum minus the minimum.", `${A[4]} - ${A[0]} = ${A[4]! - A[0]!},\\quad ${B[4]} - ${B[0]} = ${B[4]! - B[0]!}`)],
-        hints: ["Which line in a box plot marks the median?", "The range uses the ends of the whiskers, not the ends of the box."],
+        steps: [
+          st(`The median is the line inside each box: ${A[2]} for A and ${B[2]} for B. The median of A is ${dm > 0 ? "greater" : "less"}.`, `${A[2]} ${dm > 0 ? ">" : "<"} ${B[2]}`),
+          st("The range is the maximum minus the minimum.", `${A[4]} - ${A[0]} = ${A[4]! - A[0]!},\\quad ${B[4]} - ${B[0]} = ${B[4]! - B[0]!}`),
+          st(`Compare the ranges. The range of A is ${dr > 0 ? "greater" : "less"}.`, `${A[4]! - A[0]!} ${dr > 0 ? ">" : "<"} ${B[4]! - B[0]!}`)
+        ],
+        hints: ["Which line in a box plot marks the median?", `For data set A, the line inside the box is at ${A[2]}, and the whiskers end at ${A[0]} and ${A[4]}. Read the same three numbers for data set B.`],
         params: { variant: "graph-boxes" }
       };
     }),
@@ -353,9 +386,13 @@ const scatterPlot: SkillGen = {
       const pred = b + m * x0;
       const act = pred + off;
       const [xTitle, yTitle, about, at] = rng.pick(PAIRS);
-      const steps = [st("Read the point's height. This is the actual value.", String(act)), st("Read the height of the line at the same place. This is the predicted value.", String(pred)), st("Residual is actual minus predicted.", `${act} - ${pred} = ${off}`)];
+      const steps = [
+          st(`Read the height of the point at ${x0} ${at}. This is the actual value.`, String(act)),
+          st("Read the height of the line at the same place. This is the predicted value.", String(pred)),
+          st(`Residual is actual minus predicted. The point is ${off > 0 ? "above" : "below"} the line, so the residual is ${off > 0 ? "positive" : "negative"}.`, `${act} - ${pred} = ${off}`)
+        ];
       const d = mcq(rng, 3, `The scatterplot shows the relationship between ${about}. A line of best fit is also shown. For the data point at ${x0} ${at}, what is the residual?`, R(off),
-        [[-off, "residual_order_reversed", "Subtract the predicted value from the actual value, not the other way round."], [act, "wrong_target_quantity", "This is the actual value."], [pred, "wrong_target_quantity", "This is the value the line predicts."], [act + pred, null, "A residual is a difference, not a sum."], [-act, null, "Compare the point with the line at the same place."], [-pred, null, "Compare the point with the line at the same place."]], steps, "", { variant: "graph-residual", x0 });
+        [[-off, "residual_order_reversed", "Subtract the predicted value from the actual value, not the other way round."], [act, "wrong_target_quantity", "This is the actual value."], [pred, "wrong_target_quantity", "This is the value the line predicts."], [act + pred, null, "A residual is a difference, not a sum."], [-act, null, "Compare the point with the line at the same place."], [-pred, null, "Compare the point with the line at the same place."]], steps, [], { variant: "graph-residual", x0 });
       if (!d) return null;
       const line: Pt[] = [[0, b], [10, b + 10 * m]];
       return {
@@ -363,7 +400,7 @@ const scatterPlot: SkillGen = {
         variant: "graph-residual",
         fadedSteps: faded(steps),
         wordScaffold: ws({ target: "the residual", units: yTitle.toLowerCase(), clues: [[`data point at ${x0} ${at}`, "actual value", String(act)], ["line of best fit", "predicted value", String(pred)]], good: "$r$ = actual minus predicted", bad: "$r$ = predicted minus actual", anchorQ: `What does the line predict at ${x0} ${at}?`, anchorA: String(pred), trans: [["actual value", String(act)], ["predicted value", String(pred)]], canon: `${act}-${pred}`, latex: `${act} - ${pred}`, sanityQ: "Is the point above the line?", sanityA: off > 0 ? "Yes, so the residual is positive." : "No, so the residual is negative." }),
-        hints: ["A residual compares a data point with the line of best fit.", "Read the point and the line at the same place on the horizontal axis."],
+        hints: ["A residual compares a data point with the line of best fit.", `At ${x0} on the horizontal axis, the line of best fit is at a height of ${pred}. Read the height of the data point there, and then subtract the line's height.`],
         visual: custom("sat-graph", { window: [0, 10, 0, 140], grid: [1, 10], numbers: [2, 20], xTitle, yTitle, curves: [{ kind: "line", m, b, tone: "secondary" }], points: pts, alt: `Scatterplot of ${yTitle.toLowerCase()} by ${xTitle.toLowerCase()}. Data points: ${pts.map(say).join(", ")}. The line of best fit passes through ${line.map(say).join(" and ")}.` })
       };
     }),
