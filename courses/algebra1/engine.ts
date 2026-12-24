@@ -262,7 +262,7 @@ export function getRefresher(refId: Alg1RefresherId, seed: number, surface: Surf
       const c = rng.int(2, 7);
       const xCoeff = k * a + c;
       const constTerm = k * b;
-      const ans = `${xCoeff}x ${constTerm >= 0 ? "+" : "-"} ${Math.abs(constTerm)}`;
+      const ans = `${fmtCoeffVar(xCoeff, "x", true)} ${fmtSigned(constTerm, xCoeff === 0)}`.trim();
       draft = {
         answerType: "expression",
         canonical: ans,
@@ -274,7 +274,7 @@ export function getRefresher(refId: Alg1RefresherId, seed: number, surface: Surf
         hints: [`Distribute $${k}$ to BOTH terms inside the parentheses, then combine $x$-terms.`],
         steps: [
           { latex: `${k * a}x + ${constTerm} + ${c}x`, annotation: `Distribute $${k}$ to both terms: $${k} \\cdot ${a}x = ${k * a}x$ and $${k} \\cdot (${b}) = ${constTerm}$.` },
-          { latex: `${fmtCoeffVar(xCoeff, "x", true)} ${fmtSigned(constTerm, xCoeff === 0)}`.trim(), annotation: `Combine like $x$-terms: $${k * a}x + ${c}x = ${fmtCoeffVar(xCoeff, "x", true) || "0"}$.` }
+          { latex: ans, annotation: `Combine like $x$-terms: $${k * a}x + ${c}x = ${fmtCoeffVar(xCoeff, "x", true) || "0"}$.` }
         ]
       };
       break;

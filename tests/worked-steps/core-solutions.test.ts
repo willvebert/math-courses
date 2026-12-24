@@ -4,6 +4,7 @@
  * `prealgebra.test.ts` and `algebra1.test.ts` check each statement of the algebra on study questions.
  */
 import type { CourseEngine, ProblemObject } from "@vdm/contracts";
+import { gradeResponse } from "@vdm/math-kernel";
 import { describe, expect, it } from "vitest";
 import { ALG1_SKILLS } from "../../courses/algebra1/curriculum.ts";
 import { engine as algebra1, getRefresher } from "../../courses/algebra1/engine.ts";
@@ -38,7 +39,7 @@ function arithmetic(p: ProblemObject): string[] {
 function reaches(p: ProblemObject): boolean {
   const last = p.steps.slice(-3);
   const end = squash(last.map((s) => `${s.latex ?? ""} ${s.annotation}`).join(" "));
-  const answer = squash(p.answer.latex ?? p.answer.canonical).replace(/^0x\+?/, "").replace(/(?<![\d.])1(?=x)/g, "");
+  const answer = squash(p.answer.latex ?? p.answer.canonical);
   const solved = /^([a-z])(=|<|>|\\leq?|\\geq?)(.+)$/.exec(answer);
   if (end.includes(answer)) return true;
   if (solved && last.some((s) => squash(s.latex ?? "").startsWith(solved[1]! + solved[2]!) && squash(s.latex ?? "").endsWith(`=${solved[3]}`))) return true;
@@ -114,6 +115,22 @@ describe("algebra1: questions outside the skill lists", () => {
   it.each(["REF.INT_FRAC", "REF.DIST_LIKE", "REF.SLOPE_INT", "REF.POWERS", "REF.SQUARES"] as const)("%s", (ref) => {
     for (const seed of SEEDS) expect(problems(getRefresher(ref, seed, "study"))).toEqual([]);
   });
+});
+
+it("writes the distribution refresher's answer without 0x or 1x, and still accepts those forms", () => {
+  const seen = new Set<string>();
+  for (let seed = 1; seed <= 400; seed++) {
+    const { answer, promptLatex } = getRefresher("REF.DIST_LIKE", seed, "study");
+    const [k, a, b, c] = promptLatex!.match(/-?\d+/g)!.map(Number) as [number, number, number, number];
+    const x = k * a + c;
+    const n = k * b;
+    expect(answer.canonical).toBe(x === 0 ? `${n}` : `${Math.abs(x) === 1 ? (x < 0 ? "-" : "") : x}x + ${n}`);
+    expect(answer.latex).toBe(answer.canonical);
+    for (const typed of [answer.canonical, `${x}x + ${n}`, `${n} + ${x}x`]) expect(gradeResponse(typed, answer).status, typed).toBe("correct");
+    expect(gradeResponse(`${x + 1}x + ${n}`, answer).status).toBe("incorrect");
+    if (Math.abs(x) <= 1) seen.add(String(x));
+  }
+  expect([...seen].sort()).toEqual(["-1", "0", "1"]);
 });
 
 describe("the checks themselves", () => {

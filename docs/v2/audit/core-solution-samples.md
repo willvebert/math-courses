@@ -4,6 +4,7 @@ These are samples from the Prealgebra and Algebra 1 part of item 19 of the fix p
 
 - **524 samples** from the 93 skills whose solutions changed, plus the find-the-mistake and refresher questions.
 - **Nothing else changed.** 69,914 generated questions were compared with the version before this work: practice, phone drill, tests, printed sheets, "try another like this" and refreshers. Every question, figure, choice, answer, difficulty level, hint and wrong-answer explanation is identical. Only the solutions, and the partly worked practice made from them, differ.
+- **One answer fix came afterward**, at the owner's request. The "Distribution & Like Terms" refresher now shows its answer as $x + 12$, $-x + 20$ or $12$, not $1x + 12$, $-1x + 20$ or $0x + 12$. The value is the same.
 - Questions about a choice of method or an idea explain the details that decide the answer. They have no calculation added for show.
 - **Left as they were**, because every step already used the question's own numbers or symbols: Prealgebra 1.1 Signed numbers & absolute value; Algebra 1 1.2 Standard Form & Intercepts; Algebra 1 1.5 Literal Equations & Formula Rearrangement; Algebra 1 3.3 Key Features of Graphs; Algebra 1 3.4 Average Rate of Change Over an Interval; Algebra 1 3.5 Absolute-Value & Simple Piecewise Graphs; Algebra 1 3.6 Arithmetic Sequences; Algebra 1 4.1 Exponent Fluency Review & Rational Exponents; Algebra 1 9.1 Dot Plots, Box Plots, IQR & Outliers; Algebra 1 9.4 Scatter Plots, Line of Best Fit & Residuals.
 
@@ -10512,7 +10513,7 @@ Refresher (Distribution & Like Terms): Simplify:
 
 $-4(2x -5) + 7x$
 
-**Answer:** $-1x + 20$
+**Answer:** $-x + 20$
 
 **Before**
 
@@ -10530,7 +10531,7 @@ Refresher (Distribution & Like Terms): Simplify:
 
 $-3(2x -4) + 7x$
 
-**Answer:** $1x + 12$
+**Answer:** $x + 12$
 
 **Before**
 
@@ -10548,7 +10549,7 @@ Refresher (Distribution & Like Terms): Simplify:
 
 $-2(3x -6) + 6x$
 
-**Answer:** $0x + 12$
+**Answer:** $12$
 
 **Before**
 
