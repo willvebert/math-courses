@@ -263,9 +263,9 @@ function genU3S4(rng: Rng, surface: Surface): RawDraft {
       { label: r`$\frac{b - a}{f(b) - f(a)}$`, correct: false }
     ],
     concreteCheck: { prompt: `What is the run $b - a$ for $[${a}, ${b}]$?`, answer: String(dx) },
-    translationSteps: [{ english: "Change in output divided by change in input", mathLatex: `\\frac{${fb} - ${paren(fa)}}{${b} - ${paren(a)}} = ${ansLat}` }],
+    translationSteps: [{ english: "Change in output divided by change in input", mathLatex: `\\frac{f(${b}) - f(${a})}{${b} - ${paren(a)}}` }],
     modelCanonical: ansCanon,
-    modelLatex: ansLat,
+    modelLatex: r`\frac{f(b) - f(a)}{b - a}`,
     unitLabel: "",
     sanityQuestion: `Did you divide by $\\Delta x = ${dx}$ instead of $1$?`,
     sanityAnswer: `Yes, $\\Delta x = ${b} - ${paren(a)} = ${dx}$.`,
@@ -395,12 +395,12 @@ function genU3S6(rng: Rng, surface: Surface): RawDraft {
       { label: "Because arithmetic sequences always start at $n = 0$", correct: false }
     ],
     concreteCheck: { prompt: `How many steps of $d$ take you from $a_1$ to $a_4$?`, answer: "3" },
-    translationSteps: [{ english: "Explicit formula $a_n = a_1 + (n - 1)d$", mathLatex: `a_{${n}} = ${a1} + (${n} - 1)(${d}) = ${an}` }],
+    translationSteps: [{ english: "Explicit formula $a_n = a_1 + (n - 1)d$", mathLatex: `a_{${n}} = ${a1} + (${n} - 1)(${d})` }],
     modelCanonical: String(an),
-    modelLatex: String(an),
+    modelLatex: "a_n = a_1 + (n - 1)d",
     unitLabel: "",
     sanityQuestion: `Since $d = ${d}$, should $a_{${n}}$ be ${d > 0 ? "greater" : "less"} than $a_1 = ${a1}$?`,
-    sanityAnswer: `Yes, ${an} is ${d > 0 ? "greater" : "less"} than ${a1}.`,
+    sanityAnswer: `Yes. Each step ${d > 0 ? "adds" : "subtracts"} ${Math.abs(d)}, so every later term is ${d > 0 ? "greater" : "less"} than $a_1$.`,
     unitTrapCheck: "Use $(n - 1)$, not $n$, when starting from $a_1$."
   };
 
@@ -540,7 +540,7 @@ function genU4S3(rng: Rng, surface: Surface): RawDraft {
       targetPrompt: `Find the annual multiplier $b$ for a ${pct}% ${isDecay ? "decrease" : "increase"}.`,
       targetQuantity: "growth/decay factor $b$",
       targetUnits: "",
-      noisePhrases: ["annual tracker"],
+      noisePhrases: [],
       cluePhrases: [
         { text: `Starting value ${init}`, role: "initial amount $a$", mathPiece: String(init) },
         { text: `${pct}% ${isDecay ? "decrease" : "increase"} per year`, role: `rate $r = ${(pct / 100).toFixed(2)}$`, mathPiece: `b = 1 ${isDecay ? "-" : "+"} ${(pct / 100).toFixed(2)}` }
@@ -552,12 +552,12 @@ function genU4S3(rng: Rng, surface: Surface): RawDraft {
         { label: isDecay ? "$b = 1 + r$" : "$b = 1 - r$", correct: false }
       ],
       concreteCheck: { prompt: `Is the multiplier ${isDecay ? "less" : "greater"} than 1?`, answer: "Yes" },
-      translationSteps: [{ english: `Convert ${pct}% to decimal and ${isDecay ? "subtract from" : "add to"} 1`, mathLatex: `b = ${multStr}` }],
+      translationSteps: [{ english: `Convert ${pct}% to decimal and ${isDecay ? "subtract from" : "add to"} 1`, mathLatex: `b = 1 ${isDecay ? "-" : "+"} ${pct / 100}` }],
       modelCanonical: multStr,
-      modelLatex: multStr,
+      modelLatex: `b = 1 ${isDecay ? "-" : "+"} r`,
       unitLabel: "",
       sanityQuestion: `For ${isDecay ? "decay" : "growth"}, should $b$ be ${isDecay ? "between 0 and 1" : "greater than 1"}?`,
-      sanityAnswer: `Yes, $b = ${multStr}$.`,
+      sanityAnswer: `Yes. If your $b$ is ${isDecay ? "not between 0 and 1" : "1 or less"}, check your steps.`,
       unitTrapCheck: "Never plug the raw rate $r$ in as the base $b$."
     };
 
@@ -691,7 +691,7 @@ function genU4S5(rng: Rng, surface: Surface): RawDraft {
     noisePhrases: [],
     cluePhrases: [
       { text: "Equal $x$-steps ($\\Delta x = 1$)", role: "uniform spacing", mathPiece: "x = 0, 1, 2, 3" },
-      { text: `Outputs: ${rows.map((row) => row[1]).join(", ")}`, role: "test differences vs. ratios", mathPiece: isExp ? `\\times ${step}` : `+ ${step * 3}` }
+      { text: `Outputs: ${rows.map((row) => row[1]).join(", ")}`, role: "test differences vs. ratios", mathPiece: "" }
     ],
     varPrompt: "How do you distinguish linear from exponential data in an evenly spaced table?",
     varOptions: [
@@ -699,9 +699,12 @@ function genU4S5(rng: Rng, surface: Surface): RawDraft {
       { label: "Linear has constant ratios; exponential has constant differences", correct: false }
     ],
     concreteCheck: { prompt: `What is $f(1) - f(0)$?`, answer: String(Number(rows[1]![1]) - Number(rows[0]![1])) },
-    translationSteps: [{ english: isExp ? "Constant ratio between consecutive rows" : "Constant difference between consecutive rows", mathLatex: isExp ? `f(x) = ${start} \\cdot ${step}^x` : `f(x) = ${step * 3}x + ${start}` }],
+    translationSteps: [
+      { english: "If consecutive differences are equal, the model is linear", mathLatex: "f(x) = mx + b" },
+      { english: "If consecutive ratios are equal, the model is exponential", mathLatex: r`f(x) = a \cdot b^x` }
+    ],
     modelCanonical: choices.find((c) => c.isCorrect)!.id,
-    modelLatex: isExp ? `f(x) = ${start} \\cdot ${step}^x` : `f(x) = ${step * 3}x + ${start}`,
+    modelLatex: r`f(x) = mx + b \quad \text{or} \quad f(x) = a \cdot b^x`,
     unitLabel: "",
     sanityQuestion: "Over the long run, which grows faster: an exponential function with $b > 1$ or any linear function?",
     sanityAnswer: "Exponential growth eventually overtakes every linear function.",

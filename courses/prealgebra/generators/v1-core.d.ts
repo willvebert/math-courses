@@ -14,6 +14,8 @@ export interface RawWordScaffold {
   modelCanonical: string;
   modelLatex: string;
   unitLabel?: string;
+  exampleQuestion: string;
+  exampleAnswer: string;
   sanityQuestion: string;
   sanityAnswer: string;
 }

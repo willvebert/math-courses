@@ -352,7 +352,7 @@ function genU8S5(rng: Rng, surface: Surface): RawDraft {
     targetPrompt: `Find the fall time $t = \\sqrt{h/16}$ from $h = ${h}$ feet.`,
     targetQuantity: "fall time $t$",
     targetUnits: "seconds",
-    noisePhrases: ["dropped from rest"],
+    noisePhrases: [],
     cluePhrases: [{ text: `Drop height $h = ${h}$ ft`, role: "input to radical formula", mathPiece: `t = \\sqrt{${h}/16}` }],
     varPrompt: "What order of operations computes $\\sqrt{h/16}$?",
     varOptions: [
@@ -360,12 +360,12 @@ function genU8S5(rng: Rng, surface: Surface): RawDraft {
       { label: "Take $\\sqrt{h}$ and divide by 16", correct: false }
     ],
     concreteCheck: { prompt: "If $h = 64$, what is $\\sqrt{64/16}$?", answer: "2" },
-    translationSteps: [{ english: `Substitute $h = ${h}$`, mathLatex: `t = \\sqrt{\\frac{${h}}{16}} \\approx ${rounded.toFixed(2)}` }],
+    translationSteps: [{ english: `Substitute $h = ${h}$`, mathLatex: `t = \\sqrt{\\frac{${h}}{16}}` }],
     modelCanonical: rounded.toFixed(2),
-    modelLatex: rounded.toFixed(2),
+    modelLatex: r`t = \sqrt{\frac{h}{16}}`,
     unitLabel: "seconds",
     sanityQuestion: `Since ${h} > 16, should the fall time be greater than 1 second?`,
-    sanityAnswer: `Yes: ${rounded.toFixed(2)} s > 1 s.`,
+    sanityAnswer: `Yes. $\\frac{${h}}{16}$ is greater than 1, so its square root is too.`,
     unitTrapCheck: "Round to the nearest hundredth."
   };
 
@@ -421,10 +421,6 @@ function genU9S1(rng: Rng): RawDraft {
     promptText: askFence
       ? `Find the **upper outlier fence** ($Q_3 + 1.5 \\cdot \\text{IQR}$) for the dataset: $${unsorted.join(",\\ ")}$.`
       : `Find the **interquartile range (IQR)** for the dataset: $${unsorted.join(",\\ ")}$.`,
-    visual: {
-      type: "algebra-box-plot",
-      data: { title: "Distribution Summary", min: sorted[0]!, q1, median: med, q3, max: sorted[10]!, outliers: [] }
-    },
     hints: [
       "Sort all 11 values from smallest to largest first.",
       `The median is the 6th value ($${med}$); $Q_1$ is the median of the lower 5 values ($${q1}$) and $Q_3$ is the median of the upper 5 values ($${q3}$).`
@@ -548,8 +544,8 @@ function genU9S3(rng: Rng, surface: Surface): RawDraft {
     targetUnits: "",
     noisePhrases: [],
     cluePhrases: [
-      { text: askRowCond ? "given the student rode the Bus" : "given the student arrived On Time", role: "restricts denominator to one row/column", mathPiece: `\\text{denom} = ${den}` },
-      { text: "Bus AND On Time cell", role: "numerator", mathPiece: String(num) }
+      { text: askRowCond ? "given the student rode the Bus" : "given the student arrived On Time", role: "restricts denominator to one row/column", mathPiece: "" },
+      { text: "Bus AND On Time cell", role: "numerator", mathPiece: "" }
     ],
     varPrompt: "Which total belongs in the denominator?",
     varOptions: [
@@ -558,12 +554,12 @@ function genU9S3(rng: Rng, surface: Surface): RawDraft {
       { label: askRowCond ? `On Time column total (${c1})` : `Bus row total (${r1})`, correct: false }
     ],
     concreteCheck: { prompt: `How many students are in the "${askRowCond ? "Bus" : "On Time"}" group?`, answer: String(den) },
-    translationSteps: [{ english: "Intersection count divided by condition total", mathLatex: num === rn ? ansLat : `\\frac{${num}}{${den}} = ${ansLat}` }],
+    translationSteps: [{ english: "Intersection count divided by condition total", mathLatex: `\\frac{\\text{Bus and On Time}}{\\text{${askRowCond ? "Bus" : "On Time"} total}}` }],
     modelCanonical: ansCanon,
-    modelLatex: ansLat,
+    modelLatex: r`\frac{\text{count in both}}{\text{condition total}}`,
     unitLabel: "",
     sanityQuestion: "Is a conditional probability always between 0 and 1?",
-    sanityAnswer: `Yes: ${rn}/${rd} is between 0 and 1.`,
+    sanityAnswer: "Yes. The part counted is never larger than its group.",
     unitTrapCheck: "Always identify the GIVEN condition first — that sets the denominator."
   };
 
@@ -612,20 +608,20 @@ function genU9S4(rng: Rng, surface: Surface): RawDraft {
     noisePhrases: [],
     cluePhrases: [
       { text: `Actual point $(${xVal}, ${yActual})$`, role: "observed $y$", mathPiece: `y = ${yActual}` },
-      { text: `Line of best fit $${lineLat}$`, role: "predicted $\\hat{y}$", mathPiece: `\\hat{y} = ${yHat}` }
+      { text: `Line of best fit $${lineLat}$`, role: "predicted $\\hat{y}$", mathPiece: lineLat }
     ],
     varPrompt: "Which subtraction order defines a residual?",
     varOptions: [
       { label: "Actual minus Predicted ($y - \\hat{y}$)", correct: true },
       { label: "Predicted minus Actual ($\\hat{y} - y$)", correct: false }
     ],
-    concreteCheck: { prompt: `What is the predicted value $\\hat{y}$ at $x = ${xVal}$?`, answer: String(yHat) },
-    translationSteps: [{ english: "Subtract predicted from actual", mathLatex: `e = ${yActual} - ${yHatSub} = ${resid}` }],
+    concreteCheck: { prompt: "What is the predicted value $\\hat{y}$ at $x = 1$?", answer: `$${m}(1) + ${b} = ${m + b}$` },
+    translationSteps: [{ english: "Subtract predicted from actual", mathLatex: `e = ${yActual} - \\hat{y}` }],
     modelCanonical: String(resid),
-    modelLatex: String(resid),
+    modelLatex: r`e = y - \hat{y}`,
     unitLabel: "",
-    sanityQuestion: `Because the actual point is ${resid > 0 ? "above" : "below"} the line, should the residual be ${resid > 0 ? "positive" : "negative"}?`,
-    sanityAnswer: `Yes, $e = ${resid}$.`,
+    sanityQuestion: "Look at the graph. Is the actual point above or below the line, and does the sign of your residual match?",
+    sanityAnswer: "A point above the line has a positive residual. A point below the line has a negative residual.",
     unitTrapCheck: "Always do Actual minus Predicted (A before P)."
   };
 

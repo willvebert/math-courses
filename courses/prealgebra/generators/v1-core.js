@@ -1007,6 +1007,7 @@
       misconceptions: (spec.misconceptions || []).map((m) => ({ ...m, feedback: cleanPlainMath(m.feedback) })),
       choices: choices ? choices.map((c) => ({ ...c, feedback: cleanPlainMath(c.feedback) })) : null,
       wordScaffold: spec.wordScaffold || null,
+      phoneDistractors: spec.phoneDistractors || null,
       proofCheck: spec.proofCheck || null,
       brokenIndex: spec.brokenIndex !== undefined ? spec.brokenIndex : null,
       readinessDomain: meta.readinessDomain
@@ -2828,7 +2829,7 @@
     const k2Str = k2 > 0 ? ` + ${k2}` : ` - ${-k2}`;
     return makeProblem("U4.S4", seed, mode, "fraction", {
       inputType: "equation",
-      promptText: "Clear the fractions using the LCD and solve for x:",
+      promptText: "Clear the fractions using the LCD and solve for x. If your answer is a fraction, write it in lowest terms.",
       promptLatex: `${f1.toLatex()}x${k1Str} = ${f2.toLatex()}x${k2Str}`,
       answer: { type: "equation", canonical: `x = ${ans.toCanonical()}`, latex: `x = ${ans.toLatex()}`, variables: ["x"], meta: {} },
       hints: [
@@ -3001,12 +3002,28 @@
         variables: f.variables,
         meta: { targetVar: f.targetVar }
       },
+      phoneDistractors: f.distractors,
       choices: isDrill ? choices : null,
       hints: f.hints,
       steps: f.steps,
       misconceptions: f.distractors.map((d) => ({ tag: d.misconceptionTag, match: d.label, feedback: d.feedback }))
     });
   };
+
+  /** Whole-number wrong answers to "find v" for the phone, each checked in the question's own equation. */
+  function wrongValues(v, ans, check, candidates) {
+    const slips = [-3, -2, -1, 1, 2, 3].map((k) => ({ value: ans + k, misconceptionTag: "arithmetic_slip", feedback: `Check ${v} = ${ans + k} in the equation: ${check(ans + k)}.` }));
+    return [...candidates, ...slips]
+      .filter((c) => Number.isInteger(c.value) && c.value > 0 && c.value !== ans)
+      .map((c) => ({ value: c.value, label: `${v} = ${c.value}`, latex: `${v} = ${c.value}`, misconceptionTag: c.misconceptionTag, feedback: c.feedback }));
+  }
+
+  /** A worked trial for the word-problem help. It never uses the answer, and never prints the answer's number by chance. */
+  function trialValue(ans, build) {
+    const trials = [2, 3, 4, 5, 6, 7].filter((k) => k !== ans);
+    const clean = trials.find((k) => !new RegExp(`(?<!\\d)${ans}(?!\\d)`).test(Object.values(build(k)).join(" ")));
+    return build(clean ?? trials[0]);
+  }
 
   GENERATORS["U4.S6"] = function (rng, seed, mode, variant) {
     const kind = rng.pick(["flat_rate", "break_even", "perimeter", "consecutive"]);
@@ -3028,8 +3045,12 @@
       return makeProblem("U4.S6", seed, mode, variant || kind, {
         inputType: isDrill ? "choice4" : "equation",
         promptText,
-        promptLatex: isDrill ? "\\text{Choose the break-even equation for } m" : eqLatex,
+        promptLatex: isDrill ? "\\text{Choose the break-even equation for } m" : null,
         answer: { type: "equation", canonical: `m = ${mAns}`, latex: `m = ${mAns}`, variables: ["m"], meta: {} },
+        phoneDistractors: wrongValues("m", mAns, (m) => `Plan A costs $${f1 + r1 * m} and Plan B costs $${f2 + r2 * m}`, [
+          { value: f1 - f2, misconceptionTag: "combined_rate_and_fee", feedback: `${f1 - f2} is the difference in the upfront fees. Divide it by the difference in the monthly rates.` },
+          { value: (f1 + f2) / (r2 - r1), misconceptionTag: "rate_constant_swap", feedback: "Subtract the upfront fees instead of adding them." }
+        ]),
         choices: isDrill ? choices : null,
         wordScaffold: {
           cluePhrases: [
@@ -3043,8 +3064,12 @@
           modelCanonical: eqLatex,
           modelLatex: eqLatex,
           unitLabel: "months",
-          sanityQuestion: `Does ${f1} + ${r1}(${mAns}) equal ${f2} + ${r2}(${mAns})?`,
-          sanityAnswer: `Yes, both equal $${f1 + r1 * mAns}.`
+          ...trialValue(mAns, (k) => ({
+            exampleQuestion: `Try m = ${k}: does ${f1} + ${r1}(${k}) equal ${f2} + ${r2}(${k})?`,
+            exampleAnswer: `No. Plan A costs $${f1 + r1 * k} and Plan B costs $${f2 + r2 * k}, so m is not ${k}.`
+          })),
+          sanityQuestion: `Put your value of m into ${f1} + ${r1}m and into ${f2} + ${r2}m. Do the two totals match?`,
+          sanityAnswer: "If they match, your answer is right. If not, check your steps."
         },
         hints: [
           `Hint 1 (First Move): Set Plan A's total (${f1} + ${r1}m) equal to Plan B's total (${f2} + ${r2}m).`,
@@ -3073,8 +3098,13 @@
       return makeProblem("U4.S6", seed, mode, variant || kind, {
         inputType: isDrill ? "choice4" : "equation",
         promptText,
-        promptLatex: isDrill ? `\\text{Perimeter } P = ${P}\\text{ cm}` : eqLatex,
+        promptLatex: isDrill ? `\\text{Perimeter } P = ${P}\\text{ cm}` : null,
         answer: { type: "equation", canonical: `w = ${w}`, latex: `w = ${w}`, variables: ["w"], meta: {} },
+        phoneDistractors: wrongValues("w", w, (v) => `2(${v}) + 2(${v + extra}) = ${4 * v + 2 * extra}, not ${P}`, [
+          { value: w + extra, misconceptionTag: "perimeter_half_trap", feedback: `${w + extra} cm is the length. The question asks for the width.` },
+          { value: (P - extra) / 2, misconceptionTag: "perimeter_half_trap", feedback: "Perimeter includes BOTH lengths and BOTH widths." },
+          { value: P / 4, misconceptionTag: "perimeter_half_trap", feedback: `The sides are not all equal: each length is ${extra} cm more than the width.` }
+        ]),
         choices: isDrill ? choices : null,
         wordScaffold: {
           cluePhrases: [
@@ -3086,8 +3116,12 @@
           modelCanonical: eqLatex,
           modelLatex: eqLatex,
           unitLabel: "cm",
-          sanityQuestion: `Check: 2(${w}) + 2(${w + extra}) = ${P}?`,
-          sanityAnswer: `Yes, ${2 * w} + ${2 * (w + extra)} = ${P}.`
+          ...trialValue(w, (k) => ({
+            exampleQuestion: `Try w = ${k}: does 2(${k}) + 2(${k} + ${extra}) equal ${P}?`,
+            exampleAnswer: `No. ${2 * k} + ${2 * (k + extra)} = ${4 * k + 2 * extra}, so w is not ${k}.`
+          })),
+          sanityQuestion: `Put your value of w into 2w + 2(w + ${extra}). Do you get ${P}?`,
+          sanityAnswer: "If you do, your answer is right. If not, check your steps."
         },
         hints: [
           `Hint 1 (First Move): Use P = 2l + 2w with l = w + ${extra}: ${eqLatex}.`,
@@ -3117,8 +3151,12 @@
       return makeProblem("U4.S6", seed, mode, variant || kind, {
         inputType: isDrill ? "choice4" : "equation",
         promptText,
-        promptLatex: isDrill ? `\\text{Sum of 3 consecutive integers} = ${sum}` : eqLatex,
+        promptLatex: isDrill ? `\\text{Sum of 3 consecutive integers} = ${sum}` : null,
         answer: { type: "equation", canonical: `n = ${n}`, latex: `n = ${n}`, variables: ["n"], meta: {} },
+        phoneDistractors: wrongValues("n", n, (v) => `${v} + ${v + 1} + ${v + 2} = ${3 * v + 3}, not ${sum}`, [
+          { value: n + 1, misconceptionTag: "combined_rate_and_fee", feedback: `${n + 1} is the middle integer. The question asks for the smallest.` },
+          { value: n + 2, misconceptionTag: "combined_rate_and_fee", feedback: `${n + 2} is the largest integer. The question asks for the smallest.` }
+        ]),
         choices: isDrill ? choices : null,
         wordScaffold: {
           cluePhrases: [
@@ -3130,8 +3168,12 @@
           modelCanonical: eqLatex,
           modelLatex: eqLatex,
           unitLabel: "",
-          sanityQuestion: `Does ${n} + ${n + 1} + ${n + 2} = ${sum}?`,
-          sanityAnswer: `Yes, ${n} + ${n + 1} + ${n + 2} = ${sum}.`
+          ...trialValue(n, (k) => ({
+            exampleQuestion: `Try n = ${k}: does ${k} + ${k + 1} + ${k + 2} equal ${sum}?`,
+            exampleAnswer: `No. ${k} + ${k + 1} + ${k + 2} = ${3 * k + 3}, so n is not ${k}.`
+          })),
+          sanityQuestion: `Add your integer and the next two integers. Do you get ${sum}?`,
+          sanityAnswer: "If you do, your answer is right. If not, check your steps."
         },
         hints: [
           `Hint 1 (First Move): Represent the three integers as n, n + 1, and n + 2.`,
@@ -3160,8 +3202,13 @@
     return makeProblem("U4.S6", seed, mode, variant || "flat_rate", {
       inputType: isDrill ? "choice4" : "equation",
       promptText,
-      promptLatex: isDrill ? `\\text{Total bill} = \\$${total}` : eqLatex,
+      promptLatex: isDrill ? `\\text{Total bill} = \\$${total}` : null,
       answer: { type: "equation", canonical: `h = ${hAns}`, latex: `h = ${hAns}`, variables: ["h"], meta: {} },
+      phoneDistractors: wrongValues("h", hAns, (h) => `${flat} + ${rate}(${h}) = ${flat + rate * h}, not ${total}`, [
+        { value: Math.round(total / rate), misconceptionTag: "rate_constant_swap", feedback: `Subtract the $${flat} flat fee before you divide by ${rate}.` },
+        { value: Math.round(total / (flat + rate)), misconceptionTag: "combined_rate_and_fee", feedback: "The flat fee is charged only once, not every hour." },
+        { value: total - flat, misconceptionTag: "combined_rate_and_fee", feedback: `${total - flat} is the cost of the hours in dollars. Divide it by ${rate}.` }
+      ]),
       choices: isDrill ? choices : null,
       wordScaffold: {
         cluePhrases: [
@@ -3174,8 +3221,12 @@
         modelCanonical: eqLatex,
         modelLatex: eqLatex,
         unitLabel: "hours",
-        sanityQuestion: `Check: ${flat} + ${rate}(${hAns}) = ${total}?`,
-        sanityAnswer: `Yes, ${flat} + ${rate * hAns} = ${total}.`
+        ...trialValue(hAns, (k) => ({
+          exampleQuestion: `Try h = ${k}: does ${flat} + ${rate}(${k}) equal ${total}?`,
+          exampleAnswer: `No. ${flat} + ${rate * k} = ${flat + rate * k}, so h is not ${k}.`
+        })),
+        sanityQuestion: `Put your value of h into ${flat} + ${rate}h. Do you get ${total}?`,
+        sanityAnswer: "If you do, your answer is right. If not, check your steps."
       },
       hints: [
         `Hint 1 (First Move): Write Flat Fee + (Rate)(h) = Total: ${eqLatex}.`,
@@ -3208,30 +3259,44 @@
     const dir = op === ">" || op === ">=" ? "right" : "left";
 
     const isDrill = mode === "drill";
-    const choices = buildChoices(rng, { label: canon, latex: ansLatex }, [
+    const distractors = [
       { label: `x ${flippedOp} ${boundary}`, latex: `x ${opLatexMap[flippedOp]} ${boundary}`, misconceptionTag: "arrow_tip_shading", feedback: "Read from the variable x, not from the direction the arrow points when x is on the right." },
       { label: `x ${inclusive ? op[0] : op + "="} ${boundary}`, latex: `x ${opLatexMap[inclusive ? op[0] : op + "="]} ${boundary}`, misconceptionTag: "open_closed_circle_swap", feedback: "Closed circle = ≤ or ≥; open circle = < or >." },
       { label: `x ${inclusive ? flippedOp[0] : flippedOp + "="} ${boundary}`, latex: `x ${opLatexMap[inclusive ? flippedOp[0] : flippedOp + "="]} ${boundary}`, misconceptionTag: "arrow_tip_shading", feedback: "Check both the circle type and shading direction." }
-    ]);
+    ];
+    const choices = buildChoices(rng, { label: canon, latex: ansLatex }, distractors);
+    // The graph is the whole question here, so several wordings keep one graph from looking like a repeat of another.
+    const graphPrompts = [
+      "Write the inequality matching this number-line graph:",
+      "Write an inequality in x for the values shaded on this number line:",
+      "What inequality in x does this number-line graph show?",
+      "This number line shows every solution of an inequality in x. Write the inequality:"
+    ];
 
     return makeProblem("U5.S1", seed, mode, variant || (varOnRight ? "var_right" : "var_left"), {
       inputType: isDrill ? "choice4" : "inequality",
       promptText: varOnRight
         ? "Rewrite the inequality with x on the left:"
-        : "Write the inequality matching this number-line graph:",
-      promptLatex,
-      svgData: { type: "numberLine", params: { min: -10, max: 10, boundary, inclusive, direction: dir } },
+        : graphPrompts[seed % graphPrompts.length],
+      promptLatex: varOnRight ? promptLatex : null,
+      // Rewriting gets an empty number line, because a shaded one would show the answer.
+      svgData: { type: "numberLine", params: varOnRight ? { min: -10, max: 10, blank: true } : { min: -10, max: 10, boundary, inclusive, direction: dir } },
       answer: { type: "inequality", canonical: canon, latex: ansLatex, variables: ["x"], meta: {} },
+      phoneDistractors: distractors,
       choices: isDrill ? choices : null,
       hints: [
-        "Hint 1 (First Move): Read the inequality starting from x (if you swap sides, flip the symbol).",
+        varOnRight
+          ? "Hint 1 (First Move): Read the inequality starting from x (if you swap sides, flip the symbol)."
+          : "Hint 1 (First Move): Find the boundary number, then check whether its circle is open (not included) or closed (included).",
         `Hint 2 (Halfway Checkpoint): The boundary is ${boundary} with ${inclusive ? "a closed" : "an open"} circle, shaded ${dir}.`
       ],
       steps: [
-        { latex: `${promptLatex} \\iff ${ansLatex}`, annotation: "Always read the inequality from the variable's perspective." }
+        varOnRight
+          ? { latex: `${promptLatex} \\iff ${ansLatex}`, annotation: "Always read the inequality from the variable's perspective." }
+          : { latex: ansLatex, annotation: `The circle at ${boundary} is ${inclusive ? "closed, so " + boundary + " is included" : "open, so " + boundary + " is not included"}. The shading goes ${dir}, toward ${dir === "right" ? "greater" : "lesser"} values.` }
       ],
       misconceptions: [
-        { tag: "arrow_tip_shading", match: `x ${flippedOp} ${boundary}`, feedback: "When x is on the right, swapping x to the left flips the inequality symbol." }
+        { tag: "arrow_tip_shading", match: `x ${flippedOp} ${boundary}`, feedback: varOnRight ? "When x is on the right, swapping x to the left flips the inequality symbol." : `The shading goes ${dir} from ${boundary}. Test a shaded number in your inequality.` }
       ]
     });
   };
@@ -3460,6 +3525,7 @@
       promptText: sc.text(sc.limit),
       promptLatex: `\\text{“${sc.phrase} }${sc.limit}\\text{”}`,
       answer: { type: "inequality", canonical: canon, latex: ansLatex, variables: [sc.v], meta: {} },
+      phoneDistractors: distractors,
       choices: isDrill ? choices : null,
       hints: [
         `Hint 1 (First Move): Decide whether ${sc.limit} itself is allowed (inclusive ≤/≥) or excluded (strict </>).`,
@@ -3585,7 +3651,7 @@
 
     return makeProblem("U6.S2", seed, mode, variant || (tuple.twoBinom ? "two_binom" : "one_binom"), {
       inputType: "equation",
-      promptText: "Solve the proportion for x:",
+      promptText: "Solve the proportion for x. If your answer is a fraction, write it in lowest terms.",
       promptLatex: `\\frac{${num1}}{${tuple.b}} = \\frac{${num2}}{${tuple.d}}`,
       answer: { type: "equation", canonical: `x = ${tuple.ans.toCanonical()}`, latex: `x = ${tuple.ans.toLatex()}`, variables: ["x"], meta: {} },
       hints: [
@@ -4064,7 +4130,7 @@
     const n = rng.int(low * low + 1, high * high - 1);
     return makeProblem("U7.S3", seed, mode, "bound", {
       inputType: "int_bound",
-      promptText: `Between which two consecutive integers does √${n} lie? (e.g., ${low} and ${high})`,
+      promptText: `Between which two consecutive integers does √${n} lie? Enter two whole numbers, such as 20 and 21.`,
       promptLatex: `\\sqrt{${n}}`,
       answer: { type: "int_bound", canonical: `${low} and ${high}`, latex: `${low} < \\sqrt{${n}} < ${high}`, variables: [], meta: { low, high, n } },
       hints: [
@@ -4283,6 +4349,13 @@
         { latex: `y = ${fmtSubstituted(m, x)} ${b >= 0 ? "+" : "-"} ${Math.abs(b)} = ${y}`, annotation: "Evaluate y carefully with parentheses around the negative x." },
         { latex: `(${x}, ${y})`, annotation: "Write in (x, y) order." }
       ],
+      phoneDistractors: [
+        { value: [y, x], misconceptionTag: "xy_coord_swap", feedback: "Write x first and y second: (x, y)." },
+        { value: [x, -m * x + b], misconceptionTag: "neg_sub_eval_err", feedback: `Watch the negative sign when substituting x = ${x}.` },
+        { value: [x, m * x - b], misconceptionTag: "neg_sub_eval_err", feedback: `Check the sign of the constant: ${b > 0 ? "add" : "subtract"} ${Math.abs(b)}.` },
+        { value: [x, m * x], misconceptionTag: "neg_sub_eval_err", feedback: `Don't forget to ${b > 0 ? "add" : "subtract"} ${Math.abs(b)}.` },
+        { value: [-x, y], misconceptionTag: "neg_sub_eval_err", feedback: `The question gives x = ${x}, so keep its negative sign.` }
+      ].map(({ value, ...d }) => ({ ...d, label: `(${value[0]}, ${value[1]})`, latex: `(${value[0]}, ${value[1]})` })),
       misconceptions: [
         { tag: "xy_coord_swap", match: `(${y}, ${x})`, feedback: "Write x first and y second: (x, y)." },
         { tag: "neg_sub_eval_err", match: `(${x}, ${-m * x + b})`, feedback: m === 1 ? `Watch the negative sign when substituting x = ${x}.` : `Watch the negative sign when computing ${fmtSubstituted(m, x)}.` }
@@ -5902,7 +5975,7 @@
         min,
         max,
         step: 2,
-        intervals: [
+        intervals: p.blank ? [] : [
           isRight
             ? { from: b, to: max, fromClosed: inclusive, toClosed: false, toInf: true }
             : { from: min, to: b, fromClosed: false, toClosed: inclusive, fromNegInf: true }
@@ -5948,6 +6021,27 @@
     const pool = [{ label: canon, latex: canonLatex, isCorrect: true }];
     const seen = new Set([canon.toLowerCase()]);
 
+    // Wrong answers to this same question, where the skill lists them. Number answers are listed from least to
+    // greatest, so first choose how many wrong ones come before the right one; otherwise its place would give it away.
+    let wrong = rng.shuffle(prob.phoneDistractors || []);
+    const isNumeric = wrong.length > 0 && wrong.every((d) => typeof d.value === "number");
+    if (isNumeric) {
+      const right = Number(canon.split(" = ")[1]);
+      const ranked = [...wrong.filter((d) => d.misconceptionTag !== "arithmetic_slip"), ...wrong.filter((d) => d.misconceptionTag === "arithmetic_slip")]
+        .filter((d, i, all) => all.findIndex((o) => o.value === d.value) === i);
+      const lower = ranked.filter((d) => d.value < right);
+      const higher = ranked.filter((d) => d.value > right);
+      const before = Math.min(rng.int(0, 3), lower.length);
+      wrong = [...lower.slice(0, before), ...higher.slice(0, 3 - before), ...lower.slice(before)];
+    }
+    for (const d of wrong) {
+      if (pool.length >= 4) break;
+      const key = d.label.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      pool.push({ label: d.label, latex: d.latex, isCorrect: false, misconceptionTag: d.misconceptionTag, feedback: d.feedback });
+    }
+
     // Sample distractors from sibling seeds of the same skill
     for (let k = 1; k <= 40 && pool.length < 4; k++) {
       const altSeed = hashSeed(`${seed}:mobd:${skillId}:${k}`);
@@ -5980,6 +6074,7 @@
       pool[i] = pool[j];
       pool[j] = tmp;
     }
+    if (isNumeric) pool.sort((a, b) => Number(a.label.split(" = ")[1]) - Number(b.label.split(" = ")[1]));
 
     const letters = ["A", "B", "C", "D"];
     return pool.slice(0, 4).map((item, idx) => ({
@@ -5987,7 +6082,8 @@
       label: item.label,
       latex: item.latex,
       isCorrect: item.isCorrect,
-      misconceptionTag: item.isCorrect ? null : "mobile_distractor"
+      misconceptionTag: item.isCorrect ? null : item.misconceptionTag || "mobile_distractor",
+      ...(item.feedback ? { feedback: item.feedback } : {})
     }));
   }
 

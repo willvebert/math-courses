@@ -570,25 +570,28 @@ function genU6S5(rng: Rng, surface: Surface): RawDraft {
     const maxH = -16 * tPeak * tPeak + v0 * tPeak + h0;
     const eqLat = `h(t) = -16t^2 + ${v0}t + ${h0}`;
     const scaffold: WordScaffold = {
-      targetPrompt: "Find the maximum height reached by the ball.",
+      targetPrompt: "Find the maximum height reached by the rocket.",
       targetQuantity: "maximum height $h(t_{\\text{peak}})$",
       targetUnits: "feet",
-      noisePhrases: ["launched straight up"],
+      noisePhrases: [],
       cluePhrases: [
-        { text: `Height model $${eqLat}$`, role: "downward parabola ($a = -16$)", mathPiece: `t = -\\frac{${v0}}{2(-16)} = ${tPeak}` }
+        { text: `Height model $${eqLat}$`, role: "downward parabola ($a = -16$)", mathPiece: `t = -\\frac{${v0}}{2(-16)}` }
       ],
       varPrompt: "Which part of the vertex $(t, h)$ gives the maximum height?",
       varOptions: [
         { label: "The $y$-value ($h$ coordinate) after plugging in $t_{\\text{peak}}$", correct: true },
         { label: "The $x$-value ($t_{\\text{peak}}$) alone", correct: false }
       ],
-      concreteCheck: { prompt: `At what time $t$ (seconds) does the ball peak?`, answer: String(tPeak) },
-      translationSteps: [{ english: "Find peak time then evaluate height", mathLatex: `h(${tPeak}) = -16(${tPeak})^2 + ${v0}(${tPeak}) + ${h0} = ${maxH}` }],
+      concreteCheck: { prompt: "How high is the rocket after 1 second?", answer: `$h(1) = -16 + ${v0} + ${h0} = ${v0 + h0 - 16}$ feet. It is still rising, so the maximum is greater.` },
+      translationSteps: [
+        { english: "Find the time of the peak", mathLatex: r`t = -\frac{b}{2a}` },
+        { english: "Put that time into the height model", mathLatex: eqLat }
+      ],
       modelCanonical: String(maxH),
-      modelLatex: String(maxH),
+      modelLatex: eqLat,
       unitLabel: "feet",
       sanityQuestion: `Should the maximum height exceed the launch height of ${h0} ft?`,
-      sanityAnswer: `Yes: ${maxH} ft > ${h0} ft.`,
+      sanityAnswer: "Yes. The rocket rises from its launch height before it peaks.",
       unitTrapCheck: "Report the height in feet, not the time in seconds."
     };
 
@@ -802,7 +805,7 @@ function genU7S3(rng: Rng, surface: Surface): RawDraft {
     targetPrompt: "Find the time $t > 0$ when the object hits the ground ($h = 0$).",
     targetQuantity: "landing time $t$",
     targetUnits: "seconds",
-    noisePhrases: ["from a rooftop"],
+    noisePhrases: [],
     cluePhrases: [
       { text: `Height $h(t) = -16t^2 + ${v0}t + ${h0}$`, role: "quadratic model", mathPiece: `-16t^2 + ${v0}t + ${h0} = 0` },
       { text: "hits the ground", role: "$h(t) = 0$", mathPiece: "h = 0" }
@@ -813,12 +816,12 @@ function genU7S3(rng: Rng, surface: Surface): RawDraft {
       { label: "The negative time root ($t < 0$)", correct: false }
     ],
     concreteCheck: { prompt: "What height value represents the ground?", answer: "0" },
-    translationSteps: [{ english: "Set height to 0 and apply Quadratic Formula", mathLatex: `t = \\frac{-${v0} - \\sqrt{${disc}}}{-32} \\approx ${rounded.toFixed(2)}` }],
+    translationSteps: [{ english: "Set height to 0 and apply Quadratic Formula", mathLatex: `-16t^2 + ${v0}t + ${h0} = 0` }],
     modelCanonical: rounded.toFixed(2),
-    modelLatex: rounded.toFixed(2),
+    modelLatex: r`t = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}`,
     unitLabel: "seconds",
     sanityQuestion: "Must elapsed time after launch be positive?",
-    sanityAnswer: `Yes, $t \\approx ${rounded.toFixed(2)}$ seconds.`,
+    sanityAnswer: "Yes. The clock starts at $t = 0$, so a negative root cannot be the landing time.",
     unitTrapCheck: "Round to the nearest hundredth (two decimal places)."
   };
 
@@ -863,24 +866,23 @@ function genU7S4(rng: Rng): RawDraft {
   }
   const disc = b * b - 4 * a * c;
   const eqLat = `${fmtQuadLatex(a, b, c)} = 0`;
-  const correctLabel =
-    target === 2
-      ? `2 distinct real solutions ($\\Delta = ${disc} > 0$)`
-      : target === 1
-        ? `1 repeated real solution ($\\Delta = 0$, tangent to the $x$-axis)`
-        : `0 real solutions ($\\Delta = ${disc} < 0$)`;
+  // All three classifications are written the same way, so no choice stands out.
+  const TWO = r`2 distinct real solutions ($\Delta > 0$)`;
+  const ONE = r`1 repeated real solution ($\Delta = 0$)`;
+  const NONE = r`0 real solutions ($\Delta < 0$)`;
+  const correctLabel = target === 2 ? TWO : target === 1 ? ONE : NONE;
 
   const choices = buildChoices(rng, [
     { label: correctLabel, latex: null, isCorrect: true },
     {
-      label: target === 2 ? `0 real solutions ($\\Delta < 0$)` : `2 distinct real solutions ($\\Delta > 0$)`,
+      label: target === 2 ? NONE : TWO,
       latex: null,
       isCorrect: false,
       misconceptionTag: "sign_flip_point_slope",
       feedback: `Check the sign of $-4ac$: $\\Delta = (${b})^2 - 4(${a})(${c}) = ${disc}$.`
     },
     {
-      label: target === 1 ? `0 real solutions ($\\Delta < 0$)` : `1 repeated real solution ($\\Delta = 0$)`,
+      label: target === 1 ? NONE : ONE,
       latex: null,
       isCorrect: false,
       misconceptionTag: "quadratic_missing_zero",
@@ -903,7 +905,7 @@ function genU7S4(rng: Rng): RawDraft {
     hints: [`Evaluate $(${b})^2 - 4(${a})(${c})$ carefully, keeping negative signs in parentheses.`],
     steps: [
       { latex: `\\Delta = (${b})^2 - 4(${a})(${c}) = ${b * b} ${fmtSigned(-4 * a * c)} = ${disc}`, annotation: "Compute the discriminant." },
-      { annotation: correctLabel }
+      { annotation: target === 1 ? `${correctLabel}. The parabola is tangent to the $x$-axis.` : correctLabel }
     ]
   };
 }

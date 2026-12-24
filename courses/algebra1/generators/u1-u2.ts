@@ -257,7 +257,7 @@ function genU1S4(rng: Rng, surface: Surface): RawDraft {
       targetPrompt: "Write the cost equation and find the total charge.",
       targetQuantity: "total rental cost $y$",
       targetUnits: "dollars",
-      noisePhrases: ["a bike shop"],
+      noisePhrases: [],
       cluePhrases: [
         { text: `\\$${fee} flat deposit`, role: "starting value (y-intercept b)", mathPiece: String(fee) },
         { text: `\\$${rate} per hour`, role: "constant rate (slope m)", mathPiece: `${rate}x` }
@@ -274,16 +274,16 @@ function genU1S4(rng: Rng, surface: Surface): RawDraft {
       modelLatex: eqLat,
       unitLabel: "dollars",
       sanityQuestion: `For ${hrs} hours, should the total be greater than \\$${fee}?`,
-      sanityAnswer: `Yes, ${rate}(${hrs}) + ${fee} = ${total} dollars.`,
+      sanityAnswer: `Yes. The deposit alone is \\$${fee}, and every hour adds \\$${rate} more.`,
       unitTrapCheck: "Check that hourly rate multiplies hours, not the flat fee."
     };
 
     if (surface === "drill") {
       const choices = buildChoices(rng, [
-        { label: `Total cost is $${eqLat}$`, latex: eqLat, isCorrect: true },
-        { label: `Swapped slope and intercept`, latex: `y = ${fee}x + ${rate}`, isCorrect: false, misconceptionTag: "sign_flip_point_slope", feedback: `\\$${rate} is the hourly rate (slope) and \\$${fee} is the one-time fee (intercept).` },
-        { label: `Subtracted fee`, latex: `y = ${rate}x - ${fee}`, isCorrect: false, misconceptionTag: "sign_flip_point_slope", feedback: "A flat deposit adds to the cost, so add it." },
-        { label: `Summed rates`, latex: `y = ${rate + fee}x`, isCorrect: false, misconceptionTag: "function_input_vs_output", feedback: "The flat fee is charged once, not every hour." }
+        { label: `$${eqLat}$`, latex: eqLat, isCorrect: true },
+        { label: `$y = ${fee}x + ${rate}$`, latex: `y = ${fee}x + ${rate}`, isCorrect: false, misconceptionTag: "sign_flip_point_slope", feedback: `\\$${rate} is the hourly rate (slope) and \\$${fee} is the one-time fee (intercept).` },
+        { label: `$y = ${rate}x - ${fee}$`, latex: `y = ${rate}x - ${fee}`, isCorrect: false, misconceptionTag: "sign_flip_point_slope", feedback: "A flat deposit adds to the cost, so add it." },
+        { label: `$y = ${rate + fee}x$`, latex: `y = ${rate + fee}x`, isCorrect: false, misconceptionTag: "function_input_vs_output", feedback: "The flat fee is charged once, not every hour." }
       ]);
       return {
         answerType: "choice",
@@ -326,7 +326,7 @@ function genU1S4(rng: Rng, surface: Surface): RawDraft {
     targetPrompt: `Model the \\$${budget} budget with $x$ notebooks and $y$ folders.`,
     targetQuantity: "number of folders $y$",
     targetUnits: "folders",
-    noisePhrases: ["school supply order"],
+    noisePhrases: [],
     cluePhrases: [
       { text: `\\$${pA} per notebook`, role: "cost of $x$ notebooks", mathPiece: `${pA}x` },
       { text: `\\$${pB} per folder`, role: "cost of $y$ folders", mathPiece: `${pB}y` },
@@ -343,8 +343,8 @@ function genU1S4(rng: Rng, surface: Surface): RawDraft {
     modelCanonical: `${pA}x + ${pB}y = ${budget}`,
     modelLatex: eqLat,
     unitLabel: "folders",
-    sanityQuestion: `Check: does ${pA}(${qA}) + ${pB}(${qB}) equal ${budget}?`,
-    sanityAnswer: `Yes: ${pA * qA} + ${pB * qB} = ${budget}.`,
+    sanityQuestion: `Put $x = ${qA}$ and your value of $y$ into $${pA}x + ${pB}y$. Do you get ${budget}?`,
+    sanityAnswer: "If you do, your answer is right. If not, check your steps.",
     unitTrapCheck: "Keep $x$ paired with notebooks and $y$ paired with folders."
   };
 
@@ -515,9 +515,14 @@ function genU1S5(rng: Rng, surface: Surface): RawDraft {
       { label: `$${pick.vars.find((v) => v !== pick.target) ?? "x"}$`, correct: false }
     ],
     concreteCheck: { prompt: `Should $${pick.target}$ appear anywhere on the right side of the final answer?`, answer: "No" },
-    translationSteps: [{ english: `Isolate $${pick.target}$ using inverse operations`, mathLatex: pick.ansLatex }],
+    // The first move only: the last step is the answer.
+    translationSteps: [
+      pick.steps.length > 1
+        ? { english: `First move: ${pick.steps[0]!.annotation.replace(/(?: first)?\.$/, "")}`, mathLatex: pick.steps[0]!.latex }
+        : { english: `Isolate $${pick.target}$ using inverse operations`, mathLatex: pick.formulaLatex }
+    ],
     modelCanonical: pick.canon,
-    modelLatex: pick.ansLatex,
+    modelLatex: pick.formulaLatex,
     unitLabel: "",
     sanityQuestion: `Does every other variable stay on the right side?`,
     sanityAnswer: "Yes, only the target variable remains on the left.",
@@ -672,12 +677,8 @@ function genU1S7(rng: Rng, surface: Surface): RawDraft {
     step: 2,
     labelEvery: 1,
     points: [],
-    intervals: isAnd
-      ? [{ from: lo, to: hi, fromOpen: !closed, toOpen: !closed, tone: "primary" as const }]
-      : [
-          { from: null, to: lo, fromOpen: true, toOpen: !closed, tone: "primary" as const },
-          { from: hi, to: null, fromOpen: !closed, toOpen: true, tone: "primary" as const }
-        ]
+    // Left empty on purpose: a shaded line would show the answer.
+    intervals: []
   };
 
   if (surface === "drill") {
@@ -1103,7 +1104,10 @@ function genU2S6(rng: Rng, surface: Surface): RawDraft {
       { label: "$x$ = adult tickets, $y$ = child tickets", correct: true },
       { label: "$x$ = total dollars, $y$ = total tickets", correct: false }
     ],
-    concreteCheck: { prompt: `If $x = ${adults}$ and $y = ${children}$, what is $x + y$?`, answer: String(totalCount) },
+    concreteCheck: {
+      prompt: `Try $x = 3$ and $y = ${totalCount - 3}$. Is $${pAdult}(3) + ${pChild}(${totalCount - 3})$ equal to ${totalSales}?`,
+      answer: `No. $${pAdult * 3} + ${pChild * (totalCount - 3)} = ${pAdult * 3 + pChild * (totalCount - 3)}$, so $x$ is not 3.`
+    },
     translationSteps: [
       { english: "Count equation: adult + child = total tickets", mathLatex: `x + y = ${totalCount}` },
       { english: "Value equation: revenue from each ticket type = total sales", mathLatex: `${pAdult}x + ${pChild}y = ${totalSales}` }
@@ -1111,8 +1115,8 @@ function genU2S6(rng: Rng, surface: Surface): RawDraft {
     modelCanonical: `x + y = ${totalCount}`,
     modelLatex: sysLat,
     unitLabel: "adult tickets",
-    sanityQuestion: `Does ${pAdult}(${adults}) + ${pChild}(${children}) = ${totalSales}?`,
-    sanityAnswer: `Yes: ${pAdult * adults} + ${pChild * children} = ${totalSales}.`,
+    sanityQuestion: `Do your two ticket counts add to ${totalCount}, and do they make $${pAdult}x + ${pChild}y$ equal ${totalSales}?`,
+    sanityAnswer: "If both are true, your answer is right. If not, check your steps.",
     unitTrapCheck: "Check whether the prompt asks for adult tickets ($x$) or child tickets ($y$)."
   };
 

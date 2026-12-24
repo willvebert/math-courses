@@ -464,3 +464,444 @@ Each side used to show the same note. Now each side has its own.
 | 8.3 | Notice where the 0 sits: x-intercept has y = 0; y-intercept has x = 0. | Set y = 0. The x-intercept is (4, 0). | Set x = 0. The y-intercept is (0, -3). |
 | 8.6 | Bonus: setting V = 0 gives the x-intercept (when the tank empties)! | At t = 0, V = 500. The tank starts with 500 gallons. | The slope is -15. The tank drains 15 gallons per minute. |
 | 9.1 | Always verify your final degrees match 90°, 180°, or equal sides! | Complementary angles add to 90°. Supplementary angles and the angles of a triangle add to 180°. | Vertical angles are equal: 4x - 10 = 2x + 30 gives x = 20, and both angles are 70°. |
+
+## Item 12: questions and help that gave away the answer
+
+No right answer changed.
+
+### Prealgebra
+
+**5.1, reading a graph**
+
+The graph stays. The answer above it is gone.
+
+| Before | After | Picture before | Picture after | Answer | Seed |
+| --- | --- | --- | --- | --- | --- |
+| Write the inequality matching this number-line graph: x < 0 | What inequality in x does this number-line graph show? | shaded: left of 0 | shaded: left of 0 | x < 0 | 6 |
+| Write the inequality matching this number-line graph: x < -9 | This number line shows every solution of an inequality in x. Write the inequality: | shaded: left of -9 | shaded: left of -9 | x < -9 | 7 |
+| Write the inequality matching this number-line graph: x ≥ 0 | What inequality in x does this number-line graph show? | shaded: right of 0 | shaded: right of 0 | x ≥ 0 | 10 |
+| Write the inequality matching this number-line graph: x > 0 | This number line shows every solution of an inequality in x. Write the inequality: | shaded: right of 0 | shaded: right of 0 | x > 0 | 11 |
+| Write the inequality matching this number-line graph: x < 2 | Write the inequality matching this number-line graph: | shaded: left of 2 | shaded: left of 2 | x < 2 | 16 |
+
+**5.1, rewriting**
+
+The question is unchanged. The number line is now empty.
+
+| Before | After | Picture before | Picture after | Answer | Seed |
+| --- | --- | --- | --- | --- | --- |
+| Rewrite the inequality with x on the left: 2 > x | Rewrite the inequality with x on the left: 2 > x | shaded: left of 2 | empty number line | x < 2 | 1 |
+| Rewrite the inequality with x on the left: 4 ≥ x | Rewrite the inequality with x on the left: 4 ≥ x | shaded: left of 4 | empty number line | x ≤ 4 | 2 |
+| Rewrite the inequality with x on the left: 4 > x | Rewrite the inequality with x on the left: 4 > x | shaded: left of 4 | empty number line | x < 4 | 3 |
+| Rewrite the inequality with x on the left: 8 ≥ x | Rewrite the inequality with x on the left: 8 ≥ x | shaded: left of 8 | empty number line | x ≤ 8 | 4 |
+| Rewrite the inequality with x on the left: 4 ≤ x | Rewrite the inequality with x on the left: 4 ≤ x | shaded: right of 4 | empty number line | x ≥ 4 | 5 |
+
+**4.6**
+
+The equation under the story is gone. It is still in the hints, the help and the solution.
+
+| Before | After | Answer | Seed |
+| --- | --- | --- | --- |
+| A rectangle's length is 6 cm more than its width w, and its perimeter is 28 cm. Find the width w (in cm). 2w + 2(w + 6) = 28 | A rectangle's length is 6 cm more than its width w, and its perimeter is 28 cm. Find the width w (in cm). | w = 4 | 1 |
+| A rectangle's length is 4 cm more than its width w, and its perimeter is 36 cm. Find the width w (in cm). 2w + 2(w + 4) = 36 | A rectangle's length is 4 cm more than its width w, and its perimeter is 36 cm. Find the width w (in cm). | w = 7 | 2 |
+| The sum of three consecutive integers is 57. Find the smallest integer n. n + (n + 1) + (n + 2) = 57 | The sum of three consecutive integers is 57. Find the smallest integer n. | n = 18 | 4 |
+| A rectangle's length is 4 cm more than its width w, and its perimeter is 56 cm. Find the width w (in cm). 2w + 2(w + 4) = 56 | A rectangle's length is 4 cm more than its width w, and its perimeter is 56 cm. Find the width w (in cm). | w = 12 | 5 |
+| A rectangle's length is 7 cm more than its width w, and its perimeter is 30 cm. Find the width w (in cm). 2w + 2(w + 7) = 30 | A rectangle's length is 7 cm more than its width w, and its perimeter is 30 cm. Find the width w (in cm). | w = 4 | 6 |
+
+**7.3**
+
+The example is no longer the answer.
+
+| Before | After | Answer | Seed |
+| --- | --- | --- | --- |
+| Between which two consecutive integers does √7 lie? (e.g., 2 and 3) √7 | Between which two consecutive integers does √7 lie? Enter two whole numbers, such as 20 and 21. √7 | 2 < √7 < 3 | 1 |
+| Between which two consecutive integers does √40 lie? (e.g., 6 and 7) √40 | Between which two consecutive integers does √40 lie? Enter two whole numbers, such as 20 and 21. √40 | 6 < √40 < 7 | 2 |
+| Between which two consecutive integers does √6 lie? (e.g., 2 and 3) √6 | Between which two consecutive integers does √6 lie? Enter two whole numbers, such as 20 and 21. √6 | 2 < √6 < 3 | 3 |
+| Between which two consecutive integers does √39 lie? (e.g., 6 and 7) √39 | Between which two consecutive integers does √39 lie? Enter two whole numbers, such as 20 and 21. √39 | 6 < √39 < 7 | 4 |
+| Between which two consecutive integers does √150 lie? (e.g., 12 and 13) √150 | Between which two consecutive integers does √150 lie? Enter two whole numbers, such as 20 and 21. √150 | 12 < √150 < 13 | 5 |
+
+**4.4**
+
+The question now asks for lowest terms.
+
+| Before | After | Answer | Seed |
+| --- | --- | --- | --- |
+| Clear the fractions using the LCD and solve for x: 1/5x - 5 = 1/2x - 1 | Clear the fractions using the LCD and solve for x. If your answer is a fraction, write it in lowest terms. 1/5x - 5 = 1/2x - 1 | x = -40/3 | 1 |
+| Clear the fractions using the LCD and solve for x: 4/5x + 3 = 1/2x - 3 | Clear the fractions using the LCD and solve for x. If your answer is a fraction, write it in lowest terms. 4/5x + 3 = 1/2x - 3 | x = -20 | 2 |
+| Clear the fractions using the LCD and solve for x: 2/3x + 3 = 1/2x + 4 | Clear the fractions using the LCD and solve for x. If your answer is a fraction, write it in lowest terms. 2/3x + 3 = 1/2x + 4 | x = 6 | 3 |
+| Clear the fractions using the LCD and solve for x: 1/4x - 3 = 1/8x - 5 | Clear the fractions using the LCD and solve for x. If your answer is a fraction, write it in lowest terms. 1/4x - 3 = 1/8x - 5 | x = -16 | 4 |
+| Clear the fractions using the LCD and solve for x: 1/3x + 4 = 1/2x - 2 | Clear the fractions using the LCD and solve for x. If your answer is a fraction, write it in lowest terms. 1/3x + 4 = 1/2x - 2 | x = 36 | 5 |
+
+**6.2**
+
+The question now asks for lowest terms.
+
+| Before | After | Answer | Seed |
+| --- | --- | --- | --- |
+| Solve the proportion for x: (x + 2)/2 = 7/5 | Solve the proportion for x. If your answer is a fraction, write it in lowest terms. (x + 2)/2 = 7/5 | x = 4/5 | 1 |
+| Solve the proportion for x: (x + 4)/3 = 1/4 | Solve the proportion for x. If your answer is a fraction, write it in lowest terms. (x + 4)/3 = 1/4 | x = -13/4 | 2 |
+| Solve the proportion for x: (x + 3)/2 = (x + 4)/4 | Solve the proportion for x. If your answer is a fraction, write it in lowest terms. (x + 3)/2 = (x + 4)/4 | x = -2 | 3 |
+| Solve the proportion for x: (x - 7)/6 = -5/3 | Solve the proportion for x. If your answer is a fraction, write it in lowest terms. (x - 7)/6 = -5/3 | x = -3 | 4 |
+| Solve the proportion for x: (x + 4)/7 = (x - 1)/5 | Solve the proportion for x. If your answer is a fraction, write it in lowest terms. (x + 4)/7 = (x - 1)/5 | x = 27/2 | 5 |
+
+**4.5, phone choices**
+
+The right answer is in bold.
+
+| Question | Choices before | Choices after | Seed |
+| --- | --- | --- | --- |
+| Solve the perimeter formula for w: P = 2l + 2w | y = (C - Ax)/B; F = (9/5)C + 32; h = (2A)/b; **w = (P - 2l)/2** | w = P/2 - 2l; w = P - l; **w = (P - 2l)/2**; w = (P + 2l)/2 | 1 |
+| Solve the simple interest formula for r: I = Prt | **r = I/(Pt)**; t = d/r; h = (2A)/b; y = (C - Ax)/B | r = I - Pt; **r = I/(Pt)**; r = (It)/P; r = (Pt)/I | 2 |
+| Solve the temperature formula for F: C = 5/9(F - 32) | h = (2A)/b; **F = (9/5)C + 32**; w = (P - 2l)/2; y = (C - Ax)/B | F = (9/5)(C + 32); F = (9/5)C - 32; F = (5/9)C + 32; **F = (9/5)C + 32** | 4 |
+| Solve the triangle area formula for h: A = 1/2bh | w = (P - 2l)/2; **h = (2A)/b**; y = (C - Ax)/B; r = I/(Pt) | h = b/(2A); h = A/(2b); h = 2A - b; **h = (2A)/b** | 6 |
+| Solve the literal equation for y: Ax + By = C | F = (9/5)C + 32; r = I/(Pt); **y = (C - Ax)/B**; w = (P - 2l)/2 | y = C/B - Ax; y = B(C - Ax); y = (C + Ax)/B; **y = (C - Ax)/B** | 7 |
+
+**4.6, phone choices**
+
+The right answer is in bold.
+
+| Question | Choices before | Choices after | Seed |
+| --- | --- | --- | --- |
+| A rectangle's length is 6 cm more than its width w, and its perimeter is 28 cm. Find the width w (in cm). | m = 12; h = 8; **w = 4**; w = 6 | w = 1; **w = 4**; w = 10; w = 11 | 1 |
+| A rectangle's length is 4 cm more than its width w, and its perimeter is 36 cm. Find the width w (in cm). | n = 25; w = 8; w = 12; **w = 7** | w = 4; **w = 7**; w = 11; w = 16 | 2 |
+| The sum of three consecutive integers is 57. Find the smallest integer n. | n = 21; **n = 18**; h = 9; h = 6 | n = 15; **n = 18**; n = 19; n = 20 | 4 |
+| A rectangle's length is 4 cm more than its width w, and its perimeter is 56 cm. Find the width w (in cm). | w = 7; n = 29; w = 13; **w = 12** | w = 11; **w = 12**; w = 14; w = 26 | 5 |
+| A rectangle's length is 7 cm more than its width w, and its perimeter is 30 cm. Find the width w (in cm). | n = 30; h = 10; **w = 4**; m = 10 | w = 1; w = 2; w = 3; **w = 4** | 6 |
+
+**5.1, phone choices**
+
+The right answer is in bold.
+
+| Question | Choices before | Choices after | Seed |
+| --- | --- | --- | --- |
+| Rewrite the inequality with x on the left: 2 > x | x >= -9; x > -4; **x < 2**; x >= -8 | x <= 2; x > 2; x >= 2; **x < 2** | 1 |
+| Rewrite the inequality with x on the left: 4 ≥ x | **x <= 4**; x >= 1; x > 7; x <= -6 | x < 4; **x <= 4**; x > 4; x >= 4 | 2 |
+| Rewrite the inequality with x on the left: 4 > x | x <= 1; x < -8; **x < 4**; x > -8 | **x < 4**; x <= 4; x > 4; x >= 4 | 3 |
+| Rewrite the inequality with x on the left: 8 ≥ x | x <= 6; x > -7; x <= -2; **x <= 8** | x < 8; x >= 8; **x <= 8**; x > 8 | 4 |
+| Rewrite the inequality with x on the left: 4 ≤ x | x <= -5; x <= 9; **x >= 4**; x >= 6 | x < 4; **x >= 4**; x > 4; x <= 4 | 5 |
+
+**5.5, phone choices**
+
+The right answer is in bold.
+
+| Question | Choices before | Choices after | Seed |
+| --- | --- | --- | --- |
+| You need a score of at least 75 to pass. Write an inequality for score s. “at least 75” | w <= 800; s >= 80; **s >= 75**; h > 48 | s < 75; **s >= 75**; s > 75; s <= 75 | 1 |
+| A rider's height h must exceed 54 inches. Write an inequality for h. “exceeds 54” | s >= 85; w <= 800; **h > 54**; h > 60 | h < 54; h <= 54; h >= 54; **h > 54** | 2 |
+| Your budget allows no more than $50. Write an inequality for cost c. “no more than 50” | h > 60; s >= 75; s >= 80; **c <= 50** | c >= 50; **c <= 50**; c > 50; c < 50 | 3 |
+| Your budget allows no more than $40. Write an inequality for cost c. “no more than 40” | h > 52; **c <= 40**; n < 15; w <= 800 | c >= 40; **c <= 40**; c > 40; c < 40 | 4 |
+| An elevator holds at most 1500 lbs. Write an inequality for load w. “at most 1500” | n < 20; s >= 75; **w <= 1500**; n < 12 | w >= 1500; **w <= 1500**; w < 1500; w > 1500 | 6 |
+
+**8.1, phone choices**
+
+The right answer is in bold.
+
+| Question | Choices before | Choices after | Seed |
+| --- | --- | --- | --- |
+| Complete the solution ordered pair (x, y) for y = -3x + 5 when x = -1: y = -3x + 5, x = -1 | (-4, 17); **(-1, 8)**; (-3, 11); A | (-1, -2); (8, -1); (1, 8); **(-1, 8)** | 1 |
+| Complete the solution ordered pair (x, y) for y = -x - 2 when x = -3: y = -x - 2, x = -3 | (-1, 0); (-1, 1); **(-3, 1)**; C | (-3, 5); **(-3, 1)**; (-3, -5); (-3, 3) | 2 |
+| Complete the solution ordered pair (x, y) for y = -3x - 5 when x = -2: y = -3x - 5, x = -2 | **(-2, 1)**; C; (-1, 8); A | (-2, -11); (-2, 11); (1, -2); **(-2, 1)** | 3 |
+| Complete the solution ordered pair (x, y) for y = -x - 3 when x = -5: y = -x - 3, x = -5 | (-3, -11); (-2, 1); B; **(-5, 2)** | (-5, 8); (5, 2); (-5, 5); **(-5, 2)** | 4 |
+| Complete the solution ordered pair (x, y) for y = 2x - 3 when x = -2: y = 2x - 3, x = -2 | D; B; **(-2, -7)**; (-1, -1) | (-2, 1); **(-2, -7)**; (-2, -1); (2, -7) | 5 |
+
+### Algebra 1
+
+**1.7**
+
+The question is unchanged. The number line is now empty.
+
+| Question | Picture before | Picture after | Answer | Seed |
+| --- | --- | --- | --- | --- |
+| Solve the absolute-value inequality (write as a compound OR inequality): \|x - 2\| > 4 | shaded: left of -2, right of 6 | empty number line | x < -2 or x > 6 | 1 |
+| Solve the absolute-value inequality (write as a compound OR inequality): \|x - 1\| > 4 | shaded: left of -3, right of 5 | empty number line | x < -3 or x > 5 | 2 |
+| Solve the absolute-value inequality (write as a compound OR inequality): \|x - 4\| > 4 | shaded: left of 0, right of 8 | empty number line | x < 0 or x > 8 | 3 |
+| Solve the absolute-value inequality (write as a compound OR inequality): \|x + 3\| > 3 | shaded: left of -6, right of 0 | empty number line | x < -6 or x > 0 | 4 |
+| Solve the absolute-value inequality (write as a compound AND inequality): \|x + 2\| < 4 | shaded: between -6 and 2 | empty number line | -6 < x < 2 | 5 |
+
+**7.4**
+
+All choices are written the same way. The right answer is in bold.
+
+| Question | Choices before | Choices after | Seed |
+| --- | --- | --- | --- |
+| Use the discriminant Δ = b² - 4ac to classify the real solutions of 3x² - 2x + 4 = 0: | Infinitely many real solutions; 2 distinct real solutions (Δ > 0); 1 repeated real solution (Δ = 0); **0 real solutions (Δ = -44 < 0)** | Infinitely many real solutions; 2 distinct real solutions (Δ > 0); 1 repeated real solution (Δ = 0); **0 real solutions (Δ < 0)** | 1 |
+| Use the discriminant Δ = b² - 4ac to classify the real solutions of 4x² - 8x + 4 = 0: | 0 real solutions (Δ < 0); Infinitely many real solutions; 2 distinct real solutions (Δ > 0); **1 repeated real solution (Δ = 0, tangent to the x-axis)** | 0 real solutions (Δ < 0); Infinitely many real solutions; 2 distinct real solutions (Δ > 0); **1 repeated real solution (Δ = 0)** | 2 |
+| Use the discriminant Δ = b² - 4ac to classify the real solutions of 9x² - 12x + 4 = 0: | 2 distinct real solutions (Δ > 0); **1 repeated real solution (Δ = 0, tangent to the x-axis)**; Infinitely many real solutions; 0 real solutions (Δ < 0) | 2 distinct real solutions (Δ > 0); **1 repeated real solution (Δ = 0)**; Infinitely many real solutions; 0 real solutions (Δ < 0) | 3 |
+| Use the discriminant Δ = b² - 4ac to classify the real solutions of x² - 4x + 4 = 0: | **1 repeated real solution (Δ = 0, tangent to the x-axis)**; 0 real solutions (Δ < 0); Infinitely many real solutions; 2 distinct real solutions (Δ > 0) | **1 repeated real solution (Δ = 0)**; 0 real solutions (Δ < 0); Infinitely many real solutions; 2 distinct real solutions (Δ > 0) | 4 |
+| Use the discriminant Δ = b² - 4ac to classify the real solutions of x² - 4x + 9 = 0: | 1 repeated real solution (Δ = 0); **0 real solutions (Δ = -20 < 0)**; 2 distinct real solutions (Δ > 0); Infinitely many real solutions | 1 repeated real solution (Δ = 0); **0 real solutions (Δ < 0)**; 2 distinct real solutions (Δ > 0); Infinitely many real solutions | 5 |
+
+**9.1**
+
+The question is unchanged. The finished box plot is gone.
+
+| Question | Picture before | Picture after | Answer | Seed |
+| --- | --- | --- | --- | --- |
+| Find the **upper outlier fence** (Q_3 + 1.5 · IQR) for the dataset: 36, 12, 15, 21, 30, 33, 27, 24, 18, 19, 25. | box plot with quartiles 18, 24 and 30 | none | 48 | 1 |
+| Find the **upper outlier fence** (Q_3 + 1.5 · IQR) for the dataset: 17, 22, 21, 13, 23, 29, 18, 27, 19, 25, 15. | box plot with quartiles 17, 21 and 25 | none | 37 | 2 |
+| Find the **interquartile range (IQR)** for the dataset: 20, 52, 40, 37, 48, 32, 36, 44, 28, 24, 29. | box plot with quartiles 28, 36 and 44 | none | 16 | 3 |
+| Find the **upper outlier fence** (Q_3 + 1.5 · IQR) for the dataset: 35, 40, 42, 38, 44, 34, 46, 32, 30, 36, 39. | box plot with quartiles 34, 38 and 42 | none | 54 | 4 |
+| Find the **upper outlier fence** (Q_3 + 1.5 · IQR) for the dataset: 29, 30, 35, 24, 41, 17, 38, 20, 32, 26, 23. | box plot with quartiles 23, 29 and 35 | none | 53 | 5 |
+
+### Word-problem help
+
+Only the lines that changed are listed.
+
+**Prealgebra 4.6**
+
+Five questions.
+
+| Question | Line | Before | After | Answer | Seed |
+| --- | --- | --- | --- | --- | --- |
+| A rectangle's length is 6 cm more than its width w, and its perimeter is 28 cm. Find the width w (in cm). | Example | Check: 2(4) + 2(10) = 28? Yes, 8 + 20 = 28. | Try w = 3: does 2(3) + 2(3 + 6) equal 28? No. 6 + 18 = 24, so w is not 3. | w = 4 | 1 |
+|  | Last check | Check: 2(4) + 2(10) = 28? Yes, 8 + 20 = 28. | Put your value of w into 2w + 2(w + 6). Do you get 28? If you do, your answer is right. If not, check your steps. | w = 4 | 1 |
+| A rectangle's length is 4 cm more than its width w, and its perimeter is 36 cm. Find the width w (in cm). | Example | Check: 2(7) + 2(11) = 36? Yes, 14 + 22 = 36. | Try w = 2: does 2(2) + 2(2 + 4) equal 36? No. 4 + 12 = 16, so w is not 2. | w = 7 | 2 |
+|  | Last check | Check: 2(7) + 2(11) = 36? Yes, 14 + 22 = 36. | Put your value of w into 2w + 2(w + 4). Do you get 36? If you do, your answer is right. If not, check your steps. | w = 7 | 2 |
+| The sum of three consecutive integers is 57. Find the smallest integer n. | Example | Does 18 + 19 + 20 = 57? Yes, 18 + 19 + 20 = 57. | Try n = 2: does 2 + 3 + 4 equal 57? No. 2 + 3 + 4 = 9, so n is not 2. | n = 18 | 4 |
+|  | Last check | Does 18 + 19 + 20 = 57? Yes, 18 + 19 + 20 = 57. | Add your integer and the next two integers. Do you get 57? If you do, your answer is right. If not, check your steps. | n = 18 | 4 |
+| A rectangle's length is 4 cm more than its width w, and its perimeter is 56 cm. Find the width w (in cm). | Example | Check: 2(12) + 2(16) = 56? Yes, 24 + 32 = 56. | Try w = 3: does 2(3) + 2(3 + 4) equal 56? No. 6 + 14 = 20, so w is not 3. | w = 12 | 5 |
+|  | Last check | Check: 2(12) + 2(16) = 56? Yes, 24 + 32 = 56. | Put your value of w into 2w + 2(w + 4). Do you get 56? If you do, your answer is right. If not, check your steps. | w = 12 | 5 |
+| A rectangle's length is 7 cm more than its width w, and its perimeter is 30 cm. Find the width w (in cm). | Example | Check: 2(4) + 2(11) = 30? Yes, 8 + 22 = 30. | Try w = 3: does 2(3) + 2(3 + 7) equal 30? No. 6 + 20 = 26, so w is not 3. | w = 4 | 6 |
+|  | Last check | Check: 2(4) + 2(11) = 30? Yes, 8 + 22 = 30. | Put your value of w into 2w + 2(w + 7). Do you get 30? If you do, your answer is right. If not, check your steps. | w = 4 | 6 |
+
+**Algebra 1 1.4**
+
+Five questions.
+
+| Question | Line | Before | After | Answer | Seed |
+| --- | --- | --- | --- | --- | --- |
+| A kayak rental charges a flat deposit of $20 plus $12 per hour. Write a linear model and find the total cost (in dollars) for a 7-hour rental. | Last check | For 7 hours, should the total be greater than $20? Yes, 12(7) + 20 = 104 dollars. | For 7 hours, should the total be greater than $20? Yes. The deposit alone is $20, and every hour adds $12 more. | 104 | 1 |
+| Notebooks cost $8 each and folders cost $10 each. You have a budget of $106 and buy 7 notebooks. How many folders can you buy? | Last check | Check: does 8(7) + 10(5) equal 106? Yes: 56 + 50 = 106. | Put x = 7 and your value of y into 8x + 10y. Do you get 106? If you do, your answer is right. If not, check your steps. | 5 | 2 |
+| Notebooks cost $4 each and folders cost $10 each. You have a budget of $88 and buy 7 notebooks. How many folders can you buy? | Last check | Check: does 4(7) + 10(6) equal 88? Yes: 28 + 60 = 88. | Put x = 7 and your value of y into 4x + 10y. Do you get 88? If you do, your answer is right. If not, check your steps. | 6 | 3 |
+| Notebooks cost $6 each and folders cost $3 each. You have a budget of $33 and buy 4 notebooks. How many folders can you buy? | Last check | Check: does 6(4) + 3(3) equal 33? Yes: 24 + 9 = 33. | Put x = 4 and your value of y into 6x + 3y. Do you get 33? If you do, your answer is right. If not, check your steps. | 3 | 4 |
+| A kayak rental charges a flat deposit of $50 plus $30 per hour. Write a linear model and find the total cost (in dollars) for a 6-hour rental. | Last check | For 6 hours, should the total be greater than $50? Yes, 30(6) + 50 = 230 dollars. | For 6 hours, should the total be greater than $50? Yes. The deposit alone is $50, and every hour adds $30 more. | 230 | 5 |
+
+**Algebra 1 1.5**
+
+Five questions.
+
+| Question | Line | Before | After | Answer | Seed |
+| --- | --- | --- | --- | --- | --- |
+| Solve the temperature formula F = 9/5C + 32 for C. | Setup | Isolate C using inverse operations: C = 5/9(F - 32) | First move: Subtract 32 from both sides: F - 32 = 9/5C | C = 5/9(F - 32) | 1 |
+|  | Model | C = 5/9(F - 32) | F = 9/5C + 32 | C = 5/9(F - 32) | 1 |
+| Solve S = a/(1 - r) for r (assume S ≠ 0). | Setup | Isolate r using inverse operations: r = 1 - a/S | First move: Multiply both sides by (1 - r): S(1 - r) = a | r = 1 - a/S | 3 |
+|  | Model | r = 1 - a/S | S = a/(1 - r) | r = 1 - a/S | 3 |
+| Solve the triangle area formula A = 1/2bh for h. | Setup | Isolate h using inverse operations: h = 2A/b | First move: Multiply both sides by 2 to clear the fraction: 2A = bh | h = 2A/b | 4 |
+|  | Model | h = 2A/b | A = 1/2bh | h = 2A/b | 4 |
+| Solve the literal equation ax + bx = c for x (assume a + b ≠ 0). | Setup | Isolate x using inverse operations: x = c/(a + b) | First move: Factor out the target variable x from both terms: x(a + b) = c | x = c/(a + b) | 6 |
+|  | Model | x = c/(a + b) | ax + bx = c | x = c/(a + b) | 6 |
+| Solve Ax + By = C for y (assume B ≠ 0). | Setup | Isolate y using inverse operations: y = (C - Ax)/B | First move: Subtract Ax from both sides: By = C - Ax | y = (C - Ax)/B | 7 |
+|  | Model | y = (C - Ax)/B | Ax + By = C | y = (C - Ax)/B | 7 |
+
+**Algebra 1 2.6**
+
+Five questions.
+
+| Question | Line | Before | After | Answer | Seed |
+| --- | --- | --- | --- | --- | --- |
+| A community theater sold 14 tickets in total. Adult tickets cost $15 and child tickets cost $5. If total ticket revenue was $130, how many adult tickets were sold? | Example | If x = 6 and y = 8, what is x + y? 14 | Try x = 3 and y = 11. Is 15(3) + 5(11) equal to 130? No. 45 + 55 = 100, so x is not 3. | 6 | 1 |
+|  | Last check | Does 15(6) + 5(8) = 130? Yes: 90 + 40 = 130. | Do your two ticket counts add to 14, and do they make 15x + 5y equal 130? If both are true, your answer is right. If not, check your steps. | 6 | 1 |
+| A community theater sold 17 tickets in total. Adult tickets cost $15 and child tickets cost $5. If total ticket revenue was $125, how many adult tickets were sold? | Example | If x = 4 and y = 13, what is x + y? 17 | Try x = 3 and y = 14. Is 15(3) + 5(14) equal to 125? No. 45 + 70 = 115, so x is not 3. | 4 | 2 |
+|  | Last check | Does 15(4) + 5(13) = 125? Yes: 60 + 65 = 125. | Do your two ticket counts add to 17, and do they make 15x + 5y equal 125? If both are true, your answer is right. If not, check your steps. | 4 | 2 |
+| A community theater sold 12 tickets in total. Adult tickets cost $14 and child tickets cost $6. If total ticket revenue was $128, how many adult tickets were sold? | Example | If x = 7 and y = 5, what is x + y? 12 | Try x = 3 and y = 9. Is 14(3) + 6(9) equal to 128? No. 42 + 54 = 96, so x is not 3. | 7 | 3 |
+|  | Last check | Does 14(7) + 6(5) = 128? Yes: 98 + 30 = 128. | Do your two ticket counts add to 12, and do they make 14x + 6y equal 128? If both are true, your answer is right. If not, check your steps. | 7 | 3 |
+| A community theater sold 20 tickets in total. Adult tickets cost $15 and child tickets cost $8. If total ticket revenue was $237, how many adult tickets were sold? | Example | If x = 11 and y = 9, what is x + y? 20 | Try x = 3 and y = 17. Is 15(3) + 8(17) equal to 237? No. 45 + 136 = 181, so x is not 3. | 11 | 4 |
+|  | Last check | Does 15(11) + 8(9) = 237? Yes: 165 + 72 = 237. | Do your two ticket counts add to 20, and do they make 15x + 8y equal 237? If both are true, your answer is right. If not, check your steps. | 11 | 4 |
+| A community theater sold 11 tickets in total. Adult tickets cost $14 and child tickets cost $6. If total ticket revenue was $106, how many adult tickets were sold? | Example | If x = 5 and y = 6, what is x + y? 11 | Try x = 3 and y = 8. Is 14(3) + 6(8) equal to 106? No. 42 + 48 = 90, so x is not 3. | 5 | 5 |
+|  | Last check | Does 14(5) + 6(6) = 106? Yes: 70 + 36 = 106. | Do your two ticket counts add to 11, and do they make 14x + 6y equal 106? If both are true, your answer is right. If not, check your steps. | 5 | 5 |
+
+**Algebra 1 3.4**
+
+Five questions.
+
+| Question | Line | Before | After | Answer | Seed |
+| --- | --- | --- | --- | --- | --- |
+| Use the table to find the average rate of change of f(x) over the interval [0, 2]. | Setup | Change in output divided by change in input: (1 - (-3))/(2 - 0) = 2 | Change in output divided by change in input: (f(2) - f(0))/(2 - 0) | 2 | 1 |
+|  | Model | 2 | (f(b) - f(a))/(b - a) | 2 | 1 |
+| Use the table to find the average rate of change of f(x) over the interval [-1, 2]. | Setup | Change in output divided by change in input: (-7 - (-4))/(2 - (-1)) = -1 | Change in output divided by change in input: (f(2) - f(-1))/(2 - (-1)) | -1 | 2 |
+|  | Model | -1 | (f(b) - f(a))/(b - a) | -1 | 2 |
+| Find the average rate of change of f(x) = 2x² + 1 over the interval [0, 4]. | Setup | Change in output divided by change in input: (33 - 1)/(4 - 0) = 8 | Change in output divided by change in input: (f(4) - f(0))/(4 - 0) | 8 | 3 |
+|  | Model | 8 | (f(b) - f(a))/(b - a) | 8 | 3 |
+| Use the table to find the average rate of change of f(x) over the interval [1, 5]. | Setup | Change in output divided by change in input: (-26 - (-2))/(5 - 1) = -6 | Change in output divided by change in input: (f(5) - f(1))/(5 - 1) | -6 | 4 |
+|  | Model | -6 | (f(b) - f(a))/(b - a) | -6 | 4 |
+| Find the average rate of change of f(x) = -x² - 4 over the interval [-1, 2]. | Setup | Change in output divided by change in input: (-8 - (-5))/(2 - (-1)) = -1 | Change in output divided by change in input: (f(2) - f(-1))/(2 - (-1)) | -1 | 5 |
+|  | Model | -1 | (f(b) - f(a))/(b - a) | -1 | 5 |
+
+**Algebra 1 3.6**
+
+Five questions.
+
+| Question | Line | Before | After | Answer | Seed |
+| --- | --- | --- | --- | --- | --- |
+| Find the 20th term (a_20) of the arithmetic sequence: | Setup | Explicit formula a_n = a_1 + (n - 1)d: a_20 = 13 + (20 - 1)(-9) = -158 | Explicit formula a_n = a_1 + (n - 1)d: a_20 = 13 + (20 - 1)(-9) | -158 | 1 |
+|  | Model | -158 | a_n = a_1 + (n - 1)d | -158 | 1 |
+|  | Last check | Since d = -9, should a_20 be less than a_1 = 13? Yes, -158 is less than 13. | Since d = -9, should a_20 be less than a_1 = 13? Yes. Each step subtracts 9, so every later term is less than a_1. | -158 | 1 |
+| Find the 30th term (a_30) of the arithmetic sequence: | Setup | Explicit formula a_n = a_1 + (n - 1)d: a_30 = -3 + (30 - 1)(-8) = -235 | Explicit formula a_n = a_1 + (n - 1)d: a_30 = -3 + (30 - 1)(-8) | -235 | 2 |
+|  | Model | -235 | a_n = a_1 + (n - 1)d | -235 | 2 |
+|  | Last check | Since d = -8, should a_30 be less than a_1 = -3? Yes, -235 is less than -3. | Since d = -8, should a_30 be less than a_1 = -3? Yes. Each step subtracts 8, so every later term is less than a_1. | -235 | 2 |
+| Find the 30th term (a_30) of the arithmetic sequence: | Setup | Explicit formula a_n = a_1 + (n - 1)d: a_30 = -1 + (30 - 1)(5) = 144 | Explicit formula a_n = a_1 + (n - 1)d: a_30 = -1 + (30 - 1)(5) | 144 | 3 |
+|  | Model | 144 | a_n = a_1 + (n - 1)d | 144 | 3 |
+|  | Last check | Since d = 5, should a_30 be greater than a_1 = -1? Yes, 144 is greater than -1. | Since d = 5, should a_30 be greater than a_1 = -1? Yes. Each step adds 5, so every later term is greater than a_1. | 144 | 3 |
+| Find the 15th term (a_15) of the arithmetic sequence: | Setup | Explicit formula a_n = a_1 + (n - 1)d: a_15 = -4 + (15 - 1)(1) = 10 | Explicit formula a_n = a_1 + (n - 1)d: a_15 = -4 + (15 - 1)(1) | 10 | 4 |
+|  | Model | 10 | a_n = a_1 + (n - 1)d | 10 | 4 |
+|  | Last check | Since d = 1, should a_15 be greater than a_1 = -4? Yes, 10 is greater than -4. | Since d = 1, should a_15 be greater than a_1 = -4? Yes. Each step adds 1, so every later term is greater than a_1. | 10 | 4 |
+| Find the 25th term (a_25) of the arithmetic sequence: | Setup | Explicit formula a_n = a_1 + (n - 1)d: a_25 = -8 + (25 - 1)(-6) = -152 | Explicit formula a_n = a_1 + (n - 1)d: a_25 = -8 + (25 - 1)(-6) | -152 | 5 |
+|  | Model | -152 | a_n = a_1 + (n - 1)d | -152 | 5 |
+|  | Last check | Since d = -6, should a_25 be less than a_1 = -8? Yes, -152 is less than -8. | Since d = -6, should a_25 be less than a_1 = -8? Yes. Each step subtracts 6, so every later term is less than a_1. | -152 | 5 |
+
+**Algebra 1 4.3**
+
+Five questions.
+
+| Question | Line | Before | After | Answer | Seed |
+| --- | --- | --- | --- | --- | --- |
+| A population starts at 2500 and **decreases by 35% each year**. In the model f(t) = 2500 · b^t, what is the exact decimal value of the base multiplier b? | Setup | Convert 35% to decimal and subtract from 1: b = 0.65 | Convert 35% to decimal and subtract from 1: b = 1 - 0.35 | 0.65 | 1 |
+|  | Model | 0.65 | b = 1 - r | 0.65 | 1 |
+|  | Last check | For decay, should b be between 0 and 1? Yes, b = 0.65. | For decay, should b be between 0 and 1? Yes. If your b is not between 0 and 1, check your steps. | 0.65 | 1 |
+| A population starts at 800 and **increases by 20% each year**. In the model f(t) = 800 · b^t, what is the exact decimal value of the base multiplier b? | Setup | Convert 20% to decimal and add to 1: b = 1.2 | Convert 20% to decimal and add to 1: b = 1 + 0.2 | 1.2 | 5 |
+|  | Model | 1.2 | b = 1 + r | 1.2 | 5 |
+|  | Last check | For growth, should b be greater than 1? Yes, b = 1.2. | For growth, should b be greater than 1? Yes. If your b is 1 or less, check your steps. | 1.2 | 5 |
+| A population starts at 2500 and **increases by 15% each year**. In the model f(t) = 2500 · b^t, what is the exact decimal value of the base multiplier b? | Setup | Convert 15% to decimal and add to 1: b = 1.15 | Convert 15% to decimal and add to 1: b = 1 + 0.15 | 1.15 | 10 |
+|  | Model | 1.15 | b = 1 + r | 1.15 | 10 |
+|  | Last check | For growth, should b be greater than 1? Yes, b = 1.15. | For growth, should b be greater than 1? Yes. If your b is 1 or less, check your steps. | 1.15 | 10 |
+| A population starts at 200 and **increases by 15% each year**. In the model f(t) = 200 · b^t, what is the exact decimal value of the base multiplier b? | Setup | Convert 15% to decimal and add to 1: b = 1.15 | Convert 15% to decimal and add to 1: b = 1 + 0.15 | 1.15 | 12 |
+|  | Model | 1.15 | b = 1 + r | 1.15 | 12 |
+|  | Last check | For growth, should b be greater than 1? Yes, b = 1.15. | For growth, should b be greater than 1? Yes. If your b is 1 or less, check your steps. | 1.15 | 12 |
+| A population starts at 800 and **increases by 35% each year**. In the model f(t) = 800 · b^t, what is the exact decimal value of the base multiplier b? | Setup | Convert 35% to decimal and add to 1: b = 1.35 | Convert 35% to decimal and add to 1: b = 1 + 0.35 | 1.35 | 16 |
+|  | Model | 1.35 | b = 1 + r | 1.35 | 16 |
+|  | Last check | For growth, should b be greater than 1? Yes, b = 1.35. | For growth, should b be greater than 1? Yes. If your b is 1 or less, check your steps. | 1.35 | 16 |
+
+**Algebra 1 4.5**
+
+Five questions.
+
+| Question | Line | Before | After | Answer | Seed |
+| --- | --- | --- | --- | --- | --- |
+| Which model best describes the function shown in the table? | Setup | Constant difference between consecutive rows: f(x) = 9x + 6 | If consecutive differences are equal, the model is linear: f(x) = mx + b; If consecutive ratios are equal, the model is exponential: f(x) = a · b^x | Linear — consecutive outputs increase by a constant difference of 9. | 1 |
+|  | Model | f(x) = 9x + 6 | f(x) = mx + b or f(x) = a · b^x | Linear — consecutive outputs increase by a constant difference of 9. | 1 |
+| Which model best describes the function shown in the table? | Setup | Constant difference between consecutive rows: f(x) = 9x + 5 | If consecutive differences are equal, the model is linear: f(x) = mx + b; If consecutive ratios are equal, the model is exponential: f(x) = a · b^x | Linear — consecutive outputs increase by a constant difference of 9. | 2 |
+|  | Model | f(x) = 9x + 5 | f(x) = mx + b or f(x) = a · b^x | Linear — consecutive outputs increase by a constant difference of 9. | 2 |
+| Which model best describes the function shown in the table? | Setup | Constant ratio between consecutive rows: f(x) = 3 · 3^x | If consecutive differences are equal, the model is linear: f(x) = mx + b; If consecutive ratios are equal, the model is exponential: f(x) = a · b^x | Exponential — consecutive outputs multiply by a constant ratio of 3. | 3 |
+|  | Model | f(x) = 3 · 3^x | f(x) = mx + b or f(x) = a · b^x | Exponential — consecutive outputs multiply by a constant ratio of 3. | 3 |
+| Which model best describes the function shown in the table? | Setup | Constant ratio between consecutive rows: f(x) = 3 · 2^x | If consecutive differences are equal, the model is linear: f(x) = mx + b; If consecutive ratios are equal, the model is exponential: f(x) = a · b^x | Exponential — consecutive outputs multiply by a constant ratio of 2. | 5 |
+|  | Model | f(x) = 3 · 2^x | f(x) = mx + b or f(x) = a · b^x | Exponential — consecutive outputs multiply by a constant ratio of 2. | 5 |
+| Which model best describes the function shown in the table? | Setup | Constant ratio between consecutive rows: f(x) = 2 · 3^x | If consecutive differences are equal, the model is linear: f(x) = mx + b; If consecutive ratios are equal, the model is exponential: f(x) = a · b^x | Exponential — consecutive outputs multiply by a constant ratio of 3. | 6 |
+|  | Model | f(x) = 2 · 3^x | f(x) = mx + b or f(x) = a · b^x | Exponential — consecutive outputs multiply by a constant ratio of 3. | 6 |
+
+**Algebra 1 6.5**
+
+Five questions.
+
+| Question | Line | Before | After | Answer | Seed |
+| --- | --- | --- | --- | --- | --- |
+| A model rocket's height in feet after t seconds is modeled by h(t) = -16t² + 128t + 12. What is the **maximum height** (in feet) reached by the rocket? | Example | At what time t (seconds) does the ball peak? 4 | How high is the rocket after 1 second? h(1) = -16 + 128 + 12 = 124 feet. It is still rising, so the maximum is greater. | 268 | 6 |
+|  | Setup | Find peak time then evaluate height: h(4) = -16(4)² + 128(4) + 12 = 268 | Find the time of the peak: t = -b/2a; Put that time into the height model: h(t) = -16t² + 128t + 12 | 268 | 6 |
+|  | Model | 268 | h(t) = -16t² + 128t + 12 | 268 | 6 |
+|  | Last check | Should the maximum height exceed the launch height of 12 ft? Yes: 268 ft > 12 ft. | Should the maximum height exceed the launch height of 12 ft? Yes. The rocket rises from its launch height before it peaks. | 268 | 6 |
+| A model rocket's height in feet after t seconds is modeled by h(t) = -16t² + 64t + 8. What is the **maximum height** (in feet) reached by the rocket? | Example | At what time t (seconds) does the ball peak? 2 | How high is the rocket after 1 second? h(1) = -16 + 64 + 8 = 56 feet. It is still rising, so the maximum is greater. | 72 | 7 |
+|  | Setup | Find peak time then evaluate height: h(2) = -16(2)² + 64(2) + 8 = 72 | Find the time of the peak: t = -b/2a; Put that time into the height model: h(t) = -16t² + 64t + 8 | 72 | 7 |
+|  | Model | 72 | h(t) = -16t² + 64t + 8 | 72 | 7 |
+|  | Last check | Should the maximum height exceed the launch height of 8 ft? Yes: 72 ft > 8 ft. | Should the maximum height exceed the launch height of 8 ft? Yes. The rocket rises from its launch height before it peaks. | 72 | 7 |
+| A model rocket's height in feet after t seconds is modeled by h(t) = -16t² + 96t + 12. What is the **maximum height** (in feet) reached by the rocket? | Example | At what time t (seconds) does the ball peak? 3 | How high is the rocket after 1 second? h(1) = -16 + 96 + 12 = 92 feet. It is still rising, so the maximum is greater. | 156 | 8 |
+|  | Setup | Find peak time then evaluate height: h(3) = -16(3)² + 96(3) + 12 = 156 | Find the time of the peak: t = -b/2a; Put that time into the height model: h(t) = -16t² + 96t + 12 | 156 | 8 |
+|  | Model | 156 | h(t) = -16t² + 96t + 12 | 156 | 8 |
+|  | Last check | Should the maximum height exceed the launch height of 12 ft? Yes: 156 ft > 12 ft. | Should the maximum height exceed the launch height of 12 ft? Yes. The rocket rises from its launch height before it peaks. | 156 | 8 |
+| A model rocket's height in feet after t seconds is modeled by h(t) = -16t² + 64t + 4. What is the **maximum height** (in feet) reached by the rocket? | Example | At what time t (seconds) does the ball peak? 2 | How high is the rocket after 1 second? h(1) = -16 + 64 + 4 = 52 feet. It is still rising, so the maximum is greater. | 68 | 9 |
+|  | Setup | Find peak time then evaluate height: h(2) = -16(2)² + 64(2) + 4 = 68 | Find the time of the peak: t = -b/2a; Put that time into the height model: h(t) = -16t² + 64t + 4 | 68 | 9 |
+|  | Model | 68 | h(t) = -16t² + 64t + 4 | 68 | 9 |
+|  | Last check | Should the maximum height exceed the launch height of 4 ft? Yes: 68 ft > 4 ft. | Should the maximum height exceed the launch height of 4 ft? Yes. The rocket rises from its launch height before it peaks. | 68 | 9 |
+| A model rocket's height in feet after t seconds is modeled by h(t) = -16t² + 64t + 20. What is the **maximum height** (in feet) reached by the rocket? | Example | At what time t (seconds) does the ball peak? 2 | How high is the rocket after 1 second? h(1) = -16 + 64 + 20 = 68 feet. It is still rising, so the maximum is greater. | 84 | 10 |
+|  | Setup | Find peak time then evaluate height: h(2) = -16(2)² + 64(2) + 20 = 84 | Find the time of the peak: t = -b/2a; Put that time into the height model: h(t) = -16t² + 64t + 20 | 84 | 10 |
+|  | Model | 84 | h(t) = -16t² + 64t + 20 | 84 | 10 |
+|  | Last check | Should the maximum height exceed the launch height of 20 ft? Yes: 84 ft > 20 ft. | Should the maximum height exceed the launch height of 20 ft? Yes. The rocket rises from its launch height before it peaks. | 84 | 10 |
+
+**Algebra 1 7.3**
+
+Five questions.
+
+| Question | Line | Before | After | Answer | Seed |
+| --- | --- | --- | --- | --- | --- |
+| An object's height (in feet) after t seconds is h(t) = -16t² + 44t + 10. Use the Quadratic Formula to find when it hits the ground (h = 0), rounded to the nearest hundredth of a second. | Setup | Set height to 0 and apply Quadratic Formula: t = (-44 - √2576)/-32 ≈ 2.96 | Set height to 0 and apply Quadratic Formula: -16t² + 44t + 10 = 0 | 2.96 | 4 |
+|  | Model | 2.96 | t = (-b ± √(b² - 4ac))/2a | 2.96 | 4 |
+|  | Last check | Must elapsed time after launch be positive? Yes, t ≈ 2.96 seconds. | Must elapsed time after launch be positive? Yes. The clock starts at t = 0, so a negative root cannot be the landing time. | 2.96 | 4 |
+| An object's height (in feet) after t seconds is h(t) = -16t² + 52t + 18. Use the Quadratic Formula to find when it hits the ground (h = 0), rounded to the nearest hundredth of a second. | Setup | Set height to 0 and apply Quadratic Formula: t = (-52 - √3856)/-32 ≈ 3.57 | Set height to 0 and apply Quadratic Formula: -16t² + 52t + 18 = 0 | 3.57 | 9 |
+|  | Model | 3.57 | t = (-b ± √(b² - 4ac))/2a | 3.57 | 9 |
+|  | Last check | Must elapsed time after launch be positive? Yes, t ≈ 3.57 seconds. | Must elapsed time after launch be positive? Yes. The clock starts at t = 0, so a negative root cannot be the landing time. | 3.57 | 9 |
+| An object's height (in feet) after t seconds is h(t) = -16t² + 36t + 14. Use the Quadratic Formula to find when it hits the ground (h = 0), rounded to the nearest hundredth of a second. | Setup | Set height to 0 and apply Quadratic Formula: t = (-36 - √2192)/-32 ≈ 2.59 | Set height to 0 and apply Quadratic Formula: -16t² + 36t + 14 = 0 | 2.59 | 10 |
+|  | Model | 2.59 | t = (-b ± √(b² - 4ac))/2a | 2.59 | 10 |
+|  | Last check | Must elapsed time after launch be positive? Yes, t ≈ 2.59 seconds. | Must elapsed time after launch be positive? Yes. The clock starts at t = 0, so a negative root cannot be the landing time. | 2.59 | 10 |
+| An object's height (in feet) after t seconds is h(t) = -16t² + 36t + 18. Use the Quadratic Formula to find when it hits the ground (h = 0), rounded to the nearest hundredth of a second. | Setup | Set height to 0 and apply Quadratic Formula: t = (-36 - √2448)/-32 ≈ 2.67 | Set height to 0 and apply Quadratic Formula: -16t² + 36t + 18 = 0 | 2.67 | 22 |
+|  | Model | 2.67 | t = (-b ± √(b² - 4ac))/2a | 2.67 | 22 |
+|  | Last check | Must elapsed time after launch be positive? Yes, t ≈ 2.67 seconds. | Must elapsed time after launch be positive? Yes. The clock starts at t = 0, so a negative root cannot be the landing time. | 2.67 | 22 |
+| An object's height (in feet) after t seconds is h(t) = -16t² + 52t + 14. Use the Quadratic Formula to find when it hits the ground (h = 0), rounded to the nearest hundredth of a second. | Setup | Set height to 0 and apply Quadratic Formula: t = (-52 - √3600)/-32 ≈ 3.50 | Set height to 0 and apply Quadratic Formula: -16t² + 52t + 14 = 0 | 3.50 | 23 |
+|  | Model | 3.50 | t = (-b ± √(b² - 4ac))/2a | 3.50 | 23 |
+|  | Last check | Must elapsed time after launch be positive? Yes, t ≈ 3.50 seconds. | Must elapsed time after launch be positive? Yes. The clock starts at t = 0, so a negative root cannot be the landing time. | 3.50 | 23 |
+
+**Algebra 1 8.5**
+
+Five questions.
+
+| Question | Line | Before | After | Answer | Seed |
+| --- | --- | --- | --- | --- | --- |
+| The time t (in seconds) for a dropped object to fall h feet is t = √(h/16). How many seconds does it take an object to fall 56 feet? Round to the nearest hundredth. | Setup | Substitute h = 56: t = √(56/16) ≈ 1.87 | Substitute h = 56: t = √(56/16) | 1.87 | 2 |
+|  | Model | 1.87 | t = √(h/16) | 1.87 | 2 |
+|  | Last check | Since 56 > 16, should the fall time be greater than 1 second? Yes: 1.87 s > 1 s. | Since 56 > 16, should the fall time be greater than 1 second? Yes. 56/16 is greater than 1, so its square root is too. | 1.87 | 2 |
+| The time t (in seconds) for a dropped object to fall h feet is t = √(h/16). How many seconds does it take an object to fall 200 feet? Round to the nearest hundredth. | Setup | Substitute h = 200: t = √(200/16) ≈ 3.54 | Substitute h = 200: t = √(200/16) | 3.54 | 6 |
+|  | Model | 3.54 | t = √(h/16) | 3.54 | 6 |
+|  | Last check | Since 200 > 16, should the fall time be greater than 1 second? Yes: 3.54 s > 1 s. | Since 200 > 16, should the fall time be greater than 1 second? Yes. 200/16 is greater than 1, so its square root is too. | 3.54 | 6 |
+| The time t (in seconds) for a dropped object to fall h feet is t = √(h/16). How many seconds does it take an object to fall 150 feet? Round to the nearest hundredth. | Setup | Substitute h = 150: t = √(150/16) ≈ 3.06 | Substitute h = 150: t = √(150/16) | 3.06 | 7 |
+|  | Model | 3.06 | t = √(h/16) | 3.06 | 7 |
+|  | Last check | Since 150 > 16, should the fall time be greater than 1 second? Yes: 3.06 s > 1 s. | Since 150 > 16, should the fall time be greater than 1 second? Yes. 150/16 is greater than 1, so its square root is too. | 3.06 | 7 |
+| The time t (in seconds) for a dropped object to fall h feet is t = √(h/16). How many seconds does it take an object to fall 120 feet? Round to the nearest hundredth. | Setup | Substitute h = 120: t = √(120/16) ≈ 2.74 | Substitute h = 120: t = √(120/16) | 2.74 | 20 |
+|  | Model | 2.74 | t = √(h/16) | 2.74 | 20 |
+|  | Last check | Since 120 > 16, should the fall time be greater than 1 second? Yes: 2.74 s > 1 s. | Since 120 > 16, should the fall time be greater than 1 second? Yes. 120/16 is greater than 1, so its square root is too. | 2.74 | 20 |
+| The time t (in seconds) for a dropped object to fall h feet is t = √(h/16). How many seconds does it take an object to fall 72 feet? Round to the nearest hundredth. | Setup | Substitute h = 72: t = √(72/16) ≈ 2.12 | Substitute h = 72: t = √(72/16) | 2.12 | 25 |
+|  | Model | 2.12 | t = √(h/16) | 2.12 | 25 |
+|  | Last check | Since 72 > 16, should the fall time be greater than 1 second? Yes: 2.12 s > 1 s. | Since 72 > 16, should the fall time be greater than 1 second? Yes. 72/16 is greater than 1, so its square root is too. | 2.12 | 25 |
+
+**Algebra 1 9.3**
+
+Five questions.
+
+| Question | Line | Before | After | Answer | Seed |
+| --- | --- | --- | --- | --- | --- |
+| Given that a surveyed student arrived **On Time**, what fraction rode the **Bus**? Enter a reduced fraction. | Setup | Intersection count divided by condition total: 20/44 = 5/11 | Intersection count divided by condition total: (Bus and On Time)/(On Time total) | 5/11 | 1 |
+|  | Model | 5/11 | (count in both)/(condition total) | 5/11 | 1 |
+|  | Last check | Is a conditional probability always between 0 and 1? Yes: 5/11 is between 0 and 1. | Is a conditional probability always between 0 and 1? Yes. The part counted is never larger than its group. | 5/11 | 1 |
+| Given that a surveyed student rode the **Bus**, what fraction arrived **On Time**? Enter a reduced fraction. | Setup | Intersection count divided by condition total: 23/44 | Intersection count divided by condition total: (Bus and On Time)/(Bus total) | 23/44 | 2 |
+|  | Model | 23/44 | (count in both)/(condition total) | 23/44 | 2 |
+|  | Last check | Is a conditional probability always between 0 and 1? Yes: 23/44 is between 0 and 1. | Is a conditional probability always between 0 and 1? Yes. The part counted is never larger than its group. | 23/44 | 2 |
+| Given that a surveyed student rode the **Bus**, what fraction arrived **On Time**? Enter a reduced fraction. | Setup | Intersection count divided by condition total: 28/50 = 14/25 | Intersection count divided by condition total: (Bus and On Time)/(Bus total) | 14/25 | 3 |
+|  | Model | 14/25 | (count in both)/(condition total) | 14/25 | 3 |
+|  | Last check | Is a conditional probability always between 0 and 1? Yes: 14/25 is between 0 and 1. | Is a conditional probability always between 0 and 1? Yes. The part counted is never larger than its group. | 14/25 | 3 |
+| Given that a surveyed student rode the **Bus**, what fraction arrived **On Time**? Enter a reduced fraction. | Setup | Intersection count divided by condition total: 21/39 = 7/13 | Intersection count divided by condition total: (Bus and On Time)/(Bus total) | 7/13 | 4 |
+|  | Model | 7/13 | (count in both)/(condition total) | 7/13 | 4 |
+|  | Last check | Is a conditional probability always between 0 and 1? Yes: 7/13 is between 0 and 1. | Is a conditional probability always between 0 and 1? Yes. The part counted is never larger than its group. | 7/13 | 4 |
+| Given that a surveyed student arrived **On Time**, what fraction rode the **Bus**? Enter a reduced fraction. | Setup | Intersection count divided by condition total: 26/53 | Intersection count divided by condition total: (Bus and On Time)/(On Time total) | 26/53 | 5 |
+|  | Model | 26/53 | (count in both)/(condition total) | 26/53 | 5 |
+|  | Last check | Is a conditional probability always between 0 and 1? Yes: 26/53 is between 0 and 1. | Is a conditional probability always between 0 and 1? Yes. The part counted is never larger than its group. | 26/53 | 5 |
+
+**Algebra 1 9.4**
+
+Five questions.
+
+| Question | Line | Before | After | Answer | Seed |
+| --- | --- | --- | --- | --- | --- |
+| A line of best fit is ŷ = -3x + 15. For the observed data point (8, -15), calculate the exact **residual** (e = y - ŷ). | Example | What is the predicted value ŷ at x = 8? -9 | What is the predicted value ŷ at x = 1? -3(1) + 15 = 12 | -6 | 1 |
+|  | Setup | Subtract predicted from actual: e = -15 - (-9) = -6 | Subtract predicted from actual: e = -15 - ŷ | -6 | 1 |
+|  | Model | -6 | e = y - ŷ | -6 | 1 |
+|  | Last check | Because the actual point is below the line, should the residual be negative? Yes, e = -6. | Look at the graph. Is the actual point above or below the line, and does the sign of your residual match? A point above the line has a positive residual. A point below the line has a negative residual. | -6 | 1 |
+| A line of best fit is ŷ = 2x + 17. For the observed data point (3, 20), calculate the exact **residual** (e = y - ŷ). | Example | What is the predicted value ŷ at x = 3? 23 | What is the predicted value ŷ at x = 1? 2(1) + 17 = 19 | -3 | 2 |
+|  | Setup | Subtract predicted from actual: e = 20 - 23 = -3 | Subtract predicted from actual: e = 20 - ŷ | -3 | 2 |
+|  | Model | -3 | e = y - ŷ | -3 | 2 |
+|  | Last check | Because the actual point is below the line, should the residual be negative? Yes, e = -3. | Look at the graph. Is the actual point above or below the line, and does the sign of your residual match? A point above the line has a positive residual. A point below the line has a negative residual. | -3 | 2 |
+| A line of best fit is ŷ = -2x + 10. For the observed data point (3, 1), calculate the exact **residual** (e = y - ŷ). | Example | What is the predicted value ŷ at x = 3? 4 | What is the predicted value ŷ at x = 1? -2(1) + 10 = 8 | -3 | 3 |
+|  | Setup | Subtract predicted from actual: e = 1 - 4 = -3 | Subtract predicted from actual: e = 1 - ŷ | -3 | 3 |
+|  | Model | -3 | e = y - ŷ | -3 | 3 |
+|  | Last check | Because the actual point is below the line, should the residual be negative? Yes, e = -3. | Look at the graph. Is the actual point above or below the line, and does the sign of your residual match? A point above the line has a positive residual. A point below the line has a negative residual. | -3 | 3 |
+| A line of best fit is ŷ = 4x + 12. For the observed data point (4, 32), calculate the exact **residual** (e = y - ŷ). | Example | What is the predicted value ŷ at x = 4? 28 | What is the predicted value ŷ at x = 1? 4(1) + 12 = 16 | 4 | 4 |
+|  | Setup | Subtract predicted from actual: e = 32 - 28 = 4 | Subtract predicted from actual: e = 32 - ŷ | 4 | 4 |
+|  | Model | 4 | e = y - ŷ | 4 | 4 |
+|  | Last check | Because the actual point is above the line, should the residual be positive? Yes, e = 4. | Look at the graph. Is the actual point above or below the line, and does the sign of your residual match? A point above the line has a positive residual. A point below the line has a negative residual. | 4 | 4 |
+| A line of best fit is ŷ = 2x + 15. For the observed data point (4, 28), calculate the exact **residual** (e = y - ŷ). | Example | What is the predicted value ŷ at x = 4? 23 | What is the predicted value ŷ at x = 1? 2(1) + 15 = 17 | 5 | 5 |
+|  | Setup | Subtract predicted from actual: e = 28 - 23 = 5 | Subtract predicted from actual: e = 28 - ŷ | 5 | 5 |
+|  | Model | 5 | e = y - ŷ | 5 | 5 |
+|  | Last check | Because the actual point is above the line, should the residual be positive? Yes, e = 5. | Look at the graph. Is the actual point above or below the line, and does the sign of your residual match? A point above the line has a positive residual. A point below the line has a negative residual. | 5 | 5 |
