@@ -111,6 +111,7 @@ export function applyExamResult(input: {
       pct: result.pct,
       passed: result.passed,
       scaledScore: result.scaledScore,
+      ...(result.scorerVersion !== undefined ? { scorerVersion: result.scorerVersion } : {}),
       elapsedMs: result.elapsedMs,
       createdAt: now,
       served: [...input.served],

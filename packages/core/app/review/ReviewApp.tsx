@@ -7,7 +7,7 @@ import { useMemo, useState } from "preact/hooks";
 import type { CourseModule, ErrorAuditTag } from "@vdm/contracts";
 import { humanizeTag } from "../../learn/progress.ts";
 import { reviewQuestion } from "../../exam/questions.ts";
-import { pacingSummary, setAudit, testRecord, type TestRecord } from "../../exam/records.ts";
+import { earlierScoringNote, pacingSummary, setAudit, testRecord, type TestRecord } from "../../exam/records.ts";
 import type { CourseSync } from "../../sync/client.ts";
 import { useCourseData } from "../course-data.ts";
 import { navigate, onLinkClick, routePath } from "../router.ts";
@@ -60,6 +60,7 @@ function ReviewBody(props: { module: CourseModule; sync: CourseSync; record: Tes
   const cur = visible[at];
   const pacing = pacingSummary(record.items);
   const missed = missedSkills(record);
+  const scoringNote = earlierScoringNote(record, module.scorer);
   const skillTitle = (id: string) => config.units.flatMap((u) => u.skills).find((s) => s.id === id)?.title ?? id;
   const label = (tag: string) => module.watchoutLabels?.[tag] ?? humanizeTag(tag);
   const audited = record.items.filter((i) => !i.ok && i.err).length;
@@ -86,6 +87,11 @@ function ReviewBody(props: { module: CourseModule; sync: CourseSync; record: Tes
         <p style={{ margin: 0 }} data-testid="review-score">
           Score: {record.score} / {record.total} ({Math.round(record.pct * 100)}%){record.scaledScore !== null ? ` · Estimated scaled score ${record.scaledScore}` : ""}
         </p>
+        {scoringNote ? (
+          <p class="muted" style={{ margin: 0 }} data-testid="earlier-scoring-note">
+            {scoringNote}
+          </p>
+        ) : null}
         <span class="muted">
           {new Date(record.createdAt).toLocaleDateString()} · {missed.length} missed skill{missed.length === 1 ? "" : "s"} · {audited} of {record.items.filter((i) => !i.ok).length} misses tagged
         </span>
