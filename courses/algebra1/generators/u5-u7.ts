@@ -618,11 +618,89 @@ const LAUNCHES = [
 ] as const;
 const THROWS = ["A ball is thrown", "A softball is thrown", "A tennis ball is hit", "A baseball is hit", "A volleyball is hit", "A basketball is thrown"] as const;
 
+/** Fence settings for 6.5: who is fencing what. The second list has one side along something already there. */
+const FULL_FENCES = [
+  ["A gardener", "vegetable garden"],
+  ["A farmer", "sheep pasture"],
+  ["A dog owner", "dog run"],
+  ["A park crew", "play area"],
+  ["A festival crew", "food court"]
+] as const;
+const WALL_FENCES = [
+  ["A farmer", "chicken yard", "a barn"],
+  ["A builder", "storage yard", "a warehouse"],
+  ["A family", "patio", "their house"],
+  ["A school", "garden", "a gym wall"],
+  ["A rancher", "horse pen", "a straight river"]
+] as const;
+
+/** Greatest fenced area. The rule is in standard form, so it takes the same two steps as a launch: vertex input, then output. */
+function genFencedArea(rng: Rng, surface: Surface): RawDraft {
+  const wall = rng.int(0, 1) === 1;
+  const a = wall ? -2 : -1;
+  // The lesson's full-fence example peaks at 20, so that one is skipped.
+  const xPeak = wall ? rng.int(8, 20) : pickInt(rng, 12, 25, [20]);
+  const b = -2 * a * xPeak;
+  const fence = wall ? b : 2 * b;
+  const max = a * xPeak * xPeak + b * xPeak;
+  const rule = `A(x) = ${fmtQuadLatex(a, b, 0)}`;
+  const full = rng.pick(FULL_FENCES);
+  const along = rng.pick(WALL_FENCES);
+  const place = wall ? along[1] : full[1];
+  const story = wall
+    ? `${along[0]} has ${fence} feet of fence for three sides of a rectangular ${place}. The fourth side is along ${along[2]} and needs no fence. The two sides that meet ${along[2].replace(/^an? /, "the ")} are each $x$ feet long, so the area in square feet is $${rule}$.`
+    : `${full[0]} has ${fence} feet of fence to go all the way around a rectangular ${place}. One side is $x$ feet long, so the area in square feet is $${rule}$.`;
+  const vertex = `x = -\\frac{${b}}{2(${a})}`;
+  const scaffold: WordScaffold = {
+    targetPrompt: `Find the maximum area of the ${place}.`,
+    targetQuantity: "maximum area $A(x_{\\text{peak}})$",
+    targetUnits: "square feet",
+    noisePhrases: [],
+    cluePhrases: [{ text: `Area model $${rule}$`, role: `downward parabola ($a = ${a}$)`, mathPiece: vertex }],
+    varPrompt: "Which part of the vertex $(x, A)$ gives the maximum area?",
+    varOptions: [
+      { label: "The $y$-value ($A$ coordinate) after plugging in $x_{\\text{peak}}$", correct: true },
+      { label: "The $x$-value ($x_{\\text{peak}}$) alone", correct: false }
+    ],
+    concreteCheck: { prompt: "What is the area when $x = 1$ foot?", answer: `$A(1) = ${a} + ${b} = ${a + b}$ square feet. The maximum is greater.` },
+    translationSteps: [
+      { english: "Find the side length at the peak", mathLatex: r`x = -\frac{b}{2a}` },
+      { english: "Put that length into the area model", mathLatex: rule }
+    ],
+    modelCanonical: String(max),
+    modelLatex: rule,
+    unitLabel: "square feet",
+    sanityQuestion: "Should the maximum area be greater than the area when $x = 1$ foot?",
+    sanityAnswer: "Yes. The parabola opens downward, so the area rises until the vertex.",
+    unitTrapCheck: "Report the area in square feet, not the side length in feet."
+  };
+  return {
+    answerType: "integer",
+    canonical: String(max),
+    answerLatex: String(max),
+    studyTools: [],
+    promptText: `${story} What is the **maximum area** (in square feet) of the ${place}?`,
+    hints: [
+      `Find the side length at the vertex using $x = -\\frac{b}{2a} = -\\frac{${b}}{2(${a})}$.`,
+      `Plug $x = ${xPeak}$ back into $A(x)$ to find the maximum area.`
+    ],
+    steps: [
+      { latex: `${vertex} = ${xPeak}`, annotation: "Compute the side length at the vertex." },
+      { latex: `A(${xPeak}) = ${fmtLead(a)}(${xPeak})^2 + ${b}(${xPeak}) = ${max}`, annotation: "Evaluate $A(x)$ at that side length." }
+    ],
+    misconceptions: [
+      { tag: "function_input_vs_output", match: String(xPeak), feedback: `${xPeak} feet is the SIDE LENGTH at the peak. Plug $x = ${xPeak}$ into $A(x)$ to get the AREA (${max} square feet).` }
+    ],
+    wordScaffold: surface === "study" ? scaffold : null
+  };
+}
+
 function genU6S5(rng: Rng, surface: Surface): RawDraft {
   // Projectile & Area Optimization Modeling
   // Clean integer peaks: allowedTools: []; applied decimal items: ["scientific", "desmos"] in Study Mode only!
   const isAppliedDecimal = (rng.int(0, 1) === 1) && surface !== "drill";
   if (!isAppliedDecimal) {
+    if (rng.int(1, 4) === 1) return genFencedArea(rng, surface);
     // Clean integer peak projectile h(t) = -16t^2 + v0*t + h0 with v0 = 32*tPeak
     const tPeak = rng.pick([2, 3, 4]);
     const v0 = 32 * tPeak;

@@ -235,9 +235,32 @@ describe("answers recalculated from the question alone", () => {
     expect(settings.size).toBeGreaterThanOrEqual(5);
   });
 
+  it("Algebra 1 6.5 greatest fenced areas, with a rule that fits the fence", () => {
+    const settings = new Set<string>();
+    for (const p of every(algebra1, "U6.S5").filter((q) => /fence/.test(q.promptText))) {
+      settings.add(p.promptText.replace(/\$[^$]+\$|\d+/g, "#"));
+      const fence = nums(p.promptText)[0]!;
+      const rule = /\$A\(x\) = ([^$]+)\$/.exec(p.promptText)![1]!;
+      const area = (x: number) => (/three sides/.test(p.promptText) ? x * (fence - 2 * x) : x * (fence / 2 - x));
+      let best = -Infinity;
+      for (let x = 0; x <= fence / 2; x += 0.5) {
+        expect(close(evalMath(rule, { x }), area(x)), p.promptText).toBe(true);
+        best = Math.max(best, area(x));
+      }
+      expect(Number(p.answer.canonical), p.promptText).toBe(best);
+    }
+    expect(settings.size).toBeGreaterThanOrEqual(5);
+    // About a quarter of the whole-number questions, so launches stay the main kind.
+    for (const surface of SURFACES) {
+      const share = questions(algebra1, "U6.S5", surface).filter((p) => /fence/.test(p.promptText)).length / SEEDS.length;
+      expect(share, surface).toBeGreaterThan(0.08);
+      expect(share, surface).toBeLessThan(0.32);
+    }
+  });
+
   it("Algebra 1 6.5 greatest heights", () => {
     const settings = new Set<string>();
-    for (const p of every(algebra1, "U6.S5")) {
+    for (const p of every(algebra1, "U6.S5").filter((q) => !/fence/.test(q.promptText))) {
       settings.add(p.promptText.split(/'s height| upward/)[0]!);
       const rule = /\$h\(t\) = ([^$]+)\$/.exec(p.promptText)![1]!;
       let best = -Infinity;

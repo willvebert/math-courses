@@ -1151,7 +1151,9 @@ Before, all 20 tables used the same sentence, which practice counts as one quest
 | The table shows the amount in a savings account, in dollars, f(x), after x months. Which model best describes the function? Table: (0, 7), (1, 11), (2, 15), (3, 19) | Exponential — consecutive outputs multiply by a constant ratio of 4.; Quadratic — second differences are constant while first differences and ratios vary.; **Linear — consecutive outputs increase by a constant difference of 4.**; Neither linear nor exponential — outputs follow no consistent additive or multiplicative pattern. | 8 |
 | The table shows the value of a card collection, in dollars, f(x), after x years. Which model best describes the function? Table: (0, 8), (1, 16), (2, 32), (3, 64) | Neither linear nor exponential — outputs follow no consistent additive or multiplicative pattern.; Linear — consecutive outputs increase by a constant difference of 8.; **Exponential — consecutive outputs multiply by a constant ratio of 2.**; Quadratic — second differences are constant while first differences and ratios vary. | 10 |
 
-### Algebra 1 6.5: 27 (15 on the phone) before, 177 (105 on the phone) now
+### Algebra 1 6.5: 27 (15 on the phone) before, 306 (235 on the phone) now
+
+About a quarter of the whole-number questions now ask for the greatest fenced area, which the lesson teaches but no question asked. They take the same two steps: find the vertex input, then put it into the rule.
 
 | Original question | Answer |
 | --- | --- |
@@ -1185,12 +1187,19 @@ Before, all 20 tables used the same sentence, which practice counts as one quest
 
 | New question | Answer or choices | Seed |
 | --- | --- | --- |
-| A launched T-shirt's height in feet after t seconds is modeled by h(t) = -16t² + 128t + 20. What is the **maximum height** (in feet) reached by the shirt? | **276** | 1 |
-| A catapulted pumpkin's height in feet after t seconds is modeled by h(t) = -16t² + 96t + 8. What is the **maximum height** (in feet) reached by the pumpkin? | **152** | 2 |
-| A water-bottle rocket's height in feet after t seconds is modeled by h(t) = -16t² + 96t + 20. What is the **maximum height** (in feet) reached by the rocket? | **164** | 4 |
-| A signal flare's height in feet after t seconds is modeled by h(t) = -16t² + 64t + 8. What is the **maximum height** (in feet) reached by the flare? | **72** | 7 |
-| A firework shell's height in feet after t seconds is modeled by h(t) = -16t² + 96t + 12. What is the **maximum height** (in feet) reached by the shell? | **156** | 8 |
-| A slingshot stone's height in feet after t seconds is modeled by h(t) = -16t² + 96t + 16. What is the **maximum height** (in feet) reached by the stone? | **160** | 25 |
+| A volleyball is hit upward with height h(t) = -16t² + 68t + 9 feet. Find its maximum height (in feet), rounded to the nearest hundredth. | **81.25** | 1 |
+| A baseball is hit upward with height h(t) = -16t² + 52t + 5 feet. Find its maximum height (in feet), rounded to the nearest hundredth. | **47.25** | 2 |
+| A signal flare's height in feet after t seconds is modeled by h(t) = -16t² + 96t + 8. What is the **maximum height** (in feet) reached by the flare? | **152** | 8 |
+| A launched T-shirt's height in feet after t seconds is modeled by h(t) = -16t² + 128t + 8. What is the **maximum height** (in feet) reached by the shirt? | **264** | 11 |
+| A softball is thrown upward with height h(t) = -16t² + 44t + 9 feet. Find its maximum height (in feet), rounded to the nearest hundredth. | **39.25** | 13 |
+| A tennis ball is hit upward with height h(t) = -16t² + 60t + 7 feet. Find its maximum height (in feet), rounded to the nearest hundredth. | **63.25** | 15 |
+| A gardener has 60 feet of fence to go all the way around a rectangular vegetable garden. One side is x feet long, so the area in square feet is A(x) = -x² + 30x. What is the **maximum area** (in square feet) of the vegetable garden? | **225** | 7 |
+| A park crew has 60 feet of fence to go all the way around a rectangular play area. One side is x feet long, so the area in square feet is A(x) = -x² + 30x. What is the **maximum area** (in square feet) of the play area? | **225** | 9 |
+| A rancher has 32 feet of fence for three sides of a rectangular horse pen. The fourth side is along a straight river and needs no fence. The two sides that meet the straight river are each x feet long, so the area in square feet is A(x) = -2x² + 32x. What is the **maximum area** (in square feet) of the horse pen? | **128** | 10 |
+| A farmer has 64 feet of fence for three sides of a rectangular chicken yard. The fourth side is along a barn and needs no fence. The two sides that meet the barn are each x feet long, so the area in square feet is A(x) = -2x² + 64x. What is the **maximum area** (in square feet) of the chicken yard? | **512** | 32 |
+| A farmer has 88 feet of fence to go all the way around a rectangular sheep pasture. One side is x feet long, so the area in square feet is A(x) = -x² + 44x. What is the **maximum area** (in square feet) of the sheep pasture? | **484** | 35 |
+| A festival crew has 64 feet of fence to go all the way around a rectangular food court. One side is x feet long, so the area in square feet is A(x) = -x² + 32x. What is the **maximum area** (in square feet) of the food court? | **256** | 39 |
+| A dog owner has 52 feet of fence to go all the way around a rectangular dog run. One side is x feet long, so the area in square feet is A(x) = -x² + 26x. What is the **maximum area** (in square feet) of the dog run? | **169** | 62 |
 
 ### Algebra 1 8.2: 38 before, 130 now
 
