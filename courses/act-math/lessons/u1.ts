@@ -429,18 +429,20 @@ export const U1_LESSONS: Record<string, Lesson> = {
         ]
       ],
       [
-        "Maximum distance over integer ranges",
-        r`If $m$ and $n$ are integers such that $-4 \le m \le 3$ and $-6 \le n \le 2$, what is the greatest possible value of $|m - n|$?`,
+        "Greatest difference between two whole-number ranges",
+        r`Machine A cuts rods with whole-number lengths $a$, in millimeters, where $|a - 50| \le 3$. Machine B cuts rods with whole-number lengths $b$, in millimeters, where $|b - 46| < 3$. What is the greatest possible difference, in millimeters, between the length of a rod from Machine A and the length of a rod from Machine B?`,
         [
-          ["Pair the largest $m$ with the smallest $n$.", r`|3 - (-6)| = |9| = 9`],
-          ["Also check the opposite pair: smallest $m$ with largest $n$.", r`|-4 - 2| = |-6| = 6`],
-          ["The greatest possible value is 9."]
+          ["Rewrite the first condition as a range. Lengths of exactly 3 away are allowed.", r`47 \le a \le 53`],
+          ["Rewrite the second condition. Lengths of exactly 3 away are not allowed, so the whole numbers run from 44 to 48.", r`43 < b < 49 \Rightarrow 44 \le b \le 48`],
+          ["Pair the largest $a$ with the smallest $b$.", r`|53 - 44| = 9`],
+          ["Also check the opposite pair: smallest $a$ with largest $b$.", r`|47 - 48| = 1`],
+          ["The greatest possible difference is 9 millimeters."]
         ]
       ]
     ],
     traps: [
       ["Solving only the positive branch", r`Dropping the negative branch misses $x = -2$ in $|2x - 5| = 9$.`, r`2x-5=9 \Rightarrow x=7\text{ only}`, r`x=7\text{ and }x=-2`],
-      ["Pairing two maxima instead of opposite extremes", r`Subtracting max minus max gives $|3 - 2| = 1$, far smaller than pairing max $m$ with min $n$.`, r`|3 - 2| = 1`, r`|3 - (-6)| = 9`]
+      ["Pairing two maxima instead of opposite extremes", r`Subtracting max minus max gives $|53 - 48| = 5$, smaller than pairing the largest $a$ with the smallest $b$.`, r`|53 - 48| = 5`, r`|53 - 44| = 9`]
     ],
     dbg: {
       prompt: "Find all solutions to |x - 4| = 6. Find the first line that goes wrong.",

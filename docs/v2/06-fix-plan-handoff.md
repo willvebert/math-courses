@@ -10,6 +10,7 @@
 - The clean-start checks, and removal of the `longDrill` check.
 - Item 1, SAT part: strategy questions are off every SAT test except the skill's own unit check.
 - Item 2, parts 1 to 4: ACT ratings approved and applied; 11 level 6 and 7 question types added (`courses/act-math/generators/hard.ts`); five ACT question types that were too close to official questions replaced. Records: `audit/act-rerating-table.md`, `audit/act-hard-question-samples.md`, `audit/act-replacement-samples.md`.
+- Item 2, part 5; item 1, ACT part; item 6: ACT mocks place questions by level and official position with at least four level 6 or 7 questions in the last seven scored places (raise `HARD_LATE_MIN` in `courses/act-math/mocks.ts` as more types are written), no question appears twice on a mock or cumulative test, strategy questions are off cumulative tests and other units' checks, and lesson 8.2 uses 45 questions. The lesson 1.7 example that was too close to an official question is replaced. Record: `audit/act-mock-samples.md`.
 - Item 4: 12 of 22 SAT hard-module questions are level 6 or 7, with 21 new types (`courses/sat-math/generators/hard.ts`). Record: `audit/sat-test-samples.md`.
 - Items 9, 10 and 11: unfinished answers, answer formats, and exact questions saved for review. Checked in a browser.
 - Item 20, part: the 16 Prealgebra and Algebra 1 rewrites. Record: `audit/lesson-rewrite-samples.md`. Blank lines now show as paragraph breaks, and math in skill titles displays instead of raw code.
@@ -21,7 +22,7 @@
 | Core course fixes | 15, 16, 12, then 13 (Prealgebra and Algebra 1 parts), the lab repairs in 24 | `courses/prealgebra/`, `courses/algebra1/` except `config.ts`, their tests |
 | Test access and tools | 8, 14, then mock scoring by question level | `packages/`, `server/`, calculator and access settings in `courses/*/config.ts`, their tests |
 | SAT | 15 and 24 (SAT parts), the SAT spec gaps below, 5 (SAT 9.4), then 3 (SAT figures) | `courses/sat-math/` (in `config.ts`, only question counts and area mixes, not calculator settings), their tests |
-| ACT | 2 part 5, 1 (ACT part), 6, 15 (ACT parts), then 5, 7 and 3 | `courses/act-math/` except `config.ts`, their tests, this file |
+| ACT | 15 (ACT parts), then 5, 7 and 3 | `courses/act-math/` except `config.ts`, their tests, this file |
 
 Each track works on its own branch cut from `fix-plan`, and the branches are merged back only when the owner says so. Only the ACT track edits this file.
 
@@ -30,6 +31,9 @@ Each track works on its own branch cut from `fix-plan`, and the branches are mer
 - SAT track, the SAT spec gaps: Module 1 has no level 6 or 7 questions (spec: 4), the typed-answer split between modules is reversed, some hard modules have 3 calculator-resistant questions (spec: at least 4), and the placement and Hard Module 2 Gauntlet area mixes differ from the spec.
 - Prealgebra `U5.S1` prints its answer; the example in `U7.S3` is sometimes the answer, and it never says to enter two numbers; `U4.S4` and `U6.S2` never ask for lowest terms.
 - Algebra 1 `U9.S1`: the "Spot the Unsorted Quartile Error" title does not match its mistake.
+
+- When the branches are combined: the ACT cumulative test titles in `courses/act-math/config.ts` still say "U0–U3", "U0–U6" and "U0–U8"; Unit 0 is no longer on them. Measure SAT scores again after question-level scoring and the harder Module 1 are together.
+- In 27 of 51 Prealgebra lessons, the "spot the mistake" activity names the wrong line. No track has this yet.
 
 **After round 2:** items 17 to 19 and 22 (hints, worked solutions, links to earlier skills), the 7 SAT and ACT lesson rewrites, the 72 trims, labs and pictures, then the app items in Step 4.
 

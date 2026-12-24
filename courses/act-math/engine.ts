@@ -7,7 +7,7 @@ import type { AssessmentConfig, CourseEngine, CourseScorer, GeneratedAssessmentI
 import { deriveSeed } from "@vdm/math-kernel";
 import { ACT_SKILLS, ACT_UNITS } from "./curriculum.ts";
 import { IMPLEMENTED_SKILLS, generateSkill } from "./generators/index.ts";
-import { buildCumulative, buildMock, distinctItem, rawToScale } from "./mocks.ts";
+import { STRATEGY_SKILLS, buildCumulative, buildMock, distinctItem, rawToScale } from "./mocks.ts";
 import { staticProbeOrder } from "./diagnostic.ts";
 import { HARD } from "./generators/hard.ts";
 import { metaOf } from "./generators/kit.ts";
@@ -38,10 +38,10 @@ function probeItem(skill: string, base: number, surface: Surface, prev: string |
 
 const UNIT_ORDER = ACT_UNITS.map((u) => u.id);
 
-/** Prior-unit implemented skills used for the spiral tail on Unit 2+ gate forms. */
+/** Prior-unit math skills used for the spiral tail on Unit 2+ gate forms. Strategy skills appear only on their own unit check. */
 function spiralPool(unitId: string): string[] {
   const idx = UNIT_ORDER.indexOf(unitId);
-  return ACT_SKILLS.filter((s) => UNIT_ORDER.indexOf(s.id.split(".")[0] as string) < idx && IMPLEMENTED_SKILLS.has(s.id)).map((s) => s.id);
+  return ACT_SKILLS.filter((s) => UNIT_ORDER.indexOf(s.id.split(".")[0] as string) < idx && IMPLEMENTED_SKILLS.has(s.id) && !STRATEGY_SKILLS.has(s.id)).map((s) => s.id);
 }
 
 /** Gate-form plan: spread the base items over the unit's skills, core skills first, so a skill repeats only after all appear. */

@@ -252,17 +252,17 @@ export const u8s2: SkillGen = {
       }, { p: 24, N: 800 });
     }
     if (which === 1) {
-      return attempt(() => ({ qn: rng.int(48, 59), mins: rng.int(2, 6) }), (q) => textDraft({
+      return attempt(() => ({ qn: rng.int(36, 44), mins: rng.int(2, 6) }), (q) => textDraft({
         variant: "triage", level: 2, steps: 1, closer: "which", kind: "label", keyText: TRI.late.key, params: q, errs: s2Late,
         specs: [
           { why: "keep", tag: "time_sink_early_question", trace: "Kept spending time on one stubborn question.", recipe: "wrong-base" },
           { why: "blank", tag: "blank_left_no_penalty", trace: "Left the answer blank, believing wrong answers are penalized.", recipe: "wrong-operation" },
           { why: "back", tag: "backsolve_started_at_extreme", trace: "Began backsolving at the first choice on a question with no clear method.", recipe: "rule-almost-right" }
         ],
-        stem: `You are on question ${q.qn} of 60, and ${q.mins} minutes remain. After about 10 seconds of reading, the question looks like a long multi-step problem, and you do not see a first step. Which of the following is the best next move?`,
+        stem: `You are on question ${q.qn} of 45, and ${q.mins} minutes remain. After about 10 seconds of reading, the question looks like a long multi-step problem, and you do not see a first step. Which of the following is the best next move?`,
         solution: [{ annotation: "Late questions are often the hardest, and every question is worth the same. Guess now (there is no penalty), mark the question, and spend the time on questions you can finish." }],
         hints: ["There is no penalty for a wrong answer on the ACT."]
-      }), { qn: 55, mins: 4 });
+      }), { qn: 42, mins: 4 });
     }
     if (which === 2) {
       return attempt(() => ({ n: rng.int(2, 5), secs: rng.pick([30, 45, 60]) }), (q) => textDraft({
