@@ -287,6 +287,9 @@ describe("ACT Phase F: Mentor View ACT panels", () => {
     expect(screen.getByTestId("mentor-attempt-plan").textContent).toContain("target 24");
     expect(screen.getByTestId("mentor-attempt-plan").textContent).toContain("MOCK1");
     expect(screen.getByTestId("mentor-band-pace").textContent).toContain("Early (Q1–14): 48s / 50s");
+    // Pace targets follow the extra time that mock was taken under.
+    const longer = summarize(actCourse.config, { ...snap, attempts: snap.attempts.map((a) => ({ ...a, timeMult: 1.5 })) }, now()).testPrep!;
+    expect(longer.bandPace.map((b) => b.budgetSeconds)).toEqual([75, 98, 120]);
     expect(screen.getByTestId("mentor-frontier").textContent).toContain("U1.S1");
     expect(screen.getByTestId("mentor-timing-ladder").textContent).toContain("Calc: handheld");
     expect(screen.getByTestId("mentor-timing-ladder").textContent).toContain("Timer Off");

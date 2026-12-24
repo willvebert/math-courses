@@ -25,6 +25,7 @@ import {
   tick,
   timeLeftMs,
   toggleMark,
+  withExtraTime,
   type ExamSpec,
   type ExamState
 } from "../../exam/machine.ts";
@@ -202,6 +203,7 @@ function ExamRunner(props: ExamAppProps & { spec: ExamSpec; openedAt: number | n
         total: result.total,
         passedGate: result.passed === true,
         elapsedMs: result.elapsedMs,
+        timeMult: st.timeMult ?? 1,
         items: result.items
       });
     }
@@ -211,7 +213,11 @@ function ExamRunner(props: ExamAppProps & { spec: ExamSpec; openedAt: number | n
 
   const act = (f: (s: ExamState) => ExamState) => setSt((s) => f(s));
 
-  if (st.phase === "intro") return <Intro spec={spec} onStart={() => act((s) => start(spec, s, now()))} back={props.back} />;
+  if (st.phase === "intro") {
+    // Read on every render, so extra time that syncs while this page is open still counts. Starting the test fixes it.
+    const { timeMultiplier } = sync.boot().accommodations;
+    return <Intro spec={withExtraTime(spec, timeMultiplier)} onStart={() => act((s) => start(spec, s, now(), timeMultiplier))} back={props.back} />;
+  }
   if (st.phase === "submitted") {
     return record ? <Results spec={spec} record={record} module={module} newUnits={unlockedIds(props.access).filter((id) => !openBefore.current.includes(id))} back={props.back} /> : <div class="card muted">Scoring…</div>;
   }
@@ -393,6 +399,8 @@ function calculatorRule(spec: ExamSpec): string {
 
 function Intro(props: { spec: ExamSpec; onStart: () => void; back: preact.ComponentChildren }) {
   const { spec } = props;
+  const sectionLimits = [...new Set(spec.sections.flatMap((s) => (s.timeLimitMs ? [s.timeLimitMs] : [])))];
+  const limits = sectionLimits.length > 0 || !spec.totalTimeMs ? sectionLimits : [spec.totalTimeMs];
   const total = spec.sections.reduce((n, s) => n + s.items.length, 0);
   const adaptive = new Set(spec.sections.map((s) => s.title)).size < spec.sections.length;
   const moduleMinutes = [...new Set(spec.sections.map((s) => Math.round((s.timeLimitMs ?? 0) / 60_000)))];
@@ -427,6 +435,12 @@ function Intro(props: { spec: ExamSpec; onStart: () => void; back: preact.Compon
         {spec.sections.some((s) => s.timeLimitMs) && adaptive ? <li>{moduleMinutes.length === 1 ? `${moduleMinutes[0]} minutes per module` : `${moduleMinutes[0]} minutes for the first module, ${moduleMinutes[1]} for the second`}</li> : null}
         {spec.sections.length === 1 || adaptive ? <li data-testid="exam-calculator-rule">{calculatorRule(spec)}</li> : null}
         {spec.totalTimeMs ? <li>Time limit: {Math.round(spec.totalTimeMs / 60_000)} minutes</li> : null}
+        {spec.extraTime && limits.length > 0 ? (
+          <li data-testid="exam-extra-time">
+            Your {spec.extraTime}× extra time is included.
+            {limits.some((ms) => ms % 60_000) ? ` The timer${limits.length === 1 ? " starts at" : "s start at"} ${limits.map(formatClock).join(" and ")}.` : ""}
+          </li>
+        ) : null}
         <li>Skip around and mark questions for review; you get a Check-Your-Work screen before each section ends.</li>
       </ul>
       <div class="row-wrap">

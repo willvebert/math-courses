@@ -710,3 +710,11 @@ button.attempt-item { background: none; color: inherit; font-family: inherit; te
   .print-preview-bar { display: none !important; }
   .print-preview .print-sheet { box-shadow: none; margin: 0; max-width: none; }
 }
+
+/* Tutor page: weekly goals and failed checks */
+.student-list-item .student-list-meta { white-space: normal; }
+.student-list-goal { font-size: 0.8rem; line-height: 1.35; overflow-wrap: anywhere; }
+.student-list-goal-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.student-goal-text { font-size: 1.05rem; font-weight: 700; overflow-wrap: anywhere; }
+.attention-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.7rem 0.85rem; margin-bottom: 0.5rem; border: 1px solid var(--accent-amber); border-radius: 9px; background: var(--bg-canvas); }
+.attention-row.is-stuck { border-color: var(--accent-crimson); }
