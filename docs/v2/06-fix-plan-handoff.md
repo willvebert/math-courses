@@ -8,9 +8,10 @@
 
 **Start here in a new session.** Rounds 1 to 4 are finished. All finished work is combined and committed on the local branch `fix-plan`. Nothing is pushed, `main` is unchanged, and the live site does not have any of this yet.
 
-- **Checks on the combined version:** `npm run typecheck` and `npm run build` pass. 2,492 tests pass with 1 skipped (2026-12-24); one of them hit its 5-second limit in the full run and passed when rerun alone. A made-up student, working offline on the development version, also tried the ACT placement test, SAT and ACT start pages with 1.5× time, ACT hints and mistake notes, a look back after three misses, an ACT Quick Check and a long formula at phone width. The combined tutor page was not opened in a browser; its own session did that before the merge. None of this is the same as the signed-in app.
-- **Old branches:** every `claude/…` branch from rounds 1 to 4, and `lab-predictions`, is fully merged into `fix-plan`. Do not continue work on them. Cut new branches from `fix-plan`.
-- **Next tasks:** items 21 (lesson pictures), 26 (Algebra 1 readiness check) and 33 (accessibility). Show a short plan and samples, and get approval first.
+- **Checks on the combined version:** `npm run typecheck` and `npm run build` pass, and 2,520 tests pass with 1 skipped (2026-12-24, after merging items 21 and 26). At phone width, a made-up offline student also finished the readiness check and saw the ACT 5.5 lesson picture. Before that merge, a made-up student, working offline on the development version, also tried the ACT placement test, SAT and ACT start pages with 1.5× time, ACT hints and mistake notes, a look back after three misses, an ACT Quick Check and a long formula at phone width. The combined tutor page was not opened in a browser; its own session did that before the merge. None of this is the same as the signed-in app.
+- **Old branches:** every `claude/…` branch so far, including `lesson-pictures-e8a001` and `readiness-check-565211`, and `lab-predictions`, is fully merged into `fix-plan`. Do not continue work on them. Cut new branches from `fix-plan`.
+- **Next tasks:** item 33 (accessibility) is the only numbered item left. The audit and the strict quality test also show smaller work that never got a number: see "Still open beyond the numbered items". Show a short plan and samples, and get approval first.
+- **Sessions:** ask the owner before starting any new session. At most 3 may run on the computer at once, counting other projects.
 
 ### Status of every item
 
@@ -34,12 +35,12 @@
 | 18. Why each ACT wrong choice is wrong | Done | `audit/act-hint-samples.md` |
 | 19. Worked solutions with the actual numbers | Done | `audit/sat-hint-samples.md`, `audit/act-hint-samples.md`, `audit/core-solution-samples.md` |
 | 20. Lesson rewrites and trims | Done | All 23 rewrites and 72 trims. `audit/lesson-rewrite-samples.md`, `audit/lesson-trim-samples.md` |
-| 21. Lesson pictures | **Open** | |
+| 21. Lesson pictures | Done | 108 of 205 lessons. `audit/lesson-picture-samples.html`. Test: `tests/lessons/lesson-pictures.test.ts` |
 | 22. Links to earlier skills after three misses | Done | 200 of 205 skills. Test: `tests/ui/earlier-skills.test.tsx` |
 | 23. Predictions in Prealgebra and Algebra 1 labs | Done | All 38 labs. `audit/lab-prediction-samples.md` |
 | 24. Lab repairs | Done | Prealgebra, Algebra 1, SAT and ACT |
 | 25. Long math on phones | Done | It wraps, or scrolls in a labeled box. Test: `tests/ui/wide-math.test.tsx` |
-| 26. Algebra 1 readiness check | **Open** | |
+| 26. Algebra 1 readiness check | Done | 10 Prealgebra skills, 10 to 20 questions, advice only. Tutors cannot see the result yet. Test: `tests/ui/readiness.test.tsx` |
 | 27, 29, 31. Next step, Back button, drills | Done | Tests: `tests/ui/next-step.test.ts`, `tests/ui/study-drill.test.tsx` |
 | 28. One Quick Check per lesson | Done | Test: `tests/ui/one-quick-check.test.tsx` |
 | 30. Placement | Done | Approved rule in section 7. Test: `tests/exam/placement.test.ts` |
@@ -55,9 +56,24 @@ I simulated 750 students at each of ten true levels, on 30 mocks. The average sc
 
 ### Suggested order for what is left
 
-1. Item 21: lesson pictures, starting with geometry, graphs and data.
-2. Item 26: the Algebra 1 readiness check.
+1. The two test-rule problems below (review questions and early check-ins).
+2. The rest of the list below, as the owner chooses.
 3. Item 33: accessibility. Do it last, because it touches most screens.
+
+### Still open beyond the numbered items
+
+Checked in the code on 2026-12-24. These came from `audit/student-audit.md` or the strict quality test. The smaller audit repairs were spot-checked, not all retested.
+
+- **Review questions count toward passing a unit.** The specs say they must not. `gateScore` in the math kernel does this correctly, but the app scores every question (`packages/core/exam/machine.ts`).
+- **Check-ins open too early.** A brand-new Algebra 1 student is offered all three, including Units 7 and 8. Check-ins have no `unitId`, so `examAccess` never sees them as locked.
+- **Strict quality test:** all four courses fail it, mostly because some skills promise a word-problem breakdown or faded steps that some questions lack. In Algebra 1, some questions also have only one hint.
+- **No study plan by test date,** and no place to enter an SAT target score.
+- **ACT pacing plan** has no cushion: it lands exactly on the target score.
+- **SAT percent card** still teaches typing `162% of 405`, which the audit found fails in Desmos because it adds "of" itself. Recheck in Desmos first.
+- **ACT 8.2** sends students to "Pace Radar", which has no screen of its own for students.
+- **Algebra 1 ticket problems** still mostly use a theater. The audit asks for at least five settings per skill.
+- **"Open Lesson"** still looks like plain text beside the solid practice button.
+- **Readiness check result** is not shown to tutors. This needs a server change.
 
 ### Changes in round 4 that students or tutors will notice
 
@@ -90,6 +106,7 @@ All 52 Algebra 1 activities were then rewritten the same way, because their titl
 ### Before this goes live
 
 - Look at the new work in the signed-in app, on a computer and a phone: SAT 9.4 and the SAT figures, ACT 8.2 and the ACT figures, the SAT hints and solutions, the 38 labs, the "spot the mistake" activities, the Back button, drills and skill progress (including the Recovery and Unit Check "next" buttons), and the new Prealgebra and Algebra 1 questions. These have passed tests but have not been seen there.
+- Look at the lesson pictures there, and start the readiness check online, then try it offline.
 - Also look at the round 4 work there: the placement result, the tutor page and extra time, look-back links, the Quick Checks, and the ACT, Prealgebra and Algebra 1 solutions. On a real iPhone, open ACT 5.5, Prealgebra 6.2, Algebra 1 3.3 and SAT 7.1 to check long math.
 - The SAT level changes and scoring by question level must go live together. On `fix-plan`, they are together.
 - Pushing to `main` updates the live site. Do it only when the owner explicitly asks.
