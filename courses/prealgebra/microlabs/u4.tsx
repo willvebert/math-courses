@@ -1,5 +1,5 @@
 /** Prealgebra Unit 4 Micro-Labs: U4.M1 (Balance Scale) & U4.M2 (Step-by-Step Equation Lab). */
-import { Btn, TONE, Try, Txt, defineLab, type DefinedLab } from "./kit.tsx";
+import { Btn, TONE, Try, Txt, defineLab, pick, type DefinedLab } from "./kit.tsx";
 
 const r = String.raw;
 
@@ -8,9 +8,51 @@ const U4_M1 = defineLab<{ coeff: number; constant: number; rhs: number }>({
   skillId: "U4.S1",
   title: "Balance Scale",
   missions: [
-    { prompt: r`Solve $2x + 5 = 13$ by removing $5$ from both sides, then dividing both sides by $2$.`, init: { coeff: 2, constant: 5, rhs: 13 }, done: (s) => s.coeff === 1 && s.constant === 0 && s.rhs === 4, solve: { coeff: 1, constant: 0, rhs: 4 } },
-    { prompt: r`Solve $3x - 4 = 11$ by adding $4$ to both sides, then dividing by $3$.`, init: { coeff: 3, constant: -4, rhs: 11 }, done: (s) => s.coeff === 1 && s.constant === 0 && s.rhs === 5, solve: { coeff: 1, constant: 0, rhs: 5 } },
-    { prompt: r`Solve $-2x + 6 = 14$ cleanly to isolate $x = -4$.`, init: { coeff: -2, constant: 6, rhs: 14 }, done: (s) => s.coeff === 1 && s.constant === 0 && s.rhs === -4, solve: { coeff: 1, constant: 0, rhs: -4 } }
+    {
+      prompt: r`Predict the solution of $2x + 5 = 13$. Then do the same operation to both pans until $x$ is alone.`,
+      init: { coeff: 2, constant: 5, rhs: 13 },
+      done: (s) => s.coeff === 1 && s.constant === 0 && s.rhs === 4,
+      solve: { coeff: 1, constant: 0, rhs: 4 },
+      predict: [
+        pick(
+          "$x =$",
+          ["$4$"],
+          ["$8$", r`That is $2x$. Divide both sides by $2$ to get $x$.`],
+          ["$9$", r`That adds $5$ to $13$. Undo $+5$ by subtracting $5$.`],
+          ["$16$", r`That multiplies by $2$ at the end. Undo "times $2$" by dividing.`]
+        )
+      ]
+    },
+    {
+      prompt: r`Predict the solution of $3x - 4 = 11$. Then balance the scale to check.`,
+      init: { coeff: 3, constant: -4, rhs: 11 },
+      done: (s) => s.coeff === 1 && s.constant === 0 && s.rhs === 5,
+      solve: { coeff: 1, constant: 0, rhs: 5 },
+      predict: [
+        pick(
+          "$x =$",
+          [r`$\frac{7}{3}$`, r`That subtracts $4$ again. Undo $-4$ by adding $4$.`],
+          ["$5$"],
+          ["$15$", r`That is $3x$. Divide both sides by $3$ to get $x$.`],
+          ["$45$", r`That multiplies by $3$ at the end. Undo "times $3$" by dividing.`]
+        )
+      ]
+    },
+    {
+      prompt: r`Predict the solution of $-2x + 6 = 14$. Then balance the scale to check.`,
+      init: { coeff: -2, constant: 6, rhs: 14 },
+      done: (s) => s.coeff === 1 && s.constant === 0 && s.rhs === -4,
+      solve: { coeff: 1, constant: 0, rhs: -4 },
+      predict: [
+        pick(
+          "$x =$",
+          ["$-10$", r`That adds $6$ to $14$. Undo $+6$ by subtracting $6$.`],
+          ["$-4$"],
+          ["$4$", r`$-2x = 8$, and $8$ divided by $-2$ is negative.`],
+          ["$8$", r`That is $-2x$. Divide both sides by $-2$ to get $x$.`]
+        )
+      ]
+    }
   ],
   custom: <Try inputs={[["Custom a", 3], ["Custom b", -6], ["Custom c", 15]]} fn={(a, b, c) => (a === 0 ? "a cannot be 0" : `${a}x + (${b}) = ${c} → x = ${(c - b) / a}`)} />,
   view: ({ s, set }) => {
@@ -53,9 +95,61 @@ const U4_M2 = defineLab<{ step: number; kind: "fractions" | "none" | "infinite" 
   skillId: "U4.S2",
   title: "Step-by-Step Equation Lab",
   missions: [
-    { prompt: r`Clear fractions in $\frac{x}{2} + 3 = \frac{5}{4}$ by multiplying EVERY term (including $3$!) by LCD $= 4$.`, init: { step: 0, kind: "fractions" }, done: (s) => s.kind === "fractions" && s.step >= 2, solve: { kind: "fractions", step: 2 } },
-    { prompt: r`Inspect a Contradiction ($3x + 2 = 3x + 7$): subtract $3x$ to see $2 = 7$ (No Solution).`, init: { step: 0, kind: "none" }, done: (s) => s.kind === "none" && s.step >= 2, solve: { kind: "none", step: 2 } },
-    { prompt: r`Inspect an Identity ($2(x + 3) = 2x + 6$): simplify to see $6 = 6$ (All Real Numbers).`, init: { step: 0, kind: "infinite" }, done: (s) => s.kind === "infinite" && s.step >= 2, solve: { kind: "infinite", step: 2 } }
+    {
+      prompt: r`Multiply every term of $\frac{x}{2} + 3 = \frac{5}{4}$ by the LCD, $4$, to clear the fractions. Predict the new equation, then step through to check.`,
+      init: { step: 0, kind: "fractions" },
+      done: (s) => s.kind === "fractions" && s.step >= 2,
+      solve: { kind: "fractions", step: 2 },
+      predict: [
+        pick(
+          "The new equation is",
+          ["$2x + 3 = 5$", r`The standalone $3$ gets multiplied by $4$ too.`],
+          ["$4x + 12 = 5$", r`$4 \cdot \frac{x}{2} = 2x$, not $4x$.`],
+          ["$2x + 12 = 20$", r`$4 \cdot \frac{5}{4} = 5$, because the $4$s cancel.`],
+          ["$2x + 12 = 5$"]
+        )
+      ]
+    },
+    {
+      prompt: r`Subtract $3x$ from both sides of $3x + 2 = 3x + 7$. Predict what is left and what kind of equation this is. Then step through to check.`,
+      init: { step: 0, kind: "none" },
+      done: (s) => s.kind === "none" && s.step >= 2,
+      solve: { kind: "none", step: 2 },
+      predict: [
+        pick(
+          "What is left?",
+          ["$2 = 7$"],
+          ["$x = 5$", r`$3x - 3x = 0$ on both sides, so no $x$ is left.`],
+          ["$6x = 5$", r`Subtracting $3x$ removes it from both sides. It does not double it.`]
+        ),
+        pick(
+          "The equation is",
+          ["an identity (all real numbers)", r`An identity ends in a true statement. This one ends in a false statement.`],
+          ["a contradiction (no solution)"],
+          ["solved by one value of $x$", r`The $x$ is gone, so no single value of $x$ comes out.`]
+        )
+      ]
+    },
+    {
+      prompt: r`Simplify $2(x + 3) = 2x + 6$ and subtract $2x$ from both sides. Predict what is left and what kind of equation this is. Then step through to check.`,
+      init: { step: 0, kind: "infinite" },
+      done: (s) => s.kind === "infinite" && s.step >= 2,
+      solve: { kind: "infinite", step: 2 },
+      predict: [
+        pick(
+          "What is left?",
+          ["$3 = 6$", r`The $2$ multiplies both terms inside: $2(x + 3) = 2x + 6$.`],
+          ["$x = 0$", r`$2x - 2x = 0$ on both sides, so no $x$ is left.`],
+          ["$6 = 6$"]
+        ),
+        pick(
+          "The equation is",
+          ["an identity (all real numbers)"],
+          ["a contradiction (no solution)", r`A contradiction ends in a false statement. This one ends in a true statement.`],
+          ["solved by one value of $x$", r`The statement is true whatever $x$ is, so every value works.`]
+        )
+      ]
+    }
   ],
   custom: <Try inputs={[["Custom LCD", 6], ["Custom whole term", 4]]} fn={(lcd, w) => `Multiplying standalone ${w} by LCD ${lcd} gives ${lcd * w}`} />,
   view: ({ s, set }) => {
@@ -68,12 +162,12 @@ const U4_M2 = defineLab<{ step: number; kind: "fractions" | "none" | "infinite" 
       none: [
         "Given:  3x + 2 = 3x + 7",
         "Subtract 3x from both sides:   2 = 7",
-        "False statement → NO SOLUTION"
+        "False statement: CONTRADICTION → NO SOLUTION"
       ],
       infinite: [
         "Given:  2(x + 3) = 2x + 6",
         "Distribute & subtract 2x:   6 = 6",
-        "Always true → ALL REAL NUMBERS (INFINITE)"
+        "Always true: IDENTITY → ALL REAL NUMBERS"
       ]
     };
     const lines = scripts[s.kind];

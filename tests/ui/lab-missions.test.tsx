@@ -102,9 +102,9 @@ async function canFinish(lab: AnyLab, m: number): Promise<boolean> {
   return found;
 }
 
-/** The mission's start, plus every state reached from it by changing only `field`. */
+/** The mission once its prediction is locked in, plus every state reached from there by changing only `field`. */
 function vary(lab: AnyLab, m: number, field: string): State[] {
-  const init = lab.def.missions[m]!.init;
+  const init: State = { ...lab.def.missions[m]!.init, locked: true };
   const states = [init];
   for (let i = 0; i < states.length; i++) {
     const view = draw(lab, states[i]!, m);
@@ -145,7 +145,7 @@ describe("lab statements", () => {
   it("Algebra 1 6.2 denies that k is the y-intercept only when it is not", async () => {
     const lab = await find(algebra1, 6, "U6.M1");
     for (const [a, h, k] of [[1, 0, -4], [-1, 0, 4], [2, 0, 0], [1, 3, -4], [-1, 2, 4], [2, -2, 1]]) {
-      const s: State = { a, h, k, focus: "yint" };
+      const s: State = { a, h, k, focus: "yint", locked: true };
       const d = draw(lab, s, 0);
       d.close();
       const c = Number(s.a) * Number(s.h) ** 2 + Number(s.k);
@@ -155,9 +155,9 @@ describe("lab statements", () => {
 
   it("Algebra 1 4.5 says the exponential overtakes at the first whole x where it leads", async () => {
     const lab = await find(algebra1, 4, "U4.M2");
-    expect(lab.def.missions[1]!.prompt).toContain("$x = 11$");
+    expect(lab.def.missions[1]!.solve).toMatchObject({ x: 11, pred: [11] });
     const leads = (x: number) => {
-      const d = draw(lab, { x }, 1);
+      const d = draw(lab, { x, locked: true, pred: [11] }, 1);
       d.close();
       return d.takeaway.includes("Exponential leads");
     };
@@ -194,7 +194,7 @@ describe("lab statements", () => {
 
   it("Prealgebra 6.3 gives the full unit when nothing cancels", async () => {
     const lab = await find(prealgebra, 6, "U6.M2");
-    const d = draw(lab, lab.def.missions[0]!.init, 0);
+    const d = draw(lab, { ...lab.def.missions[0]!.init, locked: true }, 0);
     d.close();
     expect(d.texts.join(" ")).toContain("mi²/(hr · ft)");
   });

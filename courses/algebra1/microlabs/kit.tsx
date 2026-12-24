@@ -11,12 +11,19 @@ import { useId, useState } from "preact/hooks";
 import type { MicroLab } from "@vdm/contracts";
 import { Rational } from "@vdm/math-kernel";
 import { MicroLabShell } from "../../../packages/core/lessons/MicroLab.tsx";
+import { withPredictions, type PredictQuestion } from "./predict.tsx";
+
+export { number, pick } from "./predict.tsx";
 
 export interface Mission<S> {
   prompt: string;
   init: S;
   done(s: S): boolean;
   solve: Partial<S>;
+  /** What the student predicts before the lab opens. */
+  predict: readonly PredictQuestion[];
+  /** Changes to `init` for drawing the question while the student predicts. */
+  show?: Partial<S>;
 }
 
 export interface LabView {
@@ -30,6 +37,8 @@ export interface LabContext<S> {
   s: S;
   set(patch: Partial<S>): void;
   m: number;
+  /** False while the student is still predicting: hide every result. */
+  known: boolean;
 }
 
 export interface LabDef<S extends object> {
@@ -42,14 +51,16 @@ export interface LabDef<S extends object> {
   view(c: LabContext<S>): LabView;
 }
 
-function Lab<S extends object>(props: { def: LabDef<S>; onComplete(): void }) {
+type PredictLab<S extends object> = ReturnType<typeof withPredictions<S, LabDef<S>>>;
+
+function Lab<S extends object>(props: { def: PredictLab<S>; onComplete(): void }) {
   const { def } = props;
   const [m, setM] = useState(0);
-  const [s, setS] = useState<S>(def.missions[0].init);
-  const [hist, setHist] = useState<S[]>([]);
+  const [s, setS] = useState(def.missions[0].init);
+  const [hist, setHist] = useState<(typeof s)[]>([]);
   const finished = m >= def.missions.length;
   const mission = def.missions[Math.min(m, def.missions.length - 1)]!;
-  const set = (patch: Partial<S>) => {
+  const set = (patch: Partial<typeof s>) => {
     setHist((h) => [...h.slice(-30), s]);
     setS({ ...s, ...patch });
   };
@@ -86,9 +97,10 @@ function Lab<S extends object>(props: { def: LabDef<S>; onComplete(): void }) {
   );
 }
 
-export type DefinedLab = MicroLab & { def: LabDef<any> };
+export type DefinedLab = MicroLab & { def: PredictLab<any> };
 
-export function defineLab<S extends object>(def: LabDef<S>): DefinedLab {
+export function defineLab<S extends object>(raw: LabDef<S>): DefinedLab {
+  const def = withPredictions<S, LabDef<S>>(raw);
   return {
     id: def.id,
     title: def.title,
@@ -442,11 +454,18 @@ export function Dot(props: {
   );
 }
 
-function splitLines(text: string, max: number): string[] {
+/** Rough text width in em: capitals are wide, spaces and punctuation are narrow. */
+function textEm(text: string, bold: boolean): number {
+  let em = 0;
+  for (const ch of text) em += /[\s.,:;()'!|]/.test(ch) ? 0.29 : /[A-ZΔ→&]/.test(ch) ? 0.68 : 0.53;
+  return bold ? em : em * 0.95;
+}
+
+function splitLines(text: string, max: number, bold: boolean): string[] {
   const out: string[] = [];
   let cur = "";
   for (const w of text.split(" ")) {
-    if (cur && (cur + " " + w).length > max) {
+    if (cur && textEm(cur + " " + w, bold) > max) {
       out.push(cur);
       cur = w;
     } else cur = cur ? `${cur} ${w}` : w;
@@ -460,8 +479,9 @@ export function Txt(props: { x: number; y: number; children: ComponentChildren; 
   const anchor = props.anchor ?? "middle";
   const text = typeof props.children === "string" ? props.children : null;
   const room = Math.max(120, anchor === "start" ? 672 - props.x : anchor === "end" ? props.x - 8 : 2 * Math.min(props.x, 680 - props.x) - 16);
-  const wrap = text !== null && size !== (props.size ?? 13) && text.length * size * (props.weight ? 0.62 : 0.54) > room;
-  const lines = wrap ? splitLines(text, Math.max(12, Math.floor(room / (size * (props.weight ? 0.62 : 0.54))))) : null;
+  const bold = Boolean(props.weight);
+  const wrap = text !== null && size !== (props.size ?? 13) && textEm(text, bold) * size > room;
+  const lines = wrap ? splitLines(text, room / size, bold) : null;
   return (
     <text
       x={props.x}
