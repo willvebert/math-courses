@@ -70,22 +70,27 @@ const NAV_EVENT = "vdm:navigate";
 
 export function navigate(to: string | Route, opts: { replace?: boolean } = {}): void {
   const path = typeof to === "string" ? to : routePath(to);
-  if (opts.replace) history.replaceState(null, "", path);
+  // Opening the address already on screen must not add a second copy for Back to step through.
+  if (opts.replace || path === location.pathname + location.search + location.hash) history.replaceState(null, "", path);
   else history.pushState(null, "", path);
   window.dispatchEvent(new Event(NAV_EVENT));
   window.scrollTo?.(0, 0);
 }
 
+/** Runs `fn` on Back / Forward and on every `navigate()`. Returns the unsubscribe function. */
+export function onNavigation(fn: () => void): () => void {
+  window.addEventListener("popstate", fn);
+  window.addEventListener(NAV_EVENT, fn);
+  return () => {
+    window.removeEventListener("popstate", fn);
+    window.removeEventListener(NAV_EVENT, fn);
+  };
+}
+
 export function useRoute(dev = false): Route {
   const [route, setRoute] = useState(() => parseRoute(location.pathname, { dev }));
   useEffect(() => {
-    const sync = () => setRoute(parseRoute(location.pathname, { dev }));
-    window.addEventListener("popstate", sync);
-    window.addEventListener(NAV_EVENT, sync);
-    return () => {
-      window.removeEventListener("popstate", sync);
-      window.removeEventListener(NAV_EVENT, sync);
-    };
+    return onNavigation(() => setRoute(parseRoute(location.pathname, { dev })));
   }, [dev]);
   return route;
 }

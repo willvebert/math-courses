@@ -3,9 +3,10 @@
  * gate actions — Unit Check / retake on a fresh form, Recovery Checklist, and the one-attempt 90% Test-Out.
  */
 import type { CourseConfig, MasteryStage, SyncStateV2, UnitAccess } from "@vdm/contracts";
-import { retakeForm, stageLabel } from "@vdm/math-kernel";
-import { onLinkClick, routePath } from "../router.ts";
+import { stageLabel } from "@vdm/math-kernel";
+import { onLinkClick } from "../router.ts";
 import { RichText } from "../../render/RichMath.tsx";
+import { examHref, gateHref } from "./next-step.ts";
 
 export interface UnitMapProps {
   config: CourseConfig;
@@ -27,11 +28,6 @@ const REASON_TEXT: Record<UnitAccess["reason"], string> = {
   "prereqs-pending": "Locked",
   advisory: "Open, but finish the earlier check first if you can"
 };
-
-export function examHref(courseId: string, assessmentId: string, query: Record<string, string> = {}): string {
-  const q = new URLSearchParams(query).toString();
-  return routePath({ name: "exam", courseId, assessmentId }) + (q ? `?${q}` : "");
-}
 
 export function UnitMap(props: UnitMapProps) {
   const { config, access } = props;
@@ -81,7 +77,7 @@ export function UnitMap(props: UnitMapProps) {
               {!locked && hasGate && !a?.gate.passed && a?.gate.retakeAvailable ? (
                 <a
                   class="btn btn-ghost btn-sm"
-                  href={examHref(config.id, gateId, { form: recovery?.nextForm ?? retakeForm((a?.gate.attempts ?? 0) + 1) })}
+                  href={gateHref(config.id, gateId, a, props.state, u.id)}
                   onClick={onLinkClick}
                   data-testid={`gate-${u.id}`}
                 >

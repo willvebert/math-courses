@@ -182,9 +182,9 @@ export const u1s2: SkillGen = {
     return {
       stem: `Let $${map.x}$ be a rational number and let $${map.y}$ be an irrational number. Which of the following must be irrational?`,
       variant: "irrational", level: 3, steps: 2, closer: "which", mode: "expression", recipeExempt: true, answer: key,
-      choices: { key: textKey("latex", key), wrong: wrong.map((e, i) => ({ latex: e, tag: why[i] as string, why: `w${i}`, trace: wrong0[i]!.includes("y^2") ? `Missed that ${map.y} = \\sqrt{2} makes ${map.y}^2 rational.` : `Missed that ${map.x} = 0 makes the result 0, which is rational.`, fb: "Try 0 and a root such as \\sqrt{2}.", recipe: "overgeneralize" as const })) },
-      solution: [{ annotation: "A rational number plus or minus an irrational number is always irrational." }, { annotation: `The other choices fail for ${map.x} = 0 or ${map.y} = \\sqrt{2}.` }],
-      hints: [`Test ${map.x} = 0 and ${map.y} = \\sqrt{2} in each choice.`], params: { variant: "irrational", ...q }
+      choices: { key: textKey("latex", key), wrong: wrong.map((e, i) => ({ latex: e, tag: why[i] as string, why: `w${i}`, trace: wrong0[i]!.includes("y^2") ? `Missed that ${map.y} = \\sqrt{2} makes ${map.y}^2 rational.` : `Missed that ${map.x} = 0 makes the result 0, which is rational.`, fb: "Try 0 and a root such as $\\sqrt{2}$.", recipe: "overgeneralize" as const })) },
+      solution: [{ annotation: "A rational number plus or minus an irrational number is always irrational." }, { annotation: `The other choices fail for $${map.x} = 0$ or $${map.y} = \\sqrt{2}$.` }],
+      hints: [`Test $${map.x} = 0$ and $${map.y} = \\sqrt{2}$ in each choice.`], params: { variant: "irrational", ...q }
     };
   },
   verify(p) {

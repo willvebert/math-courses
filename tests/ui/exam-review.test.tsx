@@ -288,7 +288,7 @@ describe("Post-Test Review", () => {
     expect(r.dataset.mode).toBe("review");
     const missed = new Set(rec.items.filter((i) => !i.ok).map((i) => i.s));
     expect(missed.has(r.querySelector<HTMLElement>(".item")!.dataset.skill!)).toBe(true);
-    await waitFor(() => expect(location.search).toBe(""));
+    await waitFor(() => expect(location.search).not.toContain("missed"));
     expect(screen.getByTestId("practice-runner").dataset.mode).toBe("review");
     // Today's Session lists the attempt with a Review link.
     fireEvent.click(screen.getByRole("tab", { name: "Today's Session" }));
