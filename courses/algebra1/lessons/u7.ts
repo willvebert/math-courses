@@ -1,5 +1,6 @@
 /** Algebra 1 Unit 7 canonical v2 lessons (U7.S1–U7.S6). */
 import type { Lesson } from "@vdm/contracts";
+import { PICTURES } from "./pictures.ts";
 
 const r = String.raw;
 
@@ -158,7 +159,7 @@ export const U7_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`(x + 3)^2 = 16 \Rightarrow x = 1,\; -7`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U7.S2"]!,
     hasWordScaffold: false,
     refresherId: "REF.SQUARES"
   },
@@ -314,7 +315,7 @@ export const U7_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`\begin{gathered}\Delta = 0 \\ x = 3 \\ \text{(one repeated solution)}\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U7.S4"]!,
     hasWordScaffold: false,
     refresherId: null
   },
@@ -474,7 +475,7 @@ export const U7_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`\begin{gathered}x^2 - 2x - 3 = 0 \\ (x - 3)(x + 1) = 0 \\ x = 3,\; -1\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U7.S6"]!,
     hasWordScaffold: false,
     refresherId: null
   }

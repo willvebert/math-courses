@@ -1,5 +1,6 @@
 /** Algebra 1 Unit 3 canonical v2 lessons (U3.S1–U3.S6). */
 import type { Lesson } from "@vdm/contracts";
+import { PICTURES } from "./pictures.ts";
 
 const r = String.raw;
 
@@ -79,7 +80,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`\begin{gathered}f(-3) = (-3)^2 + 2(-3) \\ = 9 - 6 = 3\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U3.S1"]!,
     hasWordScaffold: false,
     refresherId: "REF.INT_FRAC"
   },
@@ -153,7 +154,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`\text{Range} = (-1, 5]`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U3.S2"]!,
     hasWordScaffold: false,
     refresherId: "REF.INT_FRAC"
   },
@@ -231,7 +232,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`\text{Increasing on } (-1, \infty)`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U3.S3"]!,
     hasWordScaffold: false,
     refresherId: null
   },
@@ -310,7 +311,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`\frac{25 - 4}{5 - 2} = \frac{21}{3} = 7`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U3.S4"]!,
     hasWordScaffold: true,
     refresherId: "REF.SLOPE_INT"
   },
@@ -385,7 +386,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`f(3) = 2(3) + 1 = 7`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U3.S5"]!,
     hasWordScaffold: false,
     refresherId: "REF.INT_FRAC"
   },
@@ -466,7 +467,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`a_{10} = 5 + (10 - 1)(4) = 41`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U3.S6"]!,
     hasWordScaffold: true,
     refresherId: "REF.SLOPE_INT"
   }

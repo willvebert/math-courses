@@ -1,5 +1,6 @@
 /** Algebra 1 Unit 5 canonical v2 lessons (U5.S1–U5.S7). */
 import type { Lesson } from "@vdm/contracts";
+import { PICTURES } from "./pictures.ts";
 
 const r = String.raw;
 
@@ -159,7 +160,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`(2x + 5)^2 = 4x^2 + 20x + 25`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U5.S2"]!,
     hasWordScaffold: false,
     refresherId: "REF.DIST_LIKE"
   },

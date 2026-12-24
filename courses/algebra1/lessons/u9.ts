@@ -1,5 +1,6 @@
 /** Algebra 1 Unit 9 canonical v2 lessons (U9.S1–U9.S5). */
 import type { Lesson } from "@vdm/contracts";
+import { PICTURES } from "./pictures.ts";
 
 const r = String.raw;
 
@@ -79,7 +80,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`\begin{gathered}\text{Upper fence} \\ = 22 + 1.5(8) = 34\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U9.S1"]!,
     hasWordScaffold: false,
     refresherId: null
   },
@@ -156,7 +157,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`\text{Use the median and IQR.}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U9.S2"]!,
     hasWordScaffold: false,
     refresherId: null
   },
@@ -235,7 +236,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`\begin{gathered}P(\text{Morning} \mid \text{Coffee}) \\ = \frac{30}{50} = \frac{3}{5}\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U9.S3"]!,
     hasWordScaffold: true,
     refresherId: null
   },
@@ -308,7 +309,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`e = y - \hat{y} = 16 - 20 = -4`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U9.S4"]!,
     hasWordScaffold: true,
     refresherId: null
   },
@@ -385,7 +386,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`\begin{gathered}\text{Strong association,} \\ \text{but not proof of cause}\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U9.S5"]!,
     hasWordScaffold: false,
     refresherId: null
   }

@@ -10,6 +10,7 @@
  */
 import { LessonSchema, type ContrastCardWidget, type ErrorDebuggerWidget, type Lesson, type LessonWidget, type VisualSpec, type WorkedExampleWidget } from "@vdm/contracts";
 import { config } from "../config.ts";
+import { PICTURES } from "./pictures.ts";
 import { ACT_SKILLS } from "../curriculum.ts";
 import { CALC_CARDS } from "../calc-cards.ts";
 
@@ -168,7 +169,7 @@ export function lesson(s: Spec): Lesson {
     traps: s.traps.map(([title, text, wrongLatex, rightLatex]) => ({ title, text, ...(wrongLatex ? { wrongLatex } : {}), ...(rightLatex ? { rightLatex } : {}) })),
     errorDebugger: debuggerOf(s.dbg),
     widgets,
-    visual: s.visual ?? null,
+    visual: s.visual ?? PICTURES[s.id] ?? null,
     hasWordScaffold: meta.hasWordScaffold,
     refresherId: s.refresher ?? null
   });

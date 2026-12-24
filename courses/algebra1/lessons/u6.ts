@@ -1,5 +1,6 @@
 /** Algebra 1 Unit 6 canonical v2 lessons (U6.S1–U6.S5). */
 import type { Lesson } from "@vdm/contracts";
+import { PICTURES } from "./pictures.ts";
 
 const r = String.raw;
 
@@ -81,7 +82,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`\begin{gathered}h = -\frac{-6}{2(1)} = 3 \\ k = -5 \\ (3, -5)\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U6.S1"]!,
     hasWordScaffold: false,
     refresherId: null
   },
@@ -155,7 +156,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`\begin{gathered}f(0) = -(0 - 2)^2 + 7 = 3 \\ (0, 3)\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U6.S2"]!,
     hasWordScaffold: false,
     refresherId: null
   },
@@ -236,7 +237,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`x = \frac{-5 + 1}{2} = -2`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U6.S3"]!,
     hasWordScaffold: false,
     refresherId: null
   },
@@ -314,7 +315,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`\begin{gathered}f(x) = (x - 2)(x - 4) \\ x = 2,\; 4\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U6.S4"]!,
     hasWordScaffold: false,
     refresherId: null
   },
@@ -393,7 +394,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`\begin{gathered}h(2) = -16(2)^2 + 64(2) + 5 \\ = 69 \text{ feet}\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U6.S5"]!,
     hasWordScaffold: true,
     refresherId: null
   }

@@ -4,6 +4,8 @@
  * `number-line` and `coord-plane` are deduplicated onto core's built-in visual primitives.
  */
 import type { CustomVisual, CustomVisualRenderer, SvgNode } from "@vdm/contracts";
+import { shape } from "../../packages/core/visuals/shape.ts";
+import { visuals as sat } from "../sat-math/visuals.ts";
 
 const str = (v: unknown, fallback = ""): string => (v === undefined || v === null ? fallback : String(v));
 const num = (v: unknown, fallback = 0): number => (typeof v === "number" && Number.isFinite(v) ? v : Number(v) || fallback);
@@ -119,5 +121,8 @@ export const visuals: Record<string, CustomVisualRenderer> = {
   "prealg-right-triangle": renderRightTriangle,
   "prealg-circle": renderCircle,
   "prealg-cylinder": renderCylinder,
-  "prealg-angle-pair": renderAnglePair
+  "prealg-angle-pair": renderAnglePair,
+  // Lesson pictures use the shared graph and shape tools.
+  "lesson-graph": sat["sat-graph"]!,
+  "lesson-shape": shape
 };

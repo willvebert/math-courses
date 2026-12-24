@@ -1,5 +1,6 @@
 /** Prealgebra U9 canonical v2 lessons (U9.S1, U9.S2, U9.S3, U9.S4, U9.S5). */
 import type { Lesson } from "@vdm/contracts";
+import { PICTURES } from "./pictures.ts";
 
 export const U9_LESSONS: Record<string, Lesson> = {
   "U9.S1": {
@@ -150,7 +151,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
       "fixedLatex": "4x - 10 = 2x + 30 \\implies 2x = 40 \\implies x = 20 \\;(70^\\circ \\text{ each})"
     },
     "widgets": [],
-    "visual": null,
+    "visual": PICTURES["U9.S1"]!,
     "hasWordScaffold": false,
     "refresherId": null
   },
@@ -285,7 +286,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
       "fixedLatex": "r = \\frac{10}{2} = 5 \\implies A = \\pi(5)^2 = 25\\pi\\text{ cm}^2"
     },
     "widgets": [],
-    "visual": null,
+    "visual": PICTURES["U9.S2"]!,
     "hasWordScaffold": false,
     "refresherId": null
   },
@@ -403,7 +404,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
       "fixedLatex": "r = \\frac{8}{2} = 4 \\implies V = \\pi(4)^2(3) = 48\\pi\\text{ cm}^3"
     },
     "widgets": [],
-    "visual": null,
+    "visual": PICTURES["U9.S3"]!,
     "hasWordScaffold": false,
     "refresherId": null
   },
@@ -539,7 +540,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
       "fixedLatex": "x^2 + 12^2 = 13^2 \\implies x^2 = 25 \\implies x = 5"
     },
     "widgets": [],
-    "visual": null,
+    "visual": PICTURES["U9.S4"]!,
     "hasWordScaffold": true,
     "refresherId": null
   },
@@ -677,7 +678,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
       "fixedLatex": "\\text{In order: } 3,\\, 6,\\, 9,\\, 10,\\, 14 \\implies \\text{Median} = 9"
     },
     "widgets": [],
-    "visual": null,
+    "visual": PICTURES["U9.S5"]!,
     "hasWordScaffold": true,
     "refresherId": null
   }

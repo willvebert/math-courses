@@ -1,9 +1,10 @@
 /**
- * ACT figures (`07` §2, §7). Graphs, circles, solids and dot plots reuse the SAT drawing tools; `act-graph` adds open
- * dots, point labels and two curves, and `act-shape` draws labeled plane figures. Pure and deterministic: every paint is
+ * ACT figures (`07` §2, §7). Graphs, circles, solids and dot plots reuse the SAT drawing tools; `act-graph` adds two
+ * curves, and `act-shape` draws labeled plane figures. Pure and deterministic: every paint is
  * a `tone` or a CSS custom property, and labels stay readable at 390 px (checked by `tests/act/act-figures.test.ts`).
  */
 import type { CustomVisualRenderer, SvgNode } from "@vdm/contracts";
+import { shape as lessonShape } from "../../packages/core/visuals/shape.ts";
 import { visuals as sat } from "../sat-math/visuals.ts";
 
 type Data = Record<string, any>;
@@ -23,15 +24,10 @@ function curve(c: Data, x0: number, x1: number): Data {
   return c;
 }
 
-/** The shared graph plus `open` dots and `labels` ([x, y, text, dx, dy, anchor?]) placed in graph units. */
+/** The shared graph, with the two extra curve kinds above. */
 const graph: CustomVisualRenderer = (d: Data) => {
-  const [x0, x1, y0, y1] = d.window as [number, number, number, number];
-  const base = sat["sat-graph"]!({ ...d, curves: (d.curves ?? []).map((c: Data) => curve(c, x0, x1)) });
-  const X = (x: number): number => 44 + ((x - x0) / (x1 - x0)) * 336;
-  const Y = (y: number): number => 296 - ((y - y0) / (y1 - y0)) * 274;
-  const open: SvgNode[] = (d.open ?? []).map(([x, y]: P): SvgNode => ({ tag: "circle", tone: "primary", attrs: { cx: r1(X(x)), cy: r1(Y(y)), r: 4.5, fill: PAPER, "stroke-width": 2 } }));
-  const names: SvgNode[] = (d.labels ?? []).map(([x, y, s, dx, dy, anchor]: [number, number, string, number, number, string?]) => label(X(x) + dx, Y(y) + dy, s, anchor));
-  return { ...base, nodes: [...base.nodes, ...open, ...names] };
+  const [x0, x1] = d.window as [number, number, number, number];
+  return sat["sat-graph"]!({ ...d, curves: (d.curves ?? []).map((c: Data) => curve(c, x0, x1)) });
 };
 
 /** Plane figures from parts: `poly`, `line`, `circle`, `dot`, `square` (a right-angle mark) and `text`. */
@@ -59,5 +55,7 @@ export const visuals: Record<string, CustomVisualRenderer> = {
   "act-shape": shape,
   "act-circle": sat["sat-circle-geo"]!,
   "act-solid": sat["sat-solid-3d"]!,
-  "act-dots": sat["sat-stats-plot"]!
+  "act-dots": sat["sat-stats-plot"]!,
+  "lesson-graph": sat["sat-graph"]!,
+  "lesson-shape": lessonShape
 };

@@ -47,12 +47,22 @@ const SAMPLES: Record<string, Array<Record<string, unknown>>> = {
     { kind: "hist", bins: [3, 5, 8, 4], min: 0, max: 40 },
     { kind: "scatter", points: [[1, 2], [2, 4], [3, 5]], line: { m: 1.5, b: 0.5 }, residuals: true },
     { kind: "dot", values: [] }
+  ],
+  "lesson-graph": [
+    { window: [-2, 6, -2, 8], grid: [1, 1], numbers: [2, 2], curves: [{ kind: "line", m: 1, b: 2 }], points: [[0, 2]], open: [[3, 5]], labels: [[0, 2, "(0, 2)", 10, 4, "start"], [3, 5, "open", 0, -12]], alt: "A line with a closed dot and an open dot" }
+  ],
+  "lesson-shape": [
+    { w: 400, h: 200, alt: "One of each part", parts: [
+      { k: "poly", pts: [[20, 180], [120, 180], [20, 80]], dash: true }, { k: "poly", pts: [[30, 170], [60, 170], [30, 140]], hole: true }, { k: "curve", pts: [[150, 20], [170, 60], [190, 20]] },
+      { k: "line", a: [150, 90], b: [250, 90], arrow: "both" }, { k: "circle", at: [300, 60], r: 40 }, { k: "oval", at: [200, 150], rx: 40, ry: 10 }, { k: "oval", at: [300, 150], rx: 40, ry: 10, half: "front" }, { k: "oval", at: [300, 150], rx: 40, ry: 10, half: "back" },
+      { k: "arc", at: [300, 60], r: 20, from: 0, to: 270, slice: true }, { k: "dot", at: [300, 60], open: true }, { k: "square", at: [20, 180], u: [1, 0], v: [0, -1] }, { k: "text", at: [70, 196], s: "4" }
+    ] }
   ]
 };
 
 describe("SAT declarative visuals", () => {
-  it("registers the five spec renderers plus the stats plot and the question graph", () => {
-    expect(Object.keys(visuals).sort()).toEqual(["sat-angle-tri", "sat-circle-geo", "sat-desmos-sim", "sat-graph", "sat-ref-card", "sat-solid-3d", "sat-stats-plot"]);
+  it("registers the five spec renderers plus the stats plot, the question graph and the two lesson-picture tools", () => {
+    expect(Object.keys(visuals).sort()).toEqual(["lesson-graph", "lesson-shape", "sat-angle-tri", "sat-circle-geo", "sat-desmos-sim", "sat-graph", "sat-ref-card", "sat-solid-3d", "sat-stats-plot"]);
     expect(Object.keys(SAMPLES).sort()).toEqual(Object.keys(visuals).sort());
   });
 

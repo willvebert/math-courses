@@ -1,5 +1,6 @@
 /** Prealgebra U2 canonical v2 lessons (U2.S1, U2.S2, U2.S3, U2.S4, U2.S5). */
 import type { Lesson } from "@vdm/contracts";
+import { PICTURES } from "./pictures.ts";
 
 export const U2_LESSONS: Record<string, Lesson> = {
   "U2.S1": {
@@ -742,7 +743,7 @@ export const U2_LESSONS: Record<string, Lesson> = {
       "fixedLatex": "(0.4)(0.2) + 0.5 = 0.08 + 0.5 = 0.58"
     },
     "widgets": [],
-    "visual": null,
+    "visual": PICTURES["U2.S5"]!,
     "hasWordScaffold": false,
     "refresherId": null
   }

@@ -1,5 +1,6 @@
 /** Algebra 1 Unit 1 canonical v2 lessons (U1.S1–U1.S7). */
 import type { Lesson } from "@vdm/contracts";
+import { PICTURES } from "./pictures.ts";
 
 const r = String.raw;
 
@@ -79,7 +80,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`\begin{gathered}y - 4 = -2(x + 3) \\ y = -2x - 2\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U1.S1"]!,
     hasWordScaffold: false,
     refresherId: "REF.SLOPE_INT"
   },
@@ -160,7 +161,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`\begin{gathered}5y = 3x + 10 \\ 3x - 5y = -10\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U1.S2"]!,
     hasWordScaffold: false,
     refresherId: "REF.SLOPE_INT"
   },
@@ -241,7 +242,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`\begin{gathered}y - 5 = -\frac{1}{2}(x - 4) \\ y = -\frac{1}{2}x + 7\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U1.S3"]!,
     hasWordScaffold: false,
     refresherId: "REF.SLOPE_INT"
   },
@@ -322,7 +323,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`\begin{gathered}C = 25m + 40 \\ C = 25(6) + 40 = 190\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U1.S4"]!,
     hasWordScaffold: true,
     refresherId: "REF.INT_FRAC"
   },
@@ -481,7 +482,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`\begin{gathered}x + 4 = 9 \text{ or } x + 4 = -9 \\ x = 5 \text{ or } x = -13\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U1.S6"]!,
     hasWordScaffold: false,
     refresherId: "REF.INT_FRAC"
   },
@@ -562,7 +563,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`\begin{gathered}x - 2 < -3 \text{ or } x - 2 > 3 \\ x < -1 \text{ or } x > 5\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U1.S7"]!,
     hasWordScaffold: false,
     refresherId: "REF.INT_FRAC"
   }

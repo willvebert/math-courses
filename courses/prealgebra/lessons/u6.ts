@@ -1,5 +1,6 @@
 /** Prealgebra U6 canonical v2 lessons (U6.S1, U6.S2, U6.S3, U6.S4, U6.S5). */
 import type { Lesson } from "@vdm/contracts";
+import { PICTURES } from "./pictures.ts";
 
 export const U6_LESSONS: Record<string, Lesson> = {
   "U6.S1": {
@@ -146,7 +147,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
       "fixedLatex": "\\frac{9}{2} \\neq \\frac{13}{4} \\implies \\text{not proportional}"
     },
     "widgets": [],
-    "visual": null,
+    "visual": PICTURES["U6.S1"]!,
     "hasWordScaffold": false,
     "refresherId": null
   },
@@ -579,7 +580,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
       "fixedLatex": "24 = 0.40w \\implies w = 24 \\div 0.40 = 60"
     },
     "widgets": [],
-    "visual": null,
+    "visual": PICTURES["U6.S4"]!,
     "hasWordScaffold": false,
     "refresherId": null
   },
@@ -703,7 +704,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
       "fixedLatex": "0.75p = 60 \\implies p = 60 \\div \\frac{3}{4} = \\$80"
     },
     "widgets": [],
-    "visual": null,
+    "visual": PICTURES["U6.S5"]!,
     "hasWordScaffold": true,
     "refresherId": null
   }

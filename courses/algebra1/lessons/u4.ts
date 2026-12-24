@@ -1,5 +1,6 @@
 /** Algebra 1 Unit 4 canonical v2 lessons (U4.S1–U4.S5). */
 import type { Lesson } from "@vdm/contracts";
+import { PICTURES } from "./pictures.ts";
 
 const r = String.raw;
 
@@ -154,7 +155,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`\begin{gathered}b^2 = 4 \\ b = 2 \\ f(x) = 3 \cdot 2^x\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U4.S2"]!,
     hasWordScaffold: false,
     refresherId: "REF.POWERS"
   },
@@ -390,7 +391,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`f(x) = 6x + 6`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U4.S5"]!,
     hasWordScaffold: true,
     refresherId: null
   }

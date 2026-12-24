@@ -1,5 +1,6 @@
 /** Algebra 1 Unit 8 canonical v2 lessons (U8.S1–U8.S5). */
 import type { Lesson } from "@vdm/contracts";
+import { PICTURES } from "./pictures.ts";
 
 const r = String.raw;
 
@@ -396,7 +397,7 @@ export const U8_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`d = \sqrt{9 + 16} = \sqrt{25} = 5`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U8.S5"]!,
     hasWordScaffold: true,
     refresherId: null
   }
