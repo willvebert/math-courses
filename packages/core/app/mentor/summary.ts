@@ -235,6 +235,9 @@ function summarizeTestPrep(config: CourseConfig, snap: StudentSnapshot, state: S
   const latestMockAttempt = snap.attempts.find((a) => mockIds.has(a.assessmentId)) ?? null;
   const mockAssessment = latestMockAttempt ? config.assessments.find((a) => a.id === latestMockAttempt.assessmentId) : null;
 
+  /** The student's own limits and pace targets, with the extra time that test was taken under. */
+  const timeMult = latestMockAttempt?.timeMult ?? 1;
+
   let latestMock: TestPrepSummary["latestMock"] = null;
   const bands = [
     { band: "early" as const, label: "Early (Q1–14)", lo: 1, hi: 14, budgetSeconds: 50 },
@@ -248,13 +251,13 @@ function summarizeTestPrep(config: CourseConfig, snap: StudentSnapshot, state: S
           .filter((r) => r.pos >= b.lo && r.pos <= b.hi && r.ms > 0)
           .map((r) => r.ms / 1000)
       : [];
-    return { band: b.band, label: b.label, items: secs.length, medianSeconds: medianVal(secs), budgetSeconds: b.budgetSeconds };
+    return { band: b.band, label: b.label, items: secs.length, medianSeconds: medianVal(secs), budgetSeconds: Math.round(b.budgetSeconds * timeMult) };
   });
 
   if (latestMockAttempt) {
     const quickOrBlankGuesses = latestMockAttempt.items.filter((it) => !it.a.trim() || it.ms < 10_000).length;
     const answered = latestMockAttempt.items.length - quickOrBlankGuesses;
-    const limitSec = mockAssessment?.timeLimitMinutes ? mockAssessment.timeLimitMinutes * 60 : null;
+    const limitSec = mockAssessment?.timeLimitMinutes ? mockAssessment.timeLimitMinutes * 60 * timeMult : null;
     const timeLeftSeconds = limitSec !== null ? Math.max(0, limitSec - Math.round(latestMockAttempt.elapsedMs / 1000)) : null;
     const followedPlan = state.attemptPlan ? Math.abs(answered - state.attemptPlan.attempt) <= 2 : null;
     latestMock = {

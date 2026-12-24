@@ -5,7 +5,7 @@
  */
 import { Suspense, lazy } from "preact/compat";
 import { useEffect, useMemo, useState } from "preact/hooks";
-import type { CourseModule, ReportStatus, StaffReport, UnitAccess } from "@vdm/contracts";
+import { TIME_MULTIPLIERS, type CourseModule, type ReportStatus, type StaffReport, type TimeMultiplier, type UnitAccess } from "@vdm/contracts";
 import { reviewLink, humanizeTag } from "../../learn/progress.ts";
 import { reviewQuestion } from "../../exam/questions.ts";
 import { tutorTests, tutorTestStatus } from "../../exam/openings.ts";
@@ -155,6 +155,7 @@ function Students(props: { api: StaffApi; courses: ReturnType<typeof useServices
               <RosterGoal student={s} now={props.now()} />
               <div class="student-list-badges">
                 <FailedBadges checks={s.failedChecks ?? []} activeCourseId={s.activeCourseId} courses={courses} />
+                {s.timeMultiplier && s.timeMultiplier !== 1 ? <span class="pill pill-indigo">{s.timeMultiplier}× time</span> : null}
                 {s.disabled ? <span class="pill pill-slate">Disabled</span> : null}
                 {s.pendingActivation ? <span class="pill pill-slate">Not activated</span> : null}
                 {s.expired ? <span class="pill pill-slate">Inactive</span> : null}
@@ -423,6 +424,37 @@ async function clearAlert(api: StaffApi, snap: StudentSnapshot, assessmentId: st
   } else setStatus(errorText(res, "Could not clear the alert."));
 }
 
+/** Extra time for the whole account. It counts from the next test the student starts; a test in progress keeps its time. */
+function ExtraTime(props: { api: StaffApi; snap: StudentSnapshot; onSaved: () => Promise<void> }) {
+  const { api, snap } = props;
+  const current = snap.timeMultiplier ?? 1;
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+  const choose = async (timeMultiplier: TimeMultiplier) => {
+    if (busy || timeMultiplier === current) return;
+    setBusy(true);
+    setStatus("Saving…");
+    const res = await safeCall(api.setExtraTime({ studentId: snap.student.userId, timeMultiplier }));
+    if (res.ok) await props.onSaved();
+    setStatus(res.ok ? (timeMultiplier === 1 ? "Set to standard time." : `Set to ${timeMultiplier}× time.`) : errorText(res, "Could not save extra time."));
+    setBusy(false);
+  };
+  return (
+    <section class="student-progress-block" data-testid="extra-time">
+      <h4>Extra time on timed tests</h4>
+      <div class="row-wrap" role="group" aria-label="Extra time on timed tests">
+        {TIME_MULTIPLIERS.map((m) => (
+          <button key={m} type="button" class={`btn btn-sm ${m === current ? "btn-primary" : "btn-secondary"}`} aria-pressed={m === current} disabled={busy} onClick={() => void choose(m)}>
+            {m === 1 ? "Standard" : `${m}×`}
+          </button>
+        ))}
+      </div>
+      <p class="muted mentor-layout-note">Applies to every course, from the next test the student starts after their device syncs. A test already in progress keeps its time.</p>
+      <Status text={status} />
+    </section>
+  );
+}
+
 function Overview(props: {
   api: StaffApi;
   snap: StudentSnapshot;
@@ -521,6 +553,8 @@ function Overview(props: {
         )}
         <Status text={status} />
       </section>
+
+      <ExtraTime api={api} snap={snap} onSaved={props.onSaved} />
 
       <div class="kpi-strip" data-testid="kpis">
         <Kpi label="7-day active days" value={`${summary.activeDays7} / 7`} note="Days with practice or lessons" />
@@ -853,6 +887,7 @@ function ChecksTab(props: { api: StaffApi; snap: StudentSnapshot; module: Course
               </span>
               <span class="row-wrap">
                 {unitChecks.has(a.assessmentId) && a.mode === "standard" && !a.passedGate ? <span class="pill pill-crimson">Not passed</span> : null}
+                {a.timeMult && a.timeMult !== 1 ? <span class="pill pill-indigo">{a.timeMult}× time</span> : null}
                 <span class={`pill ${a.passedGate ? "pill-teal" : "pill-slate"}`}>
                   {a.score}/{a.total} ({pct(a.pct)})
                 </span>

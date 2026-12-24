@@ -99,8 +99,9 @@ export async function handleStaffRoster(request: Request, env: Env, auth: Authed
     res = await env.DB.prepare(
       `SELECT u.id, u.username, u.display_name, u.login_email, u.disabled,
               u.activated_at, u.created_at, u.last_login_at,
-              s.course_id AS active_course_id, s.state_json, s.meta_json, s.revision, s.updated_at
+              s.course_id AS active_course_id, s.state_json, s.meta_json, s.revision, s.updated_at, x.time_multiplier
        FROM users u
+       LEFT JOIN learning_user_accommodations x ON x.user_id = u.id
        LEFT JOIN learning_course_state s
          ON s.user_id = u.id
         AND s.updated_at = (
@@ -114,8 +115,9 @@ export async function handleStaffRoster(request: Request, env: Env, auth: Authed
     res = await env.DB.prepare(
       `SELECT u.id, u.username, u.display_name, u.login_email, u.disabled,
               u.activated_at, u.created_at, u.last_login_at,
-              s.course_id AS active_course_id, s.state_json, s.meta_json, s.revision, s.updated_at
+              s.course_id AS active_course_id, s.state_json, s.meta_json, s.revision, s.updated_at, x.time_multiplier
        FROM users u
+       LEFT JOIN learning_user_accommodations x ON x.user_id = u.id
        LEFT JOIN learning_course_state s
          ON s.user_id = u.id AND s.course_id = ?
        WHERE u.role = 'student' AND COALESCE(u.staff_role, '') != 'tutor'${disabledFilter}
@@ -164,6 +166,7 @@ export async function handleStaffRoster(request: Request, env: Env, auth: Authed
       activeCourseId: activeCid,
       revision: r.revision ? Number(r.revision) : 0,
       ...summary,
+      timeMultiplier: Number(r.time_multiplier) || 1,
       failedChecks: checksByUser.get(r.id) ?? []
     });
   }
@@ -174,7 +177,7 @@ export async function handleStaffStudentSnapshot(request: Request, env: Env, aut
   const rawCourse = String(new URL(request.url).searchParams.get("course") || "").trim();
   if (rawCourse && !VALID_COURSE_ID.test(rawCourse)) return jsonResponse({ error: "Invalid course parameter." }, 400, env);
 
-  const [studentBatch, coursesBatch] = await env.DB.batch<Row>([
+  const [studentBatch, coursesBatch, accomBatch] = await env.DB.batch<Row>([
     env.DB.prepare(
       `SELECT id, username, display_name, login_email, role, staff_role,
               disabled, activated_at, created_at, last_login_at
@@ -186,7 +189,8 @@ export async function handleStaffStudentSnapshot(request: Request, env: Env, aut
        WHERE user_id = ?
        ORDER BY updated_at DESC
        LIMIT 100`
-    ).bind(targetUserId)
+    ).bind(targetUserId),
+    env.DB.prepare(V2_SQL.bootstrapAccommodations).bind(targetUserId)
   ]);
 
   const studentRow = studentBatch?.results?.[0] ?? null;
@@ -250,6 +254,7 @@ export async function handleStaffStudentSnapshot(request: Request, env: Env, aut
       pct: Number(r.pct),
       passedGate: Number(r.passed_gate) === 1,
       elapsedMs: Number(r.elapsed_ms),
+      timeMult: Number(r.time_mult) || 1,
       items: safeJsonParse(r.items_json, []),
       createdAt: Number(r.created_at),
       updatedAt: Number(r.updated_at)
@@ -270,6 +275,7 @@ export async function handleStaffStudentSnapshot(request: Request, env: Env, aut
     {
       courseId: effectiveCourseId,
       syncedCourses,
+      timeMultiplier: Number(accomBatch?.results?.[0]?.time_multiplier) || 1,
       student: {
         userId: studentRow.id,
         username: studentRow.username,

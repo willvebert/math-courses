@@ -116,6 +116,7 @@ function snapshot(): StudentSnapshot {
 let server: FakeServer;
 let reports: Array<Record<string, unknown>>;
 let usage: Record<string, unknown>;
+let extraTime = 1.5;
 
 function mount(path: string) {
   history.replaceState(null, "", path);
@@ -129,6 +130,7 @@ function mount(path: string) {
 }
 
 beforeEach(() => {
+  extraTime = 1.5;
   server = new FakeServer();
   server.user = { id: "t1", username: "tess", displayName: "Tess Tutor", role: "tutor", mustChangePassword: false };
   reports = [
@@ -141,6 +143,7 @@ beforeEach(() => {
       return json(200, {
         students: [
           { userId: "s1", username: "ava", displayName: "Ava <b>Bold</b>", loginEmail: "", disabled: false, pendingActivation: false, expired: false, lastLoginAt: NOW, lastSyncAt: NOW, lastActivityAt: NOW, activeCourseId: "fixture-algebra", currentUnit: "U2", weeklyGoal: "Finish <i>Unit 2</i>", weeklyGoalUpdatedAt: NOW - 12 * DAY,
+            timeMultiplier: 1.5,
             failedChecks: [
               { courseId: "fixture-algebra", assessmentId: "U1", failedTries: 1, passed: false, bestPct: 0.65, lastFailedAt: NOW, stuck: false },
               { courseId: "other-course", assessmentId: "U3", failedTries: 3, passed: false, bestPct: 0.7, lastFailedAt: NOW, stuck: true },
@@ -150,8 +153,12 @@ beforeEach(() => {
           { userId: "s2", username: "ben", displayName: "Ben", loginEmail: "", disabled: true, pendingActivation: false, expired: false, lastLoginAt: null, lastSyncAt: null, lastActivityAt: null, activeCourseId: "", currentUnit: "", weeklyGoal: "", currentSkill: "", activeDays7: 0, unresolvedPins: 0, masteredCount: 0, tuneUpCount: 0 }
         ]
       });
-    if (p === "/api/staff/learning/student/s1") return json(200, snapshot());
+    if (p === "/api/staff/learning/student/s1") return json(200, { ...snapshot(), timeMultiplier: extraTime });
     if (p === "/api/staff/learning/overrides") return json(200, { ok: true, removed: 1 });
+    if (p === "/api/staff/learning/accommodations") {
+      extraTime = Number(body?.timeMultiplier);
+      return json(200, { ok: true, timeMultiplier: extraTime });
+    }
     if (p === "/api/staff/learning/stuck-alert") return json(200, { ok: true, clearedAt: NOW });
     if (p === "/api/staff/learning/challenge") return json(200, { ok: true, removed: 1 });
     if (p === "/api/staff/learning/student/s1/goal") return json(200, { ok: true, revision: 5, updatedAt: NOW, meta: {} });
@@ -217,6 +224,21 @@ describe("Mentor View", () => {
     expect(attempts.querySelector("[data-attempt=att-u2-st] [data-testid=attempt-detail]")).toBeTruthy();
     expect(attempts.querySelector("[data-attempt=att-u2-st]")!.textContent).toContain("Not passed");
     expect(attempts.querySelector("[data-attempt=att-u1]")!.textContent).not.toContain("Not passed");
+  });
+
+  it("shows and changes a student's extra time", async () => {
+    const detail = await openAva();
+    expect(document.querySelector("[data-student=s1]")!.textContent).toContain("1.5× time");
+    expect(document.querySelector("[data-student=s2]")!.textContent).not.toContain("× time");
+    const box = await within(detail).findByTestId("extra-time");
+    const pressed = () => [...box.querySelectorAll("button")].filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.textContent);
+    expect(pressed()).toEqual(["1.5×"]);
+    fireEvent.click(within(box).getByText("1.5×"));
+    fireEvent.click(within(box).getByText("2×"));
+    await within(box).findByText("Set to 2× time.");
+    expect(pressed()).toEqual(["2×"]);
+    const sent = server.calls.filter((c) => c.path === "/api/staff/learning/accommodations");
+    expect(sent.map((c) => [c.method, c.body])).toEqual([["PUT", { studentId: "s1", timeMultiplier: 2 }]]);
   });
 
   it("changes the weekly goal", async () => {

@@ -9,6 +9,8 @@
  * - Attempts get client ids, are reflected in the gating cache at once, and are idempotent on resend.
  */
 import {
+  AccommodationsSchema,
+  type Accommodations,
   MAX_CONCEPT_DELTAS,
   MAX_EVENTS_BATCH,
   migrateSyncState,
@@ -38,6 +40,8 @@ export interface BootstrapCache {
   usedChallenges: string[];
   recentAttempts: AttemptSummary[];
   mentorNote: MentorNote | null;
+  /** Staff-set extra time, kept for tests taken offline. */
+  accommodations: Accommodations;
   fetchedAt: number;
 }
 
@@ -68,7 +72,7 @@ const MAX_OUTBOX = 100;
 const MAX_EVENT_BATCHES_PER_SYNC = 8;
 
 export function emptyBootstrapCache(): BootstrapCache {
-  return { unitOverrides: [], conceptMastery: [], usedChallenges: [], recentAttempts: [], mentorNote: null, fetchedAt: 0 };
+  return { unitOverrides: [], conceptMastery: [], usedChallenges: [], recentAttempts: [], mentorNote: null, accommodations: { timeMultiplier: 1 }, fetchedAt: 0 };
 }
 
 export function newClientId(prefix: string): string {
@@ -331,6 +335,7 @@ export class CourseSync {
       const prevBoot = this.boot();
       const serverAttempts = (d.recentAttempts as AttemptSummary[] | undefined) ?? [];
       const keep = prevBoot.recentAttempts.filter((a) => pendingIds.has(a.id) && !serverAttempts.some((s) => s.id === a.id));
+      const accommodations = AccommodationsSchema.safeParse(d.accommodations);
       const used = new Set((d.usedChallenges as string[] | undefined) ?? []);
       for (const a of keep) if (a.mode === "challenge") used.add(a.assessmentId);
       this.writeBoot({
@@ -342,6 +347,7 @@ export class CourseSync {
         mentorNote: ((n: MentorNote | null) => (n && this.outbox().some((e) => e.id === `dismiss_${n.id}`.slice(0, 128)) ? null : n))(
           (d.mentorNote as MentorNote | null | undefined) ?? null
         ),
+        accommodations: accommodations.success ? accommodations.data : prevBoot.accommodations,
         fetchedAt: this.now()
       });
       this.lastSyncAt = this.now();

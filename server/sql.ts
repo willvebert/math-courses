@@ -60,7 +60,7 @@ export const V2_SQL = {
      ORDER BY r.created_at DESC, r.rowid DESC
      LIMIT 100`,
   reportStatusUpdate: `UPDATE learning_problem_reports SET status = ?, updated_at = ? WHERE id = ?`,
-  staffAttempts: `SELECT id, assessment_id, form, mode, score, total, pct, passed_gate, elapsed_ms, items_json, created_at, updated_at
+  staffAttempts: `SELECT id, assessment_id, form, mode, score, total, pct, passed_gate, elapsed_ms, time_mult, items_json, created_at, updated_at
      FROM learning_assessment_attempts
      WHERE user_id = ? AND course_id = ?
      ORDER BY created_at DESC

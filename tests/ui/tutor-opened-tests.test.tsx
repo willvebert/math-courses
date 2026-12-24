@@ -132,6 +132,50 @@ describe("student", () => {
   });
 });
 
+describe("extra time", () => {
+  const opened = { unitOverrides: [opening("MOCK1", NOW)] };
+  const timer = () => screen.getByTestId("exam-timer").textContent;
+
+  it("the start page and the timer use it, and it is saved with the attempt", async () => {
+    const server = new FakeServer();
+    server.extraBootstrap = opened;
+    const s = await student(server);
+    s.exam();
+    expect(screen.queryByTestId("exam-extra-time")).toBeNull();
+    expect(screen.getByTestId("exam-intro").textContent).toContain("8 minutes");
+    // The tutor's change arrives while the student is still on the start page.
+    server.extraBootstrap = { ...opened, accommodations: { timeMultiplier: 1.5 } };
+    await s.sync.bootstrap();
+    expect((await screen.findByTestId("exam-extra-time")).textContent).toContain("Your 1.5× extra time is included.");
+    expect(screen.getByTestId("exam-intro").textContent).toContain("12 minutes");
+    fireEvent.click(screen.getByText("Start"));
+    expect(timer()).toBe("12:00");
+    const submitted: Array<{ timeMult?: number }> = [];
+    s.sync.submitAttempt = ((orig) => (req: Parameters<typeof orig>[0]) => (submitted.push(req), orig(req)))(s.sync.submitAttempt.bind(s.sync));
+    s.setClock(NOW + 3 * HOUR);
+    await waitFor(() => expect(submitted).toHaveLength(1), { timeout: 3000 });
+    expect(submitted[0]!.timeMult).toBe(1.5);
+  });
+
+  it("a test in progress keeps the time it started with", async () => {
+    const server = new FakeServer();
+    server.extraBootstrap = opened;
+    const s = await student(server);
+    s.exam();
+    fireEvent.click(screen.getByText("Start"));
+    expect(timer()).toBe("8:00");
+    await waitFor(() => expect(Object.keys(s.sync.state().inProgress)).toHaveLength(1));
+    server.extraBootstrap = { ...opened, accommodations: { timeMultiplier: 2 } };
+    await s.sync.bootstrap();
+    expect(s.sync.boot().accommodations.timeMultiplier).toBe(2);
+    expect(timer()).toBe("8:00");
+    cleanup();
+    s.exam();
+    expect(timer()).toBe("8:00");
+    expect(Object.values(s.sync.state().inProgress)[0]).toMatchObject({ timeMult: 1 });
+  });
+});
+
 describe("tutor", () => {
   it("opens and closes a test, and sees the score once it is taken", async () => {
     let overrides: unknown[] = [];

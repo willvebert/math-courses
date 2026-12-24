@@ -2,7 +2,7 @@
  * Typed client for the staff endpoints (`/api/staff/*`, tutor/admin only; the Worker returns 403 to students).
  * Every call is on demand: Mentor View never polls.
  */
-import type { ReportStatus, StaffReport, UnitOverrideState } from "@vdm/contracts";
+import type { ReportStatus, StaffReport, TimeMultiplier, UnitOverrideState } from "@vdm/contracts";
 import type { Api, ApiResult } from "../../sync/api.ts";
 
 /** Standing on one unit check. `stuck` follows the server's rule: three failed tries, not passed, not cleared since. */
@@ -33,6 +33,7 @@ export interface RosterStudent {
   weeklyGoalUpdatedAt?: number | null;
   /** Unit checks failed and not yet passed, newest first. */
   failedChecks?: UnitCheckStatus[];
+  timeMultiplier?: TimeMultiplier;
   currentSkill: string;
   activeDays7: number;
   unresolvedPins: number;
@@ -73,12 +74,16 @@ export interface SnapshotAttempt {
   pct: number;
   passedGate: boolean;
   elapsedMs: number;
+  /** Extra time in effect when the test was taken. */
+  timeMult?: number;
   items: Array<{ s: string; sd: number; a: string; ok: boolean; tag?: string; ms: number; fl?: boolean; err?: string }>;
   createdAt: number;
   updatedAt: number;
 }
 
 export interface StudentSnapshot {
+  /** Extra time on timed tests, in every course. */
+  timeMultiplier?: TimeMultiplier;
   courseId: string;
   syncedCourses: Array<{ courseId: string; revision: number; updatedAt: number }>;
   student: {
@@ -123,6 +128,8 @@ export function createStaffApi(api: Api) {
       api<{ ok: true; removed: number }>("/api/staff/learning/challenge", { method: "DELETE", body }),
     clearStuckAlert: (body: { studentId: string; courseId: string; assessmentId: string }) =>
       api<{ ok: true; clearedAt: number }>("/api/staff/learning/stuck-alert", { method: "DELETE", body }),
+    setExtraTime: (body: { studentId: string; timeMultiplier: TimeMultiplier }) =>
+      api<{ ok: true; timeMultiplier: TimeMultiplier }>("/api/staff/learning/accommodations", { method: "PUT", body }),
     reports: (status: ReportStatus) => api<{ reports: StaffReport[] }>(`/api/staff/learning/reports?status=${enc(status)}`),
     updateReport: (id: string, status: ReportStatus) => api<{ ok: true }>(`/api/staff/learning/reports/${enc(id)}`, { method: "PATCH", body: { status } })
   };

@@ -9,7 +9,7 @@
  * - Per-item time accumulates while an item is on screen (`ms`), for the Pacing Radar.
  * - Problems are never stored in the state: they regenerate from the form seed, so `inProgress` stays small.
  */
-import type { AssessmentType, AttemptItem, AttemptMode, CourseScorer, ProblemObject, Tool } from "@vdm/contracts";
+import type { AssessmentType, AttemptItem, AttemptMode, CourseScorer, ProblemObject, TimeMultiplier, Tool } from "@vdm/contracts";
 import { countsOnTest, gradeItem } from "../items/grade.ts";
 
 export interface ExamItem {
@@ -50,6 +50,8 @@ export interface ExamSpec {
   sections: ExamSection[];
   /** Whole-exam limit, used only when no section has its own limit. */
   totalTimeMs: number | null;
+  /** Set only on the copy made by `withExtraTime()`, whose limits are already longer. */
+  extraTime?: number;
   /** 0.8 for a unit gate, 0.9 for a Test-Out, null when nothing is gated. */
   passPct: number | null;
 }
@@ -72,6 +74,8 @@ export interface ExamState {
   /** When the current item came on screen (null while not active). */
   focusAt: number | null;
   startedAt: number | null;
+  /** Extra time, fixed when the test starts: a later change, reload or sync never alters a test in progress. */
+  timeMult?: TimeMultiplier;
   sectionDeadline: number | null;
   examDeadline: number | null;
   submittedAt: number | null;
@@ -144,16 +148,24 @@ function enterSection(spec: ExamSpec, st: ExamState, sec: ExamSection, now: numb
     served: [...st.served, sec.id],
     cursor: sec.items[0] ?? st.cursor,
     focusAt: now,
-    sectionDeadline: sec.timeLimitMs !== null ? now + sec.timeLimitMs : null
+    sectionDeadline: sec.timeLimitMs !== null ? now + sec.timeLimitMs * (st.timeMult ?? 1) : null
   };
 }
 
-export function start(spec: ExamSpec, st: ExamState, now: number): ExamState {
+/** The same exam with every time limit lengthened, for showing the student their own times. Never pass it to `start()`. */
+export function withExtraTime(spec: ExamSpec, timeMult: TimeMultiplier): ExamSpec {
+  if (timeMult === 1) return spec;
+  const longer = (ms: number | null) => (ms === null ? null : ms * timeMult);
+  return { ...spec, extraTime: timeMult, totalTimeMs: longer(spec.totalTimeMs), sections: spec.sections.map((s) => ({ ...s, timeLimitMs: longer(s.timeLimitMs) })) };
+}
+
+/** `spec` carries the standard limits; `timeMult` is the student's approved extra time and applies to all of them. */
+export function start(spec: ExamSpec, st: ExamState, now: number, timeMult: TimeMultiplier = 1): ExamState {
   if (st.phase !== "intro") return st;
   const first = spec.sections[0];
   if (!first) return st;
   const timedSections = spec.sections.some((s) => s.timeLimitMs !== null);
-  const base: ExamState = { ...st, phase: "active", startedAt: now, examDeadline: !timedSections && spec.totalTimeMs ? now + spec.totalTimeMs : null };
+  const base: ExamState = { ...st, phase: "active", startedAt: now, timeMult, examDeadline: !timedSections && spec.totalTimeMs ? now + spec.totalTimeMs * timeMult : null };
   return enterSection(spec, base, first, now);
 }
 

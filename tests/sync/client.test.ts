@@ -159,6 +159,16 @@ describe("CourseSync network", () => {
     expect(server.attempts.has(a.id)).toBe(true);
   });
 
+  it("keeps the student's extra time for offline tests, and ignores a value it does not know", async () => {
+    const sync = makeSync();
+    expect(sync.boot().accommodations.timeMultiplier).toBe(1);
+    for (const [sent, kept] of [[1.5, 1.5], [7, 1.5], [1, 1]] as const) {
+      server.extraBootstrap = { accommodations: { timeMultiplier: sent } };
+      await sync.bootstrap();
+      expect(sync.boot().accommodations.timeMultiplier).toBe(kept);
+    }
+  });
+
   it("bootstrap adopts newer server state when local is clean and merges when local is dirty", async () => {
     server.revision = 3;
     server.state = { schemaVersion: 2, skills: { "S-2": practiced(10) } };
