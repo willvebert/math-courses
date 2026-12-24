@@ -42,12 +42,12 @@ export const U9_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Add to 90° or 180°",
         "latex": "\\text{Complementary: } \\angle 1 + \\angle 2 = 90^\\circ",
-        "summary": "Always verify your final degrees match 90°, 180°, or equal sides!"
+        "summary": "Complementary angles add to 90°. Supplementary angles and the angles of a triangle add to 180°."
       },
       "right": {
         "title": "Vertical Angles (Across X → Equal)",
         "latex": "\\text{Vertical angles across X: } \\angle 1 = \\angle 2",
-        "summary": "Always verify your final degrees match 90°, 180°, or equal sides!"
+        "summary": "Vertical angles are equal: $4x - 10 = 2x + 30$ gives $x = 20$, and both angles are 70°."
       },
       "steps": [
         {

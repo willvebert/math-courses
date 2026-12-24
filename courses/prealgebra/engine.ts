@@ -92,7 +92,7 @@ function adaptWordScaffold(ws: RawWordScaffold | null, promptText: string): Word
     cluePhrases: ws.cluePhrases.map((c) => ({ text: c.text, role: c.role, mathPiece: "" })),
     varPrompt: ws.varPrompt,
     varOptions: opts,
-    concreteCheck: { prompt: ws.sanityQuestion, answer: ws.sanityAnswer },
+    concreteCheck: { prompt: ws.exampleQuestion, answer: ws.exampleAnswer },
     translationSteps: [{ english: ws.cluePhrases.map((c) => c.text).join("; "), mathLatex: ws.modelLatex }],
     modelCanonical: ws.modelCanonical,
     modelLatex: ws.modelLatex,
@@ -307,6 +307,11 @@ function generate(skillId: string, seed: number, options: GenerateOptions): Prob
   return adaptProblem(raw, skillId, seed, options.surface);
 }
 
+/** What makes a question look different. When it prints no math, the picture is the question. */
+function promptKey(p: ProblemObject): string {
+  return `${p.promptText}||${p.promptLatex ?? JSON.stringify(p.visual)}`;
+}
+
 function generateTwin(problem: ProblemObject): ProblemObject {
   for (let attempt = 1; attempt <= 50; attempt++) {
     const nextSeed = hashSeed(`${problem.seed}:twin:${attempt}`);
@@ -315,7 +320,7 @@ function generateTwin(problem: ProblemObject): ProblemObject {
       surface: problem.surface,
       ...(keepVariant && problem.variant ? { variant: problem.variant } : {})
     });
-    if (twin.promptLatex !== problem.promptLatex || twin.promptText !== problem.promptText) {
+    if (promptKey(twin) !== promptKey(problem)) {
       return twin;
     }
   }
@@ -344,7 +349,7 @@ function generateAssessment(assessment: AssessmentConfig, form: string, seed: nu
         surface,
         ...(slot.variant ? { variant: slot.variant } : {})
       });
-      const sig = `${candidate.promptText}||${candidate.promptLatex ?? ""}`;
+      const sig = promptKey(candidate);
       if (!seenPrompts.has(sig)) {
         chosen = candidate;
         break;
@@ -357,7 +362,7 @@ function generateAssessment(assessment: AssessmentConfig, form: string, seed: nu
         ...(slot.variant ? { variant: slot.variant } : {})
       });
     }
-    seenPrompts.add(`${chosen.promptText}||${chosen.promptLatex ?? ""}`);
+    seenPrompts.add(promptKey(chosen));
     items.push({ index: items.length + 1, problem: chosen });
   }
 
@@ -374,14 +379,14 @@ function generateAssessment(assessment: AssessmentConfig, form: string, seed: nu
         for (let retry = 0; retry < 30; retry++) {
           const s = hashSeed(`${masterKey}:spiral:${t}:${retry}`);
           const candidate = generate(skillId, s, { surface });
-          const sig = `${candidate.promptText}||${candidate.promptLatex ?? ""}`;
+          const sig = promptKey(candidate);
           if (!seenPrompts.has(sig)) {
             chosen = candidate;
             break;
           }
         }
         if (!chosen) chosen = generate(skillId, hashSeed(`${masterKey}:spiral:${t}:fb`), { surface });
-        seenPrompts.add(`${chosen.promptText}||${chosen.promptLatex ?? ""}`);
+        seenPrompts.add(promptKey(chosen));
         items.push({ index: items.length + 1, problem: chosen, spiral: true });
       }
     }

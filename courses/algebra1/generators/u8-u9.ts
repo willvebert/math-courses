@@ -6,6 +6,8 @@
 import type { Surface, WordScaffold } from "@vdm/contracts";
 import type { Rng } from "@vdm/math-kernel";
 import {
+  fmtTail,
+  paren,
   buildChoices,
   fmtLinearLatex,
   fmtRadicalCanon,
@@ -85,11 +87,11 @@ function genU8S2(rng: Rng): RawDraft {
   // Adding & Subtracting Radical Expressions (unlike radicands until simplified; 20% mixed-radicand answers)
   const mixed = rng.int(1, 5) === 1;
   if (!mixed) {
-    const base = rng.pick([2, 3, 5]);
+    const base = rng.pick([2, 3, 5, 6, 7]);
     const k1 = rng.pick([3, 4, 5]);
     const k2 = rng.pick([2, 3].filter((v) => v !== k1));
     const c2 = rng.pick([2, 3]);
-    const k3 = 2;
+    const k3 = rng.pick([2, 3].filter((v) => v !== k1));
     const total = k1 + c2 * k2 - k3;
     const exprLat = `\\sqrt{${k1 * k1 * base}} + ${c2}\\sqrt{${k2 * k2 * base}} - \\sqrt{${k3 * k3 * base}}`;
     const ansLat = fmtRadicalLatex(total, base);
@@ -117,10 +119,11 @@ function genU8S2(rng: Rng): RawDraft {
   const a1 = rng.pick([2, 3]);
   const a2 = rng.pick([2, 3]);
   const b1 = rng.pick([2, 4]);
+  const [like, other] = rng.pick([[3, 2], [3, 2], [2, 3], [5, 2], [5, 3], [2, 5]] as const);
   const sum3 = a1 + a2;
-  const exprLat = `\\sqrt{${a1 * a1 * 3}} + \\sqrt{${b1 * b1 * 2}} + \\sqrt{${a2 * a2 * 3}}`;
-  const ansLat = `${sum3}\\sqrt{3} + ${b1}\\sqrt{2}`;
-  const ansCanon = `${sum3}*sqrt(3) + ${b1}*sqrt(2)`;
+  const exprLat = `\\sqrt{${a1 * a1 * like}} + \\sqrt{${b1 * b1 * other}} + \\sqrt{${a2 * a2 * like}}`;
+  const ansLat = `${sum3}\\sqrt{${like}} + ${b1}\\sqrt{${other}}`;
+  const ansCanon = `${sum3}*sqrt(${like}) + ${b1}*sqrt(${other})`;
   return {
     answerType: "radical",
     canonical: ansCanon,
@@ -130,8 +133,8 @@ function genU8S2(rng: Rng): RawDraft {
     promptLatex: exprLat,
     hints: ["Simplify each radical first, then combine only terms with the same radicand."],
     steps: [
-      { latex: `${a1}\\sqrt{3} + ${b1}\\sqrt{2} + ${a2}\\sqrt{3}`, annotation: "Pull out all perfect square factors." },
-      { latex: ansLat, annotation: "Combine the $\\sqrt{3}$ terms and keep $\\sqrt{2}$ separate." }
+      { latex: `${a1}\\sqrt{${like}} + ${b1}\\sqrt{${other}} + ${a2}\\sqrt{${like}}`, annotation: "Pull out all perfect square factors." },
+      { latex: ansLat, annotation: `Combine the $\\sqrt{${like}}$ terms and keep $\\sqrt{${other}}$ separate.` }
     ]
   };
 }
@@ -242,7 +245,7 @@ function genU8S4(rng: Rng): RawDraft {
     const a = x1 + x2 - 2 * shift;
     const b = shift * shift - x1 * x2;
     if (a > 0) {
-      const radicand = `${a === 1 ? "" : a}x ${fmtSigned(b)}`;
+      const radicand = `${a === 1 ? "" : a}x${fmtTail(b)}`;
       return {
         answerType: "integer",
         canonical: String(x1),
@@ -255,7 +258,7 @@ function genU8S4(rng: Rng): RawDraft {
         ],
         steps: [
           { latex: `${radicand} = (x - ${shift})^2 = x^2 - ${2 * shift}x + ${shift * shift}`, annotation: "Square both sides (expand the binomial carefully)." },
-          { latex: `(x - ${x1})(x ${fmtSigned(-x2)}) = 0 \\Rightarrow x = ${x1},\\ ${x2}`, annotation: "Move all terms to one side and factor." },
+          { latex: `${x2 === 0 ? `x(x - ${x1})` : `(x - ${x1})(x ${fmtSigned(-x2)})`} = 0 \\Rightarrow x = ${x1},\\ ${x2}`, annotation: "Move all terms to one side and factor." },
           { latex: `x = ${x1}`, annotation: `Check: $x = ${x2}$ gives RHS $= ${x2 - shift} < 0$ (extraneous), while $x = ${x1}$ checks out.` }
         ],
         misconceptions: [
@@ -276,14 +279,14 @@ function genU8S4(rng: Rng): RawDraft {
     canonical: String(xSol),
     answerLatex: String(xSol),
     promptText: `Solve for $x$:`,
-    promptLatex: `\\sqrt{${a}x ${fmtSigned(b)}} + ${k} = ${rhs + k}`,
+    promptLatex: `\\sqrt{${a}x${fmtTail(b)}} + ${k} = ${rhs + k}`,
     hints: [
       `Subtract ${k} first to isolate the square root.`,
       `Square both sides, solve for $x$, and verify in the original equation.`
     ],
     steps: [
-      { latex: `\\sqrt{${a}x ${fmtSigned(b)}} = ${rhs}`, annotation: `Subtract ${k} to isolate the radical.` },
-      { latex: `${a}x ${fmtSigned(b)} = ${rhs * rhs}`, annotation: "Square both sides." },
+      { latex: `\\sqrt{${a}x${fmtTail(b)}} = ${rhs}`, annotation: `Subtract ${k} to isolate the radical.` },
+      { latex: `${a}x${fmtTail(b)} = ${rhs * rhs}`, annotation: "Square both sides." },
       { latex: `x = ${xSol}`, annotation: `Solve the linear equation and verify $\\sqrt{${rhs * rhs}} + ${k} = ${rhs + k}$.` }
     ]
   };
@@ -316,7 +319,7 @@ function genU8S5(rng: Rng, surface: Surface): RawDraft {
         `Simplify $\\sqrt{${dSq}}$ by pulling out the largest perfect square.`
       ],
       steps: [
-        { latex: `d = \\sqrt{(${x2} - (${x1}))^2 + (${y2} - (${y1}))^2} = \\sqrt{${dx}^2 + ${dy}^2}`, annotation: "Plug both points into the Distance Formula." },
+        { latex: `d = \\sqrt{(${x2} - ${paren(x1)})^2 + (${y2} - ${paren(y1)})^2} = \\sqrt{${dx}^2 + ${dy}^2}`, annotation: "Plug both points into the Distance Formula." },
         { latex: `d = \\sqrt{${dSq}} = ${ansLat}`, annotation: "Add the squares and simplify the radical." }
       ]
     };
@@ -337,7 +340,7 @@ function genU8S5(rng: Rng, surface: Surface): RawDraft {
       promptText: `Find the midpoint of the segment joining $(${x1}, ${y1})$ and $(${x2}, ${y2})$:`,
       hints: [r`Average the $x$-coordinates and average the $y$-coordinates: $\left(\frac{x_1+x_2}{2}, \frac{y_1+y_2}{2}\right)$.`],
       steps: [
-        { latex: `\\left(\\frac{${x1} + (${x2})}{2},\\ \\frac{${y1} + (${y2})}{2}\\right) = (${mx}, ${my})`, annotation: "Average each coordinate pair." }
+        { latex: `\\left(\\frac{${x1} + ${paren(x2)}}{2},\\ \\frac{${y1} + ${paren(y2)}}{2}\\right) = (${mx}, ${my})`, annotation: "Average each coordinate pair." }
       ]
     };
   }
@@ -350,7 +353,7 @@ function genU8S5(rng: Rng, surface: Surface): RawDraft {
     targetPrompt: `Find the fall time $t = \\sqrt{h/16}$ from $h = ${h}$ feet.`,
     targetQuantity: "fall time $t$",
     targetUnits: "seconds",
-    noisePhrases: ["dropped from rest"],
+    noisePhrases: [],
     cluePhrases: [{ text: `Drop height $h = ${h}$ ft`, role: "input to radical formula", mathPiece: `t = \\sqrt{${h}/16}` }],
     varPrompt: "What order of operations computes $\\sqrt{h/16}$?",
     varOptions: [
@@ -358,12 +361,12 @@ function genU8S5(rng: Rng, surface: Surface): RawDraft {
       { label: "Take $\\sqrt{h}$ and divide by 16", correct: false }
     ],
     concreteCheck: { prompt: "If $h = 64$, what is $\\sqrt{64/16}$?", answer: "2" },
-    translationSteps: [{ english: `Substitute $h = ${h}$`, mathLatex: `t = \\sqrt{\\frac{${h}}{16}} \\approx ${rounded.toFixed(2)}` }],
+    translationSteps: [{ english: `Substitute $h = ${h}$`, mathLatex: `t = \\sqrt{\\frac{${h}}{16}}` }],
     modelCanonical: rounded.toFixed(2),
-    modelLatex: rounded.toFixed(2),
+    modelLatex: r`t = \sqrt{\frac{h}{16}}`,
     unitLabel: "seconds",
     sanityQuestion: `Since ${h} > 16, should the fall time be greater than 1 second?`,
-    sanityAnswer: `Yes: ${rounded.toFixed(2)} s > 1 s.`,
+    sanityAnswer: `Yes. $\\frac{${h}}{16}$ is greater than 1, so its square root is too.`,
     unitTrapCheck: "Round to the nearest hundredth."
   };
 
@@ -419,10 +422,6 @@ function genU9S1(rng: Rng): RawDraft {
     promptText: askFence
       ? `Find the **upper outlier fence** ($Q_3 + 1.5 \\cdot \\text{IQR}$) for the dataset: $${unsorted.join(",\\ ")}$.`
       : `Find the **interquartile range (IQR)** for the dataset: $${unsorted.join(",\\ ")}$.`,
-    visual: {
-      type: "algebra-box-plot",
-      data: { title: "Distribution Summary", min: sorted[0]!, q1, median: med, q3, max: sorted[10]!, outliers: [] }
-    },
     hints: [
       "Sort all 11 values from smallest to largest first.",
       `The median is the 6th value ($${med}$); $Q_1$ is the median of the lower 5 values ($${q1}$) and $Q_3$ is the median of the upper 5 values ($${q3}$).`
@@ -435,13 +434,59 @@ function genU9S1(rng: Rng): RawDraft {
   };
 }
 
+/** Dot-plot settings for 9.2, written to fit "Set A and Set B show …". */
+const DOT_PLOT_SETTINGS = [
+  "quiz scores from two study groups",
+  "minutes two students spent reading each day for a week",
+  "daily high temperatures, in °C, in two towns",
+  "points two players scored in seven games",
+  "ages of the members of two chess teams",
+  "minutes two buses were on the road each day for a week",
+  "lengths, in centimeters, of fish from two ponds",
+  "numbers of customers in two shops during seven hours"
+] as const;
+/** Distances from the mean. Each row adds to 0, so both sets always share the mean; every tight row stays within 2 and every wide row reaches 4 or more. */
+const TIGHT = [[-1, -1, 0, 0, 0, 1, 1], [-1, 0, 0, 0, 0, 0, 1], [-2, -1, 0, 0, 0, 1, 2]] as const;
+const WIDE = [[-5, -4, -3, 0, 3, 4, 5], [-5, -5, -2, 0, 2, 5, 5], [-4, -4, -3, 0, 3, 4, 4], [-6, -4, -2, 0, 2, 4, 6]] as const;
+const SKEWED_SETTINGS = [
+  "A neighborhood's home-price distribution is strongly right-skewed with two multimillion-dollar outliers.",
+  "The commute times at an office are strongly right-skewed with two very long commutes as outliers.",
+  "The salaries at a company are strongly right-skewed with three executive salaries as outliers.",
+  "The scores on an easy quiz are strongly left-skewed with two very low scores as outliers.",
+  "The numbers of followers of 50 musicians are strongly right-skewed with two worldwide stars as outliers.",
+  "The hospital stays in one month are strongly right-skewed with three stays of over 60 days as outliers.",
+  "The ages at a retirement party are strongly left-skewed with two small children as outliers.",
+  "The donations to a food bank are strongly right-skewed with one very large gift as an outlier.",
+  "The daily rainfall amounts for a desert town are strongly right-skewed with two major storms as outliers.",
+  "The finishing times of a fun run are strongly right-skewed with three walkers as outliers.",
+  "The repair bills at a garage are strongly right-skewed with two engine replacements as outliers.",
+  "The battery lives of a set of phones are strongly left-skewed with two faulty phones as outliers."
+] as const;
+const SYMMETRIC_SETTINGS = [
+  "A set of lab measurements is symmetric and bell-shaped with no outliers.",
+  "The heights of 200 adult penguins are symmetric and bell-shaped with no outliers.",
+  "The weights of apples from one orchard are symmetric and bell-shaped with no outliers.",
+  "The reaction times of 80 drivers are symmetric and bell-shaped with no outliers.",
+  "The widths of bolts from one machine are symmetric and bell-shaped with no outliers.",
+  "The scores on a reading test are symmetric and bell-shaped with no outliers.",
+  "The lengths of leaves from one tree are symmetric and bell-shaped with no outliers.",
+  "The amounts of juice in 100 bottles are symmetric and bell-shaped with no outliers.",
+  "The body temperatures of 150 healthy adults are symmetric and bell-shaped with no outliers.",
+  "The baking times of 60 loaves of bread are symmetric and bell-shaped with no outliers.",
+  "The wingspans of 90 butterflies are symmetric and bell-shaped with no outliers.",
+  "The weights of cereal boxes from one factory are symmetric and bell-shaped with no outliers."
+] as const;
+
 function genU9S2(rng: Rng): RawDraft {
   // Center, Spread & Standard Deviation (symmetric -> mean/SD vs skewed/outlier -> median/IQR; visual paired dot plot SD comparison)
   const isVisualSd = (rng.int(0, 1) === 1);
   if (isVisualSd) {
     const center = rng.int(12, 20);
-    const tight = [center - 1, center - 1, center, center, center, center + 1, center + 1];
-    const wide = [center - 5, center - 4, center - 3, center, center + 3, center + 4, center + 5];
+    // One in six keeps the original wording and dots.
+    const original = rng.int(1, 6) === 1;
+    const tight = (original ? TIGHT[0] : rng.pick(TIGHT)).map((d) => center + d);
+    const wide = (original ? WIDE[0] : rng.pick(WIDE)).map((d) => center + d);
+    const setting = original ? "Both datasets shown have" : `Set A and Set B show ${rng.pick(DOT_PLOT_SETTINGS)}. Both sets have`;
     const aIsWider = (rng.int(0, 1) === 1);
     const seriesA = aIsWider ? wide : tight;
     const seriesB = aIsWider ? tight : wide;
@@ -460,7 +505,7 @@ function genU9S2(rng: Rng): RawDraft {
       canonical: choices.find((c) => c.isCorrect)!.id,
       choices,
       studyTools: ["scientific"],
-      promptText: `Both datasets shown have the same mean ($${center}$). Which statement about their standard deviations is true?`,
+      promptText: `${setting} the same mean ($${center}$). Which statement about their standard deviations is true?`,
       visual: { type: "algebra-dot-plot", data: { seriesA, seriesB, labelA: "Set A", labelB: "Set B" } },
       hints: ["Standard deviation measures the typical distance of data points from the mean."],
       steps: [{ annotation: `${widerLabel} has points much farther from $${center}$, giving it the larger standard deviation.` }]
@@ -468,6 +513,7 @@ function genU9S2(rng: Rng): RawDraft {
   }
 
   const skewed = (rng.int(0, 1) === 1);
+  const setting = rng.pick(skewed ? SKEWED_SETTINGS : SYMMETRIC_SETTINGS);
   const choices = buildChoices(rng, [
     {
       label: skewed ? "Median and IQR (resistant to skew and extreme outliers)" : "Mean and Standard Deviation (captures every value cleanly on a symmetric shape)",
@@ -502,9 +548,7 @@ function genU9S2(rng: Rng): RawDraft {
     canonical: choices.find((c) => c.isCorrect)!.id,
     choices,
     studyTools: ["scientific"],
-    promptText: skewed
-      ? "A neighborhood's home-price distribution is strongly right-skewed with two multimillion-dollar outliers. Which pair best summarizes its center and spread?"
-      : "A set of lab measurements is symmetric and bell-shaped with no outliers. Which pair best summarizes its center and spread?",
+    promptText: `${setting} Which pair best summarizes ${/ is /.test(setting) ? "its" : "their"} center and spread?`,
     hints: ["Symmetric with no outliers $\\to$ Mean & SD; skewed or outliers $\\to$ Median & IQR."],
     steps: [{ annotation: skewed ? "Median and IQR resist extreme outliers." : "Mean and standard deviation are ideal for symmetric distributions without outliers." }]
   };
@@ -546,8 +590,8 @@ function genU9S3(rng: Rng, surface: Surface): RawDraft {
     targetUnits: "",
     noisePhrases: [],
     cluePhrases: [
-      { text: askRowCond ? "given the student rode the Bus" : "given the student arrived On Time", role: "restricts denominator to one row/column", mathPiece: `\\text{denom} = ${den}` },
-      { text: "Bus AND On Time cell", role: "numerator", mathPiece: String(num) }
+      { text: askRowCond ? "given the student rode the Bus" : "given the student arrived On Time", role: "restricts denominator to one row/column", mathPiece: "" },
+      { text: "Bus AND On Time cell", role: "numerator", mathPiece: "" }
     ],
     varPrompt: "Which total belongs in the denominator?",
     varOptions: [
@@ -556,12 +600,12 @@ function genU9S3(rng: Rng, surface: Surface): RawDraft {
       { label: askRowCond ? `On Time column total (${c1})` : `Bus row total (${r1})`, correct: false }
     ],
     concreteCheck: { prompt: `How many students are in the "${askRowCond ? "Bus" : "On Time"}" group?`, answer: String(den) },
-    translationSteps: [{ english: "Intersection count divided by condition total", mathLatex: `\\frac{${num}}{${den}} = ${ansLat}` }],
+    translationSteps: [{ english: "Intersection count divided by condition total", mathLatex: `\\frac{\\text{Bus and On Time}}{\\text{${askRowCond ? "Bus" : "On Time"} total}}` }],
     modelCanonical: ansCanon,
-    modelLatex: ansLat,
+    modelLatex: r`\frac{\text{count in both}}{\text{condition total}}`,
     unitLabel: "",
     sanityQuestion: "Is a conditional probability always between 0 and 1?",
-    sanityAnswer: `Yes: ${rn}/${rd} is between 0 and 1.`,
+    sanityAnswer: "Yes. The part counted is never larger than its group.",
     unitTrapCheck: "Always identify the GIVEN condition first — that sets the denominator."
   };
 
@@ -581,7 +625,7 @@ function genU9S3(rng: Rng, surface: Surface): RawDraft {
     ],
     steps: [
       { latex: `\\text{Condition total} = ${den}`, annotation: askRowCond ? "Restrict to the Bus row total." : "Restrict to the On Time column total." },
-      { latex: `\\frac{${num}}{${den}} = ${ansLat}`, annotation: "Divide the Bus-and-On-Time count by the condition total and reduce." }
+      { latex: num === rn ? ansLat : `\\frac{${num}}{${den}} = ${ansLat}`, annotation: num === rn ? "Divide the Bus-and-On-Time count by the condition total. The fraction is already reduced." : "Divide the Bus-and-On-Time count by the condition total and reduce." }
     ],
     wordScaffold: surface === "study" ? scaffold : null
   };
@@ -610,20 +654,20 @@ function genU9S4(rng: Rng, surface: Surface): RawDraft {
     noisePhrases: [],
     cluePhrases: [
       { text: `Actual point $(${xVal}, ${yActual})$`, role: "observed $y$", mathPiece: `y = ${yActual}` },
-      { text: `Line of best fit $${lineLat}$`, role: "predicted $\\hat{y}$", mathPiece: `\\hat{y} = ${yHat}` }
+      { text: `Line of best fit $${lineLat}$`, role: "predicted $\\hat{y}$", mathPiece: lineLat }
     ],
     varPrompt: "Which subtraction order defines a residual?",
     varOptions: [
       { label: "Actual minus Predicted ($y - \\hat{y}$)", correct: true },
       { label: "Predicted minus Actual ($\\hat{y} - y$)", correct: false }
     ],
-    concreteCheck: { prompt: `What is the predicted value $\\hat{y}$ at $x = ${xVal}$?`, answer: String(yHat) },
-    translationSteps: [{ english: "Subtract predicted from actual", mathLatex: `e = ${yActual} - ${yHatSub} = ${resid}` }],
+    concreteCheck: { prompt: "What is the predicted value $\\hat{y}$ at $x = 1$?", answer: `$${m}(1) + ${b} = ${m + b}$` },
+    translationSteps: [{ english: "Subtract predicted from actual", mathLatex: `e = ${yActual} - \\hat{y}` }],
     modelCanonical: String(resid),
-    modelLatex: String(resid),
+    modelLatex: r`e = y - \hat{y}`,
     unitLabel: "",
-    sanityQuestion: `Because the actual point is ${resid > 0 ? "above" : "below"} the line, should the residual be ${resid > 0 ? "positive" : "negative"}?`,
-    sanityAnswer: `Yes, $e = ${resid}$.`,
+    sanityQuestion: "Look at the graph. Is the actual point above or below the line, and does the sign of your residual match?",
+    sanityAnswer: "A point above the line has a positive residual. A point below the line has a negative residual.",
     unitTrapCheck: "Always do Actual minus Predicted (A before P)."
   };
 
@@ -652,25 +696,99 @@ function genU9S4(rng: Rng, surface: Surface): RawDraft {
   };
 }
 
+/** Studies where a third variable drives both quantities. Each story is a different question, not only a different r. */
+const STUDIES: ReadonlyArray<{ a: string; b: string; lurking: string; r: number }> = [
+  { a: "daily ice cream sales", b: "sunburn cases", lurking: "hot sunny summer weather", r: 0.91 },
+  { a: "number of firefighters at a blaze", b: "total property damage", lurking: "the size and severity of the fire", r: 0.91 },
+  { a: "elementary student shoe size", b: "reading comprehension score", lurking: "the student's age and grade level", r: 0.91 },
+  { a: "the number of lifeguards on duty", b: "the number of swimmers rescued", lurking: "how crowded the beach is", r: 0.88 },
+  { a: "daily hot chocolate sales", b: "furnace repair calls", lurking: "cold winter weather", r: 0.86 },
+  { a: "daily umbrella sales", b: "minor traffic accidents", lurking: "rainy weather", r: 0.84 },
+  { a: "the number of libraries in a city", b: "the number of car accidents", lurking: "the city's population", r: 0.93 },
+  { a: "daily visits to swimming pools", b: "household electricity use", lurking: "summer heat", r: 0.87 },
+  { a: "a child's height", b: "the size of the child's vocabulary", lurking: "the child's age", r: 0.92 },
+  { a: "monthly sunglasses sales", b: "monthly lawn mower sales", lurking: "sunny spring and summer weather", r: 0.85 },
+  { a: "weekly snow shovel sales", b: "injuries from slipping", lurking: "snowy and icy weather", r: 0.89 },
+  { a: "the number of cars a family owns", b: "the family's vacation spending", lurking: "the family's income", r: 0.83 },
+  { a: "the number of dentists in a city", b: "the number of pet stores in the city", lurking: "the city's population", r: 0.94 },
+  { a: "daily bottled water sales", b: "daily visitors to outdoor parks", lurking: "warm, dry weather", r: 0.86 },
+  { a: "the trunk width of a tree", b: "the number of bird nests in the tree", lurking: "the age of the tree", r: 0.82 },
+  { a: "the number of security guards at a concert", b: "the number of lost items reported", lurking: "the size of the crowd", r: 0.9 },
+  { a: "weekly soup sales", b: "weekly flu cases", lurking: "the cold winter season", r: 0.88 },
+  { a: "the number of teachers at a school", b: "the number of jackets left behind", lurking: "the number of students at the school", r: 0.87 },
+  { a: "weekly pumpkin sales", b: "weekly sweater sales", lurking: "the arrival of fall", r: 0.85 },
+  { a: "the number of delivery trucks on the road", b: "the number of packages returned", lurking: "the holiday shopping season", r: 0.92 },
+  { a: "the number of teeth a toddler has", b: "the number of words the toddler knows", lurking: "the toddler's age", r: 0.95 },
+  { a: "weekly frozen juice bar sales", b: "mosquito bites reported", lurking: "warm summer weather", r: 0.84 },
+  { a: "weekly airport taxi rides", b: "weekly hotel bookings", lurking: "the number of tourists visiting", r: 0.93 },
+  { a: "daily kite sales", b: "the number of fallen tree branches", lurking: "windy weather", r: 0.81 },
+  { a: "weekly electric fan sales", b: "the number of grass fires", lurking: "hot, dry weather", r: 0.86 },
+  { a: "weekly marshmallow sales", b: "weekly tent rentals", lurking: "the summer camping season", r: 0.89 }
+];
+
+/** What a line was fitted to. None of these tells the student whether the residuals will curve. */
+const FITTED: ReadonlyArray<readonly [x: string, y: string]> = [
+  ["hours of sunlight", "plant height"], ["years of experience", "hourly pay"], ["practice time", "typing speed"],
+  ["engine size", "fuel use"], ["fertilizer used", "tomato harvest"], ["outside temperature", "cooling costs"],
+  ["package weight", "shipping cost"], ["age of a laptop", "battery life"], ["advertising spending", "ticket sales"],
+  ["floor area", "house price"], ["hours of sleep", "reaction time"], ["water depth", "water pressure"],
+  ["trail length", "hiking time"], ["number of toppings", "baking time"], ["training weeks", "race time"],
+  ["study time", "quiz score"], ["tree age", "trunk width"], ["number of guests", "food cost"],
+  ["wind speed", "power from a turbine"], ["altitude", "air temperature"], ["car age", "resale value"],
+  ["screen size", "screen price"]
+];
+
+const FIRST_CURVED = [4, 1, -2, -4, -3, -1, 2, 5];
+const FIRST_RANDOM = [1.5, -2, 2.5, -1, 0.8, -2.2, 1.8, -1.4];
+
+/** How much of the residuals' spread a parabola explains, from 0 (none) to 1 (all). */
+function curveStrength(e: readonly number[]): number {
+  const bend = e.map((_, i) => (i - 3.5) ** 2 - 5.25);
+  const dot = (a: readonly number[], b: readonly number[]) => a.reduce((sum, v, i) => sum + v * b[i]!, 0);
+  const mean = e.reduce((sum, v) => sum + v, 0) / e.length;
+  const spread = e.reduce((sum, v) => sum + (v - mean) ** 2, 0);
+  return dot(e, bend) ** 2 / (dot(bend, bend) * spread);
+}
+
+/** Subtracts the best-fit line, as real residuals must, and rounds to tenths. */
+function asResiduals(raw: readonly number[]): number[] {
+  const mean = raw.reduce((sum, v) => sum + v, 0) / raw.length;
+  const slope = raw.reduce((sum, v, i) => sum + (i - 3.5) * v, 0) / 42;
+  return raw.map((v, i) => Math.round((v - mean - slope * (i - 3.5)) * 10) / 10 + 0);
+}
+
+const signChanges = (e: readonly number[]) => e.slice(1).filter((v, i) => v * e[i]! < 0).length;
+
+/** Eight residuals that either clearly curve (a U-shape or an arch) or clearly have no pattern. */
+function residualPlot(rng: Rng): { curved: boolean; shape: string; points: Array<{ x: number; y: number }>; about: string } {
+  const curved = rng.int(0, 1) === 1;
+  const plot = (e: readonly number[], shape: string, about: string) => ({ curved, shape, points: e.map((y, i) => ({ x: i + 1, y })), about });
+  if (rng.int(1, 12) === 1) return plot(curved ? FIRST_CURVED : FIRST_RANDOM, "U-shaped", "");
+  const [x, y] = rng.pick(FITTED);
+  const about = `A line was fitted to predict ${y} from ${x}. `;
+  const arch = curved && rng.int(0, 1) === 1;
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const noise = Array.from({ length: 8 }, () => rng.int(-30, 30) / 10);
+    const size = rng.int(3, 6) / 10;
+    const e = asResiduals(curved ? noise.map((n, i) => (arch ? -1 : 1) * size * (i - 3.5) ** 2 + n / 5) : noise);
+    if (e.some((v) => v === 0)) continue;
+    const positive = e.filter((v) => v > 0).length;
+    const clear = curved ? curveStrength(e) > 0.9 && signChanges(e) === 2 : curveStrength(e) < 0.1 && signChanges(e) >= 4 && positive >= 3 && positive <= 5 && Math.max(...e.map(Math.abs)) >= 1.5;
+    if (clear) return plot(e, arch ? "arch-shaped" : "U-shaped", about);
+  }
+  return plot(curved ? FIRST_CURVED : FIRST_RANDOM, "U-shaped", about);
+}
+
 function genU9S5(rng: Rng): RawDraft {
   // Residual Plots & Correlation vs. Causation (random band vs curved residual plot; reject lurking-variable causation)
   const isResidualPlot = (rng.int(0, 1) === 1);
   if (isResidualPlot) {
-    const curved = (rng.int(0, 1) === 1);
-    const pts = curved
-      ? [
-          { x: 1, y: 4 }, { x: 2, y: 1 }, { x: 3, y: -2 }, { x: 4, y: -4 },
-          { x: 5, y: -3 }, { x: 6, y: -1 }, { x: 7, y: 2 }, { x: 8, y: 5 }
-        ]
-      : [
-          { x: 1, y: 1.5 }, { x: 2, y: -2 }, { x: 3, y: 2.5 }, { x: 4, y: -1 },
-          { x: 5, y: 0.8 }, { x: 6, y: -2.2 }, { x: 7, y: 1.8 }, { x: 8, y: -1.4 }
-        ];
+    const { curved, shape, points: pts, about } = residualPlot(rng);
 
     const choices = buildChoices(rng, [
       {
         label: curved
-          ? "A linear model is NOT appropriate because the residual plot shows a clear U-shaped curve."
+          ? `A linear model is NOT appropriate because the residual plot shows a clear ${shape} curve.`
           : "A linear model IS appropriate because the residuals scatter randomly in a horizontal band around $0$.",
         latex: null,
         isCorrect: true
@@ -705,23 +823,18 @@ function genU9S5(rng: Rng): RawDraft {
       canonical: choices.find((c) => c.isCorrect)!.id,
       choices,
       studyTools: ["scientific", "desmos"],
-      promptText: `Inspect the residual plot below. What does it indicate about using a linear model for the original data?`,
+      promptText: `${about}Inspect the residual plot below. What does it indicate about using a linear model for the original data?`,
       visual: {
         type: "algebra-scatter-residual",
         data: { mode: "residual", points: pts, caption: "Residual Plot (e vs. x)" }
       },
-      hints: ["Random horizontal scatter around $0$ supports a linear fit; a curved U-shape signals a nonlinear model is needed."],
-      steps: [{ annotation: curved ? "The U-shaped curve shows systematic error, so a linear model is inappropriate." : "No pattern appears around $e = 0$, confirming a linear fit is appropriate." }]
+      hints: ["Random horizontal scatter around $0$ supports a linear fit; a curved U-shape or arch signals a nonlinear model is needed."],
+      steps: [{ annotation: curved ? `The ${shape} curve shows systematic error, so a linear model is inappropriate.` : "No pattern appears around $e = 0$, confirming a linear fit is appropriate." }]
     };
   }
 
   // Correlation vs. Causation
-  const scenarios = [
-    { a: "daily ice cream sales", b: "sunburn cases", lurking: "hot sunny summer weather" },
-    { a: "number of firefighters at a blaze", b: "total property damage", lurking: "the size and severity of the fire" },
-    { a: "elementary student shoe size", b: "reading comprehension score", lurking: "the student's age and grade level" }
-  ] as const;
-  const sc = rng.pick(scenarios);
+  const sc = rng.pick(STUDIES);
   const choices = buildChoices(rng, [
     {
       label: `Strong positive correlation exists, but causation is NOT proven — a lurking variable (${sc.lurking}) likely drives both.`,
@@ -729,18 +842,18 @@ function genU9S5(rng: Rng): RawDraft {
       isCorrect: true
     },
     {
-      label: `Because $r = 0.91$ is close to $1$, increasing ${sc.a} directly causes ${sc.b} to rise.`,
+      label: `Because $r = ${sc.r}$ is close to $1$, increasing ${sc.a} directly causes ${sc.b} to rise.`,
       latex: null,
       isCorrect: false,
       misconceptionTag: "correlation_as_causation",
-      feedback: "Even a very strong correlation ($r = 0.91$) from observational data never proves causation."
+      feedback: `Even a very strong correlation ($r = ${sc.r}$) from observational data never proves causation.`
     },
     {
       label: `There is no association between ${sc.a} and ${sc.b}.`,
       latex: null,
       isCorrect: false,
       misconceptionTag: "correlation_as_causation",
-      feedback: "$r = 0.91$ indicates a strong positive association; it just does not prove cause and effect."
+      feedback: `$r = ${sc.r}$ indicates a strong positive association; it just does not prove cause and effect.`
     },
     {
       label: `Reducing ${sc.a} is guaranteed to reduce ${sc.b}.`,
@@ -756,9 +869,9 @@ function genU9S5(rng: Rng): RawDraft {
     canonical: choices.find((c) => c.isCorrect)!.id,
     choices,
     studyTools: ["scientific", "desmos"],
-    promptText: `An observational study finds a correlation of $r = 0.91$ between ${sc.a} and ${sc.b}. Which conclusion is scientifically valid?`,
+    promptText: `An observational study finds a correlation of $r = ${sc.r}$ between ${sc.a} and ${sc.b}. Which conclusion is scientifically valid?`,
     hints: ["Check whether a third lurking variable could explain why both quantities rise together."],
-    steps: [{ annotation: `Association ($r = 0.91$) does not prove causation; ${sc.lurking} is a plausible lurking variable.` }]
+    steps: [{ annotation: `Association ($r = ${sc.r}$) does not prove causation; ${sc.lurking} is a plausible lurking variable.` }]
   };
 }
 

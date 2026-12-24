@@ -43,12 +43,12 @@ export const U6_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Proportional: y = 6x",
         "latex": "(2, 12): \\; \\frac{12}{2} = 6",
-        "summary": "Both climb by +12 each step, yet only Left keeps y/x constant!"
+        "summary": "$\\frac{y}{x}$ is 6 in every row, so the table is proportional with $k = 6$."
       },
       "right": {
         "title": "Not Proportional: y = 6x + 4",
         "latex": "(2, 16): \\; \\frac{16}{2} = 8",
-        "summary": "Both climb by +12 each step, yet only Left keeps y/x constant!"
+        "summary": "$\\frac{y}{x}$ changes from 8 to 7, so the table is not proportional."
       },
       "steps": [
         {
@@ -189,12 +189,12 @@ export const U6_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Single-Term Proportion",
         "latex": "\\frac{x}{6} = \\frac{5}{4}",
-        "summary": "Check: (7 + 3)/4 = 10/4 = 5/2 ✓."
+        "summary": "Cross-multiply to get $4x = 30$, so $x = \\frac{15}{2}$. Check: $\\frac{15}{2} \\div 6 = \\frac{5}{4}$ ✓."
       },
       "right": {
         "title": "Binomial Proportion (Wrap First!)",
         "latex": "\\frac{(x + 3)}{4} = \\frac{5}{2}",
-        "summary": "Check: (7 + 3)/4 = 10/4 = 5/2 ✓."
+        "summary": "Distribute 2 to both $x$ and 3 to get $x = 7$. Check: $\\frac{7 + 3}{4} = \\frac{10}{4} = \\frac{5}{2}$ ✓."
       },
       "steps": [
         {
@@ -468,12 +468,12 @@ export const U6_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Find the Part: 15% of 80",
         "latex": "10\\% \\text{ of } 80 = 8",
-        "summary": "Check Right: 30% of 60 = 3 × 6 = 18 ✓."
+        "summary": "10% is 8 and 5% is 4, so 15% is 12."
       },
       "right": {
         "title": "Find the Whole: 18 is 30% of ?",
         "latex": "18 = 0.30w = \\frac{3}{10}w",
-        "summary": "Check Right: 30% of 60 = 3 × 6 = 18 ✓."
+        "summary": "The whole is 60. Check: 30% of 60 is 18 ✓."
       },
       "steps": [
         {

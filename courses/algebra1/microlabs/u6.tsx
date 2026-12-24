@@ -100,7 +100,7 @@ const U6_M1 = defineLab<{ a: number; h: number; k: number; focus: Focus }>({
       controls: (
         <ControlRows>
           <div class="row-wrap">
-            <Stepper label="a" value={s.a} min={-1} max={2} on={(a) => set({ a: a === 0 ? 1 : a })} />
+            <Stepper label="a" value={s.a} min={-1} max={2} on={(a) => set({ a: a === 0 ? -Math.sign(s.a) : a })} />
             <Stepper label="h" value={s.h} min={-2} max={4} on={(h) => set({ h })} />
             <Stepper label="k" value={s.k} min={-4} max={4} on={(k) => set({ k })} />
           </div>
@@ -115,9 +115,9 @@ const U6_M1 = defineLab<{ a: number; h: number; k: number; focus: Focus }>({
         s.focus === "vertex"
           ? r`Vertex form directly exposes vertex $(${s.h}, ${s.k})$ without computing.`
           : s.focus === "yint"
-            ? r`Standard form directly exposes the $y$-intercept $(0, ${c})$ — notice $k = ${s.k}$ is NOT the $y$-intercept!`
+            ? r`Standard form directly exposes the $y$-intercept $(0, ${c})$${s.k === c ? r`. It equals $k$ only because the vertex is on the $y$-axis.` : r` — notice $k = ${s.k}$ is NOT the $y$-intercept!`}`
             : hasZeros
-              ? r`Factored form directly exposes the $x$-intercepts at $x = ${fmt(r1)}$ and $x = ${fmt(r2)}$.`
+              ? r`Factored form directly exposes the $x$-intercepts at $x ${cleanInt ? "=" : "\\approx"} ${fmt(r1)}$ and $x ${cleanInt ? "=" : "\\approx"} ${fmt(r2)}$.`
               : r`This parabola does not cross the $x$-axis (no real zeros).`
     };
   }

@@ -404,12 +404,12 @@ export const U0_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "GCF(12, 18) — Smaller",
         "latex": "12 = 2^2 \\cdot 3^1,\\; 18 = 2^1 \\cdot 3^2",
-        "summary": "Notice GCF (6) ≤ 12 and LCM (36) ≥ 18!"
+        "summary": "Keep only the shared primes at their lower powers. The GCF is $2 \\cdot 3 = 6$, and 6 divides both 12 and 18."
       },
       "right": {
         "title": "LCM(12, 18) — Larger",
         "latex": "12 = 2^2 \\cdot 3^1,\\; 18 = 2^1 \\cdot 3^2",
-        "summary": "Notice GCF (6) ≤ 12 and LCM (36) ≥ 18!"
+        "summary": "Keep every prime at its higher power. The LCM is $4 \\cdot 9 = 36$, and both 12 and 18 divide 36."
       },
       "steps": [
         {

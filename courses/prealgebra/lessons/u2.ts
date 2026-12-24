@@ -478,12 +478,12 @@ export const U2_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Single Fractions Top & Bottom",
         "latex": "\\dfrac{-3/4}{9/10}",
-        "summary": "Pre-cancel and finish cleanly."
+        "summary": "The top and bottom are already single fractions, so multiply by the reciprocal right away. The answer is $-\\frac{5}{6}$."
       },
       "right": {
         "title": "Addition in the Top First",
         "latex": "\\dfrac{1/2 + 1/3}{5/6}",
-        "summary": "Pre-cancel and finish cleanly."
+        "summary": "Add the fractions in the numerator first to get $\\frac{5}{6}$. Then divide by $\\frac{5}{6}$ to get 1."
       },
       "steps": [
         {

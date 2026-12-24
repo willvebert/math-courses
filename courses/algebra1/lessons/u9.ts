@@ -61,7 +61,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Unsorted Quartile Error",
+      title: "Spot the Missing IQR Error",
       prompt: "Given $Q_1 = 14$ and $Q_3 = 22$, a student computed the upper outlier fence as $22 + 1.5(22) = 55$:",
       lines: [
         { latex: r`\text{IQR} = 22 - 14 = 8` },

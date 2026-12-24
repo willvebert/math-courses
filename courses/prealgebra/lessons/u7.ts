@@ -304,12 +304,12 @@ export const U7_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Root Splits Over × (Legal!)",
         "latex": "\\sqrt{9 \\cdot 16} = \\sqrt{144} = 12",
-        "summary": "Use neighboring perfect squares to trap any non-square root cleanly."
+        "summary": "The root of a product splits: $\\sqrt{9} \\cdot \\sqrt{16} = 3 \\cdot 4 = 12$ ✓."
       },
       "right": {
         "title": "Root NEVER Splits Over + (Illegal!)",
         "latex": "\\sqrt{9 + 16} = \\sqrt{25} = 5",
-        "summary": "Use neighboring perfect squares to trap any non-square root cleanly."
+        "summary": "The root of a sum does not split: $3 + 4 = 7$, but $\\sqrt{25} = 5$. Add inside the root first."
       },
       "steps": [
         {

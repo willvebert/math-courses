@@ -43,12 +43,12 @@ export const U8_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Point Location: (−4, 0) vs. (0, −4)",
         "latex": "(-4, 0): \\; \\text{left } 4,\\text{ up } 0 \\implies x\\text{-axis}",
-        "summary": "A true statement proves (−2, 5) lies on the graph of 2x + y = 1."
+        "summary": "$(-4, 0)$ is on the $x$-axis and $(0, -4)$ is on the $y$-axis. Neither point is inside a quadrant."
       },
       "right": {
         "title": "Testing (−2, 5) in 2x + y = 1",
         "latex": "2(\\;) + (\\;) = 1",
-        "summary": "A true statement proves (−2, 5) lies on the graph of 2x + y = 1."
+        "summary": "$2(-2) + 5 = 1$ is true, so $(-2, 5)$ is on the graph of $2x + y = 1$."
       },
       "steps": [
         {
@@ -320,12 +320,12 @@ export const U8_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Find x-Intercept (Set y = 0)",
         "latex": "3x - 4(0) = 12",
-        "summary": "Notice where the 0 sits: x-intercept has y = 0; y-intercept has x = 0."
+        "summary": "Set $y = 0$. The $x$-intercept is $(4, 0)$."
       },
       "right": {
         "title": "Find y-Intercept (Set x = 0)",
         "latex": "3(0) - 4y = 12",
-        "summary": "Notice where the 0 sits: x-intercept has y = 0; y-intercept has x = 0."
+        "summary": "Set $x = 0$. The $y$-intercept is $(0, -3)$."
       },
       "steps": [
         {
@@ -725,12 +725,12 @@ export const U8_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "y-Intercept b = 500",
         "latex": "\\text{Standalone constant (no } t\\text{)}",
-        "summary": "Bonus: setting V = 0 gives the x-intercept (when the tank empties)!"
+        "summary": "At $t = 0$, $V = 500$. The tank starts with 500 gallons."
       },
       "right": {
         "title": "Slope m = −15",
         "latex": "\\text{Coefficient glued to } t \\text{ (keep the } -\\text{!)}",
-        "summary": "Bonus: setting V = 0 gives the x-intercept (when the tank empties)!"
+        "summary": "The slope is $-15$. The tank drains 15 gallons per minute."
       },
       "steps": [
         {

@@ -65,7 +65,7 @@ const U4_M1 = defineLab<{ a: number; bIdx: number }>({
         <g>
           {p.el}
           <g clip-path={`url(#${p.clipId})`}>
-            <line x1={p.X(-3)} y1={p.Y(0)} x2={p.X(4)} y2={p.Y(0)} stroke={TONE.error} stroke-width={2} stroke-dasharray="6 4" />
+            {bVal !== 1 ? <line x1={p.X(-3)} y1={p.Y(0)} x2={p.X(4)} y2={p.Y(0)} stroke={TONE.error} stroke-width={2} stroke-dasharray="6 4" /> : null}
             <polyline points={pts.join(" ")} fill="none" stroke={TONE.primary} stroke-width={3} />
           </g>
           <Dot x={p.X(0)} y={p.Y(s.a)} tone={TONE.secondary} r={6} label={`(0, ${s.a})`} dx={10} dy={-10} />
@@ -92,8 +92,13 @@ const U4_M1 = defineLab<{ a: number; bIdx: number }>({
             <Txt x={545} y={210} size={13} weight={700}>{ratText(y2)}</Txt>
             <Txt x={615} y={210} size={12} weight={700} tone={TONE.secondary}>{`× ${chip.label}`}</Txt>
 
-            <line x1={420} y1={228} x2={646} y2={228} stroke={TONE.grid} />
-            <Txt x={533} y={254} size={12} weight={700} tone={TONE.error}>Horizontal asymptote: y = 0</Txt>
+            {/* With b = 1 the graph is the flat line y = a, which never approaches y = 0. */}
+            {bVal !== 1 ? (
+              <>
+                <line x1={420} y1={228} x2={646} y2={228} stroke={TONE.grid} />
+                <Txt x={533} y={254} size={12} weight={700} tone={TONE.error}>Horizontal asymptote: y = 0</Txt>
+              </>
+            ) : null}
           </Panel>
         </g>
       ),
@@ -114,19 +119,22 @@ const U4_M1 = defineLab<{ a: number; bIdx: number }>({
   }
 });
 
+/** "≈" when `fmt` rounds the value to two decimal places, "=" when it is exact. */
+const eq = (n: number) => (Math.abs(n * 100 - Math.round(n * 100)) < 1e-6 ? "=" : "≈");
+
 const U4_M2 = defineLab<{ x: number }>({
   id: "U4.M2",
   skillId: "U4.S5",
   title: "Linear vs. Exponential Race",
   missions: [
     { prompt: r`Step to $x = 3$ and notice Linear $L(x) = 20x + 100$ is way ahead of Exponential $E(x) = 5 \cdot 1.5^x$.`, init: { x: 0 }, done: (s) => s.x === 3, solve: { x: 3 } },
-    { prompt: r`Advance to $x = 10$ — watch Exponential $E(x)$ close in and overtake Linear $L(x)$!`, init: { x: 3 }, done: (s) => s.x === 10, solve: { x: 10 } },
-    { prompt: r`Step to $x = 14$ to see Exponential dwarf Linear once its constant $\times 1.5$ multiplier compounds.`, init: { x: 10 }, done: (s) => s.x === 14, solve: { x: 14 } }
+    { prompt: r`Advance to $x = 11$ — watch Exponential $E(x)$ close in and overtake Linear $L(x)$!`, init: { x: 3 }, done: (s) => s.x === 11, solve: { x: 11 } },
+    { prompt: r`Step to $x = 14$ to see Exponential dwarf Linear once its constant $\times 1.5$ multiplier compounds.`, init: { x: 11 }, done: (s) => s.x === 14, solve: { x: 14 } }
   ],
   custom: (
     <Try
       inputs={[["Step x", 12]]}
-      fn={(x) => `Linear L(${x}) = ${fmt(20 * x + 100)} vs. Exp E(${x}) = ${fmt(5 * Math.pow(1.5, x))}`}
+      fn={(x) => `Linear L(${x}) = ${fmt(20 * x + 100)} vs. Exp E(${x}) ${eq(5 * Math.pow(1.5, x))} ${fmt(5 * Math.pow(1.5, x))}`}
     />
   ),
   view: ({ s, set }) => {
@@ -158,7 +166,7 @@ const U4_M2 = defineLab<{ x: number }>({
             <Txt x={534} y={110} size={12} tone="var(--text-muted)">Constant difference: +20 per step</Txt>
             <line x1={422} y1={130} x2={646} y2={130} stroke={TONE.grid} />
 
-            <Txt x={534} y={160} size={15} weight={700} tone={TONE.primary}>{`Exp: E(${s.x}) = ${fmt(ev)}`}</Txt>
+            <Txt x={534} y={160} size={15} weight={700} tone={TONE.primary}>{`Exp: E(${s.x}) ${eq(ev)} ${fmt(ev)}`}</Txt>
             <Txt x={534} y={182} size={12} tone="var(--text-muted)">Constant ratio: ×1.5 per step</Txt>
             <line x1={422} y1={202} x2={646} y2={202} stroke={TONE.grid} />
 
@@ -170,11 +178,11 @@ const U4_M2 = defineLab<{ x: number }>({
         <div class="row-wrap">
           <Stepper label="Time x" value={s.x} min={0} max={15} on={(x) => set({ x })} />
           <Btn active={s.x === 3} on={() => set({ x: 3 })}>x = 3</Btn>
-          <Btn active={s.x === 10} on={() => set({ x: 10 })}>x = 10</Btn>
+          <Btn active={s.x === 11} on={() => set({ x: 11 })}>x = 11</Btn>
           <Btn active={s.x === 14} on={() => set({ x: 14 })}>x = 14</Btn>
         </div>
       ),
-      takeaway: r`At $x = ${s.x}$: Linear $L(${s.x}) = ${fmt(lv)}$ ($+20$/step) vs. Exponential $E(${s.x}) = ${fmt(ev)}$ ($\times 1.5$/step). ${leader}`
+      takeaway: r`At $x = ${s.x}$: Linear $L(${s.x}) = ${fmt(lv)}$ ($+20$/step) vs. Exponential $E(${s.x}) ${eq(ev) === "=" ? "=" : "\\approx"} ${fmt(ev)}$ ($\times 1.5$/step). ${leader}`
     };
   }
 });

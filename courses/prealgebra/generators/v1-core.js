@@ -4,6 +4,22 @@
  * while preserving exact PRNG call order for 100% golden-seed parity.
  */
 
+import { LITERAL_FAMILIES } from "./literal-bank.js";
+import {
+  BOUNDARY_SETTINGS,
+  CHANGE_PAIRS,
+  CHANGE_SETTINGS,
+  DISCOUNT_SETTINGS,
+  MARKUP_SETTINGS,
+  MORE_RADICALS_HYP,
+  MORE_RADICALS_LEG,
+  MORE_TRIPLES_HYP,
+  MORE_TRIPLES_LEG,
+  MULTIPLIER_RATES,
+  SALE_CASES,
+  SALE_ITEMS
+} from "./variety-bank.js";
+
   const VERSION = "1.0.0";
 
   // =========================================================================
@@ -871,6 +887,20 @@
     return n < 0 ? `(${n})` : String(n);
   }
 
+  /** Variable term with an unwritten 1: x, -x, 3x. */
+  function fmtTerm(n, v = "x") {
+    return n === 1 ? v : n === -1 ? `-${v}` : `${n}${v}`;
+  }
+
+  /** Coefficient times a substituted value: 3(-2), -(5), and just 5 when the coefficient is 1. */
+  function fmtSubstituted(n, value) {
+    return n === 1 ? String(value) : n === -1 ? `-(${value})` : `${n}(${value})`;
+  }
+
+  function fmtOrdinal(n) {
+    return n === 2 ? "2nd" : n === 3 ? "3rd" : `${n}th`;
+  }
+
   function fmtLinearLatex(a, b, v = "x") {
     const e = new LinearExpr(a === 0 ? new Map() : new Map([[v, Fraction.from(a)]]), Fraction.from(b));
     return e.toLatex();
@@ -917,8 +947,10 @@
   function cleanPlainMath(str) {
     if (typeof str !== "string" || !str) return "";
     let out = str
-      .replace(/^Hint 1 \(First Move\):/, "Hint 1:")
-      .replace(/^Hint 2 \(Halfway Checkpoint\):/, "Hint 2:")
+      // The app prints its own "Hint 1:" label, so the stored prefix is dropped here.
+      .replace(/^Hint \d \([^)]*\):\s*/, "")
+      // A fraction in front of a letter or group needs its own parentheses once it is written inline: (1/3)x.
+      .replace(/\\frac\{(\d+)\}\{(\d+)\}(?=[a-zA-Z(]|\\left\()/g, "($1/$2)")
       .replace(/\\text\{([^{}]*)\}/g, "$1")
       .replace(/\\left\(/g, "(")
       .replace(/\\right\)/g, ")")
@@ -991,6 +1023,7 @@
       misconceptions: (spec.misconceptions || []).map((m) => ({ ...m, feedback: cleanPlainMath(m.feedback) })),
       choices: choices ? choices.map((c) => ({ ...c, feedback: cleanPlainMath(c.feedback) })) : null,
       wordScaffold: spec.wordScaffold || null,
+      phoneDistractors: spec.phoneDistractors || null,
       proofCheck: spec.proofCheck || null,
       brokenIndex: spec.brokenIndex !== undefined ? spec.brokenIndex : null,
       readinessDomain: meta.readinessDomain
@@ -1002,6 +1035,15 @@
   // =========================================================================
 
   const GENERATORS = {};
+
+  /**
+   * A random stream of its own for skills with extra questions, so drawing one never disturbs the numbers behind an
+   * original question. Returns null when the original should be kept.
+   */
+  function extraQuestions(skillId, seed, share) {
+    const more = createRng(hashSeed(`more:${skillId}:${seed}`));
+    return more.next() < share ? more : null;
+  }
 
   // ---- UNIT 0: Fluency Skill Check ----
 
@@ -1418,7 +1460,9 @@
   GENERATORS["U1.S4"] = function (rng, seed, mode, variant) {
     const a = rng.int(2, 6);
     const n = rng.next() < 0.7 ? rng.pick([2, 4]) : 3;
-    const base = a > 4 && n === 4 ? rng.int(2, 3) : a;
+    const firstBase = a > 4 && n === 4 ? rng.int(2, 3) : a;
+    const more = n === 2 ? extraQuestions("U1.S4", seed, 0.6) : null;
+    const base = more ? more.int(7, 12) : firstBase;
     const kind = rng.pick(["neg_bare", "neg_paren", "neg_neg_paren"]);
     const mag = Math.pow(base, n);
     let promptLatex, ans, steps, misc;
@@ -1443,7 +1487,7 @@
       ];
       misc = [
         { tag: "neg_base_paren_trap", match: String(-ans), feedback: n % 2 === 0 ? "An even power of a negative base inside parentheses is positive." : "An odd power of a negative base stays negative." },
-        { tag: "base_times_exponent", match: String(-base * n), feedback: `Raise -${base} to the ${n}th power by repeated multiplication.` }
+        { tag: "base_times_exponent", match: String(-base * n), feedback: `Raise -${base} to the ${fmtOrdinal(n)} power by repeated multiplication.` }
       ];
     } else {
       promptLatex = `-(-${base})^{${n}}`;
@@ -1467,7 +1511,8 @@
         `Hint 2 (Halfway Checkpoint): ${base}^{${n}} = ${mag}; now apply the sign rule carefully.`
       ],
       steps,
-      misconceptions: misc
+      // For a base and exponent of 2, multiplying them gives the right size by luck.
+      misconceptions: misc.filter((m) => m.match !== String(ans))
     });
   };
 
@@ -2108,7 +2153,7 @@
         answer: { type: "expression", canonical: res.toCanonical(), latex: res.toLatex(), variables: ["x", "y"], meta: {} },
         hints: [
           "Hint 1 (First Move): Group terms with identical variable-exponent parts: x²y terms together, xy terms together.",
-          `Hint 2 (Halfway Checkpoint): The x²y terms combine to ${a1 + a2}x²y and the xy terms combine to ${b1 + b2}xy.`
+          `Hint 2 (Halfway Checkpoint): The x²y terms combine to ${fmtTerm(a1 + a2, "x²y")} and the xy terms combine to ${fmtTerm(b1 + b2, "xy")}.`
         ],
         steps: [
           { latex: `(${a1} ${a2 >= 0 ? "+" : "-"} ${Math.abs(a2)})x^{2}y + (${b1} ${b2 >= 0 ? "+" : "-"} ${Math.abs(b2)})xy${t5}`, annotation: "Group like terms while keeping each term's leading sign." },
@@ -2145,7 +2190,7 @@
         answer: { type: "expression", canonical: res.toCanonical(), latex: res.toLatex(), variables: ["x"], meta: {} },
         hints: [
           `Hint 1 (First Move): Combine the x-coefficients (${f1.toLatex()} and ${f2.toLatex()}) separately from the constants (${c1} and ${c2}).`,
-          `Hint 2 (Halfway Checkpoint): The x-term is ${xCoeff.toLatex()}x and the constant is ${c1 + c2}.`
+          `Hint 2 (Halfway Checkpoint): The x-term is ${fmtLinearLatex(xCoeff, 0, "x")} and the constant is ${c1 + c2}.`
         ],
         steps: [
           { latex: `\\left(${f1.toLatex()} ${f2.n >= 0 ? "+" : "-"} ${f2.abs().toLatex()}\\right)x + (${c1} ${c2 >= 0 ? "+" : "-"} ${Math.abs(c2)})`, annotation: "Group x-terms and constant terms." },
@@ -2181,7 +2226,7 @@
       answer: { type: "expression", canonical: res.toCanonical(), latex: res.toLatex(), variables: ["x"], meta: {} },
       hints: [
         "Hint 1 (First Move): Keep the leading sign attached to every term as you group x-terms together and constants together.",
-        `Hint 2 (Halfway Checkpoint): ${tuple.a1}x + (${tuple.a2}x) = ${tuple.a1 + tuple.a2}x; constants combine to ${tuple.c1 + tuple.c2}.`
+        `Hint 2 (Halfway Checkpoint): ${fmtTerm(tuple.a1)} + ${tuple.a2 < 0 ? `(${fmtTerm(tuple.a2)})` : fmtTerm(tuple.a2)} = ${fmtLinearLatex(tuple.a1 + tuple.a2, 0, "x")}; constants combine to ${tuple.c1 + tuple.c2}.`
       ],
       steps: [
         { latex: `(${tuple.a1} ${tuple.a2 >= 0 ? "+" : "-"} ${Math.abs(tuple.a2)})x + (${tuple.c1} ${tuple.c2 >= 0 ? "+" : "-"} ${Math.abs(tuple.c2)})`, annotation: "Group like terms with their signs." },
@@ -2247,7 +2292,7 @@
         answer: { type: "expression", canonical: res.toCanonical(), latex: res.toLatex(), variables: ["x"], meta: {} },
         hints: [
           `Hint 1 (First Move): Distribute -\\frac{${p}}{${q}} to both ${m}x and -${n}, pre-canceling the denominator ${q}.`,
-          `Hint 2 (Halfway Checkpoint): -\\frac{${p}}{${q}}(${m}x) = -${p * k1}x, and -\\frac{${p}}{${q}}(-${n}) = +${p * k2}.`
+          `Hint 2 (Halfway Checkpoint): -\\frac{${p}}{${q}}(${m}x) = ${fmtTerm(-p * k1)}, and -\\frac{${p}}{${q}}(-${n}) = +${p * k2}.`
         ],
         steps: [
           { latex: `-\\frac{${p}}{${q}}(${m}x) - \\frac{${p}}{${q}}(-${n})`, annotation: "Distribute the negative fraction to both terms." },
@@ -2684,14 +2729,14 @@
         answer: { type: "equation", canonical: "x = 0", latex: "x = 0", variables: ["x"], meta: {} },
         hints: [
           `Hint 1 (First Move): Subtract ${c === 1 ? "" : c}x from both sides and cancel ${b}.`,
-          `Hint 2 (Halfway Checkpoint): You get ${a - c}x = 0. Dividing 0 by ${a - c} gives x = 0 (a valid unique solution!).`
+          `Hint 2 (Halfway Checkpoint): ${a - c === 1 ? "You get x = 0, which is a valid unique solution!" : `You get ${fmtTerm(a - c)} = 0. Dividing 0 by ${a - c} gives x = 0 (a valid unique solution!).`}`
         ],
         steps: [
           { latex: `${fmtLinearLatex(a - c, 0, "x")} = 0`, annotation: "Collect x-terms on the left and constants on the right." },
           { latex: `x = 0`, annotation: "0 is a real number—this is NOT No Solution." }
         ],
         misconceptions: [
-          { tag: "zero_solution_as_none", match: "NO_SOLUTION", feedback: `${a - c}x = 0 has the valid solution x = 0; it is NOT No Solution.` }
+          { tag: "zero_solution_as_none", match: "NO_SOLUTION", feedback: a - c === 1 ? "The equation simplifies to x = 0. That is a valid solution; it is NOT No Solution." : `${fmtTerm(a - c)} = 0 has the valid solution x = 0; it is NOT No Solution.` }
         ]
       });
     }
@@ -2719,13 +2764,13 @@
       promptLatex: `${lhs} = ${rhs}`,
       answer: { type: "equation", canonical: `x = ${tuple.xAns}`, latex: `x = ${tuple.xAns}`, variables: ["x"], meta: {} },
       hints: [
-        `Hint 1 (First Move): Move the x-terms to one side by ${tuple.c > 0 ? "subtracting " + tuple.c + "x" : "adding " + (-tuple.c) + "x"} on both sides.`,
-        `Hint 2 (Halfway Checkpoint): ${tuple.a - tuple.c}x = ${tuple.d - tuple.b}.`
+        `Hint 1 (First Move): Move the x-terms to one side by ${tuple.c > 0 ? "subtracting " + fmtTerm(tuple.c) : "adding " + fmtTerm(-tuple.c)} on both sides.`,
+        `Hint 2 (Halfway Checkpoint): ${fmtTerm(tuple.a - tuple.c)} = ${tuple.d - tuple.b}.`
       ],
       steps: [
-        { latex: `${tuple.a - tuple.c}x ${tuple.b >= 0 ? "+" : "-"} ${Math.abs(tuple.b)} = ${tuple.d}`, annotation: "Collect x-terms on the left." },
-        { latex: `${tuple.a - tuple.c}x = ${tuple.d - tuple.b}`, annotation: "Collect constants on the right." },
-        { latex: `x = ${tuple.xAns}`, annotation: `Divide both sides by ${tuple.a - tuple.c}.` }
+        { latex: `${fmtTerm(tuple.a - tuple.c)} ${tuple.b >= 0 ? "+" : "-"} ${Math.abs(tuple.b)} = ${tuple.d}`, annotation: "Collect x-terms on the left." },
+        { latex: `${fmtTerm(tuple.a - tuple.c)} = ${tuple.d - tuple.b}`, annotation: "Collect constants on the right." },
+        ...(tuple.a - tuple.c === 1 ? [] : [{ latex: `x = ${tuple.xAns}`, annotation: `Divide both sides by ${tuple.a - tuple.c}.` }])
       ],
       misconceptions: tuple.a + tuple.c !== 0 ? [
         { tag: "same_side_sign_flip", match: new Fraction(tuple.d - tuple.b, tuple.a + tuple.c).toCanonical(), feedback: "Use the inverse operation when moving a term across the equals sign." }
@@ -2762,12 +2807,12 @@
         answer: { type: "equation", canonical: `x = ${tuple.xAns}`, latex: `x = ${tuple.xAns}`, variables: ["x"], meta: {} },
         hints: [
           `Hint 1 (First Move): Multiply EVERY term—including the standalone integer ${tuple.k}—by 10.`,
-          `Hint 2 (Halfway Checkpoint): After multiplying by 10: ${tuple.a}x ${tuple.k >= 0 ? "+" : "-"} ${Math.abs(tuple.k * 10)} = ${tuple.c}x ${tuple.d >= 0 ? "+" : "-"} ${Math.abs(tuple.d)}.`
+          `Hint 2 (Halfway Checkpoint): After multiplying by 10: ${fmtTerm(tuple.a)} ${tuple.k >= 0 ? "+" : "-"} ${Math.abs(tuple.k * 10)} = ${fmtTerm(tuple.c)} ${tuple.d >= 0 ? "+" : "-"} ${Math.abs(tuple.d)}.`
         ],
         steps: [
           { latex: `${fmtLinearLatex(tuple.a, tuple.k * 10, "x")} = ${fmtLinearLatex(tuple.c, tuple.d, "x")}`, annotation: "Multiply every term by 10 to clear tenths." },
           { latex: `${fmtLinearLatex(tuple.a - tuple.c, 0, "x")} = ${tuple.d - tuple.k * 10}`, annotation: "Collect x-terms and constants." },
-          { latex: `x = ${tuple.xAns}`, annotation: `Divide by ${tuple.a - tuple.c}.` }
+          ...(tuple.a - tuple.c === 1 ? [] : [{ latex: `x = ${tuple.xAns}`, annotation: `Divide by ${tuple.a - tuple.c}.` }])
         ],
         misconceptions: [
           { tag: "forgot_scale_constant", match: new Fraction(tuple.d - tuple.k, tuple.a - tuple.c).toCanonical(), feedback: `Don't forget to multiply the standalone integer ${tuple.k} by 10 too!` }
@@ -2812,17 +2857,17 @@
     const k2Str = k2 > 0 ? ` + ${k2}` : ` - ${-k2}`;
     return makeProblem("U4.S4", seed, mode, "fraction", {
       inputType: "equation",
-      promptText: "Clear the fractions using the LCD and solve for x:",
+      promptText: "Clear the fractions using the LCD and solve for x. If your answer is a fraction, write it in lowest terms.",
       promptLatex: `${f1.toLatex()}x${k1Str} = ${f2.toLatex()}x${k2Str}`,
       answer: { type: "equation", canonical: `x = ${ans.toCanonical()}`, latex: `x = ${ans.toLatex()}`, variables: ["x"], meta: {} },
       hints: [
         `Hint 1 (First Move): Multiply EVERY term—including ${k1} and ${k2}—by the LCD = ${cfg.lcd}.`,
-        `Hint 2 (Halfway Checkpoint): Clearing gives ${m1}x ${k1 >= 0 ? "+" : "-"} ${Math.abs(k1 * cfg.lcd)} = ${m2}x ${k2 >= 0 ? "+" : "-"} ${Math.abs(k2 * cfg.lcd)}.`
+        `Hint 2 (Halfway Checkpoint): Clearing gives ${fmtTerm(m1)} ${k1 >= 0 ? "+" : "-"} ${Math.abs(k1 * cfg.lcd)} = ${fmtTerm(m2)} ${k2 >= 0 ? "+" : "-"} ${Math.abs(k2 * cfg.lcd)}.`
       ],
       steps: [
         { latex: `${fmtLinearLatex(m1, k1 * cfg.lcd, "x")} = ${fmtLinearLatex(m2, k2 * cfg.lcd, "x")}`, annotation: `Multiply every term by LCD = ${cfg.lcd}.` },
         { latex: `${fmtLinearLatex(m1 - m2, 0, "x")} = ${(k2 - k1) * cfg.lcd}`, annotation: "Collect x-terms and constants." },
-        { latex: `x = ${ans.toLatex()}`, annotation: `Divide by ${m1 - m2} and reduce.` }
+        ...(m1 - m2 === 1 ? [] : [{ latex: `x = ${ans.toLatex()}`, annotation: `Divide by ${m1 - m2} and reduce.` }])
       ],
       misconceptions: [
         { tag: "forgot_scale_constant", match: new Fraction(k2 - k1, m1 - m2).toCanonical(), feedback: `You must multiply standalone integer constants (${k1} and ${k2}) by the LCD (${cfg.lcd}) too!` }
@@ -2967,10 +3012,9 @@
       }
     ];
 
-    const f =
-      variant === "std_linear"
-        ? formulas[0]
-        : rng.weightedPick(formulas.map((item) => ({ value: item, weight: item.weight })));
+    // Choose a kind of rearranging with the original weights, then one formula of that kind.
+    const family = variant === "std_linear" ? formulas[0] : rng.weightedPick(formulas.map((item) => ({ value: item, weight: item.weight })));
+    const f = rng.pick([family, ...LITERAL_FAMILIES[family.id]]);
     const isDrill = mode === "drill";
     const choices = buildChoices(rng, { label: f.canonical, latex: f.latex }, f.distractors);
 
@@ -2985,12 +3029,28 @@
         variables: f.variables,
         meta: { targetVar: f.targetVar }
       },
+      phoneDistractors: f.distractors,
       choices: isDrill ? choices : null,
       hints: f.hints,
       steps: f.steps,
       misconceptions: f.distractors.map((d) => ({ tag: d.misconceptionTag, match: d.label, feedback: d.feedback }))
     });
   };
+
+  /** Whole-number wrong answers to "find v" for the phone, each checked in the question's own equation. */
+  function wrongValues(v, ans, check, candidates) {
+    const slips = [-3, -2, -1, 1, 2, 3].map((k) => ({ value: ans + k, misconceptionTag: "arithmetic_slip", feedback: `Check ${v} = ${ans + k} in the equation: ${check(ans + k)}.` }));
+    return [...candidates, ...slips]
+      .filter((c) => Number.isInteger(c.value) && c.value > 0 && c.value !== ans)
+      .map((c) => ({ value: c.value, label: `${v} = ${c.value}`, latex: `${v} = ${c.value}`, misconceptionTag: c.misconceptionTag, feedback: c.feedback }));
+  }
+
+  /** A worked trial for the word-problem help. It never uses the answer, and never prints the answer's number by chance. */
+  function trialValue(ans, build) {
+    const trials = [2, 3, 4, 5, 6, 7].filter((k) => k !== ans);
+    const clean = trials.find((k) => !new RegExp(`(?<!\\d)${ans}(?!\\d)`).test(Object.values(build(k)).join(" ")));
+    return build(clean ?? trials[0]);
+  }
 
   GENERATORS["U4.S6"] = function (rng, seed, mode, variant) {
     const kind = rng.pick(["flat_rate", "break_even", "perimeter", "consecutive"]);
@@ -3012,8 +3072,12 @@
       return makeProblem("U4.S6", seed, mode, variant || kind, {
         inputType: isDrill ? "choice4" : "equation",
         promptText,
-        promptLatex: isDrill ? "\\text{Choose the break-even equation for } m" : eqLatex,
+        promptLatex: isDrill ? "\\text{Choose the break-even equation for } m" : null,
         answer: { type: "equation", canonical: `m = ${mAns}`, latex: `m = ${mAns}`, variables: ["m"], meta: {} },
+        phoneDistractors: wrongValues("m", mAns, (m) => `Plan A costs $${f1 + r1 * m} and Plan B costs $${f2 + r2 * m}`, [
+          { value: f1 - f2, misconceptionTag: "combined_rate_and_fee", feedback: `${f1 - f2} is the difference in the upfront fees. Divide it by the difference in the monthly rates.` },
+          { value: (f1 + f2) / (r2 - r1), misconceptionTag: "rate_constant_swap", feedback: "Subtract the upfront fees instead of adding them." }
+        ]),
         choices: isDrill ? choices : null,
         wordScaffold: {
           cluePhrases: [
@@ -3027,8 +3091,12 @@
           modelCanonical: eqLatex,
           modelLatex: eqLatex,
           unitLabel: "months",
-          sanityQuestion: `Does ${f1} + ${r1}(${mAns}) equal ${f2} + ${r2}(${mAns})?`,
-          sanityAnswer: `Yes, both equal $${f1 + r1 * mAns}.`
+          ...trialValue(mAns, (k) => ({
+            exampleQuestion: `Try m = ${k}: does ${f1} + ${r1}(${k}) equal ${f2} + ${r2}(${k})?`,
+            exampleAnswer: `No. Plan A costs $${f1 + r1 * k} and Plan B costs $${f2 + r2 * k}, so m is not ${k}.`
+          })),
+          sanityQuestion: `Put your value of m into ${f1} + ${r1}m and into ${f2} + ${r2}m. Do the two totals match?`,
+          sanityAnswer: "If they match, your answer is right. If not, check your steps."
         },
         hints: [
           `Hint 1 (First Move): Set Plan A's total (${f1} + ${r1}m) equal to Plan B's total (${f2} + ${r2}m).`,
@@ -3057,8 +3125,13 @@
       return makeProblem("U4.S6", seed, mode, variant || kind, {
         inputType: isDrill ? "choice4" : "equation",
         promptText,
-        promptLatex: isDrill ? `\\text{Perimeter } P = ${P}\\text{ cm}` : eqLatex,
+        promptLatex: isDrill ? `\\text{Perimeter } P = ${P}\\text{ cm}` : null,
         answer: { type: "equation", canonical: `w = ${w}`, latex: `w = ${w}`, variables: ["w"], meta: {} },
+        phoneDistractors: wrongValues("w", w, (v) => `2(${v}) + 2(${v + extra}) = ${4 * v + 2 * extra}, not ${P}`, [
+          { value: w + extra, misconceptionTag: "perimeter_half_trap", feedback: `${w + extra} cm is the length. The question asks for the width.` },
+          { value: (P - extra) / 2, misconceptionTag: "perimeter_half_trap", feedback: "Perimeter includes BOTH lengths and BOTH widths." },
+          { value: P / 4, misconceptionTag: "perimeter_half_trap", feedback: `The sides are not all equal: each length is ${extra} cm more than the width.` }
+        ]),
         choices: isDrill ? choices : null,
         wordScaffold: {
           cluePhrases: [
@@ -3070,8 +3143,12 @@
           modelCanonical: eqLatex,
           modelLatex: eqLatex,
           unitLabel: "cm",
-          sanityQuestion: `Check: 2(${w}) + 2(${w + extra}) = ${P}?`,
-          sanityAnswer: `Yes, ${2 * w} + ${2 * (w + extra)} = ${P}.`
+          ...trialValue(w, (k) => ({
+            exampleQuestion: `Try w = ${k}: does 2(${k}) + 2(${k} + ${extra}) equal ${P}?`,
+            exampleAnswer: `No. ${2 * k} + ${2 * (k + extra)} = ${4 * k + 2 * extra}, so w is not ${k}.`
+          })),
+          sanityQuestion: `Put your value of w into 2w + 2(w + ${extra}). Do you get ${P}?`,
+          sanityAnswer: "If you do, your answer is right. If not, check your steps."
         },
         hints: [
           `Hint 1 (First Move): Use P = 2l + 2w with l = w + ${extra}: ${eqLatex}.`,
@@ -3101,8 +3178,12 @@
       return makeProblem("U4.S6", seed, mode, variant || kind, {
         inputType: isDrill ? "choice4" : "equation",
         promptText,
-        promptLatex: isDrill ? `\\text{Sum of 3 consecutive integers} = ${sum}` : eqLatex,
+        promptLatex: isDrill ? `\\text{Sum of 3 consecutive integers} = ${sum}` : null,
         answer: { type: "equation", canonical: `n = ${n}`, latex: `n = ${n}`, variables: ["n"], meta: {} },
+        phoneDistractors: wrongValues("n", n, (v) => `${v} + ${v + 1} + ${v + 2} = ${3 * v + 3}, not ${sum}`, [
+          { value: n + 1, misconceptionTag: "combined_rate_and_fee", feedback: `${n + 1} is the middle integer. The question asks for the smallest.` },
+          { value: n + 2, misconceptionTag: "combined_rate_and_fee", feedback: `${n + 2} is the largest integer. The question asks for the smallest.` }
+        ]),
         choices: isDrill ? choices : null,
         wordScaffold: {
           cluePhrases: [
@@ -3114,8 +3195,12 @@
           modelCanonical: eqLatex,
           modelLatex: eqLatex,
           unitLabel: "",
-          sanityQuestion: `Does ${n} + ${n + 1} + ${n + 2} = ${sum}?`,
-          sanityAnswer: `Yes, ${n} + ${n + 1} + ${n + 2} = ${sum}.`
+          ...trialValue(n, (k) => ({
+            exampleQuestion: `Try n = ${k}: does ${k} + ${k + 1} + ${k + 2} equal ${sum}?`,
+            exampleAnswer: `No. ${k} + ${k + 1} + ${k + 2} = ${3 * k + 3}, so n is not ${k}.`
+          })),
+          sanityQuestion: `Add your integer and the next two integers. Do you get ${sum}?`,
+          sanityAnswer: "If you do, your answer is right. If not, check your steps."
         },
         hints: [
           `Hint 1 (First Move): Represent the three integers as n, n + 1, and n + 2.`,
@@ -3144,8 +3229,13 @@
     return makeProblem("U4.S6", seed, mode, variant || "flat_rate", {
       inputType: isDrill ? "choice4" : "equation",
       promptText,
-      promptLatex: isDrill ? `\\text{Total bill} = \\$${total}` : eqLatex,
+      promptLatex: isDrill ? `\\text{Total bill} = \\$${total}` : null,
       answer: { type: "equation", canonical: `h = ${hAns}`, latex: `h = ${hAns}`, variables: ["h"], meta: {} },
+      phoneDistractors: wrongValues("h", hAns, (h) => `${flat} + ${rate}(${h}) = ${flat + rate * h}, not ${total}`, [
+        { value: Math.round(total / rate), misconceptionTag: "rate_constant_swap", feedback: `Subtract the $${flat} flat fee before you divide by ${rate}.` },
+        { value: Math.round(total / (flat + rate)), misconceptionTag: "combined_rate_and_fee", feedback: "The flat fee is charged only once, not every hour." },
+        { value: total - flat, misconceptionTag: "combined_rate_and_fee", feedback: `${total - flat} is the cost of the hours in dollars. Divide it by ${rate}.` }
+      ]),
       choices: isDrill ? choices : null,
       wordScaffold: {
         cluePhrases: [
@@ -3158,8 +3248,12 @@
         modelCanonical: eqLatex,
         modelLatex: eqLatex,
         unitLabel: "hours",
-        sanityQuestion: `Check: ${flat} + ${rate}(${hAns}) = ${total}?`,
-        sanityAnswer: `Yes, ${flat} + ${rate * hAns} = ${total}.`
+        ...trialValue(hAns, (k) => ({
+          exampleQuestion: `Try h = ${k}: does ${flat} + ${rate}(${k}) equal ${total}?`,
+          exampleAnswer: `No. ${flat} + ${rate * k} = ${flat + rate * k}, so h is not ${k}.`
+        })),
+        sanityQuestion: `Put your value of h into ${flat} + ${rate}h. Do you get ${total}?`,
+        sanityAnswer: "If you do, your answer is right. If not, check your steps."
       },
       hints: [
         `Hint 1 (First Move): Write Flat Fee + (Rate)(h) = Total: ${eqLatex}.`,
@@ -3192,30 +3286,44 @@
     const dir = op === ">" || op === ">=" ? "right" : "left";
 
     const isDrill = mode === "drill";
-    const choices = buildChoices(rng, { label: canon, latex: ansLatex }, [
+    const distractors = [
       { label: `x ${flippedOp} ${boundary}`, latex: `x ${opLatexMap[flippedOp]} ${boundary}`, misconceptionTag: "arrow_tip_shading", feedback: "Read from the variable x, not from the direction the arrow points when x is on the right." },
       { label: `x ${inclusive ? op[0] : op + "="} ${boundary}`, latex: `x ${opLatexMap[inclusive ? op[0] : op + "="]} ${boundary}`, misconceptionTag: "open_closed_circle_swap", feedback: "Closed circle = ≤ or ≥; open circle = < or >." },
       { label: `x ${inclusive ? flippedOp[0] : flippedOp + "="} ${boundary}`, latex: `x ${opLatexMap[inclusive ? flippedOp[0] : flippedOp + "="]} ${boundary}`, misconceptionTag: "arrow_tip_shading", feedback: "Check both the circle type and shading direction." }
-    ]);
+    ];
+    const choices = buildChoices(rng, { label: canon, latex: ansLatex }, distractors);
+    // The graph is the whole question here, so several wordings keep one graph from looking like a repeat of another.
+    const graphPrompts = [
+      "Write the inequality matching this number-line graph:",
+      "Write an inequality in x for the values shaded on this number line:",
+      "What inequality in x does this number-line graph show?",
+      "This number line shows every solution of an inequality in x. Write the inequality:"
+    ];
 
     return makeProblem("U5.S1", seed, mode, variant || (varOnRight ? "var_right" : "var_left"), {
       inputType: isDrill ? "choice4" : "inequality",
       promptText: varOnRight
         ? "Rewrite the inequality with x on the left:"
-        : "Write the inequality matching this number-line graph:",
-      promptLatex,
-      svgData: { type: "numberLine", params: { min: -10, max: 10, boundary, inclusive, direction: dir } },
+        : graphPrompts[seed % graphPrompts.length],
+      promptLatex: varOnRight ? promptLatex : null,
+      // Rewriting gets an empty number line, because a shaded one would show the answer.
+      svgData: { type: "numberLine", params: varOnRight ? { min: -10, max: 10, blank: true } : { min: -10, max: 10, boundary, inclusive, direction: dir } },
       answer: { type: "inequality", canonical: canon, latex: ansLatex, variables: ["x"], meta: {} },
+      phoneDistractors: distractors,
       choices: isDrill ? choices : null,
       hints: [
-        "Hint 1 (First Move): Read the inequality starting from x (if you swap sides, flip the symbol).",
-        `Hint 2 (Halfway Checkpoint): The boundary is ${boundary} with a ${inclusive ? "closed" : "open"} circle, shaded ${dir}.`
+        varOnRight
+          ? "Hint 1 (First Move): Read the inequality starting from x (if you swap sides, flip the symbol)."
+          : "Hint 1 (First Move): Find the boundary number, then check whether its circle is open (not included) or closed (included).",
+        `Hint 2 (Halfway Checkpoint): The boundary is ${boundary} with ${inclusive ? "a closed" : "an open"} circle, shaded ${dir}.`
       ],
       steps: [
-        { latex: `${promptLatex} \\iff ${ansLatex}`, annotation: "Always read the inequality from the variable's perspective." }
+        varOnRight
+          ? { latex: `${promptLatex} \\iff ${ansLatex}`, annotation: "Always read the inequality from the variable's perspective." }
+          : { latex: ansLatex, annotation: `The circle at ${boundary} is ${inclusive ? "closed, so " + boundary + " is included" : "open, so " + boundary + " is not included"}. The shading goes ${dir}, toward ${dir === "right" ? "greater" : "lesser"} values.` }
       ],
       misconceptions: [
-        { tag: "arrow_tip_shading", match: `x ${flippedOp} ${boundary}`, feedback: "When x is on the right, swapping x to the left flips the inequality symbol." }
+        { tag: "arrow_tip_shading", match: `x ${flippedOp} ${boundary}`, feedback: varOnRight ? "When x is on the right, swapping x to the left flips the inequality symbol." : `The shading goes ${dir} from ${boundary}. Test a shaded number in your inequality.` }
       ]
     });
   };
@@ -3340,11 +3448,11 @@
           promptLatex: `${leftNum} ${opLatex[op1]} -${m}x${bStr} ${opLatex[op2]} ${rightNum}`,
           answer: { type: "compound_inequality", canonical: canon, latex: ansLatex, variables: ["x"], meta: { asymmetric: true } },
           hints: [
-            `Hint 1 (First Move): ${b > 0 ? "Subtract " + b : "Add " + (-b)} from ALL THREE parts.`,
+            `Hint 1 (First Move): ${b > 0 ? "Subtract " + b + " from" : "Add " + (-b) + " to"} ALL THREE parts.`,
             `Hint 2 (Halfway Checkpoint): Divide all three parts by -${m}, flipping BOTH inequality symbols and rewriting least-to-greatest.`
           ],
           steps: [
-            { latex: `${leftNum - b} ${opLatex[op1]} -${m}x ${opLatex[op2]} ${rightNum - b}`, annotation: "Isolate -mx in the middle by operating on all three parts." },
+            { latex: `${leftNum - b} ${opLatex[op1]} -${m}x ${opLatex[op2]} ${rightNum - b}`, annotation: `Isolate -${m}x in the middle by operating on all three parts.` },
             { latex: `${highX} ${opLatex[flipInequalityOp(op1)]} x ${opLatex[flipInequalityOp(op2)]} ${lowX}`, annotation: `Divide all three parts by -${m} and flip BOTH symbols.` },
             { latex: ansLatex, annotation: "Rewrite from smallest to largest." }
           ],
@@ -3418,7 +3526,13 @@
       { phrase: "exceeds", op: ">", v: "h", limit: rng.pick([48, 52, 54, 60]), text: (L) => `A rider's height h must exceed ${L} inches. Write an inequality for h.` },
       { phrase: "fewer than", op: "<", v: "n", limit: rng.pick([12, 15, 20, 25]), text: (L) => `A box holds fewer than ${L} items. Write an inequality for count n.` }
     ];
-    const sc = rng.pick(scenarios);
+    const first = rng.pick(scenarios);
+    const more = extraQuestions("U5.S5", seed, 0.75);
+    let sc = first;
+    if (more) {
+      const setting = more.pick(BOUNDARY_SETTINGS[first.phrase]);
+      sc = { ...setting, limit: more.pick(setting.limits) };
+    }
     const opLatex = { "<": "<", "<=": "\\le", ">": ">", ">=": "\\ge" };
     const allOps = ["<", "<=", ">", ">="];
     const canon = `${sc.v} ${sc.op} ${sc.limit}`;
@@ -3444,6 +3558,7 @@
       promptText: sc.text(sc.limit),
       promptLatex: `\\text{“${sc.phrase} }${sc.limit}\\text{”}`,
       answer: { type: "inequality", canonical: canon, latex: ansLatex, variables: [sc.v], meta: {} },
+      phoneDistractors: distractors,
       choices: isDrill ? choices : null,
       hints: [
         `Hint 1 (First Move): Decide whether ${sc.limit} itself is allowed (inclusive ≤/≥) or excluded (strict </>).`,
@@ -3478,10 +3593,10 @@
         answer: { type: "numeric", canonical: rate.toCanonical(), latex: ansStr, variables: [], meta: {} },
         hints: [
           `Hint 1 (First Move): Divide dollars by pounds: ${total} ÷ ${qty}.`,
-          `Hint 2 (Halfway Checkpoint): Reduce \\frac{${total}}{${qty}} = ${rate.toLatex()} = ${ansStr}.`
+          `Hint 2 (Halfway Checkpoint): Reduce \\frac{${total}}{${qty}} = ${rate.d === 1 ? ansStr : `${rate.toLatex()} = ${ansStr}`}.`
         ],
         steps: [
-          { latex: `\\frac{${total}}{${qty}} = ${rate.toLatex()} = ${ansStr}`, annotation: "Divide total cost by quantity." }
+          { latex: `\\frac{${total}}{${qty}} = ${rate.d === 1 ? ansStr : `${rate.toLatex()} = ${ansStr}`}`, annotation: "Divide total cost by quantity." }
         ],
         misconceptions: [
           { tag: "unit_rate_inverted", match: Fraction.ONE.div(rate).toCanonical(), feedback: "Divide dollars by pounds (cost per 1 lb), not pounds by dollars." }
@@ -3569,7 +3684,7 @@
 
     return makeProblem("U6.S2", seed, mode, variant || (tuple.twoBinom ? "two_binom" : "one_binom"), {
       inputType: "equation",
-      promptText: "Solve the proportion for x:",
+      promptText: "Solve the proportion for x. If your answer is a fraction, write it in lowest terms.",
       promptLatex: `\\frac{${num1}}{${tuple.b}} = \\frac{${num2}}{${tuple.d}}`,
       answer: { type: "equation", canonical: `x = ${tuple.ans.toCanonical()}`, latex: `x = ${tuple.ans.toLatex()}`, variables: ["x"], meta: {} },
       hints: [
@@ -3685,14 +3800,18 @@
   GENERATORS["U6.S5"] = function (rng, seed, mode, variant) {
     const isDrill = mode === "drill";
     const kind = variant === "reverse" ? "reverse_pct" : variant === "change" ? "pct_change" : rng.pick(["pct_change", "reverse_pct", "multiplier_id"]);
+    const more = extraQuestions("U6.S5", seed, 0.7);
 
     if (kind === "multiplier_id" || isDrill) {
-      const r = rng.pick([15, 20, 25, 30, 40]);
+      const firstRate = rng.pick([15, 20, 25, 30, 40]);
+      const r = more ? more.pick(MULTIPLIER_RATES) : firstRate;
       const isDisc = rng.next() < 0.6;
       const mult = isDisc ? new Fraction(100 - r, 100).toExactDecimalString() : new Fraction(100 + r, 100).toExactDecimalString();
       const decR = new Fraction(r, 100).toExactDecimalString();
       const oppMult = isDisc ? new Fraction(100 + r, 100).toExactDecimalString() : new Fraction(100 - r, 100).toExactDecimalString();
-      const promptText = isDisc
+      const promptText = more
+        ? more.pick(isDisc ? DISCOUNT_SETTINGS : MARKUP_SETTINGS)(r)
+        : isDisc
         ? `An item originally costing p dollars is discounted by ${r}%. Which expression gives the sale price?`
         : `An item originally costing p dollars is marked up by ${r}%. Which expression gives the new price?`;
       const choices = buildChoices(rng, { label: `${mult}p`, latex: `${mult}p` }, [
@@ -3728,11 +3847,13 @@
         { oldVal: 50, newVal: 80, pct: 60, wrongPct: 37.5, dir: "increase" },
         { oldVal: 80, newVal: 60, pct: 25, wrongPct: 33.3, dir: "decrease" }
       ];
-      const p = rng.pick(pairs);
+      const first = rng.pick(pairs);
+      const p = more ? more.pick(CHANGE_PAIRS.filter((q) => q.pct === first.pct && q.dir === first.dir)) : first;
+      const setting = more ? more.pick(CHANGE_SETTINGS) : null;
       return makeProblem("U6.S5", seed, mode, "pct_change", {
         inputType: "numeric",
-        promptText: `A price changes from $${p.oldVal} to $${p.newVal}. Find the percent ${p.dir} (number without %):`,
-        promptLatex: `\\$${p.oldVal} \\to \\$${p.newVal}`,
+        promptText: `${setting ? setting.text(p.oldVal, p.newVal) : `A price changes from $${p.oldVal} to $${p.newVal}.`} Find the percent ${p.dir} (number without %):`,
+        promptLatex: setting ? setting.latex(p.oldVal, p.newVal) : `\\$${p.oldVal} \\to \\$${p.newVal}`,
         answer: { type: "numeric", canonical: String(p.pct), latex: `${p.pct}\\%`, variables: [], meta: {} },
         hints: [
           `Hint 1 (First Move): Always divide the amount of change (|${p.newVal} - ${p.oldVal}| = ${Math.abs(p.newVal - p.oldVal)}) by the ORIGINAL value (${p.oldVal}).`,
@@ -3757,11 +3878,13 @@
       { disc: 25, sale: 120, orig: 160, trap: 150 },
       { disc: 40, sale: 60, orig: 100, trap: 84 }
     ];
-    const rc = rng.pick(revCases);
+    const first = rng.pick(revCases);
+    const rc = more ? more.pick(SALE_CASES.filter((q) => q.disc === first.disc)) : first;
+    const item = more ? more.pick(SALE_ITEMS) : "a jacket";
     const multStr = new Fraction(100 - rc.disc, 100).toExactDecimalString();
     return makeProblem("U6.S5", seed, mode, "reverse_pct", {
       inputType: "numeric",
-      promptText: `After a ${rc.disc}% discount, a jacket costs $${rc.sale}. Find the original price (in dollars):`,
+      promptText: `After a ${rc.disc}% discount, ${item} costs $${rc.sale}. Find the original price (in dollars):`,
       promptLatex: `${multStr}P = ${rc.sale}`,
       answer: { type: "numeric", canonical: String(rc.orig), latex: `${rc.orig}`, variables: [], meta: {} },
       hints: [
@@ -3903,14 +4026,14 @@
       promptLatex: `(${tuple.c}x^{${tuple.a}}${yPart})^{${tuple.p}}`,
       answer: { type: "expression", canonical: mono.toCanonical(), latex: mono.toLatex(), variables: ["x", "y"], meta: { monomial: true, expPair: [tuple.a, tuple.p] } },
       hints: [
-        `Hint 1 (First Move): Raise the coefficient (${tuple.c}) to the ${tuple.p} power AND multiply every inner exponent by ${tuple.p}.`,
+        `Hint 1 (First Move): Raise the coefficient (${tuple.c}) to the ${fmtOrdinal(tuple.p)} power AND multiply every inner exponent by ${tuple.p}.`,
         `Hint 2 (Halfway Checkpoint): (${tuple.c})^{${tuple.p}} = ${Math.pow(tuple.c, tuple.p)}, x^{${tuple.a * tuple.p}}, y^{${tuple.b * tuple.p}}.`
       ],
       steps: [
         { latex: `(${tuple.c})^{${tuple.p}} x^{${tuple.a}\\cdot ${tuple.p}} y^{${tuple.b}\\cdot ${tuple.p}} = ${mono.toLatex()}`, annotation: "Apply the outer exponent to the coefficient and multiply variable exponents." }
       ],
       misconceptions: [
-        { tag: "dropped_coeff_power", match: `${tuple.c}x^${tuple.a * tuple.p}y^${tuple.b * tuple.p}`, feedback: `Don't forget to raise the coefficient (${tuple.c}) to the ${tuple.p} power as well!` },
+        { tag: "dropped_coeff_power", match: `${tuple.c}x^${tuple.a * tuple.p}y^${tuple.b * tuple.p}`, feedback: `Don't forget to raise the coefficient (${tuple.c}) to the ${fmtOrdinal(tuple.p)} power as well!` },
         { tag: "add_exponents_on_power", match: `${Math.pow(tuple.c, tuple.p)}x^${tuple.a + tuple.p}y^${tuple.b + tuple.p}`, feedback: "Multiply exponents for a power of a power, do not add them." }
       ]
     });
@@ -3988,7 +4111,7 @@
         meta: { monomial: true, requirePositiveExponents: true }
       },
       hints: [
-        `Hint 1 (First Move): Subtract exponents for each base: x^{${a1} - ${a2}} and y^{${b1} - (${b2})}.`,
+        `Hint 1 (First Move): Subtract exponents for each base: x^{${a1} - ${a2}} and y^{${b1} - ${fmtSignedNum(b2)}}.`,
         `Hint 2 (Halfway Checkpoint): Move any negative exponent across the fraction bar to make it positive.`
       ],
       steps: [
@@ -4048,7 +4171,7 @@
     const n = rng.int(low * low + 1, high * high - 1);
     return makeProblem("U7.S3", seed, mode, "bound", {
       inputType: "int_bound",
-      promptText: `Between which two consecutive integers does √${n} lie? (e.g., ${low} and ${high})`,
+      promptText: `Between which two consecutive integers does √${n} lie? Enter two whole numbers, such as 20 and 21.`,
       promptLatex: `\\sqrt{${n}}`,
       answer: { type: "int_bound", canonical: `${low} and ${high}`, latex: `${low} < \\sqrt{${n}} < ${high}`, variables: [], meta: { low, high, n } },
       hints: [
@@ -4157,7 +4280,7 @@
         promptLatex: `(${s1.toLatex()})(${s2.toLatex()})`,
         answer: { type: "sci_notation", canonical: ans.toCanonical(), latex: ans.toLatex(), variables: [], meta: {} },
         hints: [
-          `Hint 1 (First Move): Multiply mantissas (${m1} · ${m2} = ${rawM.toExactDecimalString()}) and ADD exponents (${e1} + ${e2} = ${rawE}).`,
+          `Hint 1 (First Move): Multiply mantissas (${m1} · ${m2} = ${rawM.toExactDecimalString()}) and ADD exponents (${e1} + ${fmtSignedNum(e2)} = ${rawE}).`,
           `Hint 2 (Halfway Checkpoint): Renormalize ${rawM.toExactDecimalString()} × 10^${rawE} so the mantissa is between 1 and 10.`
         ],
         steps: [
@@ -4189,7 +4312,7 @@
       promptLatex: `\\frac{${s1.toLatex()}}{${s2.toLatex()}}`,
       answer: { type: "sci_notation", canonical: ans.toCanonical(), latex: ans.toLatex(), variables: [], meta: {} },
       hints: [
-        `Hint 1 (First Move): Divide mantissas (${m1} ÷ ${m2} = ${rawM.toExactDecimalString()}) and SUBTRACT exponents (${e1} - (${e2}) = ${rawE}).`,
+        `Hint 1 (First Move): Divide mantissas (${m1} ÷ ${m2} = ${rawM.toExactDecimalString()}) and SUBTRACT exponents (${e1} - ${fmtSignedNum(e2)} = ${rawE}).`,
         `Hint 2 (Halfway Checkpoint): Renormalize ${rawM.toExactDecimalString()} × 10^${rawE} by shifting decimal right (+10×) and subtracting 1 from the exponent.`
       ],
       steps: [
@@ -4261,15 +4384,22 @@
       answer: { type: "ordered_pair", canonical: `(${x}, ${y})`, latex: `(${x}, ${y})`, variables: [], meta: {} },
       hints: [
         `Hint 1 (First Move): Substitute x = (${x}) into ${eqLatex}.`,
-        `Hint 2 (Halfway Checkpoint): y = ${m}(${x}) ${b >= 0 ? "+" : "-"} ${Math.abs(b)} = ${y}. Write as (${x}, ${y}).`
+        `Hint 2 (Halfway Checkpoint): y = ${fmtSubstituted(m, x)} ${b >= 0 ? "+" : "-"} ${Math.abs(b)} = ${y}. Write as (${x}, ${y}).`
       ],
       steps: [
-        { latex: `y = ${m}(${x}) ${b >= 0 ? "+" : "-"} ${Math.abs(b)} = ${y}`, annotation: "Evaluate y carefully with parentheses around the negative x." },
+        { latex: `y = ${fmtSubstituted(m, x)} ${b >= 0 ? "+" : "-"} ${Math.abs(b)} = ${y}`, annotation: "Evaluate y carefully with parentheses around the negative x." },
         { latex: `(${x}, ${y})`, annotation: "Write in (x, y) order." }
       ],
+      phoneDistractors: [
+        { value: [y, x], misconceptionTag: "xy_coord_swap", feedback: "Write x first and y second: (x, y)." },
+        { value: [x, -m * x + b], misconceptionTag: "neg_sub_eval_err", feedback: `Watch the negative sign when substituting x = ${x}.` },
+        { value: [x, m * x - b], misconceptionTag: "neg_sub_eval_err", feedback: `Check the sign of the constant: ${b > 0 ? "add" : "subtract"} ${Math.abs(b)}.` },
+        { value: [x, m * x], misconceptionTag: "neg_sub_eval_err", feedback: `Don't forget to ${b > 0 ? "add" : "subtract"} ${Math.abs(b)}.` },
+        { value: [-x, y], misconceptionTag: "neg_sub_eval_err", feedback: `The question gives x = ${x}, so keep its negative sign.` }
+      ].map(({ value, ...d }) => ({ ...d, label: `(${value[0]}, ${value[1]})`, latex: `(${value[0]}, ${value[1]})` })),
       misconceptions: [
         { tag: "xy_coord_swap", match: `(${y}, ${x})`, feedback: "Write x first and y second: (x, y)." },
-        { tag: "neg_sub_eval_err", match: `(${x}, ${-m * x + b})`, feedback: `Watch the negative sign when computing ${m}(${x}).` }
+        { tag: "neg_sub_eval_err", match: `(${x}, ${-m * x + b})`, feedback: m === 1 ? `Watch the negative sign when substituting x = ${x}.` : `Watch the negative sign when computing ${fmtSubstituted(m, x)}.` }
       ]
     });
   };
@@ -4297,11 +4427,11 @@
         promptLatex: `(${x1}, ${y}) \\text{ and } (${x2}, ${y})`,
         answer: { type: "undefined_or_numeric", canonical: "0", latex: "0", variables: [], meta: { isTwoPoint: true } },
         hints: [
-          `Hint 1 (First Move): Use m = (y₂ - y₁)/(x₂ - x₁): (${y} - ${y})/(${x2} - (${x1})).`,
+          `Hint 1 (First Move): Use m = (y₂ - y₁)/(x₂ - x₁): (${y} - ${fmtSignedNum(y)})/(${x2} - ${fmtSignedNum(x1)}).`,
           "Hint 2 (Halfway Checkpoint): 0 divided by a nonzero run is 0 (horizontal line)."
         ],
         steps: [
-          { latex: `m = \\frac{${y} - ${y}}{${x2} - (${x1})} = \\frac{0}{${x2 - x1}} = 0`, annotation: "Zero rise over nonzero run gives slope 0." }
+          { latex: `m = \\frac{${y} - ${fmtSignedNum(y)}}{${x2} - ${fmtSignedNum(x1)}} = \\frac{0}{${x2 - x1}} = 0`, annotation: "Zero rise over nonzero run gives slope 0." }
         ],
         misconceptions: [
           { tag: "zero_undefined_slope_swap", match: "undefined", feedback: "A horizontal line has rise 0, so its slope is 0 (not Undefined)." }
@@ -4319,11 +4449,11 @@
         promptLatex: `(${x}, ${y1}) \\text{ and } (${x}, ${y2})`,
         answer: { type: "undefined_or_numeric", canonical: "UNDEFINED", latex: "\\text{Undefined}", variables: [], meta: { isTwoPoint: true } },
         hints: [
-          `Hint 1 (First Move): Compute m = (${y2} - (${y1})) / (${x} - ${x}).`,
+          `Hint 1 (First Move): Compute m = (${y2} - ${fmtSignedNum(y1)}) / (${x} - ${fmtSignedNum(x)}).`,
           "Hint 2 (Halfway Checkpoint): The denominator (run) is 0, and division by 0 is Undefined."
         ],
         steps: [
-          { latex: `m = \\frac{${y2} - (${y1})}{${x} - ${x}} = \\frac{${y2 - y1}}{0} = \\text{Undefined}`, annotation: "Vertical lines have 0 run, so slope is Undefined." }
+          { latex: `m = \\frac{${y2} - ${fmtSignedNum(y1)}}{${x} - ${fmtSignedNum(x)}} = \\frac{${y2 - y1}}{0} = \\text{Undefined}`, annotation: "Vertical lines have 0 run, so slope is Undefined." }
         ],
         misconceptions: [
           { tag: "zero_undefined_slope_swap", match: "0", feedback: "A vertical line divides by 0, so its slope is Undefined (not 0)." }
@@ -4365,12 +4495,14 @@
         meta: { isTwoPoint: true, dx: tuple.dx, dy: tuple.dy }
       },
       hints: [
-        `Hint 1 (First Move): Put rise (Δy) over run (Δx) with parentheses around negatives: \\frac{${tuple.y2} - (${tuple.y1})}{${tuple.x2} - (${tuple.x1})}.`,
-        `Hint 2 (Halfway Checkpoint): Δy = ${tuple.dy} and Δx = ${tuple.dx}. Reduce \\frac{${tuple.dy}}{${tuple.dx}}.`
+        `Hint 1 (First Move): Put rise (Δy) over run (Δx) with parentheses around negatives: \\frac{${tuple.y2} - ${fmtSignedNum(tuple.y1)}}{${tuple.x2} - ${fmtSignedNum(tuple.x1)}}.`,
+        `Hint 2 (Halfway Checkpoint): Δy = ${tuple.dy} and Δx = ${tuple.dx}. Write \\frac{${tuple.dy}}{${tuple.dx}} in lowest terms.`
       ],
       steps: [
-        { latex: `m = \\frac{${tuple.y2} - (${tuple.y1})}{${tuple.x2} - (${tuple.x1})}`, annotation: "Substitute coordinates into rise over run." },
-        { latex: `m = \\frac{${tuple.dy}}{${tuple.dx}} = ${tuple.m.toLatex()}`, annotation: "Simplify double negatives and reduce to lowest terms." }
+        { latex: `m = \\frac{${tuple.y2} - ${fmtSignedNum(tuple.y1)}}{${tuple.x2} - ${fmtSignedNum(tuple.x1)}}`, annotation: "Substitute coordinates into rise over run." },
+        tuple.m.toLatex() === `\\frac{${tuple.dy}}{${tuple.dx}}`
+          ? { latex: `m = ${tuple.m.toLatex()}`, annotation: "Simplify double negatives. The fraction is already in lowest terms." }
+          : { latex: `m = \\frac{${tuple.dy}}{${tuple.dx}} = ${tuple.m.toLatex()}`, annotation: "Simplify double negatives and reduce to lowest terms." }
       ],
       misconceptions: [
         { tag: "slope_inverted_run_over_rise", match: invSlope.toCanonical(), feedback: "Slope is rise over run (Δy / Δx), not run over rise (Δx / Δy)." },
@@ -4487,7 +4619,7 @@
     const swapped = new LinearExpr(new Map([["x", Fraction.from(b === 0 ? 1 : b)]]), m);
 
     const choices = buildChoices(rng, { label: canon, latex: ansLatex }, [
-      { label: `y = ${wrongSign.toCanonical()}`, latex: `y = ${wrongSign.toLatex()}`, misconceptionTag: "rearrange_slope_sign_err", feedback: `Watch the sign when moving ${A}x to the right side and dividing by ${B}.` },
+      { label: `y = ${wrongSign.toCanonical()}`, latex: `y = ${wrongSign.toLatex()}`, misconceptionTag: "rearrange_slope_sign_err", feedback: `Watch the sign when moving ${fmtTerm(A)} to the right side and dividing by ${B}.` },
       { label: `y = ${partialDiv.toCanonical()}`, latex: `y = ${partialDiv.toLatex()}`, misconceptionTag: "rearrange_partial_divide", feedback: `Divide BOTH the x-term and the constant by ${B}.` },
       { label: `y = ${swapped.toCanonical()}`, latex: `y = ${swapped.toLatex()}`, misconceptionTag: "rearrange_slope_sign_err", feedback: "Keep the slope m attached to x and the y-intercept b as the constant." }
     ]);
@@ -4501,11 +4633,11 @@
       choices: isDrill ? choices : null,
       answer: { type: "equation", canonical: canon, latex: ansLatex, variables: ["x", "y"], meta: { linearEquation: true, targetVar: "y" } },
       hints: [
-        `Hint 1 (First Move): Move the x-term to the right side: ${B}y = ${-A}x ${C >= 0 ? "+" : "-"} ${Math.abs(C)}.`,
+        `Hint 1 (First Move): Move the x-term to the right side: ${B}y = ${fmtLinearLatex(-A, C, "x")}.`,
         `Hint 2 (Halfway Checkpoint): Divide EVERY term on the right side by ${B}.`
       ],
       steps: [
-        { latex: `${B}y = ${fmtLinearLatex(-A, C, "x")}`, annotation: `Subtract ${A}x from both sides.` },
+        { latex: `${B}y = ${fmtLinearLatex(-A, C, "x")}`, annotation: A < 0 ? `Add ${fmtTerm(-A)} to both sides.` : `Subtract ${fmtTerm(A)} from both sides.` },
         { latex: ansLatex, annotation: `Divide every term by ${B} and reduce.` }
       ],
       misconceptions: [
@@ -4536,13 +4668,15 @@
       promptLatex: tableLatex,
       answer: { type: "equation", canonical: canon, latex: ansLatex, variables: ["x", "y"], meta: { linearEquation: true, targetVar: "y", dx } },
       hints: [
-        `Hint 1 (First Move): Compute m = Δy / Δx = (${ys[1]} - ${ys[0]}) / (${xs[1]} - ${xs[0]}) = ${dy}/${dx} = ${mInt}.`,
+        `Hint 1 (First Move): Compute m = Δy / Δx = (${ys[1]} - ${fmtSignedNum(ys[0])}) / (${xs[1]} - ${fmtSignedNum(xs[0])}) = ${dx === 1 ? "" : `${dy}/${dx} = `}${mInt}.`,
         omitZero
-          ? `Hint 2 (Halfway Checkpoint): Plug (${xs[0]}, ${ys[0]}) into y = ${mInt}x + b to solve for b = ${b}.`
+          ? `Hint 2 (Halfway Checkpoint): Plug (${xs[0]}, ${ys[0]}) into y = ${fmtTerm(mInt)} + b to solve for b = ${b}.`
           : `Hint 2 (Halfway Checkpoint): Read the y-intercept directly at x = 0: b = ${b}.`
       ],
       steps: [
-        { latex: `m = \\frac{${dy}}{${dx}} = ${mInt}`, annotation: `Divide Δy by Δx (note Δx = ${dx}).` },
+        dx === 1
+          ? { latex: `m = ${mInt}`, annotation: `Divide Δy by Δx. Here Δx = 1, so m equals Δy.` }
+          : { latex: `m = \\frac{${dy}}{${dx}} = ${mInt}`, annotation: `Divide Δy by Δx (note Δx = ${dx}).` },
         { latex: ansLatex, annotation: `Combine m = ${mInt} and y-intercept b = ${b}.` }
       ],
       misconceptions: [
@@ -4640,7 +4774,7 @@
         ],
         steps: [
           { latex: `${e1} = ${e2} \\implies x = ${tuple.x}`, annotation: "Vertical angles are congruent (equal)." },
-          ...(askAngle ? [{ latex: `${tuple.a}(${tuple.x}) ${tuple.b >= 0 ? "+" : "-"} ${Math.abs(tuple.b)} = ${tuple.angleVal}^\\circ`, annotation: "Substitute x to find the angle measure." }] : [])
+          ...(askAngle ? [{ latex: `${fmtSubstituted(tuple.a, tuple.x)} ${tuple.b >= 0 ? "+" : "-"} ${Math.abs(tuple.b)} = ${tuple.angleVal}^\\circ`, annotation: "Substitute x to find the angle measure." }] : [])
         ],
         misconceptions: [
           ...(askAngle ? [{ tag: "stopped_at_x_not_angle", match: String(tuple.x), feedback: `x = ${tuple.x}, but the question asks for the ANGLE MEASURE (${tuple.angleVal}°).` }] : []),
@@ -4679,7 +4813,7 @@
         answer: { type: "numeric", canonical: String(tuple.x), latex: String(tuple.x), variables: [], meta: {} },
         hints: [
           "Hint 1 (First Move): The three interior angles of any triangle sum to 180°.",
-          `Hint 2 (Halfway Checkpoint): Combine like terms: ${tuple.a + tuple.b + tuple.c}x + (${tuple.k1 + tuple.k2 + tuple.k3}) = 180.`
+          `Hint 2 (Halfway Checkpoint): Combine like terms: ${fmtLinearLatex(tuple.a + tuple.b + tuple.c, tuple.k1 + tuple.k2 + tuple.k3, "x")} = 180.`
         ],
         steps: [
           { latex: `(${e1}) + (${e2}) + (${e3}) = 180`, annotation: "Sum of triangle interior angles equals 180°." },
@@ -4728,8 +4862,8 @@
         `Hint 2 (Halfway Checkpoint): (${e1}) + (${e2}) = ${targetSum} gives x = ${tuple.x}.`
       ],
       steps: [
-        { latex: `(${e1}) + (${e2}) = ${targetSum} \\implies x = ${tuple.x}`, annotation: `${label} angles sum to ${targetSum}°.` },
-        ...(askAngle ? [{ latex: `${tuple.a}(${tuple.x}) ${tuple.b >= 0 ? "+" : "-"} ${Math.abs(tuple.b)} = ${tuple.ang1}^\\circ`, annotation: "Substitute x into the first angle expression." }] : [])
+        { latex: `(${e1}) + (${e2}) = ${targetSum} \\implies x = ${tuple.x}`, annotation: `${label[0].toUpperCase() + label.slice(1)} angles sum to ${targetSum}°.` },
+        ...(askAngle ? [{ latex: `${fmtSubstituted(tuple.a, tuple.x)} ${tuple.b >= 0 ? "+" : "-"} ${Math.abs(tuple.b)} = ${tuple.ang1}^\\circ`, annotation: "Substitute x into the first angle expression." }] : [])
       ],
       misconceptions: [
         { tag: "comp_supp_swap", match: new Fraction(wrongSum - tuple.b - tuple.d, tuple.a + tuple.c).toCanonical(), feedback: `Complementary angles sum to 90°; supplementary angles sum to 180°.` },
@@ -4935,6 +5069,27 @@
     });
   };
 
+  /** Wrong answers for one right triangle, each from a real mistake on that triangle. The right length is never among them. */
+  function triangleMistakes({ leg, other, hyp }) {
+    const findLeg = hyp !== undefined;
+    const given = findLeg ? hyp : other;
+    const [square, wrongSquare] = findLeg ? [hyp * hyp - leg * leg, hyp * hyp + leg * leg] : [leg * leg + other * other, Math.abs(other * other - leg * leg)];
+    const root = (n) => new Radical(Fraction.ONE, n).simplify();
+    const right = root(square);
+    const outside = right.coeff.n;
+    const list = [
+      { value: new Radical(Fraction.from(square), 1), misconceptionTag: "pyth_forgot_sqrt", feedback: `${square} is the square of the missing side. Take the square root to find the side.` },
+      ...(wrongSquare > 0
+        ? [{ value: root(wrongSquare), misconceptionTag: "pyth_always_add_hypotenuse", feedback: findLeg ? `${hyp} is the hypotenuse, so subtract: ${hyp}² - ${leg}².` : `${leg} and ${other} are both legs, so add their squares: ${leg}² + ${other}².` }]
+        : []),
+      { value: new Radical(Fraction.from(findLeg ? given - leg : given + leg), 1), misconceptionTag: "radical_add_distribute", feedback: `Square each side before you ${findLeg ? "subtract" : "add"}. The sides themselves do not ${findLeg ? "subtract" : "add"} to the missing length.` },
+      ...(right.rad > 1 ? [{ value: new Radical(Fraction.from(outside * outside), right.rad), misconceptionTag: "incomplete_square_extract", feedback: `√${outside * outside} = ${outside}, so ${outside} goes outside the root, not ${outside * outside}.` }] : [])
+    ];
+    return list
+      .filter((d) => !d.value.equals(right))
+      .map(({ value, misconceptionTag, feedback }) => ({ label: value.toCanonical(), latex: value.toLatex(), misconceptionTag, feedback: cleanPlainMath(feedback) }));
+  }
+
   GENERATORS["U9.S4"] = function (rng, seed, mode, variant) {
     const isDrill = mode === "drill";
     const missingLeg = variant === "hyp_triple" ? false : variant === "leg_triple" ? true : rng.next() < 0.55;
@@ -5007,6 +5162,8 @@
       });
     }
 
+    const more = extraQuestions("U9.S4", seed, 0.7);
+
     // Tier 2: Exact simplified radical (no-calc)
     const isRadical = variant === "radical" ? true : variant === "hyp_triple" || variant === "leg_triple" ? false : rng.next() < 0.35;
     if (isRadical) {
@@ -5019,7 +5176,8 @@
         { a: 3, c: 7, missingLeg: true },  // sqrt(40) = 2sqrt(10)
         { a: 6, c: 12, missingLeg: true }  // sqrt(108) = 6sqrt(3)
       ];
-      const rc = rng.pick(radCases.filter((r) => !(r.a === 6 && r.c === 10)));
+      const first = rng.pick(radCases.filter((r) => !(r.a === 6 && r.c === 10)));
+      const rc = more ? more.pick(first.missingLeg ? MORE_RADICALS_LEG : MORE_RADICALS_HYP) : first;
       const radSq = rc.missingLeg ? rc.c * rc.c - rc.a * rc.a : rc.a * rc.a + rc.b * rc.b;
       const ansRad = new Radical(Fraction.ONE, radSq).simplify();
       return makeProblem("U9.S4", seed, mode, "radical", {
@@ -5030,6 +5188,7 @@
         promptLatex: rc.missingLeg ? `a = ${rc.a},\\; c = ${rc.c},\\; b = \\text{?}` : `a = ${rc.a},\\; b = ${rc.b},\\; c = \\text{?}`,
         svgData: { type: "rightTriangle", params: rc.missingLeg ? { a: rc.a, b: "x", c: rc.c } : { a: rc.a, b: rc.b, c: "x" } },
         answer: { type: "radical", canonical: ansRad.toCanonical(), latex: ansRad.toLatex(), variables: [], meta: {} },
+        phoneDistractors: triangleMistakes(rc.missingLeg ? { leg: rc.a, hyp: rc.c } : { leg: rc.a, other: rc.b }),
         hints: [
           rc.missingLeg ? `Hint 1 (First Move): Subtract squares: b² = ${rc.c}² - ${rc.a}² = ${radSq}.` : `Hint 1 (First Move): Add squares: c² = ${rc.a}² + ${rc.b}² = ${radSq}.`,
           `Hint 2 (Halfway Checkpoint): Take √${radSq} and extract the largest perfect square factor.`
@@ -5050,7 +5209,8 @@
       [3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25],
       [6, 8, 10], [9, 12, 15], [10, 24, 26], [12, 16, 20]
     ];
-    const [a, b, c] = rng.pick(triples);
+    const first = rng.pick(triples);
+    const [a, b, c] = more ? more.pick(missingLeg ? MORE_TRIPLES_LEG : MORE_TRIPLES_HYP) : first;
     const ans = missingLeg ? b : c;
     return makeProblem("U9.S4", seed, mode, variant || (missingLeg ? "leg_triple" : "hyp_triple"), {
       inputType: "numeric",
@@ -5060,6 +5220,7 @@
       promptLatex: missingLeg ? `a = ${a},\\; c = ${c},\\; b = \\text{?}` : `a = ${a},\\; b = ${b},\\; c = \\text{?}`,
       svgData: { type: "rightTriangle", params: missingLeg ? { a, b: "x", c } : { a, b, c: "x" } },
       answer: { type: "numeric", canonical: String(ans), latex: String(ans), variables: [], meta: {} },
+      phoneDistractors: triangleMistakes(missingLeg ? { leg: a, hyp: c } : { leg: a, other: b }),
       hints: [
         missingLeg ? `Hint 1 (First Move): Set up ${a}² + b² = ${c}² and subtract ${a}² from ${c}².` : `Hint 1 (First Move): Set up ${a}² + ${b}² = c².`,
         missingLeg ? `Hint 2 (Halfway Checkpoint): b² = ${c * c} - ${a * a} = ${b * b}; take the square root.` : `Hint 2 (Halfway Checkpoint): c² = ${a * a} + ${b * b} = ${c * c}; take the square root.`
@@ -5882,7 +6043,7 @@
         min,
         max,
         step: 2,
-        intervals: [
+        intervals: p.blank ? [] : [
           isRight
             ? { from: b, to: max, fromClosed: inclusive, toClosed: false, toInf: true }
             : { from: min, to: b, fromClosed: false, toClosed: inclusive, fromNegInf: true }
@@ -5928,6 +6089,27 @@
     const pool = [{ label: canon, latex: canonLatex, isCorrect: true }];
     const seen = new Set([canon.toLowerCase()]);
 
+    // Wrong answers to this same question, where the skill lists them. Number answers are listed from least to
+    // greatest, so first choose how many wrong ones come before the right one; otherwise its place would give it away.
+    let wrong = rng.shuffle(prob.phoneDistractors || []);
+    const isNumeric = wrong.length > 0 && wrong.every((d) => typeof d.value === "number");
+    if (isNumeric) {
+      const right = Number(canon.split(" = ")[1]);
+      const ranked = [...wrong.filter((d) => d.misconceptionTag !== "arithmetic_slip"), ...wrong.filter((d) => d.misconceptionTag === "arithmetic_slip")]
+        .filter((d, i, all) => all.findIndex((o) => o.value === d.value) === i);
+      const lower = ranked.filter((d) => d.value < right);
+      const higher = ranked.filter((d) => d.value > right);
+      const before = Math.min(rng.int(0, 3), lower.length);
+      wrong = [...lower.slice(0, before), ...higher.slice(0, 3 - before), ...lower.slice(before)];
+    }
+    for (const d of wrong) {
+      if (pool.length >= 4) break;
+      const key = d.label.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      pool.push({ label: d.label, latex: d.latex, isCorrect: false, misconceptionTag: d.misconceptionTag, feedback: d.feedback });
+    }
+
     // Sample distractors from sibling seeds of the same skill
     for (let k = 1; k <= 40 && pool.length < 4; k++) {
       const altSeed = hashSeed(`${seed}:mobd:${skillId}:${k}`);
@@ -5960,6 +6142,7 @@
       pool[i] = pool[j];
       pool[j] = tmp;
     }
+    if (isNumeric) pool.sort((a, b) => Number(a.label.split(" = ")[1]) - Number(b.label.split(" = ")[1]));
 
     const letters = ["A", "B", "C", "D"];
     return pool.slice(0, 4).map((item, idx) => ({
@@ -5967,7 +6150,8 @@
       label: item.label,
       latex: item.latex,
       isCorrect: item.isCorrect,
-      misconceptionTag: item.isCorrect ? null : "mobile_distractor"
+      misconceptionTag: item.isCorrect ? null : item.misconceptionTag || "mobile_distractor",
+      ...(item.feedback ? { feedback: item.feedback } : {})
     }));
   }
 
