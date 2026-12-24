@@ -9,7 +9,7 @@ import { createRng, deriveSeed, type Rng } from "@vdm/math-kernel";
 import { UNIT_CHECK_DIST } from "./config.ts";
 import { SAT_SKILLS } from "./curriculum.ts";
 import { HARD_PREFIX } from "./generators/hard.ts";
-import { HARD_VARIANT, TEST_VARIANT, generateSkill, hardSeed, isStrategySkill, ownUnitSeed, plainSeed, testSeed } from "./generators/index.ts";
+import { CAPSTONE_SKILL, FULL_VARIANT, HARD_VARIANT, STRATEGY_VARIANT, TEST_VARIANT, fullSeed, generateSkill, hardSeed, isStrategySkill, ownUnitSeed, plainSeed, testSeed } from "./generators/index.ts";
 import { MOCK_TOP_TYPES, TOP_TYPES, typeKey, type TopType } from "./top-types.ts";
 
 const ROW = new Map(SAT_SKILLS.map((s) => [s.id, s] as const));
@@ -37,7 +37,9 @@ interface State {
 const draw = (skillId: string, seed: number, surface: Surface): ProblemObject => generateSkill(skillId, testSeed(seed), { surface, variant: TEST_VARIANT });
 /** A unit check: strategy skills keep their strategy question. */
 const drawOwnUnit = (skillId: string, seed: number, surface: Surface): ProblemObject => generateSkill(skillId, isStrategySkill(skillId) ? ownUnitSeed(seed) : plainSeed(seed), { surface });
-type Draw = typeof draw;
+/** The Unit 9 check asks one strategy question and one full problem from the capstone. */
+const drawCapstone = (kind: string): Draw => (skillId, seed, surface) => (kind === FULL_VARIANT ? generateSkill(skillId, fullSeed(seed), { surface, variant: FULL_VARIANT }) : generateSkill(skillId, ownUnitSeed(seed), { surface, variant: STRATEGY_VARIANT }));
+type Draw = (skillId: string, seed: number, surface: Surface) => ProblemObject;
 
 /** The kind of a strategy skill's math question, so one test does not ask the same kind twice while others are unused. */
 const mathKind = (p: ProblemObject): string | null => (p.variant?.startsWith("math-") ? `${p.skillId} ${p.variant}` : null);
@@ -316,7 +318,9 @@ export function assemble(assessment: AssessmentConfig, form: string, seed: numbe
   const slots: Slot[] = interleave(plan).map((skillId) => ({ skillId, ...(window ? { window } : {}) }));
   const drawWith: Draw = assessment.type === "unit" ? drawOwnUnit : draw;
   const kinds = new Set<string>();
-  const items = slots.map((slot, i) => ({ slot, problem: realizeFixed(slot, rng, deriveSeed(seed, form, assessment.id, i), surface, kinds, seen, pool, drawWith) }));
+  let capstones = 0;
+  const drawFor = (slot: Slot): Draw => (assessment.type === "unit" && slot.skillId === CAPSTONE_SKILL ? drawCapstone(capstones++ === 0 ? STRATEGY_VARIANT : FULL_VARIANT) : drawWith);
+  const items = slots.map((slot, i) => ({ slot, problem: realizeFixed(slot, rng, deriveSeed(seed, form, assessment.id, i), surface, kinds, seen, pool, drawFor(slot)) }));
   return items.length > 0 ? arrange(items, rng, seed, surface, false, drawWith).map((problem, i) => ({ index: i + 1, problem })) : [];
 }
 

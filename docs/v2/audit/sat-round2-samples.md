@@ -287,13 +287,29 @@ No question was rewritten. Only the choice of questions for each test changed.
 | 5 | 6.4 | A shop lowered the price of a product by 20%. Afterward, the number of units sold increased by 10%. By what percent did the shop's revenue from this product change? (Enter a decrease as a negative number.) | typed | -12 |
 | 5 | 9.2 | The same tangent-line question with a radius of 4 units and angle APB of 30° | 2π/3; 5π/3; 10π/3; 14π/3 | 10π/3 |
 
-## Step 3: lesson 9.4 (plan, not built)
+## Step 3: lesson 9.4
 
-**Status:** waiting for the owner's approval. Nothing below has changed yet.
+**Status:** approved by the owner and built on 2026-12-23, on branch `claude/sat-round2-22e448`.
 
-**The problem:** lesson 9.4 is the hardest lesson in the course, but all of its practice questions ask only "Which approach should you start with?" (600 of 600 checked). The student never solves the problem.
+| | Before | Now |
+| --- | --- | --- |
+| Full problems in 9.4 practice | 0 of 600 | 2,013 of 3,000 (about two in three) |
+| Unit 9 check, 9.4 questions | 2 strategy | 1 strategy and 1 full problem |
+| Full worked examples in the lesson | 0 | 2 |
 
-### The plan
+**How it was checked:** every full problem passed a second calculation. I also solved 4,090 of the new problems from their printed text alone, and every answer matched. New tests are in `tests/sat/sat-capstone.test.ts`.
+
+**Small additions while building:**
+
+- The greatest-revenue type also uses museum tickets and kayak rentals, so it does not always say "campground".
+- "Try a similar question" keeps the same type of problem with new numbers.
+- The five geometry types gained the approach hint, so they also have two hints.
+- The new types spread the right answer over at least three letters, and no letter holds more than 60%. The five older geometry types were left as you approved them. In the similar-solids type the answer is C about 3 times in 4, because the wrong answers are nearly always smaller than the right one.
+- The lesson's time estimate went from 18 to 24 minutes for the two new examples.
+
+**The problem:** lesson 9.4 is the hardest lesson in the course, but all of its practice questions asked only "Which approach should you start with?" (600 of 600 checked). The student never solved the problem.
+
+### The approved plan
 
 1. **Practice in 9.4 becomes about two full problems for every strategy question.** The five strategy questions stay for teaching.
 2. **The full problems come from ten types.** Five are the level 6 geometry types you approved in round 1, which today appear only on tests. Five are new and mix topics (below). Three of the new ones are level 7 and two are level 6.
@@ -400,4 +416,4 @@ No question was rewritten. Only the choice of questions for each test changed.
 1. The sum is 16/2 = 8 and the product is 15/2.
 2. p² + q² = (p + q)² - 2pq = 64 - 15 = 49.
 
-The sample answers were each checked by a second calculation. In these drafts the right answer often lands on the same letter. The built version will spread it across A to D, and a test will check that.
+The sample answers were each checked by a second calculation.

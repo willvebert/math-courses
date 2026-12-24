@@ -43,12 +43,13 @@ describe("strategy questions stay for teaching", () => {
   it("practice, drill, sprint and print keep them", () => {
     for (const id of ["U0.S1", ...TRIAGE])
       for (const surface of ["study", "drill", "sprint", "print"] as const)
-        for (let s = 0; s < 40; s++) expect(isStrategy(generateSkill(id, s * 7919, { surface })), `${id} ${surface}`).toBe(true);
+        // The 9.4 capstone also practices full problems, except on phone drills (see `sat-capstone.test.ts`).
+        if (id !== "U9.S4" || surface === "drill") for (let s = 0; s < 40; s++) expect(isStrategy(generateSkill(id, s * 7919, { surface })), `${id} ${surface}`).toBe(true);
     expect(Array.from({ length: 60 }, (_, s) => generateSkill("U8.S5", s * 7919, { surface: "study" })).some(isStrategy)).toBe(true);
   });
 
   it("each skill's own unit check keeps them", () => {
-    for (const [unit, id] of [["U0", "U0.S1"], ["U2", "U2.S5"], ["U4", "U4.S7"], ["U9", "U9.S4"]] as const)
+    for (const [unit, id] of [["U0", "U0.S1"], ["U2", "U2.S5"], ["U4", "U4.S7"]] as const)
       for (const form of FORMS)
         for (const seed of SEEDS) {
           const mine = build(unit, form, seed).filter((i) => i.problem.skillId === id);

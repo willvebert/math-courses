@@ -37,7 +37,7 @@ const spread = (rng: Rng, key: Rational, wrong: Wrong): Wrong => {
   }
   return rng.pick(byPlace.get(rng.pick([...byPlace.keys()].sort()))!);
 };
-const mcq = (rng: Rng, band: number, stem: string, key: Rational, wrong: Wrong, steps: Draft["steps"], hint: string, params: Record<string, unknown>, unit = "", visual: Draft["visual"] = null): Draft | null => {
+export const mcq = (rng: Rng, band: number, stem: string, key: Rational, wrong: Wrong, steps: Draft["steps"], hint: string, params: Record<string, unknown>, unit = "", visual: Draft["visual"] = null): Draft | null => {
   const w = distinct(key, wrong);
   if (!w) return null;
   const mk = (v: Rational, tag: string | null, fb: string): Cand => ({ latex: unit && v.eq(1) ? unit : `${tex(v)}${unit}`, value: v, tag, fb });

@@ -2,6 +2,7 @@
 import { Rational } from "@vdm/math-kernel";
 import { R, choiceIntegrity, faded, fits, lin, metaOf, numeric, rs, sample, type Draft, type SkillGen } from "./kit.ts";
 import { sg, st, ws } from "./kit2.ts";
+import { u9s4Full } from "./capstone.ts";
 
 const sq = (v: string, h: number) => (h === 0 ? `${v}^2` : `(${v} ${sg(-h)})^2`);
 
@@ -150,7 +151,7 @@ export const u9s3: SkillGen = {
   }
 };
 
-/* ---------- U9.S4 · Hard Module 2 synthesis: triage capstone ---------- */
+/* ---------- U9.S4 · Hard Module 2 synthesis: triage capstone (the strategy questions; `u9s4` mixes in full problems) ---------- */
 
 const COMPLETE = "Complete the square (or graph the implicit circle in Desmos)";
 const REFSHEET = "Use the reference sheet formula, then keep $\\pi$ exact";
@@ -159,7 +160,7 @@ const PROPORTION = "Set up a proportion between matching parts of similar figure
 const FLAG = "Flag it, skip it, and return with the time left";
 const bestCapstone = (f: { circleGeneral: boolean; solid: boolean; trig: boolean; similar: boolean; timeSink: boolean }): string => f.timeSink ? FLAG : f.circleGeneral ? COMPLETE : f.trig ? MODE : f.solid ? REFSHEET : f.similar ? PROPORTION : FLAG;
 
-export const u9s4: SkillGen = {
+export const u9s4Strategy: SkillGen = {
   make(rng) {
     const kind = rng.pick(["circle", "solid", "trig", "similar", "sink"] as const);
     const n = rng.int(2, 9);
@@ -169,7 +170,7 @@ export const u9s4: SkillGen = {
       solid: `A cone with radius ${n} and height ${m} is filled with water. What is the volume of water, in terms of $\\pi$? Which approach should you start with?`,
       trig: `In a right triangle, $\\sin(${n * 5}^\\circ) = \\frac{${m}}{x}$. What is $x$? Which approach should you start with?`,
       similar: `Triangle $ABC$ is similar to triangle $DEF$, with $AB = ${n}$ and $DE = ${n + m}$. If $BC = ${m + 3}$, what is $EF$? Which approach should you start with?`,
-      sink: `A multi-step question combines a circle, a system of two quadratics and a rational function, and you have used ${70 - n} of your ${70} minutes with ${n + m} questions left. What is the best next move?`
+      sink: `A multi-step question combines a circle, a system of two quadratics and a rational function, and you have used ${35 - n} of the 35 minutes in this module with ${n + m} questions left. What is the best next move?`
     };
     const f = { circleGeneral: kind === "circle", solid: kind === "solid", trig: kind === "trig", similar: kind === "similar", timeSink: kind === "sink" };
     const key = bestCapstone(f);
@@ -180,5 +181,11 @@ export const u9s4: SkillGen = {
     const q = metaOf(p).params;
     return p.choices?.find((c) => c.isCorrect)?.label === bestCapstone(q as { circleGeneral: boolean; solid: boolean; trig: boolean; similar: boolean; timeSink: boolean }) && choiceIntegrity(p);
   }
+};
+
+/** Practice: about two full problems for every strategy question. Phone drills keep the short strategy questions. */
+export const u9s4: SkillGen = {
+  make: (rng, surface) => (surface !== "drill" && rng.int(1, 3) > 1 ? u9s4Full : u9s4Strategy).make(rng, surface),
+  verify: (p) => (p.variant?.startsWith("math-") ? u9s4Full : u9s4Strategy).verify(p)
 };
 void lin;

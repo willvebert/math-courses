@@ -10,7 +10,8 @@ import { u5s1, u5s2, u5s3, u5s4, u5s5, u5s6 } from "./u5.ts";
 import { u6s1, u6s2, u6s3, u6s4, u6s5 } from "./u6.ts";
 import { u7s1, u7s2, u7s3, u7s4, u7s5 } from "./u7.ts";
 import { u8s1, u8s2, u8s3, u8s4, u8s5 } from "./u8.ts";
-import { u9s1, u9s2, u9s3, u9s4 } from "./u9.ts";
+import { u9s1, u9s2, u9s3, u9s4, u9s4Strategy } from "./u9.ts";
+import { u9s4Full } from "./capstone.ts";
 import { HARD_PREFIX, HARD_SKILLS, hardGen } from "./hard.ts";
 import { u2s5Math, u4s7Math, u9s4Math } from "./test-math.ts";
 import { u3s1, u3s2, u3s3, u3s4, u3s5, u3s6, u3s7 } from "./u3.ts";
@@ -94,7 +95,22 @@ const isOwnUnitSeed = (seed: number): boolean => seed % MARK_MOD === MARK;
 /** Seed for a strategy skill on its own unit check (keeps the strategy question). */
 export const ownUnitSeed = (seed: number): number => seed - (seed % MARK_MOD) + MARK;
 /** Seed for any other test (never the strategy question, never a reserved hard question). */
-export const testSeed = (seed: number): number => (isOwnUnitSeed(seed) ? seed + 1 : plainSeed(seed));
+export const testSeed = (seed: number): number => (isOwnUnitSeed(seed) || isFullSeed(seed) ? seed + 1 : plainSeed(seed));
+
+/** The Unit 9 check asks one full capstone problem. Its mark is as rare as the hard mark, for the same reason. */
+export const CAPSTONE_SKILL = "U9.S4";
+const FULL_MARK = 13;
+export const isFullSeed = (seed: number): boolean => seed % 65536 === FULL_MARK;
+export const fullSeed = (seed: number): number => seed - (seed % 65536) + FULL_MARK;
+/** `GenerateOptions.variant` values that ask for one kind of capstone question on a surface other than `exam`. */
+export const FULL_VARIANT = "full";
+export const STRATEGY_VARIANT = "strategy";
+/** The capstone generator for an own-unit question, or `undefined` for practice and every other test. */
+function capstoneGen(seed: number, options: GenerateOptions): SkillGen | undefined {
+  const exam = options.surface === "exam";
+  if (options.variant === FULL_VARIANT || (exam && isFullSeed(seed))) return u9s4Full;
+  return options.variant === STRATEGY_VARIANT || (exam && isOwnUnitSeed(seed)) ? u9s4Strategy : undefined;
+}
 
 /** Reserved level 6–7 places in the hard module carry their own, much rarer seed mark, for the same reason. */
 const HARD_MOD = 65536;
@@ -129,7 +145,8 @@ export function generateSkill(skillId: string, seed: number, options: GenerateOp
   if (onTest && skillId === PACING_SKILL) return generateSkill(PACING_STAND_IN, seed, options);
   const base = GENERATORS[skillId];
   if (!base) throw new Error(`SAT generator for ${skillId} is not implemented yet.`);
-  const gen = hard ? hard : !onTest ? base : (MATH_ON_TESTS[skillId] ?? withoutMode(base));
+  const capstone = skillId === CAPSTONE_SKILL ? capstoneGen(seed, options) : undefined;
+  const gen = capstone ?? (hard ? hard : !onTest ? base : (MATH_ON_TESTS[skillId] ?? withoutMode(base)));
   const rng = createRng(deriveSeed("sat", skillId, seed));
   try {
     return finish(skillId, seed, surface, rng, gen.make(rng, surface));
@@ -140,6 +157,6 @@ export function generateSkill(skillId: string, seed: number, options: GenerateOp
 
 /** Independent answer check for a generated item. */
 export function verifyItem(p: ProblemObject): boolean {
-  const gen = p.variant?.startsWith(HARD_PREFIX) ? HARD_GENERATORS[p.skillId] : p.variant?.startsWith("math-") ? MATH_ON_TESTS[p.skillId] : GENERATORS[p.skillId];
+  const gen = p.variant?.startsWith(HARD_PREFIX) ? HARD_GENERATORS[p.skillId] : p.variant?.startsWith("math-") && p.skillId !== CAPSTONE_SKILL ? MATH_ON_TESTS[p.skillId] : GENERATORS[p.skillId];
   return gen ? gen.verify(p) : false;
 }
