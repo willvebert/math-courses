@@ -102,9 +102,9 @@ function assessments(): AssessmentConfig[] {
     const items = units.length * 5;
     mk({ id, type: "checkin", title, skillIds: skillIdsOfUnits(units), itemCount: items, timeLimitMinutes: Math.ceil((items * 67) / 60) });
   };
-  cumulative("CUM1", "Cumulative Test 1 (U0–U3)", 3);
-  cumulative("CUM2", "Cumulative Test 2 (U0–U6)", 6);
-  cumulative("CUM3", "Cumulative Test 3 (U0–U8)", 8);
+  cumulative("CUM1", "Cumulative Test 1 (Units 1–3)", 3);
+  cumulative("CUM2", "Cumulative Test 2 (Units 1–6)", 6);
+  cumulative("CUM3", "Cumulative Test 3 (Units 1–8)", 8);
   for (let i = 1; i <= 6; i++) {
     mk({
       id: `MOCK${i}`,

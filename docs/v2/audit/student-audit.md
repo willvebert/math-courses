@@ -1,5 +1,7 @@
 <!-- Evidence file. Where this and docs/v2/06-fix-plan-handoff.md differ, the handoff wins. Findings describe the uncommitted project as of 2026-12-21. -->
 
+> **Status note:** this audit describes the courses before the fixes. For what is done and what is left, see section 0 of [the fix plan](../06-fix-plan-handoff.md).
+
 # Math Courses student audit
 
 Dec 23, 2026 · @Will

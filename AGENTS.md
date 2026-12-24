@@ -17,7 +17,7 @@ The v1 static platform (`core/`, per-course `*.js`, `server/worker.js`) was remo
 
 ## 2. Specifications (`docs/`)
 
-**Current work:** `docs/v2/06-fix-plan-handoff.md` holds the active fix plan, its order and the approval points. Read it before starting any fix. Evidence is in `docs/v2/audit/student-audit.md`.
+**Current work:** `docs/v2/06-fix-plan-handoff.md` holds the active fix plan. Section 0 lists what is done, what is left and the approval points. Read it before starting any fix. Evidence is in `docs/v2/audit/student-audit.md`.
 
 Read the relevant spec before changing the platform or authoring a cartridge, in this order:
 1. `docs/v2/v2-handoff.md`: post-spec decisions and verified repo facts. **Wins over every other spec where they disagree.**

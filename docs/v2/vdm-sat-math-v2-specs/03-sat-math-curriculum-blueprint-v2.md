@@ -211,7 +211,7 @@ Every `misconceptionTag` returned by `engine.ts` and every `units[u].defaultWatc
 45. `margin_of_error_bounds`: "A plausible population value lies inside $\text{estimate} \pm \text{margin of error}$; larger samples shrink the margin of error."
 46. `scale_area_forgot_square`: "If similar lengths scale by $k$, perimeters scale by $k$, areas scale by $k^2$, and volumes scale by $k^3$."
 47. `trig_opp_adj_swap`: "Check which acute angle is referenced before labeling Opposite and Adjacent; $\sin x^\circ = \cos(90^\circ - x^\circ)$."
-48. `desmos_deg_rad_mismatch`: "Bluebook Desmos resets to **Degrees** on every reload — click the wrench menu to switch to **Radians** for radian trig problems."
+48. `desmos_deg_rad_mismatch`: "Bluebook Desmos can open in **Degrees** or **Radians** — click the wrench menu to switch to **Radians** for radian trig problems."
 49. `circle_radius_not_squared`: "In $(x - h)^2 + (y - k)^2 = r^2$, the right side is $r^2$, so take the square root to get the radius $r$ (and double for diameter)."
 50. `circle_center_sign_flip`: "In $(x - h)^2 + (y - k)^2 = r^2$, flip the signs inside the parentheses to read the center $(h, k)$."
 51. `inscribed_vs_central_half`: "An inscribed angle measures *half* its intercepted arc, while a central angle equals its intercepted arc."

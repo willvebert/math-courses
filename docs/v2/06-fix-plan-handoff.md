@@ -4,42 +4,78 @@
 **Owner:** Will, who runs a tutoring company
 **Read next:** `AGENTS.md`, then `docs/v2/v2-handoff.md` (decisions 12 to 19). Evidence is in `docs/v2/audit/student-audit.md`.
 
-## 0. Progress and current order (updated 2026-12-23)
+## 0. Where things stand (updated 2026-12-23)
 
-**Done and combined on branch `fix-plan` (local, not pushed):**
-- The clean-start checks, and removal of the `longDrill` check.
-- Item 1, SAT part: strategy questions are off every SAT test except the skill's own unit check.
-- Item 2, parts 1 to 4: ACT ratings approved and applied; 11 level 6 and 7 question types added (`courses/act-math/generators/hard.ts`); five ACT question types that were too close to official questions replaced. Records: `audit/act-rerating-table.md`, `audit/act-hard-question-samples.md`, `audit/act-replacement-samples.md`.
-- Item 2, part 5; item 1, ACT part; item 6: ACT mocks place questions by level and official position with at least four level 6 or 7 questions in the last seven scored places (raise `HARD_LATE_MIN` in `courses/act-math/mocks.ts` as more types are written), no question appears twice on a mock or cumulative test, strategy questions are off cumulative tests and other units' checks, and lesson 8.2 uses 45 questions. The lesson 1.7 example that was too close to an official question is replaced. Record: `audit/act-mock-samples.md`.
-- Item 15, ACT parts: wrong or unfinished math, lesson notes and the 5.1 and 7.2 labs, plus an automatic step check (`tests/act/act-step-accuracy.test.ts`). Record: `audit/act-fix-samples.md`.
-- Item 5, ACT part: lesson 8.2 has four full-problem types at levels 5 to 7 (`courses/act-math/generators/late.ts`) beside its strategy questions. They stay off mocks, cumulative tests, placement and phone drills. Record: `audit/act-8-2-samples.md`.
-- Item 4: 12 of 22 SAT hard-module questions are level 6 or 7, with 21 new types (`courses/sat-math/generators/hard.ts`). Record: `audit/sat-test-samples.md`.
-- Items 9, 10 and 11: unfinished answers, answer formats, and exact questions saved for review. Checked in a browser.
-- Item 20, part: the 16 Prealgebra and Algebra 1 rewrites. Record: `audit/lesson-rewrite-samples.md`. Blank lines now show as paragraph breaks, and math in skill titles displays instead of raw code.
+**Start here in a new session.** Round 2 is finished except ACT figures. All finished work is combined and committed on the local branch `fix-plan`. Nothing is pushed, `main` is unchanged, and the live site does not have any of this yet.
 
-**Round 2.** Each track does one item at a time and stops at every approval point.
+- **Checks on the combined version:** `npm run typecheck` and `npm run build` pass, and 1,613 tests pass with 1 skipped. All four built course files load, and every test in them can be built.
+- **Old branches:** every `claude/…` branch from rounds 1 and 2 is fully merged into `fix-plan`. Do not continue work on them. Cut new branches from `fix-plan`.
+- **Next task:** the ACT figures plan (item 3), or the 27 Prealgebra "spot the mistake" lessons, whichever the owner picks. Both need a short plan and approval first.
 
-| Track | Items, in order | Files it may change |
+### Status of every item
+
+| Item | Status | Record or remaining work |
 | --- | --- | --- |
-| Core course fixes | 15, 16, 12, then 13 (Prealgebra and Algebra 1 parts), the lab repairs in 24 | `courses/prealgebra/`, `courses/algebra1/` except `config.ts`, their tests |
-| Test access and tools | 8, 14, then mock scoring by question level | `packages/`, `server/`, calculator and access settings in `courses/*/config.ts`, their tests |
-| SAT | 15 and 24 (SAT parts), the SAT spec gaps below, 5 (SAT 9.4), then 3 (SAT figures) | `courses/sat-math/` (in `config.ts`, only question counts and area mixes, not calculator settings), their tests |
-| ACT | 7 and 3 | `courses/act-math/` except `config.ts`, their tests, this file |
+| 1. Strategy questions on tests | Done | They stay only in lessons, practice and the skill's own unit check |
+| 2. ACT ratings and hard questions | Done | `audit/act-rerating-table.md`, `audit/act-hard-question-samples.md`, `audit/act-replacement-samples.md`, `audit/act-mock-samples.md` |
+| 3. Figures | SAT done, **ACT open** | SAT: `audit/sat-figure-samples.html`; about 4 figures, graphs or tables per 22-question mock module. ACT questions still have none; its spec says about a third of real questions have one |
+| 4. SAT hard module | Done | `audit/sat-test-samples.md` |
+| 5. Full problems in SAT 9.4 and ACT 8.2 | Done | `audit/sat-round2-samples.md`, `audit/act-8-2-samples.md` |
+| 6. ACT 8.2 test format | Done | Uses 45 questions |
+| 7. Longer late ACT questions | Done | Median after question 28 went from 33 to 38 words. `audit/act-longer-question-samples.md` |
+| 8. Calculators on tests | Done | SAT and ACT tests offer Desmos; core tests open it only on questions that ask for a rounded decimal |
+| 9, 10, 11. Unfinished answers, answer formats, test review | Done | Checked in a browser |
+| 12. Giveaways | Done | `audit/core-fix-samples.md`. One related gap is under "Found along the way" |
+| 13. More questions | Done | 17 Prealgebra and Algebra 1 skills now have at least 44 each |
+| 14. Midterm and finals | Done | Tutors open the Prealgebra Final and the Algebra 1 Midterm and Final for one student, one attempt per opening. SAT and ACT have no Final (v2-handoff decision 20) |
+| 15. Wrong math | Done | `audit/act-fix-samples.md`, `audit/core-fix-samples.md`, `audit/sat-round2-samples.md` |
+| 16. Algebra 1 7.6 failure | Done | |
+| 17. Second hints (SAT, ACT) | **Open** | |
+| 18. Why each ACT wrong choice is wrong | **Open** | |
+| 19. Worked solutions with the actual numbers | **Open** | |
+| 20. Lesson rewrites and trims | **Partly done** | 16 of 23 rewrites done (`audit/lesson-rewrite-samples.md`). Left: 7 SAT and ACT rewrites and the 72 trims |
+| 21. Lesson pictures | **Open** | |
+| 22. Links to earlier skills after three misses | **Open** | |
+| 23. Predictions in Prealgebra and Algebra 1 labs | **Open** | |
+| 24. Lab repairs | Done | Prealgebra, Algebra 1, SAT and ACT |
+| 25, 26. Long math on phones; Algebra 1 readiness check | **Open** | |
+| 27 to 33. App items in Step 4 | **Open** | Item 30 also needs the owner to approve section 7 |
+| 34. Desmos degrees or radians | Done | Course and spec both say to check the setting every time |
 
-Each track works on its own branch cut from `fix-plan`, and the branches are merged back only when the owner says so. Only the ACT track edits this file.
+The SAT spec gaps (Module 1 levels, typed answers, hard-module, placement and Gauntlet mixes) and SAT mock scoring by question level are also done.
 
-**Passed on from round 1:**
-- Test access track: mock scoring uses each skill's middle level, not the question's own level, so level 6 and 7 questions do not get full weight.
-- SAT track, the SAT spec gaps: Module 1 has no level 6 or 7 questions (spec: 4), the typed-answer split between modules is reversed, some hard modules have 3 calculator-resistant questions (spec: at least 4), and the placement and Hard Module 2 Gauntlet area mixes differ from the spec.
-- Prealgebra `U5.S1` prints its answer; the example in `U7.S3` is sometimes the answer, and it never says to enter two numbers; `U4.S4` and `U6.S2` never ask for lowest terms.
-- Algebra 1 `U9.S1`: the "Spot the Unsorted Quartile Error" title does not match its mistake.
+### SAT mock scores, measured on the combined version
 
-- When the branches are combined: the ACT cumulative test titles in `courses/act-math/config.ts` still say "U0–U3", "U0–U6" and "U0–U8"; Unit 0 is no longer on them. Measure SAT scores again after question-level scoring and the harder Module 1 are together.
-- In 27 of 51 Prealgebra lessons, the "spot the mistake" activity names the wrong line. No track has this yet.
+I simulated 750 students at each of ten true levels, on 30 mocks. The average score was within 9 points of the true level from 300 to 750, and 8 in 10 students scored within about 60 points of it, or up to 80 at the lowest level. Students at 500 reached the harder module 41% of the time, and at 550, 76%. This tests the app's own scoring model, not agreement with real SAT scores.
 
-**After round 2:** items 17 to 19 and 22 (hints, worked solutions, links to earlier skills), the 7 SAT and ACT lesson rewrites, the 72 trims, labs and pictures, then the app items in Step 4.
+### Suggested order for what is left
 
-**Known test quirk:** slow tests can go past their 5-second limit in a full run on a busy computer, most often the Algebra 1 "strict KaTeX" test. Use `npx vitest run --maxWorkers=3`, rerun any timeout alone, and do not raise the limit.
+1. The 27 Prealgebra "spot the mistake" lessons, below. They tell students the wrong thing.
+2. ACT figures (item 3).
+3. Items 17, 18, 19 and 22: hints, wrong-choice explanations, worked solutions, links to earlier skills.
+4. The 7 SAT and ACT lesson rewrites, the 72 trims, then items 21, 23, 25 and 26.
+5. The app items, 27 to 33.
+
+### Found along the way, not fixed
+
+- **Prealgebra "spot the mistake":** in 27 of 51 lessons the activity names the wrong line. In Prealgebra and Algebra 1, the correct reason is also always listed first.
+- **Figure position:** figures appear below the question text in every course. The SAT spec wants them above. This is shared code in `packages/core/`.
+- **Word-problem help:** opening it is not recorded as using help.
+- **Problem-report order:** the test in `tests/worker/staff.test.ts` sometimes fails because two reports saved at the same instant can swap places. The fix belongs in `server/`.
+- **Algebra 1 9.2:** the right answer to "which pair" questions is often the longest choice.
+- **Prealgebra 8.1:** "Where does the point lie?" offers an axis only when it is the answer.
+- **Prealgebra 3.5, 4.3, 5.4 and 8.4:** wrong phone choices still come from other questions.
+- **SAT Module 1 Accuracy Sprint (`MOD1A`):** about 12 typed answers; the spec says 6.
+- **SAT 9.4, similar solids:** the answer is C about 3 times in 4.
+- **Algebra 1 9.1:** the Quick Check is slightly too wide on phones.
+
+### Before this goes live
+
+- Look at the new work in the signed-in app, on a computer and a phone: SAT 9.4 and the SAT figures, ACT 8.2, and the new Prealgebra and Algebra 1 questions. These have passed tests but have not been seen there.
+- The SAT level changes and scoring by question level must go live together. On `fix-plan`, they are together.
+- Pushing to `main` updates the live site. Do it only when the owner explicitly asks.
+
+**Known test quirk:** slow tests can pass their 5-second limit in a full run on a busy computer. Use `npx vitest run --maxWorkers=3` after the build finishes, rerun any timeout alone, and do not raise the limit.
 
 ## 1. The goal
 
@@ -71,50 +107,21 @@ No fix may make the math easier, shorten the reasoning, remove a proper math ter
 7. Never put official or commercial test questions in the repo.
 8. The counts below came from sampled questions on 2026-12-23. Measure again before and after each fix.
 
-## 5. Start here
+## 5. Where to look in the code
 
-### Before Step 1: confirm a clean start
+The clean-start checks and the ACT re-rating, which used to be described here, are finished. The re-rating record is `audit/act-rerating-table.md`.
 
-- Confirm the owner's earlier changes are committed. If not, stop and ask.
-- Run the three checks above and record the results. On 2026-12-23, a cloud copy with the owner's changes, but without `cartridge-quality-gate.test.ts`, passed type checks and 1,046 tests with 1 skipped. The build was not rerun that day.
-- In `tests/ui/cartridge-quality-gate.test.ts`, remove the strict check that rejects drill questions of 35 words or more (`longDrill`). It conflicts with the rule in section 2.
-
-### First task: re-rate the ACT questions (item 2)
-
-**Why:** each question template carries a 1 to 7 `level` typed in by its author. The levels were not taken from ACT or student results. The mock builder sorts by that number alone.
-
-**What is known:**
-- Levels are set in `courses/act-math/generators/u*.ts`. `finish()` in `generators/kit.ts` copies `level` to `band`. `buildMock()` in `mocks.ts` sorts by `band`.
-- Only three skills ever reach level 6: `U1.S7`, `U8.S1` and `U8.S2`. None reaches 7. `U8.S2` is strategy and is not drawn for mocks.
-- Of 2,520 sampled questions, 286 had fewer steps than their level calls for. They are in `U2.S4`, `U4.S6`, `U5.S2`, `U5.S3`, `U5.S6`, `U6.S1`, `U6.S2`, `U6.S3`, `U7.S2`, `U7.S3` and `U8.S2`.
-- In 126 sampled questions at scored positions 35 to 41, 20 took 2 steps and 106 took 3. None took 4.
-- Better evidence already exists: `docs/v2/vdm-act-math-v2-specs/02` §5 lists where each skill appeared on four official forms, and `07` §2 and §4 give question length and steps by position. No ACT course code uses the position data.
-
-**Do this:**
-1. List every template with its skill, current level, actual step count, the skill's average position on the official forms, a proposed level and a one-line reason.
-2. Mark weak evidence. Some skills appeared only once in 164 questions, and a skill's average position does not rate one template.
-3. **Stop. Show the owner the table and sample questions.** Change nothing until he approves.
-4. Apply the approved levels. Then write the missing level 6 and 7 questions, with sample approval before adding them.
-5. Update the mock builder to use position as well as level, as `06` §6 of the ACT spec describes, and to reserve late places for the hardest questions.
-
-### Where the other Step 1 items live
-
-| Item | Where to look |
-| --- | --- |
-| 1. Strategy questions on tests | SAT: skills `U2.S5`, `U4.S7`, `U9.S4` and `U0.S1`; `courses/sat-math/assemble.ts`. ACT: `U0.*` and `U8.S2` in `buildCumulative()`, `courses/act-math/mocks.ts`. |
-| 3. Figures | SAT drawing tools in `courses/sat-math/visuals.ts` are not used by questions. ACT has no drawing file yet. |
-| 4. SAT hard module | `realize()` in `courses/sat-math/assemble.ts` accepts the first question in a wide range |
-| 5 and 6. Hardest lessons, old test format | `courses/sat-math/generators/u9.ts`; `courses/act-math/generators/u8.ts` |
-| 8. Calculator missing on tests | `packages/core/exam/build.ts` gives a test with no sections an empty tool list; also `packages/core/tools/resolve.ts` |
-
-Other useful starting points:
-- **Algebra 1 7.6 failure (item 16):** seeds 10971 and 3151762 with `surface: "study"`.
+- **ACT questions:** `courses/act-math/generators/`. `hard.ts` has one level 6 or 7 type per skill, `long.ts` the longer late types, `late.ts` the full problems for 8.2. Mocks are built in `courses/act-math/mocks.ts`.
+- **ACT figures (item 3):** no ACT question has a figure yet. The SAT version is the model: `courses/sat-math/visuals.ts` and `tests/sat/sat-figures.test.ts`.
+- **SAT tests:** `courses/sat-math/assemble.ts`; hard types in `courses/sat-math/generators/hard.ts`.
+- **Tutor-opened tests:** `tests/ui/tutor-opened-tests.test.tsx` shows the expected behavior.
 - **Two Quick Checks (item 28):** `courses/sat-math/lessons/kit.ts` and `courses/act-math/lessons/kit.ts` each add an `inline-check`, and `packages/core/lessons/LessonView.tsx` adds another.
 - **Placement (item 30):** message in `packages/core/app/exam/ExamApp.tsx`; rules in `packages/math-kernel/src/learning/unit-access.ts`. `packages/contracts/src/course-config.ts` currently forbids an adaptive placement test from opening units.
+- **Built files:** `vite.config.ts` splits the SAT and ACT question generators into their own files to stay inside the size limit. The ACT helpers must stay with the late questions, or the built course will not load.
 
 ## 6. The full plan
 
-In this section, "your" means the owner's, and "I" and "my" mean Claude during the audit.
+This is the original audit plan. **Many items are done; see the status table in section 0.** The evidence describes the courses before the fixes. In this section, "your" means the owner's, and "I" and "my" mean Claude during the audit.
 
 ### Step 1: Bring the test prep up to the real tests
 

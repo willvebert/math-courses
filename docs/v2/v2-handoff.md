@@ -42,6 +42,9 @@ Where this file and the specs disagree, this file wins.
 17. **Untimed first pass (2026-12-23):** SAT and ACT unit checks may be taken untimed, and the attempt is marked untimed. A timed pass is required before the app calls a student test-ready. Mocks stay timed, with approved extra time.
 18. **Prealgebra formula sheet (2026-12-23):** never available on a test. It may be offered in Practice.
 19. **Difficulty ratings are unproven (2026-12-23):** the ACT `level` and SAT `band` values were typed in by the template's author. Do not treat them as evidence of real test difficulty. Re-rate ACT first, as described in `06-fix-plan-handoff.md`.
+20. **No SAT or ACT Final (2026-12-23, supersedes `FINAL` in the SAT spec):** the full practice tests are the final, 2 for the SAT and 6 for the ACT, and all are open to students. Tutors do not get paper versions of them.
+21. **Tutor-opened tests (2026-12-23):** a tutor opens the Prealgebra Final, Algebra 1 Midterm or Algebra 1 Final for one student, for one attempt per opening. It uses the existing override table, so there is no database change. Only staff can print Papers A to C.
+22. **SAT mock scoring by question level (2026-12-23):** routing and scores use the level and type of the question the student saw. New scores record the method as version 2. Older scores are kept, with a note.
 
 ## 3. Verified repo facts (as of `main` @ d3ddd71)
 

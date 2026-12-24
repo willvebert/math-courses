@@ -2,7 +2,7 @@
 
 ## Step 1: false statements, broken text, giveaways and labs
 
-**Status:** approved by the owner and built on 2026-12-23, on branch `claude/sat-round2-22e448`.
+**Status:** approved by the owner and built on 2026-12-23, now combined on `fix-plan`.
 
 **How it was checked:**
 
@@ -229,7 +229,7 @@ The answer is in bold. Numbers changed only where the old question showed "+ 0" 
 
 ## Step 2: SAT spec gaps
 
-**Status:** approved by the owner and built on 2026-12-23, on branch `claude/sat-round2-22e448`. It should go live together with the scoring-by-question-level fix, because Module 1 now has harder questions.
+**Status:** approved by the owner and built on 2026-12-23, now combined on `fix-plan`. It should go live together with the scoring-by-question-level fix, because Module 1 now has harder questions.
 
 No question was rewritten. Only the choice of questions for each test changed.
 
@@ -289,7 +289,7 @@ No question was rewritten. Only the choice of questions for each test changed.
 
 ## Step 3: lesson 9.4
 
-**Status:** approved by the owner and built on 2026-12-23, on branch `claude/sat-round2-22e448`.
+**Status:** approved by the owner and built on 2026-12-23, now combined on `fix-plan`.
 
 | | Before | Now |
 | --- | --- | --- |

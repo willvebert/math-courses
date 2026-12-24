@@ -55,7 +55,7 @@ Opening the floating `#calc` Desmos drawer during **Study / Practice** displays 
 
 | # | Desmos Trap | Why Students Lose Points | Counter-Habit Taught |
 | :--- | :--- | :--- | :--- |
-| **T1** | **DEG / RAD Wrench Reset** | Bluebook Desmos resets to **Degrees** on every reload; radian trig returns wrong decimals. | Check wrench icon before typing `sin`, `cos`, or `tan`. |
+| **T1** | **DEG / RAD Wrench Reset** | Bluebook Desmos can open in **Degrees** or **Radians**; radian trig returns wrong decimals. | Check wrench icon before typing `sin`, `cos`, or `tan`. |
 | **T2** | **Hidden Off-Screen Intersections** | Default `[-10, 10]` window hides large-coordinate roots or a 2nd line–parabola intersection. | Zoom out, use `LHS(x1)~RHS(x1)`, or check degree (quadratics/circles can have **2** intersections!). |
 | **T3** | **Non-$x$ Slider Hijack** | Typing `3p + 7 = 19` creates a slider `p = 1` instead of solving. | Rename single solve-for variable to `x` (or use `~` regression: `3p + 7 ~ 19`). |
 | **T4** | **Fake Equivalence Match & Hidden Holes** | Two expressions match at $x = 0, 1$, or Desmos draws a solid line over a removable hole in $\frac{x^2-4}{x-2}$. | Pan across multiple quadrants + factor/check excluded denominator restrictions algebraically (`U3.S7`). |
