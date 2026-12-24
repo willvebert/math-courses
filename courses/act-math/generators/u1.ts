@@ -1,7 +1,7 @@
 /** Unit 1 generators: numbers, ratios, percent & rates (7 skills). Every wrong choice runs a named flawed procedure (`errs`). */
 import { Rational } from "@vdm/math-kernel";
-import { R, enough, enoughRecipes, faded, gcd, metaOf, numKey, sample, scaffold, textKey, tracesMatch, wrongsOf, type Draft, type SkillGen } from "./kit.ts";
-import { attempt, numDraft, readItem, told } from "./build.ts";
+import { R, enough, enoughRecipes, faded, gcd, metaOf, numKey, redraw, scaffold, textKey, tracesMatch, wrongsOf, type Draft, type SkillGen } from "./kit.ts";
+import { attempt, numDraft, readItem } from "./build.ts";
 import { exact, nonzero, num, par } from "./util.ts";
 
 const ord = (n: number): string => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
@@ -58,19 +58,19 @@ export const u1s1: SkillGen = {
         const L = c.length, key = full + extra;
         return numDraft({
           variant: "digitSum", level: 5, steps: 3, closer: "what", key, params: q, errs: s1Sum,
-          specs: told([
+          specs: [
             { why: "fullOnly", tag: "answered_intermediate_value", trace: "Added the full blocks and left out the extra digits.", recipe: "stop-early" },
             { why: "roundUp", tag: "repeating_cycle_off_by_one", trace: "Counted the last, partial block as a full block.", recipe: "wrong-base" },
             { why: "oneMore", tag: "repeating_cycle_off_by_one", trace: "Added one digit too many.", recipe: "off-by-one" },
             { why: "oneLess", tag: "repeating_cycle_off_by_one", trace: "Added one digit too few.", recipe: "missing-term" },
             { why: "fromEnd", tag: "repeating_cycle_off_by_one", trace: "Took the extra digits from the end of the block instead of the start.", recipe: "inverted" },
             { why: "remainder", tag: "answered_intermediate_value", trace: "Added the remainder itself instead of the digits it points to.", recipe: "read-input" }
-          ]),
+          ],
           stem: `When $\\frac{${q.a}}{${q.d}}$ is written as a decimal, its digits repeat. What is the sum of the first ${q.n} digits to the right of the decimal point?`,
           solution: [
             { latex: `\\frac{${q.a}}{${q.d}} = 0.\\overline{${c.join("")}}`, annotation: `The block has ${L} digits, and their sum is ${addUp(c)}.` },
             { latex: `${q.n} = ${f}(${L})${m === 0 ? "" : ` + ${m}`}`, annotation: `The first ${q.n} digits are ${m === 0 ? `exactly ${f} full blocks` : `${f} full blocks and ${m} extra ${m === 1 ? "digit" : "digits"} from the start of the block`}.` },
-            { latex: `${f}(${addUp(c)})${m === 0 ? "" : ` + ${extra}`} = ${key}`, annotation: m === 0 ? "Multiply the number of blocks by the sum of one block." : "Add the full blocks and the extra digits." }
+            { latex: `${f}(${addUp(c)})${extra === 0 ? "" : ` + ${extra}`} = ${key}`, annotation: m === 0 ? "Multiply the number of blocks by the sum of one block." : "Add the full blocks and the extra digits." }
           ],
           hints: ["Find the repeating block and add its digits.", `How many full blocks fit in ${q.n} digits, and how many digits are left over?`]
         });
@@ -84,7 +84,7 @@ export const u1s1: SkillGen = {
       const R0 = REFILLS[q.w]!;
       return numDraft({
         variant: "refill", level: 5, steps: 3, closer: "howmany", modeling: true, key: M, params: q, errs: s1Refill,
-        specs: told([
+        specs: [
           { why: "lastOnly", tag: "answered_intermediate_value", trace: "Stopped after undoing the last step.", recipe: "stop-early" },
           { why: "noFirst", tag: "answered_intermediate_value", trace: "Stopped before undoing the first step.", recipe: "read-input" },
           { why: "removed", tag: "wrong_target_quantity", trace: `Found how many ${R0.item} were removed in all, not how many there were at the start.`, recipe: "wrong-side" },
@@ -92,7 +92,7 @@ export const u1s1: SkillGen = {
           { why: "addAgain", tag: "answered_intermediate_value", trace: `Added the extra ${R0.item} again instead of taking them away.`, recipe: "sign-slip" },
           { why: "wrongOrder", tag: "fraction_of_remainder_vs_original", trace: "Undid the steps in the wrong order.", recipe: "inverted" },
           { why: "early", tag: "fraction_of_remainder_vs_original", trace: `Took away the added ${R0.item} before undoing the last step.`, recipe: "wrong-base" }
-        ]),
+        ],
         stem: R0.stem(fr(q.a), fr(q.b), q.c, q.X),
         solution: [
           { latex: `${q.X} \\div \\left(1 - \\frac{1}{${q.b}}\\right) = ${mid}`, annotation: `Work backward. The ${q.X} left are ${q.b - 1} of ${q.b} equal parts of the number before the last step.` },
@@ -145,7 +145,7 @@ export const u1s2: SkillGen = {
   make(rng) {
     if (rng.int(0, 1) === 0) {
       const map = pickMap(rng);
-      return sample<Draft>(() => {
+      return redraw(rng, (rng) => {
         const px = rng.int(0, 1);
         const target = rng.int(0, 1);
         const picks = rng.shuffle(PARITY_POOL).slice(0, 4);
@@ -155,22 +155,19 @@ export const u1s2: SkillGen = {
         const q = { px, target, map, key: rename(must[0]![0], map), wrong: wrong.map(([e]) => rename(e, map)) };
         const choices = { key: textKey("latex", q.key), wrong: wrong.map(([e, f], i) => {
           const py = [0, 1].find((v) => ((f(px + 2, v + 2) % 2) + 2) % 2 !== target) as number;
-          return { latex: rename(e, map), tag: "must_be_true_single_example", why: `w${i}`, trace: `Checked a case where it works but missed ${map.y} = ${py}, where it is ${target === 1 ? "even" : "odd"}.`, fb: "One example that works does not prove it must be true.", recipe: "overgeneralize" as const };
+          return { latex: rename(e, map), tag: "must_be_true_single_example", why: `w${i}`, trace: `With $${map.x} = ${px + 2}$ and $${map.y} = ${py + 2}$, $${rename(e, map)} = ${f(px + 2, py + 2)}$, which is ${target === 1 ? 'even' : 'odd'}. One example that fails is enough to rule it out.`, recipe: "overgeneralize" as const };
         }) };
         return {
           stem: `If $${map.x}$ is ${px === 1 ? "an odd" : "an even"} integer and $${map.y}$ is an integer, which of the following must be ${target === 1 ? "odd" : "even"}?`,
           variant: "parity", level: 3, steps: 2, closer: "which", mode: "expression", recipeExempt: true, answer: q.key, choices,
           solution: [
-            { annotation: `Test an ${px === 1 ? "odd" : "even"} $${map.x}$ with an even $${map.y}$, then with an odd $${map.y}$.` },
-            { latex: q.key, annotation: `Only this expression is always ${target === 1 ? "odd" : "even"}.` }
-          ],
-          hints: [`Try $${map.y} = 0$ and $${map.y} = 1$ in every choice before you commit.`], params: { variant: "parity", ...q }
+              { latex: `${q.key} = ${must[0]![1](px + 2, 2)}`, annotation: `Test $${map.x} = ${px + 2}$ with an even value, $${map.y} = 2$.` },
+              { latex: `${q.key} = ${must[0]![1](px + 2, 3)}`, annotation: `Test $${map.x} = ${px + 2}$ with an odd value, $${map.y} = 3$.` },
+              { latex: `${q.key}`, annotation: `Both results are ${target === 1 ? 'odd' : 'even'}. Only odd or even matters here, so these two tests cover every $${map.y}$. Each of the other choices fails one of them.` }
+            ],
+          hints: ["Test every choice with an even number and with an odd number before you commit.", `Let $${map.x} = ${px + 2}$. Try $${map.y} = 2$ and then $${map.y} = 3$ in each choice. Cross out a choice as soon as the result is ${target === 1 ? 'even' : 'odd'}.`], params: { variant: "parity", ...q }
         };
-      }, () => ({
-        stem: "If $x$ is an odd integer and $y$ is an integer, which of the following must be odd?", variant: "parity", level: 3, steps: 2, closer: "which", mode: "expression", recipeExempt: true, answer: "x + 2y",
-        choices: { key: textKey("latex", "x + 2y"), wrong: [{ latex: "x + y", tag: "must_be_true_single_example", why: "w0", trace: "y odd", recipe: "overgeneralize" }, { latex: "xy", tag: "must_be_true_single_example", why: "w1", trace: "y even", recipe: "overgeneralize" }, { latex: "2x + y", tag: "must_be_true_single_example", why: "w2", trace: "y even", recipe: "overgeneralize" }] },
-        solution: [{ annotation: "x + 2y keeps the parity of x." }], hints: [], params: { variant: "parity", px: 1, target: 1, map: { x: "x", y: "y" }, key: "x + 2y", wrong: ["x + y", "xy", "2x + y"] }
-      }));
+      });
     }
     const map = pickMap(rng);
     const key0 = rng.pick(TRUE_IRR);
@@ -182,9 +179,12 @@ export const u1s2: SkillGen = {
     return {
       stem: `Let $${map.x}$ be a rational number and let $${map.y}$ be an irrational number. Which of the following must be irrational?`,
       variant: "irrational", level: 3, steps: 2, closer: "which", mode: "expression", recipeExempt: true, answer: key,
-      choices: { key: textKey("latex", key), wrong: wrong.map((e, i) => ({ latex: e, tag: why[i] as string, why: `w${i}`, trace: wrong0[i]!.includes("y^2") ? `Missed that ${map.y} = \\sqrt{2} makes ${map.y}^2 rational.` : `Missed that ${map.x} = 0 makes the result 0, which is rational.`, fb: "Try 0 and a root such as $\\sqrt{2}$.", recipe: "overgeneralize" as const })) },
-      solution: [{ annotation: "A rational number plus or minus an irrational number is always irrational." }, { annotation: `The other choices fail for $${map.x} = 0$ or $${map.y} = \\sqrt{2}$.` }],
-      hints: [`Test $${map.x} = 0$ and $${map.y} = \\sqrt{2}$ in each choice.`], params: { variant: "irrational", ...q }
+      choices: { key: textKey("latex", key), wrong: wrong.map((e, i) => ({ latex: e, tag: why[i] as string, why: `w${i}`, trace: wrong0[i] === "y^2" ? `If $${map.y} = \\sqrt{2}$, then $${e} = 2$, which is rational.` : `If $${map.x} = 0$, then $${e} = 0$, which is rational.`, recipe: "overgeneralize" as const })) },
+      solution: [
+              { latex: wrong.map((e, i) => (wrong0[i] === "y^2" ? `${e} = (\\sqrt{2})^2 = 2` : `${e} = 0`)).join(", \\quad "), annotation: `Test $${map.x} = 0$ and $${map.y} = \\sqrt{2}$. These three results are rational, so those choices are out.` },
+              { latex: `${key}`, annotation: `This choice works for every $${map.x}$ and $${map.y}$. If it were rational, you could solve for $${map.y}$ using only rational numbers, and $${map.y}$ would be rational. It is not.` }
+            ],
+      hints: ["To rule out a choice, find one example where the result is rational.", `Put in $${map.x} = 0$ and $${map.y} = \\sqrt{2}$. A result such as 0 or 2 is rational, so cross out any choice that gives one.`], params: { variant: "irrational", ...q }
     };
   },
   verify(p) {
@@ -221,7 +221,7 @@ const TRIPLES: ReadonlyArray<readonly [number, number, number]> = [[3, 4, 5], [5
 export const u1s3: SkillGen = {
   make(rng) {
     if (rng.int(0, 1) === 0) {
-      return sample<Draft>(() => {
+      return redraw(rng, (rng) => {
         const a = rng.pick([2, 3, 4, 5]);
         const k = rng.int(1, 3);
         const m = rng.int(2, 9);
@@ -229,27 +229,25 @@ export const u1s3: SkillGen = {
         if (c > 600) return null;
         const q = { a, k, m, c };
         const choices = { key: numKey(m), wrong: wrongsOf(q, s3Exp, [
-          { why: "neg", tag: "neg_exponent_flips_sign", trace: "Let the negative exponent make the value negative." },
-          { why: "inv", tag: "neg_exponent_flips_sign", trace: "Moved the base to the wrong side of the fraction bar, multiplying instead of dividing.", recipe: "inverted" },
-          { why: "drop", tag: "answered_intermediate_value", trace: "Evaluated only the power and forgot the factor in front." },
-          { why: "minus1", tag: "answered_intermediate_value", trace: "Treated the exponent as -1.", recipe: "read-input" },
-          { why: "prodExp", tag: "neg_exponent_flips_sign", trace: "Read the negative exponent as dividing by the base times the exponent.", recipe: "rule-almost-right" },
-          { why: "timesBoth", tag: "neg_exponent_flips_sign", trace: "Multiplied by the base and the exponent instead of dividing by the power.", recipe: "wrong-operation" },
-          { why: "recip", tag: "neg_exponent_flips_sign", trace: "Divided the power by the coefficient instead of the coefficient by the power.", recipe: "wrong-side" },
-          { why: "negC", tag: "neg_exponent_flips_sign", trace: "Gave the coefficient the sign of the exponent.", recipe: "rule-almost-right" }
+          { why: "neg", tag: "neg_exponent_flips_sign", trace: "This has the wrong sign. A negative exponent gives a fraction, not a negative number." },
+          { why: "inv", tag: "neg_exponent_flips_sign", trace: `This multiplies ${c} by ${a ** k}. The negative exponent means to divide by ${a ** k}.`, recipe: "inverted" },
+          { why: "drop", tag: "answered_intermediate_value", trace: `This is $${a}^{-${k}}$ alone. It still has to be multiplied by ${c}.` },
+          { why: "minus1", tag: "answered_intermediate_value", trace: `This divides by ${a} once, as if the exponent were $-1$. The exponent is $-${k}$.`, recipe: "read-input" },
+          { why: "prodExp", tag: "neg_exponent_flips_sign", trace: `This divides by $${a} \\times ${k}$. An exponent of ${k} means repeated multiplication, $${a}^${k}$.`, recipe: "rule-almost-right" },
+          { why: "timesBoth", tag: "neg_exponent_flips_sign", trace: `This multiplies ${c} by ${a} and by ${k}. The power $${a}^${k}$ belongs in the denominator.`, recipe: "wrong-operation" },
+          { why: "recip", tag: "neg_exponent_flips_sign", trace: `This fraction is upside down. ${c} is divided by ${a ** k}, not the other way around.`, recipe: "wrong-side" },
+          { why: "negC", tag: "neg_exponent_flips_sign", trace: `This is ${c} with a negative sign. The exponent changes the size of the number, not its sign.`, recipe: "rule-almost-right" }
         ]) };
         if (!enoughRecipes(choices)) return null;
         return {
           stem: `A certain quantity is written as $${c} \\cdot ${a}^{-${k}}$. What is the value of the quantity?`,
           variant: "negexp", level: 2, steps: 2, closer: "what", mode: "numeric", answer: String(m), choices,
-          solution: [{ latex: `${a}^{-${k}} = \\frac{1}{${a ** k}}`, annotation: "A negative exponent moves the base across the fraction bar; the value stays positive." }, { latex: `${c} \\cdot \\frac{1}{${a ** k}} = ${m}`, annotation: "Then multiply." }],
-          hints: ["Rewrite the negative exponent as a fraction first."], params: { variant: "negexp", ...q }
+          solution: [
+              { latex: `${a}^{-${k}} = \\frac{1}{${a ** k}}`, annotation: "A negative exponent means 1 over the power. The value stays positive." },
+              { latex: `${c} \\cdot \\frac{1}{${a ** k}} = ${c} \\div ${a ** k} = ${m}`, annotation: `Multiplying by $\\frac{1}{${a ** k}}$ is the same as dividing by ${a ** k}.` }
+            ],
+          hints: ["Rewrite the negative exponent as a fraction first.", `Write $${a}^{-${k}}$ as $${k === 1 ? `\\frac{1}{${a}}` : `\\frac{1}{${a}^${k}}`}$. What does multiplying ${c} by that fraction do to it?`], params: { variant: "negexp", ...q }
         };
-      }, () => {
-        const q = { a: 2, k: 3, m: 4, c: 32 };
-        return { stem: "A certain quantity is written as $32 \\cdot 2^{-3}$. What is the value of the quantity?", variant: "negexp", level: 2, steps: 2, closer: "what", mode: "numeric", answer: "4",
-          choices: { key: numKey(4), wrong: wrongsOf(q, s3Exp, [{ why: "neg", tag: "neg_exponent_flips_sign", trace: "neg" }, { why: "inv", tag: "neg_exponent_flips_sign", trace: "inv", recipe: "inverted" }, { why: "drop", tag: "answered_intermediate_value", trace: "drop" }]) },
-          solution: [{ annotation: "2^-3 = 1/8; 32/8 = 4." }], hints: [], params: { variant: "negexp", ...q } };
       });
     }
     const [x, y, z] = rng.pick(TRIPLES);
@@ -261,15 +259,18 @@ export const u1s3: SkillGen = {
       stem: `In a certain right triangle, the legs measure ${p} and ${qq} units. What is the value of $\\sqrt{${p}^2 + ${qq}^2}$?`,
       variant: "radical", level: 2, steps: 2, closer: "value", mode: "numeric", answer: String(z),
       choices: { key: numKey(z), wrong: wrongsOf(q, s3Rad, [
-        { why: "sum", tag: "radical_distribution_error", trace: "Took the root of each term separately and added." },
-        { why: "squares", tag: "answered_intermediate_value", trace: "Added the squares and stopped before taking the root." },
-        { why: "prod", tag: "wrong_target_quantity", trace: "Multiplied the legs.", recipe: "wrong-operation" },
-        { why: "diff", tag: "radical_distribution_error", trace: "Subtracted the roots of the squares.", recipe: "sign-slip" },
-        { why: "longer", tag: "answered_intermediate_value", trace: "Reported the longer leg.", recipe: "read-input" },
-        { why: "shorter", tag: "wrong_target_quantity", trace: "Reported the shorter leg.", recipe: "stop-early" }
+        { why: "sum", tag: "radical_distribution_error", trace: `This is $${p} + ${qq}$. The square root of a sum is not the sum of the square roots.` },
+        { why: "squares", tag: "answered_intermediate_value", trace: "This is the sum of the squares. The square root still has to be taken." },
+        { why: "prod", tag: "wrong_target_quantity", trace: `This is $${p} \\times ${qq}$. Square each number and add instead.`, recipe: "wrong-operation" },
+        { why: "diff", tag: "radical_distribution_error", trace: "This subtracts one leg from the other. The squares are added under the root.", recipe: "sign-slip" },
+        { why: "longer", tag: "answered_intermediate_value", trace: "This is the longer leg. The value must be greater than either leg.", recipe: "read-input" },
+        { why: "shorter", tag: "wrong_target_quantity", trace: "This is the shorter leg. The value must be greater than either leg.", recipe: "stop-early" }
       ]) },
-      solution: [{ latex: `${p}^2 + ${qq}^2 = ${p * p + qq * qq}`, annotation: "Add under the root first." }, { latex: `\\sqrt{${p * p + qq * qq}} = ${z}`, annotation: "Then take the root." }],
-      hints: ["Add under the radical before taking the root."], params: { variant: "radical", ...q }
+      solution: [
+              { latex: `${p}^2 + ${qq}^2 = ${p * p} + ${qq * qq} = ${p * p + qq * qq}`, annotation: "Square each leg and add." },
+              { latex: `\\sqrt{${p * p + qq * qq}} = ${z}`, annotation: "Take the square root of the sum." }
+            ],
+      hints: ["Add under the radical before taking the root.", `Work out $${p}^2$ and $${qq}^2$ and add them. Which number times itself gives that sum?`], params: { variant: "radical", ...q }
     };
   },
   verify(p) {
@@ -296,7 +297,7 @@ const s4Scale = { inv: (q: any) => (q.ask === "drawing" ? q.L * q.m : q.d % q.m 
 export const u1s4: SkillGen = {
   make(rng) {
     if (rng.int(0, 1) === 0) {
-      return sample<Draft>(() => {
+      return redraw(rng, (rng) => {
         const p = rng.int(1, 5);
         const qq = rng.int(2, 7);
         if (p === qq) return null;
@@ -304,23 +305,23 @@ export const u1s4: SkillGen = {
         const T = (p + qq) * k;
         const q = { p, q: qq, k, T };
         const choices = { key: numKey(qq * k), wrong: wrongsOf(q, s4Ratio, [
-          { why: "total", tag: "ratio_part_vs_whole", trace: "Divided the total by the second ratio number instead of by the sum of the parts." },
-          { why: "other", tag: "wrong_target_quantity", trace: "Counted the group the question did not ask about." },
-          { why: "minus", tag: "ratio_part_vs_whole", trace: "Subtracted the second ratio number from the total.", recipe: "wrong-operation" },
-          { why: "all", tag: "answered_intermediate_value", trace: "Reported the total.", recipe: "read-input" },
-          { why: "share", tag: "answered_intermediate_value", trace: "Reported the size of one share.", recipe: "missing-term" },
-          { why: "parts", tag: "ratio_part_vs_whole", trace: "Reported the number of parts in the whole ratio.", recipe: "scale-unit" }
+          { why: "total", tag: "ratio_part_vs_whole", trace: `This divides ${T} by ${qq}. There are $${p} + ${qq}$ equal shares in all, so divide by that sum.` },
+          { why: "other", tag: "wrong_target_quantity", trace: "This is the number of juniors. The question asks for seniors." },
+          { why: "minus", tag: "ratio_part_vs_whole", trace: `This is $${T} - ${qq}$, but the ${qq} counts shares, not members.`, recipe: "wrong-operation" },
+          { why: "all", tag: "answered_intermediate_value", trace: "This counts the whole club, not just the seniors.", recipe: "read-input" },
+          { why: "share", tag: "answered_intermediate_value", trace: `This is the number of members in one share. Seniors have ${qq} ${qq === 1 ? 'share' : 'shares'}.`, recipe: "missing-term" },
+          { why: "parts", tag: "ratio_part_vs_whole", trace: `This is the number of shares, $${p} + ${qq}$, not the number of seniors.`, recipe: "scale-unit" }
         ]) };
         if (!enoughRecipes(choices)) return null;
         const steps = [
-          { latex: `${p} + ${qq} = ${p + qq}`, annotation: "Add the parts to get the number of equal shares." },
-          { latex: `${T} \\div ${p + qq} = ${k}`, annotation: "Find the size of one share." },
-          { latex: `${qq} \\cdot ${k} = ${qq * k}`, annotation: "Seniors take " + qq + " shares." }
-        ];
+              { latex: `${p} + ${qq} = ${p + qq}`, annotation: "Add the parts to get the number of equal shares." },
+              { latex: `${T} \\div ${p + qq} = ${k}`, annotation: `Divide the ${T} members into ${p + qq} equal shares.` },
+              { latex: `${qq} \\cdot ${k} = ${qq * k}`, annotation: `Seniors are ${qq} of the shares.` }
+            ];
         return {
           stem: `In a certain club, the ratio of juniors to seniors is ${p} to ${qq}. The club has ${T} members in all. How many members are seniors?`,
           variant: "parts", level: 3, steps: 3, closer: "howmany", mode: "numeric", modeling: true, answer: String(qq * k), choices, solution: steps, fadedSteps: faded(steps),
-          hints: ["A ratio of 2 to 3 means 2 parts and 3 parts out of 5 parts in all."],
+          hints: ["A ratio of 2 to 3 means 2 parts and 3 parts out of 5 parts in all.", `Add the parts: $${p} + ${qq}$. The ${T} members are split into that many equal shares. How big is one share?`],
           wordScaffold: scaffold({
             target: "the number of seniors", units: "members",
             clues: [{ text: `ratio of juniors to seniors is ${p} to ${qq}`, role: "ratio", math: `${p}:${qq}` }, { text: `${T} members in all`, role: "total", math: String(T) }],
@@ -332,14 +333,9 @@ export const u1s4: SkillGen = {
           }),
           refresherId: null, params: { variant: "parts", ...q }
         };
-      }, () => {
-        const q = { p: 1, q: 4, k: 3, T: 15 };
-        return { stem: "In a certain club, the ratio of juniors to seniors is 1 to 4. The club has 15 members in all. How many members are seniors?", variant: "parts", level: 3, steps: 3, closer: "howmany", mode: "numeric", answer: "12",
-          choices: { key: numKey(12), wrong: wrongsOf(q, s4Ratio, [{ why: "other", tag: "wrong_target_quantity", trace: "other" }, { why: "minus", tag: "ratio_part_vs_whole", trace: "minus", recipe: "wrong-operation" }, { why: "all", tag: "answered_intermediate_value", trace: "total" }]) },
-          solution: [{ annotation: "5 shares of 3; seniors 4 shares = 12." }], hints: [], params: { variant: "parts", ...q } };
       });
     }
-    return sample<Draft>(() => {
+    return redraw(rng, (rng) => {
       const m = rng.pick([4, 5, 6, 8, 10, 12, 15, 20]);
       const t = rng.int(2, 9);
       const ask = rng.pick(["drawing", "actual"] as const);
@@ -348,10 +344,10 @@ export const u1s4: SkillGen = {
       const q = { m, L, d, ask };
       const key = ask === "drawing" ? t : L;
       const choices = { key: numKey(key), wrong: wrongsOf(q, s4Scale, [
-        { why: "inv", tag: "unit_conversion_inverted", trace: "Multiplied where the scale says to divide (or the reverse)." },
-        { why: "add", tag: "unit_mismatch_in_setup", trace: "Added the scale to the measurement.", recipe: "wrong-operation" },
-        { why: "scale", tag: "answered_intermediate_value", trace: "Reported the scale number itself.", recipe: "read-input" },
-        { why: "bothUnits", tag: "unit_mismatch_in_setup", trace: "Mixed inches and feet." }
+        { why: "inv", tag: "unit_conversion_inverted", trace: `${ask === 'drawing' ? `This multiplies ${L} by ${m}. The drawing is smaller than the hallway, so divide.` : `This divides ${d} by ${m}. The hallway is larger than the drawing, so multiply.`}` },
+        { why: "add", tag: "unit_mismatch_in_setup", trace: `This adds ${m} to the length. A scale multiplies or divides; it does not add.`, recipe: "wrong-operation" },
+        { why: "scale", tag: "answered_intermediate_value", trace: "This is the number of feet in 1 inch, not the length of the hallway.", recipe: "read-input" },
+        { why: "bothUnits", tag: "unit_mismatch_in_setup", trace: `${ask === 'drawing' ? `This subtracts ${m} from ${L}. A scale multiplies or divides; it does not subtract.` : `This is the length of the hallway in inches. The question asks for feet.`}` }
       ]) };
       if (!enoughRecipes(choices)) return null;
       const stem = ask === "drawing"
@@ -359,8 +355,11 @@ export const u1s4: SkillGen = {
         : `On a scale drawing, 1 inch represents ${m} feet. A hallway is ${d} inches long on the drawing. How many feet long is the actual hallway?`;
       return {
         stem, variant: "scale", level: 2, steps: 2, closer: "howmany", mode: "numeric", modeling: true, answer: String(key), choices,
-        solution: [{ latex: `\\frac{1\\text{ in}}{${m}\\text{ ft}} = ${ask === "drawing" ? `\\frac{x}{${L}}` : `\\frac{${d}}{x}`}`, annotation: "Set up the scale as a proportion with matching units." }, { annotation: `The answer is ${key}.` }],
-        hints: ["Write the scale as a fraction with inches on top and feet on the bottom."],
+        solution: [
+              { latex: `\\frac{1\\text{ in}}{${m}\\text{ ft}} = ${ask === 'drawing' ? `\\frac{x\\text{ in}}{${L}\\text{ ft}}` : `\\frac{${d}\\text{ in}}{x\\text{ ft}}`}`, annotation: "Set up the scale as a proportion, with inches on top and feet on the bottom." },
+              ask === "drawing" ? { latex: `x = ${L} \\div ${m} = ${key}`, annotation: `Each inch covers ${m} feet, so divide ${L} by ${m}.` } : { latex: `x = ${d} \\times ${m} = ${key}`, annotation: `Each inch covers ${m} feet, so multiply ${d} by ${m}.` }
+            ],
+        hints: ["Write the scale as a fraction with inches on top and feet on the bottom.", `${ask === 'drawing' ? `Every ${m} feet is 1 inch on the drawing. How many groups of ${m} feet are in ${L} feet?` : `Each inch on the drawing stands for ${m} feet, and there are ${d} of them.`}`],
         wordScaffold: scaffold({
           target: ask === "drawing" ? "the length on the drawing" : "the actual length", units: ask === "drawing" ? "inches" : "feet",
           clues: [{ text: `1 inch represents ${m} feet`, role: "rate", math: `1\\text{ in}=${m}\\text{ ft}` }, { text: ask === "drawing" ? `${L} feet long` : `${d} inches long on the drawing`, role: "given", math: String(ask === "drawing" ? L : d) }],
@@ -371,11 +370,6 @@ export const u1s4: SkillGen = {
         }),
         params: { variant: "scale", ...q }
       };
-    }, () => {
-      const q = { m: 5, L: 20, d: 4, ask: "drawing" };
-      return { stem: "On a scale drawing, 1 inch represents 5 feet. A hallway is 20 feet long. How many inches long is the hallway on the drawing?", variant: "scale", level: 2, steps: 2, closer: "howmany", mode: "numeric", answer: "4",
-        choices: { key: numKey(4), wrong: wrongsOf(q, s4Scale, [{ why: "inv", tag: "unit_conversion_inverted", trace: "inv" }, { why: "add", tag: "unit_mismatch_in_setup", trace: "add", recipe: "wrong-operation" }, { why: "scale", tag: "answered_intermediate_value", trace: "scale", recipe: "read-input" }]) },
-        solution: [{ annotation: "20 / 5 = 4." }], hints: [], params: { variant: "scale", ...q } };
     });
   },
   verify(p) {
@@ -414,7 +408,7 @@ const s5Rev = {
 export const u1s5: SkillGen = {
   make(rng) {
     if (rng.int(0, 1) === 0) {
-      return sample<Draft>(() => {
+      return redraw(rng, (rng) => {
         const p = rng.pick([10, 20, 25, 50]);
         const qq = rng.pick([10, 20, 25, 40, 50]);
         const P = rng.pick([100, 200, 400, 800, 1000]);
@@ -422,25 +416,25 @@ export const u1s5: SkillGen = {
         if (key.d !== 1n) return null;
         const q = { p, q: qq, P };
         const choices = { key: numKey(key), wrong: wrongsOf(q, s5Chain, [
-          { why: "added", tag: "successive_percent_added", trace: "Combined the two changes by adding the percents." },
-          { why: "firstOnly", tag: "answered_intermediate_value", trace: "Stopped after the first change." },
-          { why: "ofNotMore", tag: "percent_of_vs_percent_more", trace: "Used the percent as the multiplier instead of one plus the percent.", recipe: "rule-almost-right" },
-          { why: "secondOnly", tag: "wrong_target_quantity", trace: "Applied only the decrease.", recipe: "missing-term" },
-          { why: "bothUp", tag: "successive_percent_added", trace: "Treated the decrease as a second increase.", recipe: "sign-slip" },
-          { why: "plusPoints", tag: "percent_of_vs_percent_more", trace: "Subtracted the percent number itself instead of taking that percent of the new amount.", recipe: "wrong-base" },
-          { why: "pctProduct", tag: "successive_percent_added", trace: "Multiplied the two percents of the original price together.", recipe: "scale-unit" },
-          { why: "pctDiff", tag: "successive_percent_added", trace: "Subtracted the two percent amounts of the original price and reported that change.", recipe: "stop-early" }
+          { why: "added", tag: "successive_percent_added", trace: `This adds the two percent changes. The ${qq}% is taken from the new price, not from the original price.` },
+          { why: "firstOnly", tag: "answered_intermediate_value", trace: `This is the price after the raise. The ${qq}% cut comes next.` },
+          { why: "ofNotMore", tag: "percent_of_vs_percent_more", trace: `This starts with ${p}% of the price instead of the whole price plus ${p}%.`, recipe: "rule-almost-right" },
+          { why: "secondOnly", tag: "wrong_target_quantity", trace: `This cuts the original price by ${qq}% and leaves out the raise.`, recipe: "missing-term" },
+          { why: "bothUp", tag: "successive_percent_added", trace: "This raises the price twice. The second change lowers it.", recipe: "sign-slip" },
+          { why: "plusPoints", tag: "percent_of_vs_percent_more", trace: `This adds ${money(qq)} to the raised price. The price goes down, and by ${qq} percent, not ${qq} dollars.`, recipe: "wrong-base" },
+          { why: "pctProduct", tag: "successive_percent_added", trace: `This is ${qq}% of ${p}% of the price. Each change starts from a whole price, not from a percent of it.`, recipe: "scale-unit" },
+          { why: "pctDiff", tag: "successive_percent_added", trace: `This is ${p}% of ${money(P)} minus ${qq}% of ${money(P)}. That is an amount of change, not a price.`, recipe: "stop-early" }
         ]) };
         if (!enoughRecipes(choices)) return null;
         const steps = [
-          { latex: `${P} \\times ${num(1 + p / 100)} = ${num(P * (1 + p / 100))}`, annotation: `Increase by ${p}%: multiply by 1 plus the percent.` },
-          { latex: `${num(P * (1 + p / 100))} \\times ${num(1 - qq / 100)}`, annotation: `Decrease by ${qq}%: multiply by 1 minus the percent.` },
-          { annotation: `The final price is ${money(key)}.` }
-        ];
+              { latex: `${P} \\times ${num(1 + p / 100)} = ${num(P * (1 + p / 100))}`, annotation: `A ${p}% raise leaves ${100 + p}% of the price, so multiply by ${num(1 + p / 100)}.` },
+              { latex: `100\\% - ${qq}\\% = ${100 - qq}\\%`, annotation: `A ${qq}% cut leaves ${100 - qq}% of the new price.` },
+              { latex: `${num(P * (1 + p / 100))} \\times ${num(1 - qq / 100)} = ${key.n}`, annotation: `Multiply the new price by ${num(1 - qq / 100)}.` }
+            ];
         return {
           stem: `A store raised the price of a jacket by ${p}%. A week later it lowered the new price by ${qq}%. The original price was ${money(P)}. What was the final price, in dollars?`,
           variant: "chain", level: 3, steps: 3, closer: "what", mode: "numeric", modeling: true, answer: key.n.toString(), choices, solution: steps, fadedSteps: faded(steps),
-          hints: ["Two percent changes in a row multiply."],
+          hints: ["Two percent changes in a row multiply.", `After the raise, the price is $${P} \\times ${num(1 + p / 100)}$. The ${qq}% cut is taken from that new price, not from ${money(P)}.`],
           wordScaffold: scaffold({
             target: "the final price", units: "dollars",
             clues: [{ text: `raised by ${p}%`, role: "change 1", math: `\\times${num(1 + p / 100)}` }, { text: `lowered by ${qq}%`, role: "change 2", math: `\\times${num(1 - qq / 100)}` }, { text: `original price ${money(P)}`, role: "start", math: String(P) }],
@@ -451,33 +445,32 @@ export const u1s5: SkillGen = {
           }),
           params: { variant: "chain", ...q }
         };
-      }, () => {
-        const q = { p: 20, q: 25, P: 400 };
-        return { stem: "A store raised the price of a jacket by 20%. A week later it lowered the new price by 25%. The original price was \\$400. What was the final price, in dollars?", variant: "chain", level: 3, steps: 3, closer: "what", mode: "numeric", answer: "360",
-          choices: { key: numKey(360), wrong: wrongsOf(q, s5Chain, [{ why: "added", tag: "successive_percent_added", trace: "added" }, { why: "firstOnly", tag: "answered_intermediate_value", trace: "first" }, { why: "secondOnly", tag: "wrong_target_quantity", trace: "second" }]) },
-          solution: [{ annotation: "400(1.2)(0.75) = 360." }], hints: [], params: { variant: "chain", ...q } };
       });
     }
-    return sample<Draft>(() => {
+    return redraw(rng, (rng) => {
       const d = rng.pick([10, 20, 25, 40, 50]);
       const O = rng.pick([40, 60, 80, 100, 120, 200, 240]);
       const S = Rational.of(O).mul(Rational.ONE.sub(pct(d)));
       if (S.d !== 1n) return null;
       const q = { d, O, S: Number(S.n) };
       const choices = { key: numKey(O), wrong: wrongsOf(q, s5Rev, [
-        { why: "mult", tag: "reverse_percent_multiplied", trace: "Multiplied the sale price by one plus the discount instead of dividing." },
-        { why: "amount", tag: "wrong_target_quantity", trace: "Reported the amount of the discount." },
-        { why: "add", tag: "percent_of_vs_percent_more", trace: "Added the percent number to the sale price.", recipe: "wrong-operation" },
-        { why: "ofS", tag: "reverse_percent_multiplied", trace: "Took the discount percent of the sale price.", recipe: "wrong-base" },
-        { why: "divRate", tag: "reverse_percent_multiplied", trace: "Divided the sale price by the discount rate instead of by one minus the rate.", recipe: "rule-almost-right" },
-        { why: "twice", tag: "reverse_percent_multiplied", trace: "Undid the discount a second time.", recipe: "not-powered" }
+        { why: "mult", tag: "reverse_percent_multiplied", trace: `This adds ${d}% of the sale price. The ${d}% was taken from the original price, which is larger.` },
+        { why: "amount", tag: "wrong_target_quantity", trace: "This is how many dollars were taken off, not the original price." },
+        { why: "add", tag: "percent_of_vs_percent_more", trace: `This adds ${d} dollars. The discount was ${d} percent.`, recipe: "wrong-operation" },
+        { why: "ofS", tag: "reverse_percent_multiplied", trace: `This is ${d}% of the sale price. The original price must be more than ${money(q.S)}.`, recipe: "wrong-base" },
+        { why: "divRate", tag: "reverse_percent_multiplied", trace: `This divides by ${num(d / 100)}. The sale price is ${100 - d}% of the original, so divide by ${num(1 - d / 100)}.`, recipe: "rule-almost-right" },
+        { why: "twice", tag: "reverse_percent_multiplied", trace: `This divides by ${num(1 - d / 100)} twice. There was only one discount.`, recipe: "not-powered" }
       ]) };
       if (!enoughRecipes(choices)) return null;
-      const steps = [{ latex: `x(1 - ${d / 100}) = ${q.S}`, annotation: `The sale price is ${100 - d}% of the original.` }, { latex: `x = ${q.S} \\div ${1 - d / 100} = ${O}`, annotation: "Divide to undo the discount." }];
+      const steps = [
+              { latex: `100\\% - ${d}\\% = ${100 - d}\\%`, annotation: "Find the percent that is left." },
+              { latex: `${num(1 - d / 100)}x = ${q.S}`, annotation: `The sale price is ${100 - d}% of the original price, $x$.` },
+              { latex: `x = ${q.S} \\div ${num(1 - d / 100)} = ${O}`, annotation: `Divide both sides by ${num(1 - d / 100)}.` }
+            ];
       return {
         stem: `After a ${d}% discount, a backpack sold for ${money(q.S)}. What was the original price of the backpack, in dollars?`,
         variant: "reverse", level: 4, steps: 2, closer: "what", mode: "numeric", modeling: true, answer: String(O), choices, solution: steps, fadedSteps: faded(steps),
-        hints: ["The sale price is a percent of the original; divide to go back."],
+        hints: ["The sale price is a percent of the original; divide to go back.", `After ${d}% is taken off, ${100 - d}% of the original price is left. What number times ${num(1 - d / 100)} gives ${q.S}?`],
         wordScaffold: scaffold({
           target: "the original price", units: "dollars",
           clues: [{ text: `${d}% discount`, role: "change", math: `\\times${1 - d / 100}` }, { text: `sold for ${money(q.S)}`, role: "result", math: String(q.S) }],
@@ -488,11 +481,6 @@ export const u1s5: SkillGen = {
         }),
         params: { variant: "reverse", ...q }
       };
-    }, () => {
-      const q = { d: 20, O: 100, S: 80 };
-      return { stem: "After a 20% discount, a backpack sold for \\$80. What was the original price of the backpack, in dollars?", variant: "reverse", level: 4, steps: 2, closer: "what", mode: "numeric", answer: "100",
-        choices: { key: numKey(100), wrong: wrongsOf(q, s5Rev, [{ why: "mult", tag: "reverse_percent_multiplied", trace: "mult" }, { why: "amount", tag: "wrong_target_quantity", trace: "amount" }, { why: "add", tag: "percent_of_vs_percent_more", trace: "add", recipe: "wrong-operation" }]) },
-        solution: [{ annotation: "80 / 0.8 = 100." }], hints: [], params: { variant: "reverse", ...q } };
     });
   },
   verify(p) {
@@ -523,21 +511,25 @@ export const u1s6: SkillGen = {
     if (rng.int(0, 1) === 0) {
       const v = rng.int(3, 30);
       const q = { v };
-      const steps = [{ latex: `v \\cdot \\frac{5280\\text{ ft}}{1\\text{ mi}} \\cdot \\frac{1\\text{ hr}}{60\\text{ min}}`, annotation: "Set up each factor so the unit you want to cancel is on the bottom." }, { latex: `${v} \\cdot 88 = ${88 * v}`, annotation: "5280 divided by 60 is 88." }];
+      const steps = [
+              { latex: `\\frac{${v}\\text{ mi}}{1\\text{ hr}} \\cdot \\frac{5280\\text{ ft}}{1\\text{ mi}} \\cdot \\frac{1\\text{ hr}}{60\\text{ min}}`, annotation: "Set up each factor so that miles and hours cancel." },
+              { latex: `${v} \\times 5280 = ${5280 * v}`, annotation: `Find the number of feet in ${v} miles.` },
+              { latex: `${5280 * v} \\div 60 = ${88 * v}`, annotation: "That distance takes 60 minutes, so divide by 60." }
+            ];
       return {
         stem: `A cyclist rides at a constant ${v} miles per hour. At this rate, how many feet per minute does the cyclist ride? (Note: 1 mile = 5,280 feet.)`,
         variant: "convert", level: 3, steps: 2, closer: "howmany", mode: "numeric", noteGiven: true, answer: String(88 * v),
         choices: { key: numKey(88 * v), wrong: wrongsOf(q, s6Conv, [
-          { why: "perHour", tag: "unit_mismatch_in_setup", trace: "Converted miles to feet but left the time in hours." },
-          { why: "times60", tag: "unit_conversion_inverted", trace: "Multiplied by 60 where the conversion divides by 60." },
-          { why: "factor", tag: "answered_intermediate_value", trace: "Stopped at the conversion factor and forgot the speed.", recipe: "read-input" },
-          { why: "mph", tag: "unit_mismatch_in_setup", trace: "Converted hours to minutes but never converted miles to feet.", recipe: "wrong-operation" },
-          { why: "perSecond", tag: "unit_conversion_inverted", trace: "Divided by 3,600 (seconds in an hour) instead of 60.", recipe: "scale-unit" },
-          { why: "addTime", tag: "unit_mismatch_in_setup", trace: "Added the number of minutes in an hour instead of dividing by it.", recipe: "sign-slip" },
-          { why: "speedGiven", tag: "answered_intermediate_value", trace: "Reported the speed in the question without converting any units.", recipe: "read-input" },
-          { why: "minPerHour", tag: "answered_intermediate_value", trace: "Reported the number of minutes in an hour.", recipe: "stop-early" }
+          { why: "perHour", tag: "unit_mismatch_in_setup", trace: "This is feet per hour. Divide by 60 to get feet per minute." },
+          { why: "times60", tag: "unit_conversion_inverted", trace: "This multiplies by 60. The distance in one minute is less than the distance in one hour, so divide." },
+          { why: "factor", tag: "answered_intermediate_value", trace: `This is the speed in feet per minute for 1 mile per hour. The cyclist rides ${v} miles per hour.`, recipe: "read-input" },
+          { why: "mph", tag: "unit_mismatch_in_setup", trace: `This is $${v} \\times 60$. It never changes miles to feet, and hours to minutes means dividing by 60.`, recipe: "wrong-operation" },
+          { why: "perSecond", tag: "unit_conversion_inverted", trace: "This divides by 3,600, the number of seconds in an hour, so it is feet per second.", recipe: "scale-unit" },
+          { why: "addTime", tag: "unit_mismatch_in_setup", trace: "This adds 60. The distance in an hour has to be divided by 60 minutes.", recipe: "sign-slip" },
+          { why: "speedGiven", tag: "answered_intermediate_value", trace: "This is the speed in miles per hour. No units have been changed.", recipe: "read-input" },
+          { why: "minPerHour", tag: "answered_intermediate_value", trace: "This is the number of minutes in an hour, not a speed.", recipe: "stop-early" }
         ]) },
-        solution: steps, fadedSteps: faded(steps), hints: ["Cancel miles and hours so only feet and minutes remain."],
+        solution: steps, fadedSteps: faded(steps), hints: ["Cancel miles and hours so only feet and minutes remain.", `In 1 hour, the cyclist rides ${v} miles. How many feet is that? How many minutes does it take?`],
         wordScaffold: scaffold({
           target: "feet per minute", units: "ft/min",
           clues: [{ text: `${v} miles per hour`, role: "rate", math: `${v}\\frac{mi}{hr}` }, { text: "1 mile = 5,280 feet", role: "conversion", math: "5280" }],
@@ -549,7 +541,7 @@ export const u1s6: SkillGen = {
         params: { variant: "convert", ...q }
       };
     }
-    return sample<Draft>(() => {
+    return redraw(rng, (rng) => {
       const hA = rng.int(2, 6);
       const hB = rng.int(2, 6);
       const sA = rng.int(35, 70);
@@ -560,22 +552,26 @@ export const u1s6: SkillGen = {
       const q = { hA, hB, sA, sB, dA, dB };
       const key = Math.abs(sA - sB);
       const choices = { key: numKey(key), wrong: wrongsOf(q, s6Rate, [
-        { why: "dist", tag: "wrong_target_quantity", trace: "Compared the distances instead of the speeds.", recipe: "wrong-base" },
-        { why: "fast", tag: "answered_intermediate_value", trace: "Reported the faster car's speed.", recipe: "read-input" },
-        { why: "sum", tag: "unit_mismatch_in_setup", trace: "Added the two speeds.", recipe: "wrong-operation" },
-        { why: "slow", tag: "answered_intermediate_value", trace: "Reported the slower car's speed.", recipe: "stop-early" },
-        { why: "hours", tag: "wrong_target_quantity", trace: "Compared the travel times instead of the speeds.", recipe: "scale-unit" },
-        { why: "shortTime", tag: "wrong_target_quantity", trace: "Reported the shorter travel time.", recipe: "read-input" },
-        { why: "longTime", tag: "wrong_target_quantity", trace: "Reported the longer travel time.", recipe: "wrong-side" },
-        { why: "netOverSum", tag: "unit_mismatch_in_setup", trace: "Divided the difference in distances by the total of the two travel times.", recipe: "inverted" },
-        { why: "netOverLong", tag: "unit_mismatch_in_setup", trace: "Divided the difference in distances by the longer travel time.", recipe: "stop-early" }
+        { why: "dist", tag: "wrong_target_quantity", trace: hA === hB ? "This subtracts the distances. Divide each one by its time first to get the speeds." : "This subtracts the distances. The cars drive for different times, so compare their speeds.", recipe: "wrong-base" },
+        { why: "fast", tag: "answered_intermediate_value", trace: "This is the speed of the faster car. The question asks how much faster it is.", recipe: "read-input" },
+        { why: "sum", tag: "unit_mismatch_in_setup", trace: `This adds the two speeds. "How much faster" means to subtract.`, recipe: "wrong-operation" },
+        { why: "slow", tag: "answered_intermediate_value", trace: "This is the speed of the slower car. The question asks for the difference.", recipe: "stop-early" },
+        { why: "hours", tag: "wrong_target_quantity", trace: "This subtracts the travel times, not the speeds.", recipe: "scale-unit" },
+        { why: "shortTime", tag: "wrong_target_quantity", trace: "This is the shorter travel time in hours, not a speed.", recipe: "read-input" },
+        { why: "longTime", tag: "wrong_target_quantity", trace: "This is the longer travel time in hours, not a speed.", recipe: "wrong-side" },
+        { why: "netOverSum", tag: "unit_mismatch_in_setup", trace: "This divides the difference in distances by the total time. Find each car's own speed first.", recipe: "inverted" },
+        { why: "netOverLong", tag: "unit_mismatch_in_setup", trace: "This divides the difference in distances by one car's time. Find each car's own speed first.", recipe: "stop-early" }
       ]) };
       if (!enoughRecipes(choices)) return null;
-      const steps = [{ latex: `\\frac{${dA}}{${hA}} = ${sA},\\ \\frac{${dB}}{${hB}} = ${sB}`, annotation: "Divide distance by time to get each speed." }, { latex: `|${sA} - ${sB}| = ${key}`, annotation: "Subtract the speeds." }];
+      const steps = [
+              { latex: `\\frac{${dA}}{${hA}} = ${sA}`, annotation: "Divide distance by time to get the speed of car A." },
+              { latex: `\\frac{${dB}}{${hB}} = ${sB}`, annotation: "Do the same for car B." },
+              { latex: `${Math.max(sA, sB)} - ${Math.min(sA, sB)} = ${key}`, annotation: "Subtract the slower speed from the faster speed." }
+            ];
       return {
         stem: `Car A travels ${dA} miles in ${hA} hours at a constant speed. Car B travels ${dB} miles in ${hB} hours at a constant speed. How many miles per hour faster is the faster car than the slower car?`,
         variant: "compare", level: 3, steps: 2, closer: "howmany", mode: "numeric", modeling: true, answer: String(key), choices, solution: steps, fadedSteps: faded(steps),
-        hints: ["Find each speed first; a rate is distance divided by time."],
+        hints: ["Find each speed first; a rate is distance divided by time.", `Car A goes ${dA} miles in ${hA} hours, so divide ${dA} by ${hA}. Do the same for car B, and then compare.`],
         wordScaffold: scaffold({
           target: "the difference in speeds", units: "miles per hour",
           clues: [{ text: `${dA} miles in ${hA} hours`, role: "car A", math: `\\frac{${dA}}{${hA}}` }, { text: `${dB} miles in ${hB} hours`, role: "car B", math: `\\frac{${dB}}{${hB}}` }],
@@ -586,11 +582,6 @@ export const u1s6: SkillGen = {
         }),
         params: { variant: "compare", ...q }
       };
-    }, () => {
-      const q = { hA: 2, hB: 3, sA: 50, sB: 40, dA: 100, dB: 120 };
-      return { stem: "Car A travels 100 miles in 2 hours at a constant speed. Car B travels 120 miles in 3 hours at a constant speed. How many miles per hour faster is the faster car than the slower car?", variant: "compare", level: 3, steps: 2, closer: "howmany", mode: "numeric", answer: "10",
-        choices: { key: numKey(10), wrong: wrongsOf(q, s6Rate, [{ why: "dist", tag: "wrong_target_quantity", trace: "dist" }, { why: "fast", tag: "answered_intermediate_value", trace: "fast" }, { why: "sum", tag: "unit_mismatch_in_setup", trace: "sum", recipe: "wrong-operation" }]) },
-        solution: [{ annotation: "50 - 40 = 10." }], hints: [], params: { variant: "compare", ...q } };
     });
   },
   verify(p) {
@@ -622,35 +613,34 @@ const shift = (n: number): string => `x ${n > 0 ? "-" : "+"} ${Math.abs(n)}`;
 export const u1s7: SkillGen = {
   make(rng) {
     if (rng.int(0, 1) === 0) {
-      return sample<Draft>(() => {
+      return redraw(rng, (rng) => {
         const pp = rng.pick([1, 2, 3]);
         const a = rng.int(2, 9);
         const bb = rng.int(1, 6) * pp; // |p(x - a)| = bb keeps both solutions rational with a clean sum
         const b = bb;
         const q = { p: pp, a, b };
         const key = 2 * a;
+        const inside = pp === 1 ? `x - ${a}` : `${pp}x - ${pp * a}`;
         const choices = { key: numKey(key), wrong: wrongsOf(q, s7Abs, [
-          { why: "oneBranch", tag: "abs_value_one_branch", trace: "Solved only the positive case and reported that one solution." },
-          { why: "product", tag: "wrong_target_quantity", trace: "Reported the product of the solutions instead of the sum.", recipe: "wrong-operation" },
-          { why: "width", tag: "wrong_target_quantity", trace: "Reported the distance between the solutions." },
-          { why: "center", tag: "abs_value_one_branch", trace: "Reported the midpoint of the solutions.", recipe: "stop-early" },
-          { why: "half", tag: "answered_intermediate_value", trace: "Reported the distance from the center to each solution.", recipe: "read-input" },
-          { why: "sumDist", tag: "abs_value_one_branch", trace: "Added each solution's distance from zero twice.", recipe: "wrong-operation" },
-          { why: "unscaled", tag: "answered_intermediate_value", trace: "Summed the values of the expression inside the bars instead of the values of x.", recipe: "scale-unit" }
+          { why: "oneBranch", tag: "abs_value_one_branch", trace: `This is only one solution. The equation $${inside} = -${b}$ gives another.` },
+          { why: "product", tag: "wrong_target_quantity", trace: "This multiplies the two solutions. The question asks for their sum.", recipe: "wrong-operation" },
+          { why: "width", tag: "wrong_target_quantity", trace: "This is the distance between the two solutions, not their sum." },
+          { why: "center", tag: "abs_value_one_branch", trace: "This is the number halfway between the two solutions, not their sum.", recipe: "stop-early" },
+          { why: "half", tag: "answered_intermediate_value", trace: `This is the distance from ${a} to each solution, not the sum of the solutions.`, recipe: "read-input" },
+          { why: "sumDist", tag: "abs_value_one_branch", trace: "This adds the larger solution to itself. Add the two different solutions.", recipe: "wrong-operation" },
+          { why: "unscaled", tag: "answered_intermediate_value", trace: `This is the sum of the two values of $${pp}x$. The question asks for values of $x$.`, recipe: "scale-unit" }
         ]) };
         if (!enoughRecipes(choices)) return null;
-        const lhs = pp === 1 ? `|x - ${a}|` : `|${pp}x - ${pp * a}|`;
         return {
-          stem: `What is the sum of all values of $x$ that satisfy the equation $${lhs} = ${b}$?`,
+          stem: `What is the sum of all values of $x$ that satisfy the equation $|${inside}| = ${b}$?`,
           variant: "abs", level: 4, steps: 3, closer: "what", mode: "numeric", answer: String(key), choices,
-          solution: [{ annotation: "An absolute-value equation has two cases." }, { latex: `x = ${a} + ${b / pp}\\ \\text{or}\\ x = ${a} - ${b / pp}`, annotation: "Solve both." }, { latex: `${a + b / pp} + ${par(a - b / pp)} = ${key}`, annotation: "Add the two solutions." }],
-          hints: ["Solve both the positive and negative cases."], params: { variant: "abs", ...q }
+          solution: [
+              { latex: `${inside} = ${b} \\text{ or } ${inside} = -${b}`, annotation: `The expression inside the bars is either ${b} or $-${b}$.` },
+              { latex: `x = ${a + b / pp} \\text{ or } x = ${a - b / pp}`, annotation: "Solve each equation." },
+              { latex: `${a + b / pp} + ${par(a - b / pp)} = ${key}`, annotation: "Add the two solutions." }
+            ],
+          hints: ["Solve both the positive and negative cases.", `Write two equations: $${inside} = ${b}$ and $${inside} = -${b}$. Solve each one.`], params: { variant: "abs", ...q }
         };
-      }, () => {
-        const q = { p: 1, a: 4, b: 3 };
-        return { stem: "What is the sum of all values of $x$ that satisfy the equation $|x - 4| = 3$?", variant: "abs", level: 4, steps: 3, closer: "what", mode: "numeric", answer: "8",
-          choices: { key: numKey(8), wrong: wrongsOf(q, s7Abs, [{ why: "oneBranch", tag: "abs_value_one_branch", trace: "one" }, { why: "product", tag: "wrong_target_quantity", trace: "prod", recipe: "wrong-operation" }, { why: "width", tag: "wrong_target_quantity", trace: "width" }]) },
-          solution: [{ annotation: "x = 7 or 1; sum 8." }], hints: [], params: { variant: "abs", ...q } };
       });
     }
     return attempt(() => ({ h: nonzero(-6, 6, rng), r: rng.int(3, 8), t: nonzero(-7, 7, rng) }), (q) => {
@@ -658,7 +648,7 @@ export const u1s7: SkillGen = {
       const lo = q.h - q.r, hi = q.h + q.r, key = far(q) ** 2;
       return numDraft({
         variant: "squareRange", level: 4, steps: 3, closer: "what", key, params: q, errs: s7Square,
-        specs: told([
+        specs: [
           { why: "otherEnd", tag: "integer_range_extreme_missed", trace: "Tested only the other end of the range.", recipe: "wrong-side" },
           { why: "noSquare", tag: "answered_intermediate_value", trace: "Found the greatest distance and forgot to square it.", recipe: "stop-early" },
           { why: "bothEnds", tag: "wrong_target_quantity", trace: "Added the values at the two ends instead of choosing the greater one.", recipe: "wrong-operation" },
@@ -667,7 +657,7 @@ export const u1s7: SkillGen = {
           { why: "outside", tag: "integer_range_extreme_missed", trace: "Used a value of $x$ just outside the range.", recipe: "off-by-one" },
           { why: "inside", tag: "integer_range_extreme_missed", trace: "Stopped one short of the end of the range, but $x$ can equal the end.", recipe: "rule-almost-right" },
           { why: "allAdded", tag: "abs_value_one_branch", trace: "Added all three numbers and squared, without checking the signs.", recipe: "sign-slip" }
-        ]),
+        ],
         stem: `If $|${shift(q.h)}| \\le ${q.r}$, what is the greatest possible value of $(${shift(q.t)})^2$?`,
         solution: [
           { latex: `${lo} \\le x \\le ${hi}`, annotation: `The inequality says that $x$ is at most ${q.r} units from ${q.h}.` },

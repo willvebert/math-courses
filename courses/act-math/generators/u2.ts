@@ -1,7 +1,8 @@
 /** Unit 2 generators: linear equations, lines, linear models, systems, sequences. */
 import { Rational } from "@vdm/math-kernel";
 import { gcd, metaOf, tracesMatch, type SkillGen } from "./kit.ts";
-import { attempt, money, numDraft, polyTex, ratio, readItem, textDraft, told, whole } from "./build.ts";
+import { par, undo } from "./util.ts";
+import { attempt, money, numDraft, polyTex, ratio, readItem, textDraft, whole } from "./build.ts";
 
 const term = (c: number, v: string): string => (c === 1 ? v : c === -1 ? `-${v}` : `${c}${v}`);
 const lin = (a: number, b: number, v = "x"): string => (b === 0 ? term(a, v) : `${term(a, v)} ${b < 0 ? "-" : "+"} ${Math.abs(b)}`);
@@ -30,10 +31,12 @@ const s1Ineq = {
   noFlipNeg: (q: any) => (q.t === 0 ? null : `x ${sym(q.op)} ${-q.t}`)
 };
 const LIT_SETS = [["F", "m", "t", "d"], ["P", "r", "n", "c"], ["A", "k", "x", "h"], ["V", "a", "w", "b"], ["C", "p", "u", "e"]] as const;
-type LitT = { formula: (L: readonly string[]) => string; fwd: (t: number, m: number, d: number) => number; items: Record<string, { text: (L: readonly string[]) => string; fn: (F: number, m: number, d: number) => number }> };
+/** `first` and `then` undo the operations on the unknown in order; `mid` is the equation between them. */
+type LitT = { first: (L: readonly string[]) => string; then: (L: readonly string[]) => string; mid: (L: readonly string[]) => string; formula: (L: readonly string[]) => string; fwd: (t: number, m: number, d: number) => number; items: Record<string, { text: (L: readonly string[]) => string; fn: (F: number, m: number, d: number) => number }> };
 const fr = (n: string, d: string): string => `\\frac{${n}}{${d}}`;
 const LIT: Record<string, LitT> = {
   paren: {
+    first: ([, m]) => `Divide both sides by $${m}$`, then: ([, , , d]) => `Subtract $${d}$ from both sides`, mid: ([F, m, t, d]) => `${fr(F!, m!)} = ${t} + ${d}`,
     formula: ([F, m, t, d]) => `${F} = ${m}(${t} + ${d})`, fwd: (t, m, d) => m * (t + d),
     items: {
       key: { text: ([F, m, t, d]) => `${t} = ${fr(F!, m!)} - ${d}`, fn: (F, m, d) => F / m - d },
@@ -46,6 +49,7 @@ const LIT: Record<string, LitT> = {
     }
   },
   plain: {
+    first: ([, , , d]) => `Subtract $${d}$ from both sides`, then: ([, m]) => `Divide both sides by $${m}$`, mid: ([F, m, t, d]) => `${F} - ${d} = ${m}${t}`,
     formula: ([F, m, t, d]) => `${F} = ${m}${t} + ${d}`, fwd: (t, m, d) => m * t + d,
     items: {
       key: { text: ([F, m, t, d]) => `${t} = ${fr(`${F} - ${d}`, m!)}`, fn: (F, m, d) => (F - d) / m },
@@ -58,6 +62,7 @@ const LIT: Record<string, LitT> = {
     }
   },
   frac: {
+    first: ([, , , d]) => `Subtract $${d}$ from both sides`, then: ([, m]) => `Multiply both sides by $${m}$`, mid: ([F, m, t, d]) => `${F} - ${d} = ${fr(t!, m!)}`,
     formula: ([F, m, t, d]) => `${F} = ${fr(t!, m!)} + ${d}`, fwd: (t, m, d) => t / m + d,
     items: {
       key: { text: ([F, m, t, d]) => `${t} = ${m}(${F} - ${d})`, fn: (F, m, d) => m * (F - d) },
@@ -70,17 +75,17 @@ const LIT: Record<string, LitT> = {
   }
 };
 const LIT_TRACE: Record<string, (L: readonly string[]) => string> = {
-  sign: ([, , , d]) => `Moved ${d} to the other side without changing its sign.`,
-  subOnly: ([F, , , d]) => `Subtracted ${d} from ${F} before dividing, as if it were not inside the parentheses.`,
-  mult: ([, m]) => `Multiplied by ${m} where the equation divides by ${m}.`,
-  inv: ([F, m]) => `Put ${m} over the expression instead of the expression over ${m}.`,
-  addIn: ([F, , , d]) => `Added ${d} to ${F} before dividing.`,
-  dropD: ([, , , d]) => `Left ${d} out of the solution.`,
-  noDiv: ([, m]) => `Subtracted the constant and never divided by ${m}.`,
-  subLate: ([, m, , d]) => `Divided by ${m} first and then subtracted ${d} from the quotient.`,
-  divide: ([, m]) => `Divided by ${m} where the unknown is already divided by ${m}.`,
-  lateMult: ([F, m, , d]) => `Multiplied ${F} by ${m} before subtracting ${d}.`,
-  noM: ([, m]) => `Ignored the ${m} in the denominator.`
+  sign: ([, , , d]) => `This adds $${d}$. The formula already adds $${d}$, so subtract to undo it.`,
+  subOnly: ([, m, , d]) => `This subtracts $${d}$ before dividing. The $${d}$ is inside the parentheses, so divide by $${m}$ first.`,
+  mult: ([, m, t]) => `This multiplies by $${m}$. The formula already multiplies $${t}$ by $${m}$, so divide to undo it.`,
+  inv: ([, m]) => `This fraction is upside down. Dividing by $${m}$ puts it in the denominator.`,
+  addIn: ([, m, , d]) => `This adds $${d}$ and then divides. Divide by $${m}$ first, and then subtract $${d}$.`,
+  dropD: ([, , , d]) => `This leaves out the $${d}$.`,
+  noDiv: ([, m, t]) => `This equals $${m}${t}$, not $${t}$. Divide by $${m}$ as well.`,
+  subLate: ([F, m, , d]) => `This divides only $${F}$ by $${m}$. All of $${F} - ${d}$ has to be divided.`,
+  divide: ([, m, t]) => `This divides by $${m}$. The formula already divides $${t}$ by $${m}$, so multiply to undo it.`,
+  lateMult: ([F, m, , d]) => `This multiplies only $${F}$ by $${m}$. All of $${F} - ${d}$ has to be multiplied.`,
+  noM: ([, m, t]) => `This equals $${fr(t!, m!)}$, not $${t}$. Multiply by $${m}$ as well.`
 };
 const LIT_TAG: Record<string, [string, "stop-early" | "sign-slip" | "inverted" | "wrong-operation" | "missing-term" | "wrong-base" | "rule-almost-right" | "wrong-side" | "read-input"]> = {
   sign: ["distribute_negative_dropped", "sign-slip"], subOnly: ["factor_missed_gcf", "rule-almost-right"], mult: ["answered_intermediate_value", "inverted"],
@@ -104,7 +109,7 @@ export const u2s1: SkillGen = {
           if (key === 0) return null;
           return numDraft({
             variant: "pairTarget", level: 3, steps: 2, closer: "value", key, params: q, errs: s1Pair,
-            specs: told([
+            specs: [
               { why: "plus", tag: "distribute_negative_dropped", trace: "Added the multiple instead of subtracting it.", recipe: "sign-slip" },
               { why: "stop", tag: "answered_intermediate_value", trace: "Found the value of the variable part and stopped.", recipe: "stop-early" },
               { why: "noFactor", tag: "wrong_target_quantity", trace: "Subtracted the given value without multiplying it.", recipe: "missing-term" },
@@ -112,7 +117,7 @@ export const u2s1: SkillGen = {
               { why: "bothSlips", tag: "distribute_negative_dropped", trace: "Added the given value and did not multiply it.", recipe: "wrong-operation" },
               { why: "oneExtra", tag: "answered_intermediate_value", trace: `Subtracted ${q.m + 1} times the given value instead of ${q.m} times.`, recipe: "off-by-one" },
               { why: "wrongTimes", tag: "wrong_target_quantity", trace: "Multiplied the constant instead of the given value.", recipe: "wrong-base" }
-            ]),
+            ],
             stem: `If $${xy(q.a, q.b)} = ${q.c}$, what is the value of $${q.K} ${xy(-q.m * q.a, -q.m * q.b).replace("-", "- ")}$?`,
             solution: [
               { latex: `${xy(q.m * q.a, q.m * q.b)} = ${q.m}(${xy(q.a, q.b)}) = ${q.m}(${q.c}) = ${inner}`, annotation: `The variable terms are ${q.m} times the expression you are given, so you do not need $x$ or $y$.` },
@@ -133,18 +138,19 @@ export const u2s1: SkillGen = {
           return textDraft({
             variant: "ineq", level: 2, steps: 2, closer: "which", kind: "latex", keyText: key, params: q, errs: s1Ineq,
             specs: [
-              { why: "noFlip", tag: "inequality_flip_missed", trace: "Divided by a negative number without reversing the inequality." },
-              { why: "negVal", tag: "distribute_negative_dropped", trace: "Reversed the inequality but divided with the wrong sign.", recipe: "rule-almost-right" },
-              { why: "addB", tag: "distribute_negative_dropped", trace: "Added the constant instead of subtracting it.", recipe: "wrong-operation" },
-              { why: "noDivide", tag: "answered_intermediate_value", trace: "Stopped before dividing by the coefficient.", recipe: "stop-early" },
-              { why: "noFlipNeg", tag: "inequality_flip_missed", trace: "Kept the inequality direction and changed the sign of the number.", recipe: "missing-term" }
+              { why: "noFlip", tag: "inequality_flip_missed", trace: `The number is right, but dividing by ${q.a} must reverse the inequality sign.` },
+              { why: "negVal", tag: "distribute_negative_dropped", trace: `This number has the wrong sign. Divide $${q.c - q.b}$ by $${q.a}$.`, recipe: "rule-almost-right" },
+              { why: "addB", tag: "distribute_negative_dropped", trace: `This moves the ${q.b} to the other side without changing its sign.`, recipe: "wrong-operation" },
+              { why: "noDivide", tag: "answered_intermediate_value", trace: `This stops too soon. Both sides still have to be divided by ${q.a}.`, recipe: "stop-early" },
+              { why: "noFlipNeg", tag: "inequality_flip_missed", trace: `This changes the sign of the number and leaves the inequality sign alone. Dividing by ${q.a} reverses the inequality sign.`, recipe: "missing-term" }
             ],
             stem: `Which of the following inequalities is equivalent to $${lin(q.a, q.b)} ${sym(q.op)} ${q.c}$?`,
             solution: [
-              { latex: `${term(q.a, "x")} ${sym(q.op)} ${q.c - q.b}`, annotation: "Subtract the constant from both sides." },
-              { latex: key, annotation: "Divide by the negative coefficient, which reverses the inequality." }
+              ...(q.b === 0 ? [] : [{ latex: `${term(q.a, "x")} ${sym(q.op)} ${q.c - q.b}`, annotation: undo(q.b) }]),
+              { latex: `x ${sym(flip(q.op))} \\frac{${q.c - q.b}}{${q.a}}`, annotation: `Divide both sides by ${q.a}. Dividing by a negative number reverses the inequality sign.` },
+              { latex: `${key}`, annotation: "Simplify the fraction." }
             ],
-            hints: ["Dividing both sides by a negative number reverses the inequality."]
+            hints: ["Dividing both sides by a negative number reverses the inequality.", `${q.b === 0 ? '' : `${undo(q.b)} `}Then the $x$ term is divided by ${q.a}. What does dividing by a negative number do to the inequality sign?`]
           });
         },
         { a: -3, b: 5, t: -3, op: "<" }
@@ -161,10 +167,10 @@ export const u2s1: SkillGen = {
           specs: wrongKeys.map((k) => ({ why: k, tag: (LIT_TAG[k] as [string, never])[0], recipe: (LIT_TAG[k] as [string, never])[1], trace: (LIT_TRACE[k] as (L: readonly string[]) => string)(q.v) })),
           stem: `The formula $${T.formula(q.v)}$ relates the quantities. Which of the following expresses $${t}$ in terms of $${F}$, $${m}$ and $${d}$?`,
           solution: [
-            { latex: T.formula(q.v), annotation: `Start from the formula and undo each operation applied to $${t}$, last one first.` },
-            { latex: (T.items.key as { text: (L: readonly string[]) => string }).text(q.v), annotation: `This is the only choice that gives back the formula when you substitute it for $${t}$.` }
-          ],
-          hints: ["Undo the operations in reverse order."]
+              { latex: `${T.mid(q.v)}`, annotation: `Start with $${T.formula(q.v)}$. ${T.first(q.v)}.` },
+              { latex: `${(T.items.key as { text: (L: readonly string[]) => string }).text(q.v)}`, annotation: `${T.then(q.v)}, so that $${t}$ is alone.` }
+            ],
+          hints: ["Undo the operations in reverse order.", `${T.first(q.v)}: $${T.mid(q.v)}$. What is still being done to $${t}$, and what undoes it?`]
         });
       },
       { v: LIT_SETS[0] as readonly string[], tpl: "paren" }
@@ -244,15 +250,19 @@ export const u2s2: SkillGen = {
           return numDraft({
             variant: "slope", level: 2, steps: 2, closer: "what", key: m, params: q, errs: s2Slope,
             specs: [
-              { why: "neg", tag: "slope_perpendicular_sign", trace: "Subtracted the coordinates in different orders on top and bottom.", recipe: "sign-slip" },
-              { why: "rise", tag: "wrong_target_quantity", trace: "Reported the change in $y$ and never divided by the change in $x$." },
-              { why: "run", tag: "wrong_target_quantity", trace: "Reported the change in $x$ instead of the ratio.", recipe: "wrong-side" },
-              { why: "yInt", tag: "rate_of_change_vs_value", trace: "Found the $y$-intercept instead of the slope.", recipe: "read-input" },
-              { why: "ySum", tag: "answered_intermediate_value", trace: "Added the $y$-values.", recipe: "wrong-operation" }
+              { why: "neg", tag: "slope_perpendicular_sign", trace: "This has the wrong sign. Subtract the $x$-values and the $y$-values in the same order.", recipe: "sign-slip" },
+              { why: "rise", tag: "wrong_target_quantity", trace: `This is the change in $y$. Divide it by the change in $x$, ${q.x2 - q.x1}.` },
+              { why: "run", tag: "wrong_target_quantity", trace: "This is the change in $x$. Slope is the change in $y$ divided by the change in $x$.", recipe: "wrong-side" },
+              { why: "yInt", tag: "rate_of_change_vs_value", trace: "This is where the line crosses the $y$-axis, not its slope.", recipe: "read-input" },
+              { why: "ySum", tag: "answered_intermediate_value", trace: "This adds the two $y$-values. Slope uses their difference.", recipe: "wrong-operation" }
             ],
             stem: `A line in the standard $(x, y)$ coordinate plane passes through the points $(${q.x1}, ${q.y1})$ and $(${q.x2}, ${q.y2})$. What is the slope of the line?`,
-            solution: [{ latex: `\\frac{${q.y2} - ${q.y1 < 0 ? `(${q.y1})` : q.y1}}{${q.x2} - ${q.x1 < 0 ? `(${q.x1})` : q.x1}} = ${m}`, annotation: "Slope is change in $y$ over change in $x$, subtracted in the same order." }],
-            hints: ["Slope is rise over run."]
+            solution: [
+              { latex: `${q.y2} - ${par(q.y1)} = ${q.y2 - q.y1}`, annotation: "Find the change in $y$." },
+              { latex: `${q.x2} - ${par(q.x1)} = ${q.x2 - q.x1}`, annotation: "Find the change in $x$, subtracting in the same order." },
+              { latex: `${q.y2 - q.y1} \\div ${q.x2 - q.x1} = ${m}`, annotation: "Divide the change in $y$ by the change in $x$." }
+            ],
+            hints: ["Slope is rise over run.", `From $(${q.x1}, ${q.y1})$ to $(${q.x2}, ${q.y2})$, how much does $y$ change? How much does $x$ change?`]
           });
         },
         { x1: 1, y1: 2, x2: 3, y2: 8 }
@@ -269,19 +279,20 @@ export const u2s2: SkillGen = {
           return numDraft({
             variant: "perp", level: 5, steps: 3, closer: "what", key, params: q, errs: s2Perp,
             specs: [
-              { why: "par", tag: "slope_perpendicular_sign", trace: "Used the slope of the given line instead of a perpendicular slope.", recipe: "rule-almost-right" },
-              { why: "recip", tag: "slope_perpendicular_sign", trace: "Flipped the slope but did not change its sign.", recipe: "sign-slip" },
-              { why: "neg", tag: "slope_perpendicular_sign", trace: "Changed the sign of the slope but did not flip it.", recipe: "inverted" },
-              { why: "y0", tag: "answered_intermediate_value", trace: "Reported the $y$-coordinate of the given point.", recipe: "stop-early" },
-              { why: "b0", tag: "rate_of_change_vs_value", trace: "Reported the $y$-intercept of the given line.", recipe: "read-input" }
+              { why: "par", tag: "slope_perpendicular_sign", trace: "This uses the slope of line $\\ell$, which gives a parallel line.", recipe: "rule-almost-right" },
+              { why: "recip", tag: "slope_perpendicular_sign", trace: "This flips the slope but keeps its sign. A perpendicular slope also has the opposite sign.", recipe: "sign-slip" },
+              { why: "neg", tag: "slope_perpendicular_sign", trace: "This changes the sign of the slope but does not flip the fraction.", recipe: "inverted" },
+              { why: "y0", tag: "answered_intermediate_value", trace: "This is the $y$-coordinate of the given point. The question asks where the line crosses the $y$-axis.", recipe: "stop-early" },
+              { why: "b0", tag: "rate_of_change_vs_value", trace: "This is where line $\\ell$ crosses the $y$-axis. The question asks about the second line.", recipe: "read-input" }
             ],
             stem: `In the standard $(x, y)$ coordinate plane, line $\\ell$ has the equation $y = ${slopeTex(q.p, q.q)}x${q.b0 === 0 ? "" : ` ${q.b0 < 0 ? "-" : "+"} ${Math.abs(q.b0)}`}$. A second line is perpendicular to $\\ell$ and passes through the point $(${x0}, ${q.y0})$. What is the $y$-coordinate of the point where the second line crosses the $y$-axis?`,
             solution: [
-              { latex: `m_\\perp = ${slopeTex(-q.q, q.p)}`, annotation: "A perpendicular slope is the negative reciprocal." },
-              { latex: `${q.y0} = ${slopeTex(-q.q, q.p)}(${x0}) + b`, annotation: "Substitute the point into $y = mx + b$." },
-              { latex: `b = ${key}`, annotation: "Solve for the intercept." }
+              { latex: `${slopeTex(q.p, q.q)} \\to ${slopeTex(-q.q, q.p)}`, annotation: "Perpendicular slopes are negative reciprocals: flip the fraction and change its sign." },
+              { latex: `${q.y0} = ${slopeTex(-q.q, q.p)}(${x0}) + b`, annotation: `Put the slope and the point $(${x0}, ${q.y0})$ into $y = mx + b$.` },
+              { latex: `${q.y0} = ${-q.q * q.q * q.t} + b`, annotation: "Multiply." },
+              { latex: `b = ${q.y0} - ${par(-q.q * q.q * q.t)} = ${key}`, annotation: `${undo(-q.q * q.q * q.t)}` }
             ],
-            hints: ["Find the perpendicular slope first."]
+            hints: ["Find the perpendicular slope first.", `Line $\\ell$ has slope $${slopeTex(q.p, q.q)}$. Flip that fraction and change its sign. Then use the point $(${x0}, ${q.y0})$.`]
           });
         },
         { p: 2, q: 1, t: 1, y0: 3, b0: 1 }
@@ -295,18 +306,19 @@ export const u2s2: SkillGen = {
         return numDraft({
           variant: "standard", level: 3, steps: 2, closer: "what", key, params: q, errs: s2Std,
           specs: [
-            { why: "sign", tag: "distribute_negative_dropped", trace: "Moved the $x$ term across the equals sign and kept its sign.", recipe: "sign-slip" },
-            { why: "negA", tag: "answered_intermediate_value", trace: "Stopped after moving the $x$ term and never divided by the $y$ coefficient.", recipe: "stop-early" },
-            { why: "cOverB", tag: "rate_of_change_vs_value", trace: "Reported the $y$-intercept instead of the slope.", recipe: "read-input" },
-            { why: "aOnly", tag: "wrong_target_quantity", trace: "Read the coefficient of $x$ as the slope.", recipe: "wrong-side" },
-            { why: "bOnly", tag: "wrong_target_quantity", trace: "Read the coefficient of $y$ as the slope.", recipe: "wrong-base" }
+            { why: "sign", tag: "distribute_negative_dropped", trace: "This has the wrong sign. The $x$ term changes sign when it moves to the other side.", recipe: "sign-slip" },
+            { why: "negA", tag: "answered_intermediate_value", trace: `This stops too soon. Every term still has to be divided by ${q.b}.`, recipe: "stop-early" },
+            { why: "cOverB", tag: "rate_of_change_vs_value", trace: "This is the $y$-intercept, not the slope.", recipe: "read-input" },
+            { why: "aOnly", tag: "wrong_target_quantity", trace: "This is the number multiplied by $x$ now. It is the slope only after $y$ is alone on one side.", recipe: "wrong-side" },
+            { why: "bOnly", tag: "wrong_target_quantity", trace: "This is the number multiplied by $y$. Solve for $y$ first.", recipe: "wrong-base" }
           ],
           stem: `In the standard $(x, y)$ coordinate plane, a line is given by the equation $${stdTex(q.a, q.b, q.c)}$. What is the slope of the line?`,
           solution: [
-            { latex: `${q.b === 1 ? "" : q.b}y = ${lin(-q.a, q.c)}`, annotation: "Isolate the $y$ term." },
-            { latex: `y = ${lin(key, q.c / q.b)}`, annotation: "Divide by the $y$ coefficient; the slope is the coefficient of $x$." }
-          ],
-          hints: ["Rewrite the equation as $y = mx + b$."]
+              { latex: `${q.b}y = ${lin(-q.a, q.c)}`, annotation: `${q.a < 0 ? `Add $${term(-q.a, 'x')}$ to` : `Subtract $${term(q.a, 'x')}$ from`} both sides.` },
+              { latex: `y = ${lin(key, q.c / q.b)}`, annotation: `Divide every term by ${q.b}.` },
+              { latex: `m = ${key}`, annotation: "In $y = mx + b$, the slope is the number multiplied by $x$." }
+            ],
+          hints: ["Rewrite the equation as $y = mx + b$.", `Get the $y$ term alone: $${q.b}y = ${lin(-q.a, q.c)}$. What do you divide every term by?`]
         });
       },
       { m: 2, b: 3, k: 4 }
@@ -366,20 +378,21 @@ export const u2s3: SkillGen = {
           return numDraft({
             variant: "weeks", level: 3, steps: 3, closer: "what", modeling: true, key, params: q, errs: s3Weeks, fade: true,
             specs: [
-              { why: "floor", tag: "fixed_vs_rate_swapped", trace: "Rounded the number of weeks down, which leaves the goal unmet.", recipe: "off-by-one" },
-              { why: "noStart", tag: "fixed_vs_rate_swapped", trace: "Ignored the amount already saved.", recipe: "missing-term" },
-              { why: "plusStart", tag: "fixed_vs_rate_swapped", trace: "Added the starting amount to the goal instead of subtracting it.", recipe: "sign-slip" },
-              { why: "swapped", tag: "fixed_vs_rate_swapped", trace: "Swapped the starting amount and the weekly rate.", recipe: "wrong-side" },
-              { why: "noDivide", tag: "wrong_target_quantity", trace: "Reported the dollars still needed, not the number of weeks.", recipe: "stop-early" },
-              { why: "startOver", tag: "fixed_vs_rate_swapped", trace: "Counted the weeks it would take to save the amount Dana already has.", recipe: "read-input" }
+              { why: "floor", tag: "fixed_vs_rate_swapped", trace: `After this many weeks, Dana has only ${money(q.S + q.r * Math.floor((q.G - q.S) / q.r))}. Round up to reach the goal.`, recipe: "off-by-one" },
+              { why: "noStart", tag: "fixed_vs_rate_swapped", trace: `This leaves out the ${money(q.S)} Dana already has.`, recipe: "missing-term" },
+              { why: "plusStart", tag: "fixed_vs_rate_swapped", trace: `This adds ${money(q.S)} to the goal. Money already saved makes the amount still needed smaller, so subtract.`, recipe: "sign-slip" },
+              { why: "swapped", tag: "fixed_vs_rate_swapped", trace: `This starts with ${money(q.r)} and adds ${money(q.S)} each week. The two amounts are switched.`, recipe: "wrong-side" },
+              { why: "noDivide", tag: "wrong_target_quantity", trace: `This is how many more dollars Dana needs. Divide by ${money(q.r)} a week to get weeks.`, recipe: "stop-early" },
+              { why: "startOver", tag: "fixed_vs_rate_swapped", trace: `This is how long it takes to save ${money(q.S)}, which Dana already has.`, recipe: "read-input" }
             ],
             stem: `Dana has ${money(q.S)} saved and adds ${money(q.r)} to the savings each week. What is the least number of whole weeks after which Dana will have at least ${money(q.G)}?`,
             solution: [
-              { latex: `${q.S} + ${q.r}w \\ge ${q.G}`, annotation: "Write the savings after $w$ weeks and compare it with the goal." },
-              { latex: `w \\ge ${q.G - q.S}/${q.r}`, annotation: "Subtract the starting amount, then divide by the weekly rate." },
-              { latex: `w = ${key}`, annotation: "Round up to the next whole week." }
+              { latex: `${q.S} + ${q.r}w \\ge ${q.G}`, annotation: `After $w$ weeks, Dana has ${money(q.S)} plus ${money(q.r)} for each week.` },
+              { latex: `${q.r}w \\ge ${q.G - q.S}`, annotation: `Subtract ${q.S} from both sides.` },
+              { latex: `w \\ge \\frac{${q.G - q.S}}{${q.r}} \\approx ${((q.G - q.S) / q.r).toFixed(2)}`, annotation: `Divide both sides by ${q.r}.` },
+              { latex: `w = ${key}`, annotation: `Round up, because ${key - 1} weeks is not enough.` }
             ],
-            hints: ["Savings after $w$ weeks is the starting amount plus the weekly amount times $w$."],
+            hints: ["Savings after $w$ weeks is the starting amount plus the weekly amount times $w$.", `Dana already has ${money(q.S)}. How many more dollars does Dana need to reach ${money(q.G)}? How many weeks of ${money(q.r)} is that?`],
             scaffold: {
               target: "the least number of whole weeks", units: "weeks",
               clues: [{ text: `${money(q.S)} saved`, role: "starting amount", math: String(q.S) }, { text: `${money(q.r)} each week`, role: "rate", math: `${q.r}w` }, { text: `at least ${money(q.G)}`, role: "goal", math: `\\ge ${q.G}` }],
@@ -401,19 +414,20 @@ export const u2s3: SkillGen = {
           return numDraft({
             variant: "tiered", level: 4, steps: 3, closer: "howmany", modeling: true, key, params: q, errs: s3Tier, fade: true,
             specs: [
-              { why: "flat", tag: "fixed_vs_rate_swapped", trace: "Paid every hour at the regular rate and ignored the overtime rate.", recipe: "missing-term" },
-              { why: "allOT", tag: "fixed_vs_rate_swapped", trace: "Paid every hour at the overtime rate.", recipe: "wrong-base" },
-              { why: "otOnly", tag: "wrong_target_quantity", trace: "Counted only the overtime pay.", recipe: "stop-early" },
-              { why: "double", tag: "answered_intermediate_value", trace: "Read 1.5 times the rate as 2 times the rate.", recipe: "read-input" },
-              { why: "base40", tag: "unit_mismatch_in_setup", trace: "Counted only the first 40 hours.", recipe: "scale-unit" }
+              { why: "flat", tag: "fixed_vs_rate_swapped", trace: `This pays ${money(q.w)} for every hour. The hours after 40 pay 1.5 times as much.`, recipe: "missing-term" },
+              { why: "allOT", tag: "fixed_vs_rate_swapped", trace: "This pays the higher rate for every hour. The first 40 hours pay the regular rate.", recipe: "wrong-base" },
+              { why: "otOnly", tag: "wrong_target_quantity", trace: "This is only the pay for the hours after 40. Add the pay for the first 40 hours.", recipe: "stop-early" },
+              { why: "double", tag: "answered_intermediate_value", trace: "This pays 2 times the regular rate after 40 hours. The question says 1.5 times.", recipe: "read-input" },
+              { why: "base40", tag: "unit_mismatch_in_setup", trace: "This is only the pay for the first 40 hours. Add the pay for the extra hours.", recipe: "scale-unit" }
             ],
             stem: `A worker earns ${money(q.w)} per hour for the first 40 hours worked in a week and 1.5 times that rate for each hour after 40. How much does the worker earn in a week in which the worker works ${q.h} hours?`,
             solution: [
-              { latex: `40(${q.w}) = ${40 * q.w}`, annotation: "Pay for the first 40 hours at the regular rate." },
-              { latex: `${q.h - 40}(1.5 \\cdot ${q.w}) = ${((q.h - 40) * 3 * q.w) / 2}`, annotation: "Pay for the remaining hours at the overtime rate." },
-              { latex: `${40 * q.w} + ${((q.h - 40) * 3 * q.w) / 2} = ${key}`, annotation: "Add the two parts." }
+              { latex: `40(${q.w}) = ${40 * q.w}`, annotation: "Find the pay for the first 40 hours." },
+              { latex: `${q.h} - 40 = ${q.h - 40}, \\quad 1.5(${q.w}) = ${1.5 * q.w}`, annotation: "Count the hours after 40, and find the pay for each of them." },
+              { latex: `${q.h - 40} \\cdot ${1.5 * q.w} = ${((q.h - 40) * 3 * q.w) / 2}`, annotation: "Find the pay for those extra hours." },
+              { latex: `${40 * q.w} + ${((q.h - 40) * 3 * q.w) / 2} = ${key}`, annotation: "Add the two amounts." }
             ],
-            hints: ["Split the hours into the first 40 and the rest."],
+            hints: ["Split the hours into the first 40 and the rest.", `How many of the ${q.h} hours come after the first 40? Each of those pays 1.5 times ${money(q.w)}.`],
             scaffold: {
               target: "the pay for the week", units: "dollars",
               clues: [{ text: `${money(q.w)} per hour`, role: "regular rate", math: String(q.w) }, { text: "1.5 times that rate after 40", role: "overtime rate", math: `1.5(${q.w})` }, { text: `${q.h} hours`, role: "hours worked", math: String(q.h) }],
@@ -435,21 +449,21 @@ export const u2s3: SkillGen = {
         return numDraft({
           variant: "cost", level: 2, steps: 3, closer: "howmany", modeling: true, key: q.h, params: q, errs: s3Cost, fade: true,
           specs: [
-            { why: "noFee", tag: "fixed_vs_rate_swapped", trace: "Divided the whole bill by the hourly rate and ignored the service fee.", recipe: "missing-term" },
-            { why: "addFee", tag: "fixed_vs_rate_swapped", trace: "Added the service fee to the bill instead of subtracting it.", recipe: "sign-slip" },
-            { why: "stopSub", tag: "wrong_target_quantity", trace: "Reported the dollars charged for the work, not the hours.", recipe: "stop-early" },
-            { why: "swapped", tag: "fixed_vs_rate_swapped", trace: "Swapped the service fee and the hourly rate.", recipe: "wrong-side" },
-            { why: "total", tag: "answered_intermediate_value", trace: "Reported the total bill.", recipe: "read-input" },
-            { why: "feeOverRate", tag: "fixed_vs_rate_swapped", trace: "Divided the service fee by the hourly rate.", recipe: "inverted" },
-            { why: "overFee", tag: "fixed_vs_rate_swapped", trace: "Divided the hourly charges by the service fee.", recipe: "rule-almost-right" }
+            { why: "noFee", tag: "fixed_vs_rate_swapped", trace: `This divides the whole bill by ${q.r}. Take off the ${money(q.f)} fee first.`, recipe: "missing-term" },
+            { why: "addFee", tag: "fixed_vs_rate_swapped", trace: `This adds the ${money(q.f)} fee to the bill. The bill already includes the fee, so subtract it.`, recipe: "sign-slip" },
+            { why: "stopSub", tag: "wrong_target_quantity", trace: `This is the number of dollars charged for the work. Divide by ${q.r} to get hours.`, recipe: "stop-early" },
+            { why: "swapped", tag: "fixed_vs_rate_swapped", trace: `This treats ${money(q.r)} as the fee and ${money(q.f)} as the hourly rate. They are switched.`, recipe: "wrong-side" },
+            { why: "total", tag: "answered_intermediate_value", trace: "This is the total bill in dollars, not a number of hours.", recipe: "read-input" },
+            { why: "feeOverRate", tag: "fixed_vs_rate_swapped", trace: "This divides the fee by the hourly rate. Use the part of the bill that is not the fee.", recipe: "inverted" },
+            { why: "overFee", tag: "fixed_vs_rate_swapped", trace: `This divides by the fee, ${q.f}. The hourly rate is ${q.r}.`, recipe: "rule-almost-right" }
           ],
           stem: `A technician charges a ${money(q.f)} service fee plus ${money(q.r)} for each hour of work. A customer's total bill was ${money(T)}. For how many hours did the technician work?`,
           solution: [
-            { latex: `${q.f} + ${q.r}h = ${T}`, annotation: "Write the bill as the fee plus the hourly charge." },
-            { latex: `${q.r}h = ${T - q.f}`, annotation: "Subtract the service fee from the bill." },
-            { latex: `h = ${q.h}`, annotation: "Divide by the hourly rate." }
-          ],
-          hints: ["The fee is charged once; the hourly rate is charged every hour."],
+              { latex: `${q.f} + ${q.r}h = ${T}`, annotation: `The bill is the fee plus ${money(q.r)} for each of $h$ hours.` },
+              { latex: `${q.r}h = ${T} - ${q.f} = ${T - q.f}`, annotation: `Subtract the ${money(q.f)} fee.` },
+              { latex: `h = ${T - q.f} \\div ${q.r} = ${q.h}`, annotation: `Divide by ${q.r}.` }
+            ],
+          hints: ["The fee is charged once; the hourly rate is charged every hour.", `Take the ${money(q.f)} fee off the bill first. How many hours at ${money(q.r)} each make up the rest?`],
           scaffold: {
             target: "the number of hours", units: "hours",
             clues: [{ text: `${money(q.f)} service fee`, role: "fixed fee", math: String(q.f) }, { text: `${money(q.r)} for each hour`, role: "rate", math: `${q.r}h` }, { text: `total bill ${money(T)}`, role: "total", math: String(T) }],
@@ -528,18 +542,19 @@ export const u2s4: SkillGen = {
           return numDraft({
             variant: "combo", level: 4, steps: 2, closer: "value", key, params: q, errs: s4Combo, fade: true,
             specs: [
-              { why: "xOnly", tag: "system_target_combination_missed", trace: "Solved the system for $x$ and reported it." },
-              { why: "yOnly", tag: "system_target_combination_missed", trace: "Solved the system for $y$ and reported it.", recipe: "wrong-side" },
-              { why: "sumC", tag: "system_target_combination_missed", trace: `Added the equations and forgot to divide by ${q.k}.`, recipe: "missing-term" },
-              { why: "diff", tag: "wrong_target_quantity", trace: "Subtracted the two unknowns instead of adding them.", recipe: "wrong-operation" },
-              { why: "prod", tag: "wrong_target_quantity", trace: "Multiplied the two unknowns instead of adding them.", recipe: "wrong-base" }
+              { why: "xOnly", tag: "system_target_combination_missed", trace: "This is the value of $x$. The question asks for $x + y$." },
+              { why: "yOnly", tag: "system_target_combination_missed", trace: "This is the value of $y$. The question asks for $x + y$.", recipe: "wrong-side" },
+              { why: "sumC", tag: "system_target_combination_missed", trace: `This is the value of $${q.k}x + ${q.k}y$. Divide by ${q.k}.`, recipe: "missing-term" },
+              { why: "diff", tag: "wrong_target_quantity", trace: "This is the value of $x - y$. The question asks for $x + y$.", recipe: "wrong-operation" },
+              { why: "prod", tag: "wrong_target_quantity", trace: "This is the value of $xy$. The question asks for $x + y$.", recipe: "wrong-base" }
             ],
             stem: `If $${xy(q.a1, q.b1)} = ${q.c1}$ and $${xy(q.k - q.a1, q.k - q.b1)} = ${q.c2}$, what is the value of $x + y$?`,
             solution: [
-              { latex: `${q.k}x + ${q.k}y = ${q.c1 + q.c2}`, annotation: "Add the two equations; the coefficients of $x$ and $y$ become equal." },
-              { latex: `x + y = ${key}`, annotation: `Divide by ${q.k}. There is no need to solve for $x$ and $y$ separately.` }
+              { latex: `(${xy(q.a1, q.b1)}) + (${xy(q.k - q.a1, q.k - q.b1)}) = ${q.c1} + ${par(q.c2)}`, annotation: "Add the two equations." },
+              { latex: `${q.k}x + ${q.k}y = ${q.c1 + q.c2}`, annotation: `Combine like terms. Both variables now have the coefficient ${q.k}.` },
+              { latex: `x + y = ${q.c1 + q.c2} \\div ${q.k} = ${key}`, annotation: `Divide by ${q.k}. You don't need $x$ and $y$ separately.` }
             ],
-            hints: ["Try adding the two equations."]
+            hints: ["Try adding the two equations.", `Add the $x$ terms, $${term(q.a1, 'x')} + ${term(q.k - q.a1, 'x')}$, and then the $y$ terms, $${term(q.b1, 'y')} + ${term(q.k - q.b1, 'y')}$. What do you notice?`]
           });
         },
         { x: 3, y: 4, a1: 2, b1: 5, k: 7 }
@@ -555,23 +570,24 @@ export const u2s4: SkillGen = {
           return numDraft({
             variant: "tickets", level: 4, steps: 3, closer: "howmany", modeling: true, key: q.A, params: q, errs: s4Tickets, fade: true,
             specs: [
-              { why: "students", tag: "system_target_combination_missed", trace: "Reported the number of student tickets, not adult tickets.", recipe: "wrong-side" },
-              { why: "adultRev", tag: "wrong_target_quantity", trace: "Reported the dollars from adult tickets, not the number of tickets.", recipe: "scale-unit" },
-              { why: "studRev", tag: "wrong_target_quantity", trace: "Reported the dollars from student tickets.", recipe: "read-input" },
-              { why: "total", tag: "answered_intermediate_value", trace: "Reported the total sales.", recipe: "stop-early" },
-              { why: "half", tag: "setup_only_solved_anyway", trace: "Assumed the tickets split evenly between the two types.", recipe: "overgeneralize" },
-              { why: "byPriceSum", tag: "system_target_combination_missed", trace: "Divided the total sales by the sum of the two prices.", recipe: "wrong-base" },
-              { why: "avgPrice", tag: "answered_intermediate_value", trace: "Reported the average price per ticket.", recipe: "inverted" },
-              { why: "priceGap", tag: "wrong_target_quantity", trace: "Reported how much more an adult ticket costs than a student ticket.", recipe: "sign-slip" },
-              { why: "adultPrice", tag: "wrong_target_quantity", trace: "Reported the price of an adult ticket.", recipe: "read-input" }
+              { why: "students", tag: "system_target_combination_missed", trace: "This is the number of student tickets. The question asks for adult tickets.", recipe: "wrong-side" },
+              { why: "adultRev", tag: "wrong_target_quantity", trace: "This is the money from adult tickets, not the number of tickets.", recipe: "scale-unit" },
+              { why: "studRev", tag: "wrong_target_quantity", trace: "This is the money from student tickets, not the number of adult tickets.", recipe: "read-input" },
+              { why: "total", tag: "answered_intermediate_value", trace: "This is the total sales in dollars, not a number of tickets.", recipe: "stop-early" },
+              { why: "half", tag: "setup_only_solved_anyway", trace: `This splits the ${q.A + q.S} tickets evenly. That would not bring in ${money(q.T)}.`, recipe: "overgeneralize" },
+              { why: "byPriceSum", tag: "system_target_combination_missed", trace: `This divides the total by $${q.a} + ${q.s}$, which works only if equal numbers of each ticket were sold.`, recipe: "wrong-base" },
+              { why: "avgPrice", tag: "answered_intermediate_value", trace: "This is the average price of a ticket, not a number of tickets.", recipe: "inverted" },
+              { why: "priceGap", tag: "wrong_target_quantity", trace: "This is how much more an adult ticket costs than a student ticket.", recipe: "sign-slip" },
+              { why: "adultPrice", tag: "wrong_target_quantity", trace: "This is the price of an adult ticket, not the number sold.", recipe: "read-input" }
             ],
             stem: `A theater sold ${q.A + q.S} tickets for a total of ${money(q.T)}. Adult tickets cost ${money(q.a)} each and student tickets cost ${money(q.s)} each. How many adult tickets did the theater sell?`,
             solution: [
-              { latex: `A + S = ${q.A + q.S}, \\quad ${q.a}A + ${q.s}S = ${q.T}`, annotation: "Write one equation for the count and one for the money." },
-              { latex: `${q.a - q.s}A = ${q.T - q.s * (q.A + q.S)}`, annotation: `Replace $S$ with ${q.A + q.S} − $A$ and combine.` },
-              { latex: `A = ${q.A}`, annotation: "Divide to find the number of adult tickets." }
+              { latex: `A + S = ${q.A + q.S}, \\quad ${q.a}A + ${q.s}S = ${q.T}`, annotation: "Write one equation for the tickets and one for the money." },
+              { latex: `${q.a}A + ${q.s}(${q.A + q.S} - A) = ${q.T}`, annotation: `Replace $S$ with $${q.A + q.S} - A$.` },
+              { latex: `${q.a - q.s}A + ${q.s * (q.A + q.S)} = ${q.T}`, annotation: "Multiply out and combine the $A$ terms." },
+              { latex: `A = ${q.T - q.s * (q.A + q.S)} \\div ${q.a - q.s} = ${q.A}`, annotation: `Subtract ${q.s * (q.A + q.S)}, and then divide by ${q.a - q.s}.` }
             ],
-            hints: ["Use one unknown for each ticket type and write two equations."],
+            hints: ["Use one unknown for each ticket type and write two equations.", `If $A$ of the ${q.A + q.S} tickets are adult tickets, then $${q.A + q.S} - A$ are student tickets. Write the total, ${money(q.T)}, using only $A$.`],
             scaffold: {
               target: "the number of adult tickets", units: "tickets",
               clues: [{ text: `${q.A + q.S} tickets`, role: "count", math: `A + S = ${q.A + q.S}` }, { text: `${money(q.a)} adult, ${money(q.s)} student`, role: "prices", math: `${q.a}A + ${q.s}S` }, { text: `total of ${money(q.T)}`, role: "total money", math: `= ${q.T}` }],
@@ -598,18 +614,19 @@ export const u2s4: SkillGen = {
           return textDraft({
             variant: "count", level: 4, steps: 3, closer: "howmany", kind: "label", keyText, params: q, errs: s4Count, fade: true,
             specs: [
-              { why: "qNone", tag: "no_solution_vs_infinite_swap", trace: "Made a sign error with the discriminant and concluded the graphs never meet.", recipe: "rule-almost-right" },
-              { why: "qOne", tag: "setup_only_solved_anyway", trace: "Stopped after finding one intersection or assumed the line touches the parabola once.", recipe: "stop-early" },
-              { why: "qTwo", tag: "must_be_true_single_example", trace: "Assumed a line and a parabola always cross twice.", recipe: "overgeneralize" },
-              { why: "qInf", tag: "no_solution_vs_infinite_swap", trace: "Treated the two equations as describing the same curve.", recipe: "inverted" }
+              { why: "qNone", tag: "no_solution_vs_infinite_swap", trace: `For no solution, the discriminant would have to be negative. Here it is ${q.m * q.m - 4 * (q.c - q.b)}.`, recipe: "rule-almost-right" },
+              { why: "qOne", tag: "setup_only_solved_anyway", trace: `For exactly one solution, the discriminant would have to be 0. Here it is ${q.m * q.m - 4 * (q.c - q.b)}.`, recipe: "stop-early" },
+              { why: "qTwo", tag: "must_be_true_single_example", trace: `For two solutions, the discriminant would have to be positive. Here it is ${q.m * q.m - 4 * (q.c - q.b)}.`, recipe: "overgeneralize" },
+              { why: "qInf", tag: "no_solution_vs_infinite_swap", trace: "A line and a parabola are different curves, so they cannot match at every point.", recipe: "inverted" }
             ],
             stem: `How many solutions $(x, y)$ does the system of equations $y = ${polyTex([1, 0, q.c])}$ and $y = ${polyTex([q.m, q.b])}$ have?`,
             solution: [
               { latex: `${polyTex([1, 0, q.c])} = ${polyTex([q.m, q.b])}`, annotation: "Set the two expressions for $y$ equal." },
-              { latex: `${polyTex([1, -q.m, q.c - q.b])} = 0`, annotation: `The discriminant is $${q.m * q.m} - 4(${q.c - q.b}) = ${q.m * q.m - 4 * (q.c - q.b)}$.` },
-              { annotation: `The system has ${keyText.toLowerCase()}.` }
+              { latex: `${polyTex([1, -q.m, q.c - q.b])} = 0`, annotation: "Move everything to one side." },
+              { latex: `${par(-q.m)}^2 - 4(1)(${q.c - q.b}) = ${q.m * q.m - 4 * (q.c - q.b)}`, annotation: "Find the discriminant, $b^2 - 4ac$." },
+              { annotation: `The discriminant is ${kind === 'none' ? 'negative, so no real $x$ works and the graphs never meet' : kind === 'one' ? '0, so exactly one $x$ works and the line touches the parabola once' : 'positive, so two values of $x$ work and the line crosses the parabola twice'}.` }
             ],
-            hints: ["Set the right sides equal and check the discriminant."]
+            hints: ["Set the right sides equal and check the discriminant.", `Set $${polyTex([1, 0, q.c])} = ${polyTex([q.m, q.b])}$ and move everything to one side. Then find $b^2 - 4ac$ for that equation. Is it positive, 0 or negative?`]
           });
         },
         { m: 2, b: 1, j: 0 }
@@ -629,17 +646,18 @@ export const u2s4: SkillGen = {
           return textDraft({
             variant: "count", level: 3, steps: 2, closer: "howmany", kind: "label", keyText, params: q, errs: s4Count, fade: true,
             specs: [
-              { why: "wNone", tag: "no_solution_vs_infinite_swap", trace: "Saw similar-looking coefficients and assumed the lines never meet.", recipe: "rule-almost-right" },
-              { why: "wOne", tag: "setup_only_solved_anyway", trace: "Assumed two equations in two unknowns always have one solution.", recipe: "stop-early" },
-              { why: "wInf", tag: "no_solution_vs_infinite_swap", trace: "Matched the coefficients and never compared the constants.", recipe: "inverted" },
-              { why: "wTwo", tag: "must_be_true_single_example", trace: "Assumed two equations give two solutions.", recipe: "overgeneralize" }
+              { why: "wNone", tag: "no_solution_vs_infinite_swap", trace: `${kind === 'one' ? 'Lines with no common point have the same slope. These slopes are different.' : 'Both equations describe the same line, so the lines share every point.'}`, recipe: "rule-almost-right" },
+              { why: "wOne", tag: "setup_only_solved_anyway", trace: `${kind === 'none' ? 'Lines that cross once have different slopes. These lines are parallel.' : 'Lines that cross once have different slopes. These equations describe the same line.'}`, recipe: "stop-early" },
+              { why: "wInf", tag: "no_solution_vs_infinite_swap", trace: `${kind === 'none' ? 'The left sides are multiples of each other, but the right sides do not fit the same pattern.' : 'The second equation is not a multiple of the first, so the lines are different.'}`, recipe: "inverted" },
+              { why: "wTwo", tag: "must_be_true_single_example", trace: "Two different lines can cross at most once.", recipe: "overgeneralize" }
             ],
             stem: `How many solutions $(x, y)$ does the system of equations $${eq(q.a, q.b, q.c)}$ and $${eq(q.a2, q.b2, q.c2)}$ have?`,
             solution: [
-              { annotation: kind === "one" ? "The coefficients are not proportional, so the lines have different slopes and cross once." : kind === "none" ? "The coefficients are proportional but the constants are not, so the lines are parallel and never meet." : "Every coefficient and the constant are proportional, so both equations describe the same line." },
-              { annotation: `The system has ${keyText.toLowerCase()}.` }
+              { latex: `${eq(q.a * (q.b2 / q.b), q.b2, q.c === 0 ? 0 : q.c * (q.b2 / q.b))}`, annotation: `Multiply the first equation by ${q.b2 / q.b}, so that the $y$ terms match.` },
+              { latex: `${eq(q.a2, q.b2, q.c2)}`, annotation: "Compare it with the second equation." },
+              { annotation: `${kind === 'one' ? 'The $x$ terms are different, so the lines have different slopes. They cross exactly once.' : kind === 'none' ? 'The left sides match, but the right sides do not. The lines are parallel, so they never meet.' : 'The two equations are the same. They describe the same line, so every point on it is a solution.'}` }
             ],
-            hints: ["Compare the ratios of the coefficients and of the constants."]
+            hints: ["Compare the ratios of the coefficients and of the constants.", `Multiply every term of the first equation by ${q.b2 / q.b}. How does the result compare with the second equation?`]
           });
         },
         { a: 1, b: 2, c: 3, m: 2, e: 1 }
@@ -654,19 +672,20 @@ export const u2s4: SkillGen = {
         return numDraft({
           variant: "paramk", level: 4, steps: 2, closer: "what", key, params: q, errs: s4K, fade: true,
           specs: [
-            { why: "addNot", tag: "no_solution_vs_infinite_swap", trace: "Added to the coefficient instead of multiplying, treating the change in $y$ coefficient as a difference.", recipe: "wrong-operation" },
-            { why: "copy", tag: "no_solution_vs_infinite_swap", trace: "Copied the $x$ coefficient from the first equation.", recipe: "read-input" },
-            { why: "l", tag: "wrong_target_quantity", trace: "Reported the $y$ coefficient of the second equation.", recipe: "wrong-side" },
-            { why: "inv", tag: "no_solution_vs_infinite_swap", trace: "Inverted the scale factor between the equations.", recipe: "inverted" },
-            { why: "consts", tag: "no_solution_vs_infinite_swap", trace: "Scaled the $x$ coefficient by the ratio of the constants.", recipe: "wrong-base" },
-            { why: "negKey", tag: "slope_perpendicular_sign", trace: "Matched the ratio with the wrong sign.", recipe: "sign-slip" }
+            { why: "addNot", tag: "no_solution_vs_infinite_swap", trace: "This adds the change in the $y$ coefficients. The coefficients have to be multiplied by the same number.", recipe: "wrong-operation" },
+            { why: "copy", tag: "no_solution_vs_infinite_swap", trace: "This is the $x$ coefficient of the first equation. It has to be multiplied like the $y$ coefficient.", recipe: "read-input" },
+            { why: "l", tag: "wrong_target_quantity", trace: "This is the $y$ coefficient of the second equation. The question asks for the $x$ coefficient.", recipe: "wrong-side" },
+            { why: "inv", tag: "no_solution_vs_infinite_swap", trace: `This divides by ${q.l / q.b}. To get from the first equation to the second, multiply.`, recipe: "inverted" },
+            { why: "consts", tag: "no_solution_vs_infinite_swap", trace: "This uses the ratio of the constants. Parallel lines have matching ratios of $x$ and $y$ coefficients.", recipe: "wrong-base" },
+            { why: "negKey", tag: "slope_perpendicular_sign", trace: `This has the wrong sign. ${q.a} is multiplied by ${q.l / q.b}.`, recipe: "sign-slip" }
           ],
           stem: `In the system $${xy(q.a, q.b)} = ${q.c}$ and $kx ${q.l < 0 ? "-" : "+"} ${term(Math.abs(q.l), "y")} = ${q.d}$, $k$ is a constant. For what value of $k$ does the system have no solution?`,
           solution: [
-            { latex: `${q.a === 1 ? "k" : `\\frac{k}{${q.a}}`} = \\frac{${q.l}}{${q.b}}`, annotation: "No solution means the lines are parallel: the $x$ and $y$ coefficients are proportional but the constants are not." },
-            { latex: `k = ${key}`, annotation: `The $y$ coefficient is multiplied by ${q.l / q.b}, so $k$ is ${q.a} times ${q.l / q.b}.` }
-          ],
-          hints: ["Parallel lines have the same slope but different intercepts."]
+              { latex: `${q.l} \\div ${q.b} = ${q.l / q.b}`, annotation: `No solution means the lines are parallel. Find the number that turns $${q.b}y$ into $${q.l}y$.` },
+              { latex: `k = ${q.a} \\cdot ${par(q.l / q.b)} = ${key}`, annotation: "Multiply the $x$ coefficient by the same number." },
+              { latex: `${q.c} \\cdot ${par(q.l / q.b)} = ${q.c * (q.l / q.b)} \\ne ${q.d}`, annotation: "Check that the constants do not match too. If they did, the lines would be the same." }
+            ],
+          hints: ["Parallel lines have the same slope but different intercepts.", `The $y$ coefficient changes from ${q.b} to ${q.l}. What was it multiplied by? For parallel lines, the $x$ coefficient is multiplied by the same number.`]
         });
       },
       { a: 2, b: 3, m: 2, c: 4, e: 1 }
@@ -738,18 +757,19 @@ export const u2s5: SkillGen = {
           return numDraft({
             variant: "term", level: 4, steps: 3, closer: "what", key, params: q, errs: s5Term,
             specs: [
-              { why: "plusOne", tag: "sequence_term_slip", trace: "Added the difference $n$ times instead of $n - 1$ times." },
-              { why: "minusOne", tag: "sequence_term_slip", trace: "Added the difference $n - 2$ times.", recipe: "stop-early" },
-              { why: "badD", tag: "sequence_term_slip", trace: "Used the difference between the two given terms as the common difference.", recipe: "missing-term" },
-              { why: "diffOnly", tag: "answered_intermediate_value", trace: "Reported the common difference.", recipe: "read-input" },
-              { why: "signSlip", tag: "sequence_term_slip", trace: "Counted from the later given term in the wrong direction.", recipe: "sign-slip" }
+              { why: "plusOne", tag: "sequence_term_slip", trace: `This is the ${ord(q.n + 1)} term. It takes one step too many.` },
+              { why: "minusOne", tag: "sequence_term_slip", trace: `This is the ${ord(q.n - 1)} term. It stops one step too soon.`, recipe: "stop-early" },
+              { why: "badD", tag: "sequence_term_slip", trace: `This uses ${q.B - q.A} as the common difference. That change is spread over ${q.q - q.p} steps.`, recipe: "missing-term" },
+              { why: "diffOnly", tag: "answered_intermediate_value", trace: `This is the common difference, not the ${ord(q.n)} term.`, recipe: "read-input" },
+              { why: "signSlip", tag: "sequence_term_slip", trace: `This steps backward from the ${ord(q.q)} term. The ${ord(q.n)} term comes after it.`, recipe: "sign-slip" }
             ],
             stem: `In an arithmetic sequence, the ${ord(q.p)} term is ${q.A} and the ${ord(q.q)} term is ${q.B}. What is the ${ord(q.n)} term of the sequence?`,
             solution: [
-              { latex: `d = \\frac{${q.B} - ${q.A < 0 ? `(${q.A})` : q.A}}{${q.q} - ${q.p}} = ${q.d}`, annotation: "The common difference is the change in value over the change in position." },
-              { latex: `a_{${q.n}} = ${q.B} + (${q.n} - ${q.q})(${q.d}) = ${key}`, annotation: "Step from the later given term to the one you want." }
+              { latex: `d = \\frac{${q.B} - ${par(q.A)}}{${q.q} - ${q.p}} = \\frac{${q.B - q.A}}{${q.q - q.p}} = ${q.d}`, annotation: "Find the common difference: the change in value divided by the number of steps." },
+              { latex: `${q.n} - ${q.q} = ${q.n - q.q}`, annotation: `Count the steps from the ${ord(q.q)} term to the ${ord(q.n)} term.` },
+              { latex: `a_{${q.n}} = ${q.B} + ${q.n - q.q}(${q.d}) = ${key}`, annotation: `Start at ${q.B} and take ${q.n - q.q} steps of ${q.d}.` }
             ],
-            hints: ["Find the common difference first."]
+            hints: ["Find the common difference first.", `From the ${ord(q.p)} term to the ${ord(q.q)} term is $${q.q} - ${q.p}$ steps, and the value goes from ${q.A} to ${q.B}. How much is each step?`]
           });
         },
         { a1: 3, d: 4, p: 3, q: 6, n: 10 }
@@ -764,19 +784,20 @@ export const u2s5: SkillGen = {
           return numDraft({
             variant: "sum", level: 4, steps: 3, closer: "what", key, params: q, errs: s5Sum,
             specs: [
-              { why: "last", tag: "wrong_target_quantity", trace: `Reported the ${ord(q.n)} term, not the sum.`, recipe: "stop-early" },
-              { why: "noHalf", tag: "sequence_term_slip", trace: "Multiplied by the number of terms and forgot to halve.", recipe: "missing-term" },
-              { why: "plusOne", tag: "sequence_term_slip", trace: "Used one more term than the question asks for.", recipe: "off-by-one" },
-              { why: "mean", tag: "answered_intermediate_value", trace: "Found the average of the first and last terms and never multiplied by the count.", recipe: "wrong-base" },
-              { why: "minusOne", tag: "sequence_term_slip", trace: "Summed one fewer term.", recipe: "sign-slip" },
-              { why: "nTimesLast", tag: "sequence_term_slip", trace: "Multiplied the number of terms by the last term.", recipe: "wrong-operation" }
+              { why: "last", tag: "wrong_target_quantity", trace: `This is the ${ord(q.n)} term. The question asks for the sum of all ${q.n} terms.`, recipe: "stop-early" },
+              { why: "noHalf", tag: "sequence_term_slip", trace: "This is twice the sum. The first and last terms have to be averaged, so divide by 2.", recipe: "missing-term" },
+              { why: "plusOne", tag: "sequence_term_slip", trace: `This is the sum of ${q.n + 1} terms, one too many.`, recipe: "off-by-one" },
+              { why: "mean", tag: "answered_intermediate_value", trace: `This is the average of the terms. Multiply it by ${q.n}.`, recipe: "wrong-base" },
+              { why: "minusOne", tag: "sequence_term_slip", trace: `This is the sum of ${q.n - 1} terms, one too few.`, recipe: "sign-slip" },
+              { why: "nTimesLast", tag: "sequence_term_slip", trace: "This counts every term as if it were as large as the last one.", recipe: "wrong-operation" }
             ],
             stem: `What is the sum of the first ${q.n} terms of the arithmetic sequence ${seqTex(q.a1, q.d)}, ...?`,
             solution: [
-              { latex: `a_{${q.n}} = ${q.a1} + ${q.n - 1}(${q.d}) = ${q.a1 + (q.n - 1) * q.d}`, annotation: "Find the last term." },
-              { latex: `S = \\frac{${q.n}}{2}(${q.a1} + ${q.a1 + (q.n - 1) * q.d}) = ${key}`, annotation: "Multiply the number of terms by the average of the first and last." }
+              { latex: `a_{${q.n}} = ${q.a1} + ${q.n - 1}(${q.d}) = ${q.a1 + (q.n - 1) * q.d}`, annotation: `Find the ${ord(q.n)} term, which is ${q.n - 1} steps of ${q.d} after the first.` },
+              { latex: `${q.a1} + ${q.a1 + (q.n - 1) * q.d} = ${2 * q.a1 + (q.n - 1) * q.d}`, annotation: "Add the first and last terms." },
+              { latex: `\\frac{${q.n}}{2}(${2 * q.a1 + (q.n - 1) * q.d}) = ${key}`, annotation: `Half of that is the average term. Multiply it by the ${q.n} terms.` }
             ],
-            hints: ["The sum is the number of terms times the average of the first and last terms."]
+            hints: ["The sum is the number of terms times the average of the first and last terms.", `The ${ord(q.n)} term is $${q.a1} + ${q.n - 1}(${q.d})$. Find it, and then average it with the first term, ${q.a1}.`]
           });
         },
         { a1: 3, d: 4, n: 10 }
@@ -789,15 +810,19 @@ export const u2s5: SkillGen = {
         return numDraft({
           variant: "geo", level: 3, steps: 2, closer: "what", key, params: q, errs: s5Geo,
           specs: [
-            { why: "arith", tag: "sequence_term_slip", trace: "Added the ratio each time as if the sequence were arithmetic.", recipe: "rule-almost-right" },
-            { why: "plusOne", tag: "sequence_term_slip", trace: "Raised the ratio to the $n$ instead of the $n - 1$.", recipe: "off-by-one" },
-            { why: "powAll", tag: "sequence_term_slip", trace: "Raised the first term times the ratio to the power instead of the ratio alone.", recipe: "wrong-base" },
-            { why: "mulN", tag: "sequence_term_slip", trace: "Multiplied by the ratio and the position instead of using an exponent.", recipe: "not-powered" },
-            { why: "minusOne", tag: "sequence_term_slip", trace: "Raised the ratio to the $n - 2$.", recipe: "stop-early" }
+            { why: "arith", tag: "sequence_term_slip", trace: `This adds ${q.r} each time. In a geometric sequence, each term is multiplied by ${q.r}.`, recipe: "rule-almost-right" },
+            { why: "plusOne", tag: "sequence_term_slip", trace: `This multiplies by ${q.r} a total of ${q.n} times. The first term already counts as one term, so use ${q.n - 1}.`, recipe: "off-by-one" },
+            { why: "powAll", tag: "sequence_term_slip", trace: `This raises the first term, ${q.a}, to the power too. Only the ratio is repeated.`, recipe: "wrong-base" },
+            { why: "mulN", tag: "sequence_term_slip", trace: `This multiplies by ${q.r} once and then by ${q.n - 1}. Multiply by ${q.r} a total of ${q.n - 1} times.`, recipe: "not-powered" },
+            { why: "minusOne", tag: "sequence_term_slip", trace: `This is the ${ord(q.n - 1)} term. It needs one more multiplication by ${q.r}.`, recipe: "stop-early" }
           ],
           stem: `A geometric sequence has first term ${q.a} and common ratio ${q.r}. What is the ${ord(q.n)} term of the sequence?`,
-          solution: [{ latex: `a_{${q.n}} = ${q.a}(${q.r})^{${q.n - 1}} = ${key}`, annotation: "In a geometric sequence the ratio is raised to one less than the position." }],
-          hints: ["Each term is the previous term times the ratio."]
+          solution: [
+              { latex: `${q.n} - 1 = ${q.n - 1}`, annotation: `From the 1st term to the ${ord(q.n)}, you multiply by ${q.r} a total of ${q.n - 1} times.` },
+              { latex: `(${q.r})^{${q.n - 1}} = ${q.r ** (q.n - 1)}`, annotation: "Raise the common ratio to that power." },
+              { latex: `a_{${q.n}} = ${q.a} \\cdot ${par(q.r ** (q.n - 1))} = ${key}`, annotation: "Multiply by the first term." }
+            ],
+          hints: ["Each term is the previous term times the ratio.", `The first term is ${q.a}. How many times do you multiply by ${q.r} to get from the 1st term to the ${ord(q.n)}?`]
         });
       },
       { a: 2, r: 3, n: 5 }

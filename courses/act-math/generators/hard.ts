@@ -4,7 +4,7 @@
  */
 import { Rational } from "@vdm/math-kernel";
 import { gcd, tex, tracesMatch, type SkillGen } from "./kit.ts";
-import { attempt, numDraft, polyTex, readItem, textDraft, told } from "./build.ts";
+import { attempt, numDraft, polyTex, readItem, textDraft } from "./build.ts";
 import { TRIPLES, exact, lin, nonzero, piText } from "./util.ts";
 
 const R = (n: number, d = 1): Rational => Rational.of(n, d);
@@ -31,14 +31,14 @@ const either: SkillGen = {
     const key = A + B - 2 * L;
     return numDraft({
       variant: "eitherNotBoth", level: 7, steps: 4, closer: "howmany", key, params: q, errs: eitherErr,
-      specs: told([
+      specs: [
         { why: "once", tag: "answered_intermediate_value", trace: "Subtracted the numbers that are multiples of both only once. They were counted twice, and neither count belongs.", recipe: "missing-term" },
         { why: "none", tag: "answered_intermediate_value", trace: "Added the two counts and never removed the multiples of both.", recipe: "stop-early" },
         { why: "both", tag: "wrong_target_quantity", trace: "Counted the numbers that are multiples of both.", recipe: "wrong-side" },
         { why: "product", tag: "must_be_true_single_example", trace: `Used ${q.a * q.b} for the multiples of both, but the least common multiple is ${l}.`, recipe: "rule-almost-right" },
         { why: "oneSide", tag: "answered_intermediate_value", trace: `Counted only the multiples of ${q.a} that are not multiples of ${q.b}.`, recipe: "wrong-base" },
         { why: "allA", tag: "answered_intermediate_value", trace: `Counted all the multiples of ${q.a} and stopped.`, recipe: "read-input" }
-      ]),
+      ],
       stem: `How many positive integers less than ${q.N} are multiples of ${q.a} or multiples of ${q.b}, but not multiples of both ${q.a} and ${q.b}?`,
       solution: [
         { latex: `${A} \\text{ multiples of } ${q.a}, \\quad ${B} \\text{ multiples of } ${q.b}`, annotation: `Count each kind of multiple below ${q.N}.` },
@@ -80,7 +80,7 @@ const keepArea: SkillGen = {
     const [ch, back] = q.up ? ["increased", "decrease"] : ["decreased", "increase"];
     return numDraft({
       variant: "keepArea", level: 6, steps: 3, closer: "what", key, params: q, errs: areaErr, fade: true,
-      specs: told([
+      specs: [
         { why: "same", tag: "successive_percent_added", trace: "Assumed that equal percent changes in opposite directions cancel.", recipe: "overgeneralize" },
         { why: "half", tag: "successive_percent_added", trace: "Took half of the given percent.", recipe: "wrong-operation" },
         { why: "factor", tag: "answered_intermediate_value", trace: `Reported the new ${second} as a percent of the old ${second}, not the change.`, recipe: "stop-early" },
@@ -90,14 +90,14 @@ const keepArea: SkillGen = {
         { why: "twice", tag: "successive_percent_added", trace: "Doubled the given percent.", recipe: "wrong-side" },
         { why: "tenth", tag: "percent_of_vs_percent_more", trace: "Misplaced the decimal point when writing the percent as a decimal.", recipe: "scale-unit" },
         { why: "plusP", tag: "successive_percent_added", trace: "Added the two percent changes together.", recipe: "sign-slip" }
-      ]),
+      ],
       stem: `The ${first} of a ${shape} is ${ch} by ${q.p}%. The ${second} is then changed so that the area of the ${shape} is the same as it was originally. What is the percent ${back} in the ${second}?`,
       solution: [
         { latex: `\\text{new ${first}} = \\frac{${f}}{100} \\cdot \\text{old ${first}}`, annotation: `Write the change in the ${first} as a multiplier.` },
         { latex: `\\frac{100}{${f}} = \\frac{${g}}{100}`, annotation: `To keep the area the same, multiply the ${second} by the reciprocal.` },
         { latex: q.up ? `100\\% - ${g}\\% = ${key}\\%` : `${g}\\% - 100\\% = ${key}\\%`, annotation: `The new ${second} is ${g}% of the old ${second}, so this is the percent ${back}.` }
       ],
-      hints: [`Choose easy numbers, such as a ${first} of 100, and find the new ${first}.`, `The area is a product. If one factor is multiplied by a number, what must the other be multiplied by to undo it?`],
+      hints: [`Choose easy numbers, such as a ${first} of 100, and find the new ${first}.`, `If the ${first} was 100, it is now ${f}. If the ${second} was 100 too, the area was 10,000. What must the new ${second} be to keep that area?`],
       scaffold: {
         target: `the percent ${back} in the ${second}`, units: "percent",
         clues: [{ text: `${first} ${ch} by ${q.p}%`, role: "multiplier", math: `\\frac{${f}}{100}` }, { text: "area is the same", role: "constraint", math: "\\text{old area} = \\text{new area}" }],
@@ -135,7 +135,7 @@ const axesTriangle: SkillGen = {
     const m = q.d === 1 ? `${q.n}` : `\\frac{${q.n}}{${q.d}}`;
     return numDraft({
       variant: "axesTriangle", level: 6, steps: 3, closer: "what", key, params: q, errs: triErr,
-      specs: told([
+      specs: [
         { why: "noHalf", tag: "answered_intermediate_value", trace: "Multiplied the two legs and forgot the one half in the triangle area.", recipe: "missing-term" },
         { why: "point", tag: "wrong_target_quantity", trace: "Used the coordinates of the given point as the legs of the triangle.", recipe: "read-input" },
         { why: "sum", tag: "answered_intermediate_value", trace: "Added the two intercepts instead of finding the area.", recipe: "wrong-operation" },
@@ -143,14 +143,14 @@ const axesTriangle: SkillGen = {
         { why: "xTwice", tag: "wrong_target_quantity", trace: "Used the $x$-intercept for both legs.", recipe: "wrong-base" },
         { why: "flipped", tag: "slope_perpendicular_sign", trace: "Multiplied by the slope instead of dividing when finding the $x$-intercept.", recipe: "inverted" },
         { why: "flippedY", tag: "slope_perpendicular_sign", trace: "Divided by the slope instead of multiplying when finding the $y$-intercept.", recipe: "inverted" }
-      ]),
+      ],
       stem: `In the standard $(x, y)$ coordinate plane, a line with slope $-${m}$ passes through the point $(${q.x0}, ${q.y0})$. What is the area, in square coordinate units, of the triangle enclosed by the line, the $x$-axis and the $y$-axis?`,
       solution: [
         { latex: `b = ${q.y0} + ${m}(${q.x0}) = ${Y}`, annotation: "Substitute the point into $y = mx + b$ to find the $y$-intercept." },
         { latex: `0 = -${m}x + ${Y} \\quad\\Rightarrow\\quad x = ${X}`, annotation: "Set $y = 0$ to find the $x$-intercept." },
         { latex: `\\frac{1}{2}(${X})(${Y}) = ${key}`, annotation: "The axes meet at a right angle, so the intercepts are the legs of a right triangle." }
       ],
-      hints: ["Sketch the line. Where are the three corners of the triangle?", "Find where the line crosses each axis. Those two distances are the legs."]
+      hints: ["Sketch the line. Where are the three corners of the triangle?", `Put $(${q.x0}, ${q.y0})$ and the slope $-${m}$ into $y = mx + b$ to find $b$. That is one leg. Where does the line meet the $x$-axis?`]
     });
   }, { n: 2, d: 3, x0: 6, y0: 2 }),
   verify(p) {
@@ -181,7 +181,7 @@ const twoSums: SkillGen = {
     const mid = q.P / q.n, mid2 = (q.Q - q.P) / q.n, back = (q.n - 1) / 2;
     return numDraft({
       variant: "twoSums", level: 7, steps: 4, closer: "what", key: q.a, params: q, errs: sumsErr,
-      specs: told([
+      specs: [
         { why: "diff", tag: "wrong_target_quantity", trace: "Found the common difference, not the first term.", recipe: "read-input" },
         { why: "middle", tag: "answered_intermediate_value", trace: `Found the average of the first ${q.n} terms, which is their middle term, not the first.`, recipe: "stop-early" },
         { why: "second", tag: "sequence_term_slip", trace: "Went back one term too few and reported the second term.", recipe: "off-by-one" },
@@ -190,15 +190,15 @@ const twoSums: SkillGen = {
         { why: "overall", tag: "wrong_target_quantity", trace: `Found the average of all ${2 * q.n} terms.`, recipe: "wrong-base" },
         { why: "backAll", tag: "sequence_term_slip", trace: `Went back ${q.n - 1} places from the middle term instead of ${back}.`, recipe: "rule-almost-right" },
         { why: "backN", tag: "sequence_term_slip", trace: `Went back ${q.n} places from the middle term instead of ${back}.`, recipe: "missing-term" }
-      ]),
+      ],
       stem: `The sum of the first ${q.n} terms of an arithmetic sequence is ${q.P}, and the sum of the first ${2 * q.n} terms is ${q.Q}. What is the first term of the sequence?`,
       solution: [
         { latex: `${q.P} \\div ${q.n} = ${mid}`, annotation: `The average of the first ${q.n} terms is their middle term.` },
         { latex: `(${q.Q} - ${q.P}) \\div ${q.n} = ${mid2}`, annotation: `Subtract to get the sum of the next ${q.n} terms, then find their middle term the same way.` },
         { latex: `d = (${mid2} - ${mid}) \\div ${q.n} = ${q.d}`, annotation: `Those two middle terms are ${q.n} places apart.` },
-        { latex: `a_1 = ${mid} - ${back}(${q.d}) = ${q.a}`, annotation: `The first term is ${back} ${back === 1 ? "place" : "places"} before the first middle term.` }
+        { latex: `a_1 = ${mid} - ${back} \\cdot ${q.d} = ${q.a}`, annotation: `The first term is ${back} ${back === 1 ? "place" : "places"} before the first middle term.` }
       ],
-      hints: [`In an arithmetic sequence, the average of an odd number of terms in a row is the middle one.`, `Find the middle term of the first ${q.n} terms and the middle term of the next ${q.n} terms. How far apart are they?`]
+      hints: [`In an arithmetic sequence, the average of an odd number of terms in a row is the middle one.`, `The first ${q.n} terms add to ${q.P}, so divide by ${q.n} to find the middle one. The next ${q.n} terms add to $${q.Q} - ${q.P}$. What is their middle term?`]
     });
   }, { a: 6, d: 4, n: 7 }),
   verify(p) {
@@ -229,21 +229,21 @@ const vertexLine: SkillGen = {
     if (y === 0) return null;
     return numDraft({
       variant: "vertexOnLine", level: 6, steps: 3, closer: "value", key, params: q, errs: vertErr,
-      specs: told([
+      specs: [
         { why: "yOnly", tag: "answered_intermediate_value", trace: "Stopped at the $y$-coordinate of the vertex.", recipe: "stop-early" },
         { why: "square", tag: "wrong_target_quantity", trace: "Completed the square but ignored the line.", recipe: "read-input" },
         { why: "minus", tag: "vertex_form_sign_flip", trace: "Subtracted the square of the $x$-coordinate instead of adding it.", recipe: "sign-slip" },
         { why: "noHalf", tag: "axis_of_symmetry_not_midpoint", trace: "Did not halve the middle coefficient when finding the $x$-coordinate of the vertex.", recipe: "rule-almost-right" },
         { why: "noSquare", tag: "answered_intermediate_value", trace: "Left out the $x^2$ term when substituting into the parabola.", recipe: "missing-term" },
         { why: "plusX", tag: "answered_intermediate_value", trace: "Added the $x$-coordinate of the vertex as well.", recipe: "wrong-operation" }
-      ]),
+      ],
       stem: `In the standard $(x, y)$ coordinate plane, the vertex of the parabola $y = x^2 ${q.h > 0 ? "-" : "+"} ${2 * Math.abs(q.h)}x + k$ lies on the line $y = ${lin(q.m, q.b)}$. What is the value of $k$?`,
       solution: [
         { latex: `x = -\\frac{${-2 * q.h}}{2} = ${q.h}`, annotation: "Find the $x$-coordinate of the vertex." },
         { latex: `y = ${lin(q.m, q.b, `(${q.h})`)} = ${y}`, annotation: "The vertex is on the line, so the line gives its $y$-coordinate." },
         { latex: `${y} = (${q.h})^2 ${q.h > 0 ? "-" : "+"} ${2 * Math.abs(q.h)}(${q.h}) + k \\quad\\Rightarrow\\quad k = ${key}`, annotation: "Substitute the vertex into the parabola and solve for $k$." }
       ],
-      hints: ["The $x$-coordinate of the vertex does not depend on $k$.", "Once you know $x$ at the vertex, use the line to find $y$."]
+      hints: ["The $x$-coordinate of the vertex does not depend on $k$.", `Use $-\\frac{b}{2a}$ with $a = 1$ and $b = ${-2 * q.h}$ to find $x$ at the vertex. Then put that into $y = ${lin(q.m, q.b)}$.`]
     });
   }, { h: 3, m: 3, b: -1 }),
   verify(p) {
@@ -275,7 +275,7 @@ const twoFactors: SkillGen = {
     const fac = (z: number): string => lin(1, -z);
     return numDraft({
       variant: "twoFactors", level: 6, steps: 4, closer: "value", key: a + b, params: q, errs: cubicErr, fade: true,
-      specs: told([
+      specs: [
         { why: "aOnly", tag: "answered_intermediate_value", trace: "Stopped after finding $a$.", recipe: "stop-early" },
         { why: "bOnly", tag: "answered_intermediate_value", trace: "Reported $b$ and left out $a$.", recipe: "read-input" },
         { why: "minus", tag: "wrong_target_quantity", trace: "Subtracted $b$ from $a$ instead of adding.", recipe: "wrong-operation" },
@@ -283,15 +283,15 @@ const twoFactors: SkillGen = {
         { why: "flipT", tag: "factor_theorem_sign", trace: "Used the wrong sign for the third zero.", recipe: "rule-almost-right" },
         { why: "withC", tag: "wrong_target_quantity", trace: "Added the constant term as well.", recipe: "wrong-base" },
         { why: "twoOnly", tag: "answered_intermediate_value", trace: "Multiplied only the two given factors and never found the third.", recipe: "missing-term" }
-      ]),
+      ],
       stem: `The polynomial $x^3 + ax^2 + bx ${plus(c)}$, where $a$ and $b$ are constants, has $${fac(q.r)}$ and $${fac(q.s)}$ as factors. What is the value of $a + b$?`,
       solution: [
-        { latex: `${par(q.r)}${q.s < 0 ? "" : " \\cdot "}${par(q.s)} \\cdot t = ${-c} \\quad\\Rightarrow\\quad t = ${q.t}`, annotation: `The three zeros multiply to the opposite of the constant term. This gives the third zero, $t$.` },
+        { latex: `${par(q.r)} \\cdot ${par(q.s)} \\cdot t = ${-c} \\quad\\Rightarrow\\quad t = ${q.t}`, annotation: `The three zeros multiply to the opposite of the constant term. This gives the third zero, $t$.` },
         { latex: `(${fac(q.r)})(${fac(q.s)})(${fac(q.t)}) = ${polyTex([1, a, b, c])}`, annotation: "Write all three factors and expand." },
         { latex: `a = ${a}, \\quad b = ${b}`, annotation: "Match the coefficients." },
         { latex: `a + b = ${a} ${plus(b)} = ${a + b}`, annotation: "Add." }
       ],
-      hints: ["A cubic that starts with $x^3$ has three factors of the form $x - r$. What does the constant term tell you about the missing one?", "Find the third factor, then expand all three."]
+      hints: ["A cubic that starts with $x^3$ has three factors of the form $x - r$. What does the constant term tell you about the missing one?", `The zeros you know are ${q.r} and ${q.s}. All three zeros multiply to ${-c}. What is the third one?`]
     });
   }, { r: 5, s: 2, t: -4 }),
   verify(p) {
@@ -318,14 +318,14 @@ const oppositeInputs: SkillGen = {
     if (q.v === q.c || key === 0) return null;
     return numDraft({
       variant: "oppositeInputs", level: 7, steps: 3, closer: "value", key, params: q, errs: oddErr,
-      specs: told([
+      specs: [
         { why: "same", tag: "must_be_true_single_example", trace: "Assumed that opposite inputs give the same output.", recipe: "overgeneralize" },
         { why: "negate", tag: "must_be_true_single_example", trace: "Changed the sign of the whole output, including the constant.", recipe: "rule-almost-right" },
         { why: "noConst", tag: "answered_intermediate_value", trace: "Found the variable part and did not add the constant back.", recipe: "stop-early" },
         { why: "plusV", tag: "answered_intermediate_value", trace: "Added the given output instead of subtracting it.", recipe: "sign-slip" },
         { why: "reversed", tag: "answered_intermediate_value", trace: "Subtracted in the wrong order.", recipe: "inverted" },
         { why: "oneConst", tag: "answered_intermediate_value", trace: "Added the constant one time too many.", recipe: "off-by-one" }
-      ]),
+      ],
       stem: `The function $f$ is defined by $f(x) = ax^${q.e} + bx ${plus(q.c)}$, where $a$ and $b$ are constants. If $f(${q.k}) = ${q.v}$, what is the value of $f(-${q.k})$?`,
       solution: [
         { latex: `a(${q.k})^${q.e} + b(${q.k}) = ${q.v} ${plus(-q.c)} = ${q.v - q.c}`, annotation: "Move the constant to find the value of the two variable terms together." },
@@ -366,22 +366,22 @@ const rectInCircle: SkillGen = {
     const r = q.c / 2, A = q.a * q.b, keyText = less(r * r, A);
     return textDraft({
       variant: "rectInCircle", level: 6, steps: 4, closer: "what", kind: "latex", keyText, params: q, errs: rectErr,
-      specs: told([
+      specs: [
         { why: "diamR", tag: "diameter_used_as_radius", trace: "Used the diameter as the radius.", recipe: "radius-diameter" },
         { why: "circ", tag: "wrong_target_quantity", trace: "Used the circumference of the circle instead of its area.", recipe: "wrong-operation" },
         { why: "sideDiam", tag: "wrong_target_quantity", trace: "Used the length of the rectangle as the diameter. The diameter is the diagonal.", recipe: "wrong-side" },
         { why: "perim", tag: "composite_area_double_count", trace: "Subtracted the perimeter of the rectangle instead of its area.", recipe: "wrong-base" },
         { why: "halfRect", tag: "composite_area_double_count", trace: "Subtracted only half of the rectangle.", recipe: "missing-term" },
         { why: "circle", tag: "answered_intermediate_value", trace: "Found the area of the circle and did not subtract the rectangle.", recipe: "stop-early" }
-      ]),
+      ],
       stem: `A rectangle with a length of ${q.b} ${q.u} and a width of ${q.a} ${q.u} is inscribed in a circle. What is the area, in square ${q.u}, of the region that is inside the circle but outside the rectangle?`,
       solution: [
         { latex: `\\sqrt{${q.a}^2 + ${q.b}^2} = ${q.c}`, annotation: "Each corner of the rectangle is a right angle on the circle, so the diagonal is a diameter." },
         { latex: `r = ${q.c} \\div 2 = ${r}, \\quad \\pi r^2 = ${piText(r * r)}`, annotation: "Halve the diameter and find the area of the circle." },
         { latex: `${q.a} \\cdot ${q.b} = ${A}`, annotation: "Find the area of the rectangle." },
-        { latex: keyText, annotation: "Subtract the rectangle from the circle." }
+        { latex: keyText, annotation: `Subtract the area of the rectangle, ${A}, from the area of the circle.` }
       ],
-      hints: ["Sketch the figure and draw a diagonal of the rectangle. What is it in the circle?", "The diagonal is a diameter, because it is opposite a right angle on the circle."]
+      hints: ["Sketch the figure and draw a diagonal of the rectangle. What is it in the circle?", `The diagonal is a diameter of the circle. It is also the hypotenuse of a right triangle with legs ${q.a} and ${q.b}. How long is it?`]
     });
   }, { t: 0, m: 2, u: "inches" }),
   verify(p) {
@@ -413,7 +413,7 @@ const partFilled: SkillGen = {
     const [thing, Fluid, fluid, unit] = CONES[q.w]!;
     return numDraft({
       variant: "partFilled", level: 6, steps: 3, closer: "howmany", key, params: q, errs: fillErr,
-      specs: told([
+      specs: [
         { why: "linear", tag: "scale_factor_not_powered", trace: "Multiplied the volume by the ratio of the depths without cubing it.", recipe: "not-powered" },
         { why: "squared", tag: "scale_factor_not_powered", trace: "Squared the ratio of the depths, which is the rule for area, not volume.", recipe: "rule-almost-right" },
         { why: "empty", tag: "wrong_target_quantity", trace: "Found the volume of the empty part.", recipe: "wrong-side" },
@@ -421,14 +421,14 @@ const partFilled: SkillGen = {
         { why: "unfilled", tag: "wrong_target_quantity", trace: "Used the empty part of the height instead of the depth.", recipe: "read-input" },
         { why: "third", tag: "cone_forgot_one_third", trace: "Took one third at the end, but the given volume is already the volume of a cone.", recipe: "wrong-operation" },
         { why: "quarter", tag: "diameter_used_as_radius", trace: "Halved the radius of the smaller cone a second time.", recipe: "radius-diameter" }
-      ]),
+      ],
       stem: `A ${thing} has the shape of a right circular cone with its point at the bottom. When full, it holds ${V} cubic ${unit}. ${Fluid} is poured in until the depth of the ${fluid} is $\\frac{${q.a}}{${q.b}}$ of the height of the cone. How many cubic ${unit} of ${fluid} are in the ${thing}?`,
       solution: [
         { latex: `\\frac{\\text{depth}}{\\text{height}} = \\frac{${q.a}}{${q.b}}`, annotation: `The ${fluid} forms a smaller cone that is similar to the whole cone.` },
         { latex: `\\left(\\frac{${q.a}}{${q.b}}\\right)^3 = \\frac{${q.a ** 3}}{${q.b ** 3}}`, annotation: "The radius shrinks along with the depth, so volumes scale by the cube of the ratio." },
         { latex: `${V} \\cdot \\frac{${q.a ** 3}}{${q.b ** 3}} = ${key}`, annotation: "Multiply the full volume by that fraction." }
       ],
-      hints: [`What shape does the ${fluid} make, and how does it compare with the whole cone?`, "In similar solids, lengths scale by a ratio and volumes scale by its cube."]
+      hints: [`What shape does the ${fluid} make, and how does it compare with the whole cone?`, `The depth is $\\frac{${q.a}}{${q.b}}$ of the height, and the radius shrinks by the same ratio. Volume uses three lengths, so what do you multiply ${V} by?`]
     });
   }, { a: 2, b: 3, k: 10, w: 0 }),
   verify(p) {
@@ -464,14 +464,14 @@ const reverseCondition: SkillGen = {
     const G = GROUPS[q.g]!;
     return numDraft({
       variant: "reverseCondition", level: 6, steps: 4, closer: "what", modeling: true, key, params: q, errs: revErr, fade: true,
-      specs: told([
+      specs: [
         { why: "joint", tag: "conditional_wrong_denominator", trace: `Divided by all of the ${G.who} instead of only those who ${G.does}.`, recipe: "wrong-base" },
         { why: "given", tag: "conditional_wrong_denominator", trace: "Reversed the condition and used the percent given in the question.", recipe: "inverted" },
         { why: "group", tag: "wrong_target_quantity", trace: `Ignored the fact that the ${G.one} ${G.doesOne}.`, recipe: "read-input" },
         { why: "noSizes", tag: "conditional_wrong_denominator", trace: "Compared the two percents without using the sizes of the two groups.", recipe: "missing-term" },
         { why: "other", tag: "wrong_target_quantity", trace: "Found the probability for the other group.", recipe: "wrong-side" },
         { why: "total", tag: "answered_intermediate_value", trace: `Found the probability that a ${G.one} ${G.doesOne}.`, recipe: "stop-early" }
-      ]),
+      ],
       stem: `At a certain ${G.place}, ${q.d}% of the ${G.who} ${G.has}. Of the ${G.who} who ${G.has}, ${q.a}% ${G.does}. Of the ${G.who} who ${G.hasNot}, ${q.b}% ${G.does}. One ${G.one} who ${G.doesOne} will be selected at random. What is the probability that the selected ${G.one} ${G.ones}?`,
       solution: [
         { latex: `${q.d} \\cdot \\frac{${q.a}}{100} = ${x}`, annotation: `Suppose there are 100 ${G.who}. Count those who ${G.has} and ${G.does}.` },
@@ -479,7 +479,7 @@ const reverseCondition: SkillGen = {
         { latex: `${x} + ${y} = ${x + y}`, annotation: `The selected ${G.one} comes from everyone who ${G.doesOne}, so this is the total.` },
         { latex: `\\frac{${x}}{${x + y}} = ${tex(key)}`, annotation: `Divide the number who ${G.has} by that total.` }
       ],
-      hints: [`Imagine exactly 100 ${G.who} and count how many are in each group.`, `The selection is only from those who ${G.does}. How many is that in all?`]
+      hints: [`Imagine exactly 100 ${G.who} and count how many are in each group.`, `Out of 100 ${G.who}, ${q.d} ${G.has}. How many of those ${q.d} ${G.does}? How many of the other ${100 - q.d} do?`]
     });
   }, { d: 40, a: 30, b: 10, g: 0 }),
   verify(p) {
@@ -512,7 +512,7 @@ const wholePairs: SkillGen = {
     const n0 = (q.N - q.a * ms[0]!) / q.b;
     return numDraft({
       variant: "wholePairs", level: 7, steps: 4, closer: "howmany", key, params: q, errs: pairErr, fade: true,
-      specs: told([
+      specs: [
         { why: "zeros", tag: "integer_range_extreme_missed", trace: "Counted a pair that uses 0, which is not positive.", recipe: "overgeneralize" },
         { why: "extra", tag: "integer_range_extreme_missed", trace: "Counted one pair past the point where $n$ is still positive.", recipe: "off-by-one" },
         { why: "short", tag: "integer_range_extreme_missed", trace: "Counted the steps between pairs instead of the pairs.", recipe: "stop-early" },
@@ -520,7 +520,7 @@ const wholePairs: SkillGen = {
         { why: "everyN", tag: "wrong_target_quantity", trace: "Counted every possible value of $n$ without checking that $m$ is an integer.", recipe: "missing-term" },
         { why: "two", tag: "integer_range_extreme_missed", trace: "Left out the pairs at both ends of the list.", recipe: "wrong-side" },
         { why: "smaller", tag: "integer_range_extreme_missed", trace: "Stopped once $m$ was no longer less than $n$.", recipe: "sign-slip" }
-      ]),
+      ],
       stem: `How many ordered pairs $(m, n)$ of positive integers satisfy the equation $${q.a}m + ${q.b}n = ${q.N}$?`,
       solution: [
         { latex: `${q.a}(${ms[0]}) + ${q.b}(${n0}) = ${q.N}`, annotation: `Test small values of $m$ until $n$ is an integer. The first pair is $(${ms[0]}, ${n0})$.` },
@@ -528,7 +528,7 @@ const wholePairs: SkillGen = {
         { latex: `m = ${ms.join(", ")}`, annotation: "Keep going while $n$ is still positive." },
         { latex: `${key}`, annotation: "Count the pairs." }
       ],
-      hints: ["Find one pair that works by testing small values of $m$.", `If $m$ goes up by ${q.b}, how must $n$ change to keep the total the same?`],
+      hints: ["Find one pair that works by testing small values of $m$.", `If $m$ goes up by ${q.b}, the left side goes up by ${q.a * q.b}. How must $n$ change to bring it back to ${q.N}?`],
       scaffold: {
         target: "the number of pairs of positive integers", units: "pairs",
         clues: [{ text: "positive integers", role: "constraint", math: "m \\ge 1,\\ n \\ge 1" }, { text: "satisfy the equation", role: "equation", math: `${q.a}m + ${q.b}n = ${q.N}` }],

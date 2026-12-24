@@ -1,8 +1,8 @@
 /** Unit 0 generators: test craft (attempt plan, back-solving, word set-ups, calculator decisions). */
 import { Rational } from "@vdm/math-kernel";
 import { config } from "../config.ts";
-import { decKey, enough, enoughRecipes, faded, metaOf, numKey, sample, scaffold, textKey, tracesMatch, wrongsOf, type Draft, type SkillGen, type ValText } from "./kit.ts";
-import { sumTex } from "./util.ts";
+import { decKey, enough, enoughRecipes, faded, metaOf, numKey, redraw, scaffold, textKey, tracesMatch, wrongsOf, type Draft, type SkillGen, type ValText } from "./kit.ts";
+import { at, undo } from "./util.ts";
 
 const TABLE = (config.scoring as NonNullable<typeof config.scoring>).rawToScaleDefault;
 /** Smallest raw score whose default scale score reaches `scale`. */
@@ -36,7 +36,7 @@ const s1Pace = {
 export const u0s1: SkillGen = {
   make(rng) {
     if (rng.int(0, 1) === 0) {
-      return sample<Draft>(() => {
+      return redraw(rng, (rng) => {
         const scale = rng.int(18, 32);
         const r = rawFor(scale);
         const a100 = rng.pick([75, 80, 85, 90]);
@@ -44,55 +44,48 @@ export const u0s1: SkillGen = {
         if (k < 10 || k > 40) return null;
         const q = { scale, r, a100, k, guess: 41 - k};
         const choices = { key: numKey(41 - k), wrong: wrongsOf(q, s1Plan, [
-          { why: "attempts", tag: "wrong_target_quantity", trace: "Reported how many to attempt, not how many to guess." },
-          { why: "noCredit", tag: "blank_left_no_penalty", trace: "Ignored the credit a guess earns, so planned too few guesses." },
-          { why: "perfect", tag: "answered_intermediate_value", trace: "Assumed every attempted answer is correct.", recipe: "read-input" },
-          { why: "floor", tag: "answered_intermediate_value", trace: "Rounded the attempt count down instead of up.", recipe: "off-by-one" },
-          { why: "scaleAsRaw", tag: "answered_intermediate_value", trace: "Treated the target scale score as the number of correct answers needed.", recipe: "scale-unit" },
-          { why: "guessOnly", tag: "blank_left_no_penalty", trace: "Forgot that each attempted question replaces a guess worth 1 in 4, so divided by the accuracy alone.", recipe: "missing-term" }
+          { why: "attempts", tag: "wrong_target_quantity", trace: "This is how many questions she should attempt. The question asks how many are left to guess on." },
+          { why: "noCredit", tag: "blank_left_no_penalty", trace: "This plans as if no guess is ever right. About 1 guess in 4 earns a point." },
+          { why: "perfect", tag: "answered_intermediate_value", trace: `This is $41 - ${r}$. It assumes that every question she attempts is right, but she expects only ${a100}%.`, recipe: "read-input" },
+          { why: "floor", tag: "answered_intermediate_value", trace: `This rounds the number of attempts down, so the plan falls just short of ${r} correct answers.`, recipe: "off-by-one" },
+          { why: "scaleAsRaw", tag: "answered_intermediate_value", trace: `This treats the scale score, ${scale}, as the number of correct answers. She needs ${r} correct answers.`, recipe: "scale-unit" },
+          { why: "guessOnly", tag: "blank_left_no_penalty", trace: `This divides by 0.${a100} alone. Each question she attempts also gives up a guess worth 0.25, so the rate is $0.${a100} - 0.25$.`, recipe: "missing-term" }
         ]) };
         if (!enoughRecipes(choices)) return null;
         return {
           stem: `Priya wants a scale score of at least ${scale} on the ACT Math test, which has 41 scored questions. That takes ${r} correct answers. She expects to answer ${a100}% of the questions she attempts correctly and to guess on the rest, and a blind guess is right 1 time in 4. How many questions should she plan to guess on?`,
           variant: "plan", level: 4, steps: 3, closer: "howmany", mode: "numeric", modeling: true, answer: String(41 - k), choices,
           solution: [
-            { latex: `0.${a100}k + 0.25(41 - k) \\ge ${r}`, annotation: "Correct answers come from attempted questions and from lucky guesses." },
-            { latex: `k \\ge ${attemptCount(r, a100).n}/${attemptCount(r, a100).d}`, annotation: `Round up: attempt ${k}.` },
-            { latex: `41 - ${k} = ${41 - k}`, annotation: "Guess on the rest." }
-          ],
-          hints: ["Count the expected correct answers from both the attempted and the guessed questions."], params: { variant: "plan", ...q }
+              { latex: `0.${a100}k + 0.25(41 - k) \\ge ${r}`, annotation: `Attempted questions give $0.${a100}k$ correct answers, and the $41 - k$ guesses give 1 in 4.` },
+              { latex: `${(a100 - 25) / 100}k + 10.25 \\ge ${r}`, annotation: "Multiply out and combine the $k$ terms." },
+              { latex: `k \\ge \\frac{${r - 10.25}}{${(a100 - 25) / 100}} \\approx ${(attemptCount(r, a100).toNumber()).toFixed(2)}`, annotation: `Subtract 10.25 and divide by ${(a100 - 25) / 100}. Round up: she must attempt ${k}.` },
+              { latex: `41 - ${k} = ${41 - k}`, annotation: "She guesses on the rest." }
+            ],
+          hints: ["Count the expected correct answers from both the attempted and the guessed questions.", `If she attempts $k$ questions, she guesses on $41 - k$. The attempted ones give about $0.${a100}k$ correct answers. How many do the guesses give?`], params: { variant: "plan", ...q }
         };
-      }, () => {
-        const q = { scale: 24, r: rawFor(24), a100: 85, k: ceilDiv(attemptCount(rawFor(24), 85)), guess: 41 - ceilDiv(attemptCount(rawFor(24), 85))};
-        return { stem: `Priya wants a scale score of at least 24 on the ACT Math test, which has 41 scored questions. That takes ${q.r} correct answers. She expects to answer 85% of the questions she attempts correctly and to guess on the rest, and a blind guess is right 1 time in 4. How many questions should she plan to guess on?`,
-          variant: "plan", level: 4, steps: 3, closer: "howmany", mode: "numeric", answer: String(q.guess),
-          choices: { key: numKey(q.guess), wrong: wrongsOf(q, s1Plan, [{ why: "attempts", tag: "wrong_target_quantity", trace: "attempts" }, { why: "noCredit", tag: "blank_left_no_penalty", trace: "no credit" }, { why: "perfect", tag: "answered_intermediate_value", trace: "perfect", recipe: "read-input" }]) },
-          solution: [{ annotation: "Solve for the attempt count, round up, subtract from 41." }], hints: [], params: { variant: "plan", ...q } };
       });
     }
-    return sample<Draft>(() => {
+    return redraw(rng, (rng) => {
       const c = rng.pick([15, 30, 40] as const);
       const t = PACE[c];
       const X = t + rng.int(2, 9);
       const q = { c, t, X};
       const choices = { key: numKey(X - t), wrong: wrongsOf(q, s1Pace, [
-        { why: "raw", tag: "answered_intermediate_value", trace: "Reported the clock reading instead of the gap." },
-        { why: "otherCheckpoint", tag: "wrong_target_quantity", trace: "Compared against a different checkpoint's target.", recipe: "wrong-base" },
-        { why: "reversed", tag: "less_than_order_reversed", trace: "Subtracted in the wrong order." },
-        { why: "added", tag: "time_sink_early_question", trace: "Added the two times.", recipe: "wrong-operation" }
+        { why: "raw", tag: "answered_intermediate_value", trace: "This is the time on Jon's clock, not how far he is behind the plan." },
+        { why: "otherCheckpoint", tag: "wrong_target_quantity", trace: `This compares Jon's time with the plan for question ${c === 40 ? 30 : 40}. He is at question ${c}.`, recipe: "wrong-base" },
+        { why: "reversed", tag: "less_than_order_reversed", trace: `This is $${t} - ${X}$, the plan minus the actual time. Jon is late, so subtract the other way.` },
+        { why: "added", tag: "time_sink_early_question", trace: `This adds ${X} and ${t}. To find how far apart two times are, subtract.`, recipe: "wrong-operation" }
       ]) };
       if (!enoughRecipes(choices)) return null;
       return {
         stem: `The pace plan for the 50-minute ACT Math test says to reach question ${c} by minute ${t}. Jon reaches question ${c} at minute ${X}. By how many minutes is Jon behind the pace plan?`,
         variant: "pace", level: 1, steps: 1, closer: "howmany", mode: "numeric", answer: String(X - t), choices,
-        solution: [{ latex: `${X} - ${t} = ${X - t}`, annotation: "Subtract the planned time from the actual time." }],
-        hints: ["Behind pace means the clock reads more than the plan."], params: { variant: "pace", ...q }
+        solution: [
+              { latex: `${X} > ${t}`, annotation: `Find the two times for question ${c}. The plan says minute ${t}, and Jon gets there at minute ${X}, which is later.` },
+              { latex: `${X} - ${t} = ${X - t}`, annotation: "Subtract the planned time from the actual time." }
+            ],
+        hints: ["Behind pace means the clock reads more than the plan.", `The plan says minute ${t} for question ${c}, and Jon's clock reads ${X}. Which number do you subtract?`], params: { variant: "pace", ...q }
       };
-    }, () => {
-      const q = { c: 15, t: 12, X: 15};
-      return { stem: "The pace plan for the 50-minute ACT Math test says to reach question 15 by minute 12. Jon reaches question 15 at minute 15. By how many minutes is Jon behind the pace plan?", variant: "pace", level: 1, steps: 1, closer: "howmany", mode: "numeric", answer: "3",
-        choices: { key: numKey(3), wrong: wrongsOf(q, s1Pace, [{ why: "raw", tag: "answered_intermediate_value", trace: "raw" }, { why: "reversed", tag: "less_than_order_reversed", trace: "reversed" }, { why: "added", tag: "time_sink_early_question", trace: "added", recipe: "wrong-operation" }]) },
-        solution: [{ annotation: "15 - 12 = 3." }], hints: [], params: { variant: "pace", ...q } };
     });
   },
   verify(p) {
@@ -138,7 +131,7 @@ const s2Pick = {
 export const u0s2: SkillGen = {
   make(rng) {
     if (rng.int(0, 1) === 0) {
-      return sample<Draft>(() => {
+      return redraw(rng, (rng) => {
         const x = rng.int(-6, 12);
         const a = rng.int(3, 9);
         const c = rng.int(1, a - 1);
@@ -146,25 +139,25 @@ export const u0s2: SkillGen = {
         const d = (a - c) * x + b;
         const q = { x, a, b, c, d};
         const choices = { key: numKey(x), wrong: wrongsOf(q, s2Solve, [
-          { why: "sign", tag: "distribute_negative_dropped", trace: "Added the constant on the left instead of subtracting it." },
-          { why: "reversed", tag: "less_than_order_reversed", trace: "Subtracted the constants in the wrong order." },
-          { why: "noDivide", tag: "answered_intermediate_value", trace: "Stopped before dividing by the coefficient." },
-          { why: "addCoef", tag: "distribute_negative_dropped", trace: "Added the x-coefficients instead of subtracting them.", recipe: "wrong-operation" },
-          { why: "oneSide", tag: "answered_intermediate_value", trace: "Ignored the constant on the left side.", recipe: "missing-term" },
-          { why: "ignoreC", tag: "wrong_target_quantity", trace: "Left the x term on the right side out of the equation.", recipe: "read-input" }
+          { why: "sign", tag: "distribute_negative_dropped", trace: `This moves the ${b} from the left side to the right side without changing its sign.` },
+          { why: "reversed", tag: "less_than_order_reversed", trace: "This has the wrong sign. The constants were subtracted in the wrong order." },
+          { why: "noDivide", tag: "answered_intermediate_value", trace: `This is the value of $${polyText(a - c, 'x', 0)}$, not $x$. One more division is needed.` },
+          { why: "addCoef", tag: "distribute_negative_dropped", trace: `This adds the $x$ coefficients, ${a} and ${c}. The terms are on opposite sides, so subtract to combine them.`, recipe: "wrong-operation" },
+          { why: "oneSide", tag: "answered_intermediate_value", trace: `This leaves out the ${b} on the left side.`, recipe: "missing-term" },
+          { why: "ignoreC", tag: "wrong_target_quantity", trace: `This leaves out the $${polyText(c, 'x', 0)}$ on the right side.`, recipe: "read-input" }
         ]) };
         if (!enoughRecipes(choices)) return null;
         return {
           stem: `Which of the following values of $x$ satisfies the equation $${polyText(a, "x", b)} = ${polyText(c, "x", d)}$?`,
           variant: "backsolve", level: 2, steps: 2, closer: "which", mode: "numeric", answer: String(x), choices,
-          solution: [{ latex: `${sumTex([[a - c, "x"]])} = ${d - b}`, annotation: "Collect the x terms and constants." }, { ...(a - c === 1 ? {} : { latex: `x = ${x}` }), annotation: "Or back-solve: put a middle choice in and see which side is larger." }],
-          hints: ["Start with a middle choice, not the first one."], params: { variant: "backsolve", ...q }
+          solution: [
+              { latex: `${polyText(a - c, 'x', b)} = ${d}`, annotation: `Subtract $${polyText(c, 'x', 0)}$ from both sides.` },
+              ...(b === 0 ? [] : [{ latex: `${polyText(a - c, "x", 0)} = ${d - b}`, annotation: undo(b) }]),
+              ...(a - c === 1 ? [] : [{ latex: `x = ${x}`, annotation: `Divide both sides by ${a - c}.` }]),
+              { latex: `${at([a, b], x)} = ${a * x + b}, \\quad ${at([c, d], x)} = ${c * x + d}`, annotation: `Check $x = ${x}$ in the first equation. Back-solving does this test with a middle choice first.` }
+            ],
+          hints: ["Start with a middle choice, not the first one.", `Put a middle choice in for $x$ on both sides, $${polyText(a, "x", b)}$ and $${polyText(c, "x", d)}$. If they don't match, which side is greater?`], params: { variant: "backsolve", ...q }
         };
-      }, () => {
-        const q = { x: 4, a: 5, b: -3, c: 2, d: 9};
-        return { stem: "Which of the following values of $x$ satisfies the equation $5x - 3 = 2x + 9$?", variant: "backsolve", level: 2, steps: 2, closer: "which", mode: "numeric", answer: "4",
-          choices: { key: numKey(4), wrong: wrongsOf(q, s2Solve, [{ why: "noDivide", tag: "answered_intermediate_value", trace: "stop" }, { why: "sign", tag: "distribute_negative_dropped", trace: "sign" }, { why: "addCoef", tag: "distribute_negative_dropped", trace: "coef", recipe: "wrong-operation" }, { why: "reversed", tag: "less_than_order_reversed", trace: "rev" }]) },
-          solution: [{ annotation: "3x = 12." }], hints: [], params: { variant: "backsolve", ...q } };
       });
     }
     const tpl = rng.pick(["diff", "mixed"] as const);
@@ -181,13 +174,18 @@ export const u0s2: SkillGen = {
       stem: `For all values of $${v}$, which of the following expressions is equivalent to $${tpl === "diff" ? shown : shown2}$?`,
       variant: `pick-${tpl}`, level: 3, steps: 2, closer: "which", mode: "expression", answer: key,
       choices: { key: textKey("latex", key), wrong: wrongsOf(q, s2Pick, [
-        { why: "zero", tag: "freshman_square", trace: "Squared each term separately, so the expansions cancel to 0." },
-        { why: "signDropped", tag: "distribute_negative_dropped", trace: "Left the subtraction undistributed." },
-        { why: "half", tag: "freshman_square", trace: "Kept only the cross term." },
-        { why: "sum", tag: "distribute_negative_dropped", trace: "Added the second expansion instead of subtracting it.", recipe: "wrong-operation" }
+        { why: "zero", tag: "freshman_square", trace: `This squares $${v}$ and ${a} separately. The square $(${v} - ${a})^2$ also has a middle term, $-${2 * a}${v}$.` },
+        { why: "signDropped", tag: "distribute_negative_dropped", trace: `This subtracts only the first term of $(${v} - ${a})^2$. The minus sign applies to all three terms.` },
+        { why: "half", tag: "freshman_square", trace: `${tpl === 'diff' ? `This counts the middle term once. Both squares have one, and subtracting makes them add.` : `This drops the constants. They don't cancel, because both are subtracted: $-${a * a} - ${a * a}$.`}` },
+        { why: "sum", tag: "distribute_negative_dropped", trace: `${tpl === 'diff' ? `This adds the two squares. The expression subtracts the second one.` : `This has the wrong sign on the constant. Both constants are subtracted: $-${a * a} - ${a * a}$.`}`, recipe: "wrong-operation" }
       ]) },
-      solution: [{ annotation: `Pick ${v} = 2: the original equals ${f(a, 2)}.` }, { latex: key, annotation: "Only this choice also gives that value; check a second value to be sure." }],
-      hints: ["Use 2, 3 or 5. Zero and one make different expressions look equal."], params: { variant: `pick-${tpl}`, ...q }
+      solution: [
+              { latex: tpl === "diff" ? `(${v} + ${a})^2 = ${v}^2 + ${2 * a}${v} + ${a * a}` : `(${v} + ${a})(${v} - ${a}) = ${v}^2 - ${a * a}`, annotation: "Expand the first part." },
+              { latex: `(${v} - ${a})^2 = ${v}^2 - ${2 * a}${v} + ${a * a}`, annotation: "Expand the square that is subtracted." },
+              { latex: `${key}`, annotation: `Subtract every term of the second part. The $${v}^2$ terms cancel.` },
+              { latex: `${tpl === 'diff' ? `(2 + ${a})^2 - (2 - ${a})^2` : `(2 + ${a})(2 - ${a}) - (2 - ${a})^2`} = ${f(a, 2)}`, annotation: `Check with $${v} = 2$. The original expression and this answer both equal ${f(a, 2)}.` }
+            ],
+      hints: ["Use 2, 3 or 5. Zero and one make different expressions look equal.", `Try $${v} = 2$. What does the original expression equal, and which choices give the same number?`], params: { variant: `pick-${tpl}`, ...q }
     };
   },
   verify(p) {
@@ -241,18 +239,22 @@ export const u0s3: SkillGen = {
       const v = rng.pick(["s", "n", "a"]);
       const q = { m, k, v };
       const key = `${m}${v} - ${k}`;
-      const steps = [{ annotation: `"${m} times" means multiply ${v} by ${m}.` }, { latex: `${m}${v}`, annotation: `Start from ${n2}'s amount, then apply "${k} less than".` }, { latex: key, annotation: `"${k} less than" means subtract ${k} from that amount, in that order.` }];
+      const steps = [
+              { latex: `${m}${v}`, annotation: `Write ${m} times the number ${n2} has.` },
+              { latex: `${key}`, annotation: `${n1} has ${k} fewer than that, so subtract ${k}.` },
+              { latex: `${m}(10) - ${k} = ${m * 10 - k}`, annotation: `Check with a number. If ${n2} has 10 cards, ${n1} has ${k} fewer than ${m * 10}.` }
+            ];
       return {
         stem: `${n1} has ${k} fewer baseball cards than ${m} times the number ${n2} has. Let $${v}$ be the number of cards ${n2} has. Which of the following expressions represents the number of cards ${n1} has?`,
         variant: "less", level: 2, steps: 2, closer: "which", mode: "expression", modeling: true, answer: key,
         choices: { key: textKey("latex", key), wrong: wrongsOf(q, s3Younger, [
-          { why: "reversed", tag: "less_than_order_reversed", trace: "Wrote the numbers in the order they are read." },
-          { why: "inside", tag: "less_than_order_reversed", trace: "Applied 'fewer' before multiplying.", recipe: "rule-almost-right" },
-          { why: "older", tag: "wrong_target_quantity", trace: "Read 'fewer' as 'more'.", recipe: "sign-slip" },
-          { why: "wrongFactor", tag: "fixed_vs_rate_swapped", trace: "Multiplied the amount subtracted instead of the quantity.", recipe: "wrong-operation" }
+          { why: "reversed", tag: "less_than_order_reversed", trace: `This starts with ${k} and takes ${n2}'s part away. "${k} fewer than" means to subtract ${k} from the other amount.` },
+          { why: "inside", tag: "less_than_order_reversed", trace: `This takes ${k} away before multiplying by ${m}, so it subtracts ${m * k} cards instead of ${k}.`, recipe: "rule-almost-right" },
+          { why: "older", tag: "wrong_target_quantity", trace: `This gives ${n1} ${k} more cards. The question says ${k} fewer.`, recipe: "sign-slip" },
+          { why: "wrongFactor", tag: "fixed_vs_rate_swapped", trace: `This multiplies the ${k} by ${m}. The ${m} goes with the number of cards ${n2} has.`, recipe: "wrong-operation" }
         ]) },
         solution: steps, fadedSteps: faded(steps),
-        hints: ["\"A less than B\" means B - A."],
+        hints: ["\"A less than B\" means B - A.", `Suppose ${n2} has 10 cards. What is ${m} times 10, and what is ${k} fewer than that? Now do the same with $${v}$.`],
         wordScaffold: scaffold({
           target: `the number of cards ${n1} has`, units: "cards",
           clues: [{ text: `${k} fewer than`, role: "subtract", math: `- ${k}` }, { text: `${m} times the number ${n2} has`, role: "multiply", math: `${m}${v}` }],
@@ -272,17 +274,22 @@ export const u0s3: SkillGen = {
       const q = { F, r, v };
       const key = `${F} + ${r}${v}`;
       const wrong = wrongsOf(q, s3Fee, [
-        { why: "swapped", tag: "fixed_vs_rate_swapped", trace: "Put the one-time fee with the variable and the rate alone." },
-        { why: "combined", tag: "fixed_vs_rate_swapped", trace: "Added the fee into the rate, so the fee repeats each time.", recipe: "missing-term" },
-        { why: "allAdded", tag: "setup_only_solved_anyway", trace: "Added every number in the story.", recipe: "read-input" },
-        { why: "product", tag: "unit_mismatch_in_setup", trace: "Multiplied every number in the story.", recipe: "rule-almost-right" }
+        { why: "swapped", tag: "fixed_vs_rate_swapped", trace: `This repeats the ${money(F)} fee for each ${noun[1]} and charges the ${money(r)} only once.` },
+        { why: "combined", tag: "fixed_vs_rate_swapped", trace: `This charges the one-time fee again for every ${noun[1]}. Only the ${money(r)} repeats.`, recipe: "missing-term" },
+        { why: "allAdded", tag: "setup_only_solved_anyway", trace: `This adds ${r} and $${v}$. A charge of ${money(r)} for each ${noun[1]} means to multiply them.`, recipe: "read-input" },
+        { why: "product", tag: "unit_mismatch_in_setup", trace: "This multiplies everything together. The fee is a separate amount to add.", recipe: "rule-almost-right" }
       ]);
-      const steps = [{ annotation: "The one-time fee does not repeat, so it has no variable." }, { latex: `${r}${v}`, annotation: "The per-use amount multiplies the variable." }, { latex: key, annotation: "Add the two parts." }];
+      const steps = [
+              { latex: `${F}`, annotation: "The fee is paid once, so it is just a number." },
+              { latex: `${r}${v}`, annotation: `The ${money(r)} is paid $${v}$ times, so multiply.` },
+              { latex: `${key}`, annotation: "Add the two parts." },
+              { latex: `${F} + ${r}(2) = ${F + 2 * r}`, annotation: `Check with 2 ${noun[2]}: the fee once and ${money(r)} twice.` }
+            ];
       return {
         stem: `A ${noun[0]} charges a one-time membership fee of ${money(F)} plus ${money(r)} for each ${noun[1]}. Let $${v}$ be the number of ${noun[2]} a member uses. Without solving anything, which of the following expressions gives the member's total cost, in dollars?`,
         variant: "fee", level: 2, steps: 2, closer: "which", mode: "expression", modeling: true, answer: key,
         choices: { key: textKey("latex", key), wrong }, solution: steps, fadedSteps: faded(steps),
-        hints: ["Split the story into the part that happens once and the part that repeats."],
+        hints: ["Split the story into the part that happens once and the part that repeats.", `Try 2 ${noun[2]}. The ${money(F)} fee is paid once. How many times is the ${money(r)} paid?`],
         wordScaffold: scaffold({
           target: "the total cost", units: "dollars",
           clues: [{ text: `one-time fee of ${money(F)}`, role: "start (once)", math: String(F) }, { text: `${money(r)} for each ${noun[1]}`, role: "rate (repeats)", math: `${r}${v}` }],
@@ -294,7 +301,7 @@ export const u0s3: SkillGen = {
         params: { variant: "fee", ...q }
       };
     }
-    return sample<Draft>(() => {
+    return redraw(rng, (rng) => {
       const a = rng.pick([2, 3, 4, 5]);
       const x = rng.int(2, 9);
       const b = rng.int(-4, 7);
@@ -302,28 +309,26 @@ export const u0s3: SkillGen = {
       const c = a * x + b;
       const m = rng.pick([2, 3, 4]);
       const q = { a, b, c, x, m};
+      const shown = polyText(m * a, "x", m * b);
       const choices = { key: numKey(m * c), wrong: wrongsOf(q, TARGETS, [
-        { why: "a", tag: "wrong_target_quantity", trace: "Reported x, the value the equation solves for." },
-        { why: "given", tag: "answered_intermediate_value", trace: "Reported the value given for the original expression.", recipe: "read-input" },
-        { why: "scaled", tag: "wrong_target_quantity", trace: "Multiplied x by the factor instead of the whole expression.", recipe: "wrong-base" },
-        { why: "added", tag: "answered_intermediate_value", trace: "Added the factor instead of multiplying.", recipe: "wrong-operation" },
-        { why: "twice", tag: "answered_intermediate_value", trace: "Applied the factor twice.", recipe: "not-powered" },
-        { why: "constAgain", tag: "distribute_negative_dropped", trace: "Scaled the whole value, then added the constant term again.", recipe: "missing-term" },
-        { why: "varOnly", tag: "distribute_negative_dropped", trace: "Scaled only the variable term and left the constant alone.", recipe: "rule-almost-right" }
+        { why: "a", tag: "wrong_target_quantity", trace: `This is the value of $x$. The question asks for the value of $${shown}$.` },
+        { why: "given", tag: "answered_intermediate_value", trace: `This is the value of $${polyText(a, 'x', b)}$, which the question already gives.`, recipe: "read-input" },
+        { why: "scaled", tag: "wrong_target_quantity", trace: `This is ${m} times $x$. Multiply the whole expression, $${polyText(a, 'x', b)}$, by ${m}.`, recipe: "wrong-base" },
+        { why: "added", tag: "answered_intermediate_value", trace: `This adds ${m} to ${c}. The new expression is ${m} times the old one, so multiply.`, recipe: "wrong-operation" },
+        { why: "twice", tag: "answered_intermediate_value", trace: `This multiplies by ${m} twice. Once is enough.`, recipe: "not-powered" },
+        { why: "constAgain", tag: "distribute_negative_dropped", trace: `This multiplies ${c} by ${m} and then ${b < 0 ? 'subtracts' : 'adds'} ${Math.abs(b)} again. The constant is already part of ${c}.`, recipe: "missing-term" },
+        { why: "varOnly", tag: "distribute_negative_dropped", trace: `This multiplies only the $x$ term by ${m}. The constant, ${b}, is multiplied by ${m} too.`, recipe: "rule-almost-right" }
       ]) };
       if (!enoughRecipes(choices)) return null;
-      const shown = polyText(m * a, "x", m * b);
       return {
         stem: `If $${polyText(a, "x", b)} = ${c}$, what is the value of $${shown}$?`,
         variant: "target", level: 2, steps: 1, closer: "value", mode: "numeric", answer: String(m * c), choices,
-        solution: [{ latex: `${shown} = ${m}(${polyText(a, "x", b)}) = ${m}(${c}) = ${m * c}`, annotation: "The asked expression is a multiple of the given one. No need to find x." }],
-        hints: ["Compare the two expressions before you solve for x."], params: { variant: "target", ...q }
+        solution: [
+              { latex: `${shown} = ${m}(${polyText(a, 'x', b)})`, annotation: `The expression is ${m} times the one you are given.` },
+              { latex: `${m}(${c}) = ${m * c}`, annotation: `Replace $${polyText(a, 'x', b)}$ with ${c}. You don't need to find $x$.` }
+            ],
+        hints: ["Compare the two expressions before you solve for x.", `Compare the $x$ terms, $${a}x$ and $${m * a}x$. What do you multiply $${polyText(a, 'x', b)}$ by to get $${shown}$?`], params: { variant: "target", ...q }
       };
-    }, () => {
-      const q = { a: 3, b: 1, c: 22, x: 7, m: 2};
-      return { stem: "If $3x + 1 = 22$, what is the value of $6x + 2$?", variant: "target", level: 2, steps: 1, closer: "value", mode: "numeric", answer: "44",
-        choices: { key: numKey(44), wrong: wrongsOf(q, TARGETS, [{ why: "a", tag: "wrong_target_quantity", trace: "x" }, { why: "given", tag: "answered_intermediate_value", trace: "given", recipe: "read-input" }, { why: "added", tag: "answered_intermediate_value", trace: "added", recipe: "wrong-operation" }]) },
-        solution: [{ annotation: "6x + 2 = 2(3x + 1) = 44." }], hints: [], params: { variant: "target", ...q } };
     });
   },
   verify(p) {
@@ -381,68 +386,65 @@ export const u0s4: SkillGen = {
         stem: `On the ACT calculator, the $\\${fn}$ key is turned off. The calculator is in degree mode. Which of the following entries gives the value of $\\${fn} ${deg(t)}$?`,
         variant: "disabled", level: 2, steps: 1, closer: "which", mode: "expression", answer: keyFixed,
         choices: { key: textKey("latex", keyFixed), wrong: wrongsOf(q, s4Fn, [
-          { why: "name", tag: "disabled_function_assumed", trace: "Typed the switched-off function by name." },
-          { why: "otherRecip", tag: "sohcahtoa_wrong_side", trace: "Took the reciprocal of the wrong function.", recipe: "wrong-side" },
-          { why: "inverse", tag: "disabled_function_assumed", trace: "Used the inverse-function key, which finds an angle.", recipe: "rule-almost-right" },
-          { why: "plain", tag: "answered_intermediate_value", trace: "Entered the base function and left out the reciprocal.", recipe: "missing-term" }
+          { why: "name", tag: "disabled_function_assumed", trace: `This uses the $\\${fn}$ key, which is turned off.` },
+          { why: "otherRecip", tag: "sohcahtoa_wrong_side", trace: `This is 1 over $\\${OTHER_RECIP[fn]}$, which equals $\\${fn === 'csc' ? 'sec' : 'csc'}$, not $\\${fn}$.`, recipe: "wrong-side" },
+          { why: "inverse", tag: "disabled_function_assumed", trace: `$\\${FNS[fn].base}^{-1}$ finds an angle. It does not mean 1 over $\\${FNS[fn].base}$.`, recipe: "rule-almost-right" },
+          { why: "plain", tag: "answered_intermediate_value", trace: `This is $\\${FNS[fn].base} ${deg(t)}$. You still need to take 1 over it.`, recipe: "missing-term" }
         ]) },
-        solution: [{ latex: keyFixed, annotation: `$\\${fn}$ is the reciprocal of $\\${FNS[fn].base}$, and that key still works.` }],
-        hints: ["secant, cosecant and cotangent are reciprocals of cosine, sine and tangent."], params: { variant: "disabled", ...q }
+        solution: [
+              { latex: `\\${fn} \\theta = \\frac{1}{\\${FNS[fn].base} \\theta}`, annotation: `$\\${fn}$ is the reciprocal of $\\${FNS[fn].base}$.` },
+              { latex: `\\${fn} ${deg(t)} = ${keyFixed}`, annotation: `Put in ${t}°. The $\\${FNS[fn].base}$ key still works.` }
+            ],
+        hints: ["secant, cosecant and cotangent are reciprocals of cosine, sine and tangent.", `Write $\\${fn} ${deg(t)}$ as 1 over a sine, a cosine or a tangent. Which of the three is it?`], params: { variant: "disabled", ...q }
       };
     }
     if (rng.int(0, 3) < 3) {
-      return sample<Draft>(() => {
+      return redraw(rng, (rng) => {
         const f = rng.pick(["sin", "cos"] as const);
         const t = rng.pick([20, 30, 40, 45, 60, 70, 120]);
         const val = f === "sin" ? Math.sin(t) : Math.cos(t);
         const q = { f, t };
         const key = dec3(val);
         const choices = { key: decKey(key.latex, key.value), wrong: wrongsOf(q, s4Rad, [
-          { why: "degValue", tag: "deg_rad_mode_mismatch", trace: "Gave the degree-mode value although the calculator is in radian mode." },
-          { why: "signFlip", tag: "deg_rad_mode_mismatch", trace: "Got the sign of the radian-mode value backward.", recipe: "sign-slip" },
-          { why: "otherFn", tag: "sohcahtoa_wrong_side", trace: "Read the other trig function.", recipe: "wrong-side" },
-          { why: "absVal", tag: "answered_intermediate_value", trace: "Dropped the sign of the displayed value.", recipe: "missing-term" }
+          { why: "degValue", tag: "deg_rad_mode_mismatch", trace: `This is $\\${f} ${t}^\\circ$, the value in degree mode. The calculator is in radian mode.` },
+          { why: "signFlip", tag: "deg_rad_mode_mismatch", trace: `This has the wrong sign. Check which part of the circle ${t} radians lands in.`, recipe: "sign-slip" },
+          { why: "otherFn", tag: "sohcahtoa_wrong_side", trace: `This is $\\${f === 'sin' ? 'cos' : 'sin'}(${t})$ in radian mode. The student typed $\\${f}(${t})$.`, recipe: "wrong-side" },
+          { why: "absVal", tag: "answered_intermediate_value", trace: "This leaves off the negative sign that the calculator shows.", recipe: "missing-term" }
         ]) };
         if (!enoughRecipes(choices)) return null;
         return {
           stem: `A student's calculator was left in radian mode. The student types $\\${f}(${t})$, meaning ${t} degrees. What value, rounded to three decimal places, does the calculator display?`,
           variant: "mode-rad", level: 2, steps: 2, closer: "what", mode: "numeric", answer: key.latex, choices,
-          solution: [{ annotation: `In radian mode the input ${t} means ${t} radians, not ${t} degrees.` }, { annotation: `So the display is ${key.latex}. Check the mode before every trig problem.` }],
-          hints: ["Look at the mode setting before you type an angle."], params: { variant: "mode-rad", ...q }
+          solution: [
+              { latex: `${t} - ${Math.floor(t / (2 * Math.PI))}(2\\pi) \\approx ${(t % (2 * Math.PI)).toFixed(3)}`, annotation: `The calculator reads ${t} as radians. Take away the full turns of $2\\pi$.` },
+              { latex: `\\${f}(${t}\\text{ radians}) \\approx ${key.latex}`, annotation: `The display is the ${f === 'sin' ? 'sine' : 'cosine'} of that many radians, not of ${t} degrees.` }
+            ],
+          hints: ["Look at the mode setting before you type an angle.", `In radian mode, ${t} means ${t} radians, and one full turn is $2\\pi \\approx 6.28$ radians. Where does that angle land?`], params: { variant: "mode-rad", ...q }
         };
-      }, () => {
-        const q = { f: "sin", t: 30 };
-        const key = dec3(Math.sin(30));
-        return { stem: "A student's calculator was left in radian mode. The student types $\\sin(30)$, meaning 30 degrees. What value, rounded to three decimal places, does the calculator display?", variant: "mode-rad", level: 2, steps: 2, closer: "what", mode: "numeric", answer: key.latex,
-          choices: { key: decKey(key.latex, key.value), wrong: wrongsOf(q, s4Rad, [{ why: "degValue", tag: "deg_rad_mode_mismatch", trace: "deg" }, { why: "signFlip", tag: "deg_rad_mode_mismatch", trace: "sign", recipe: "sign-slip" }, { why: "otherFn", tag: "sohcahtoa_wrong_side", trace: "other", recipe: "wrong-side" }]) },
-          solution: [{ annotation: "30 radians, not 30 degrees." }], hints: [], params: { variant: "mode-rad", ...q } };
       });
     }
-    return sample<Draft>(() => {
+    return redraw(rng, (rng) => {
       const f = rng.pick(["sin", "tan"] as const);
       const n = rng.pick([3, 4, 6]);
       const val = f === "sin" ? Math.sin(RAD(Math.PI / n)) : Math.tan(RAD(Math.PI / n));
       const q = { f, n };
       const key = dec3(val);
       const choices = { key: decKey(key.latex, key.value), wrong: wrongsOf(q, s4Mode, [
-        { why: "radian", tag: "deg_rad_mode_mismatch", trace: "Gave the radian-mode value although the calculator is in degrees." },
-        { why: "angle", tag: "answered_intermediate_value", trace: "Reported the angle's own value, π divided by n." },
-        { why: "cos", tag: "sohcahtoa_wrong_side", trace: "Read the cosine of the tiny angle instead.", recipe: "wrong-side" },
-        { why: "twice", tag: "deg_rad_mode_mismatch", trace: "Converted degrees to radians a second time.", recipe: "not-powered" }
+        { why: "radian", tag: "deg_rad_mode_mismatch", trace: "This is the value in radian mode. The calculator is in degree mode." },
+        { why: "angle", tag: "answered_intermediate_value", trace: `This is $\\frac{\\pi}{${n}}$ itself. The calculator still takes its ${f === 'sin' ? 'sine' : 'tangent'}.` },
+        { why: "cos", tag: "sohcahtoa_wrong_side", trace: `This is the cosine of the small angle. The student typed $\\${f}$.`, recipe: "wrong-side" },
+        { why: "twice", tag: "deg_rad_mode_mismatch", trace: "This changes degrees to radians twice.", recipe: "not-powered" }
       ]) };
       if (!enoughRecipes(choices)) return null;
       return {
         stem: `A student types $\\${f}\\left(\\frac{\\pi}{${n}}\\right)$ into an ACT calculator that is in degree mode. What value, rounded to three decimal places, does the calculator display?`,
         variant: "mode", level: 2, steps: 2, closer: "what", mode: "numeric", answer: key.latex, choices,
-        solution: [{ annotation: `In degree mode the input is read as $\\frac{\\pi}{${n}}$ degrees, a tiny angle of about ${(Math.PI / n).toFixed(2)} degrees.` }, { annotation: `So the display is ${key.latex}, not the radian value.` }],
-        hints: ["The ACT calculator starts in degrees. π/6 degrees is a very small angle."], params: { variant: "mode", ...q }
+        solution: [
+              { latex: `\\frac{\\pi}{${n}} \\approx ${(Math.PI / n).toFixed(3)}`, annotation: "Work out the number the calculator receives." },
+              { latex: `\\${f}(${(Math.PI / n).toFixed(3)}^\\circ) \\approx ${key.latex}`, annotation: `In degree mode, that is a very small angle in degrees, so its ${f === 'sin' ? 'sine' : 'tangent'} is close to 0.` }
+            ],
+        hints: ["The ACT calculator starts in degrees. π/6 degrees is a very small angle.", `Divide: $\\pi \\div ${n} \\approx ${(Math.PI / n).toFixed(3)}$. In degree mode, that is the number of degrees. Is it a large or a small angle?`], params: { variant: "mode", ...q }
       };
-    }, () => {
-      const q = { f: "sin", n: 6 };
-      const key = dec3(Math.sin(RAD(Math.PI / 6)));
-      return { stem: "A student types $\\sin\\left(\\frac{\\pi}{6}\\right)$ into an ACT calculator that is in degree mode. What value, rounded to three decimal places, does the calculator display?", variant: "mode", level: 2, steps: 2, closer: "what", mode: "numeric", answer: key.latex,
-        choices: { key: decKey(key.latex, key.value), wrong: wrongsOf(q, s4Mode, [{ why: "radian", tag: "deg_rad_mode_mismatch", trace: "radian" }, { why: "angle", tag: "answered_intermediate_value", trace: "angle" }, { why: "cos", tag: "sohcahtoa_wrong_side", trace: "cos", recipe: "wrong-side" }]) },
-        solution: [{ annotation: "Degree mode reads π/6 as about 0.52 degrees." }], hints: [], params: { variant: "mode", ...q } };
     });
   },
   verify(p) {

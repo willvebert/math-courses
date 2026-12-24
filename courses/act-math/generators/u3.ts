@@ -1,7 +1,7 @@
 /** Unit 3 generators: expressions, quadratics, parabolas, polynomials, radical and rational equations, binomials, complex numbers. */
 import { tracesMatch, metaOf, type SkillGen } from "./kit.ts";
 import { attempt, cx, evalPoly, numDraft, polyTex, polyVerify, ratio, readItem, textDraft } from "./build.ts";
-import { par, sumTex } from "./util.ts";
+import { at, par, sumTex, undo, xm } from "./util.ts";
 
 const lin = (a: number, b: number, v = "x"): string => {
   const head = a === 1 ? v : a === -1 ? `-${v}` : `${a}${v}`;
@@ -64,30 +64,38 @@ export const u3s1: SkillGen = {
       return attempt(() => ({ a: rng.int(1, 4), b: nonzero(-6, 6, rng) }), (q) => textDraft({
         variant: "square", level: 2, steps: 2, closer: "which", kind: "latex", keyText: polyTex(sqArr.key!(q)), params: q, errs: textsOf(sqArr),
         specs: [
-          { why: "noCross", tag: "freshman_square", trace: "Squared each term and left out the middle term." },
-          { why: "noSqA", tag: "freshman_square", trace: "Did not square the coefficient of $x$.", recipe: "not-powered" },
-          { why: "halfCross", tag: "freshman_square", trace: "Used one product of the terms instead of two.", recipe: "stop-early" },
-          { why: "signConst", tag: "distribute_negative_dropped", trace: "Gave the constant term the wrong sign.", recipe: "sign-slip" },
-          { why: "noSqB", tag: "freshman_square", trace: "Did not square the constant.", recipe: "wrong-base" }
+          { why: "noCross", tag: "freshman_square", trace: `This leaves out the middle terms. The product $${sumTex([[q.a * q.b, 'x']])}$ appears twice.` },
+          { why: "noSqA", tag: "freshman_square", trace: `The ${q.a} has to be squared too: $(${q.a}x)^2 = ${q.a * q.a}x^2$.`, recipe: "not-powered" },
+          { why: "halfCross", tag: "freshman_square", trace: `This counts $${sumTex([[q.a * q.b, 'x']])}$ once. It appears twice when you multiply.`, recipe: "stop-early" },
+          { why: "signConst", tag: "distribute_negative_dropped", trace: `The last term is $${par(q.b)}^2$, and a square is never negative.`, recipe: "sign-slip" },
+          { why: "noSqB", tag: "freshman_square", trace: `The last term has to be squared too: $${par(q.b)}^2 = ${q.b * q.b}$.`, recipe: "wrong-base" }
         ],
         stem: `Which of the following is equivalent to $(${lin(q.a, q.b)})^2$?`,
-        solution: [{ latex: `(${lin(q.a, q.b)})(${lin(q.a, q.b)})`, annotation: "Write the square as a product of two identical binomials." }, { latex: polyTex(sqArr.key!(q)), annotation: "Multiply every term by every term, then combine the two middle terms." }],
-        hints: ["A square of a binomial has three terms."]
+        solution: [
+              { latex: `(${lin(q.a, q.b)})(${lin(q.a, q.b)})`, annotation: "Write the square as a product of two identical binomials." },
+              { latex: `${sumTex([[q.a * q.a, 'x^2'], [q.a * q.b, 'x'], [q.a * q.b, 'x'], [q.b * q.b, '']])}`, annotation: "Multiply every term by every term." },
+              { latex: `${polyTex(sqArr.key!(q))}`, annotation: "Combine the two middle terms." }
+            ],
+        hints: ["A square of a binomial has three terms.", `Write $(${lin(q.a, q.b)})(${lin(q.a, q.b)})$. The two middle products are both $${sumTex([[q.a * q.b, 'x']])}$. What do they add to?`]
       }), { a: 2, b: 3 });
     }
     if (which === 1) {
       return attempt(() => ({ a: rng.int(1, 5), b: rng.int(1, 8) }), (q) => textDraft({
         variant: "diffsq", level: 2, steps: 2, closer: "which", kind: "latex", keyText: polyTex(dsArr.key!(q)), params: q, errs: textsOf(dsArr),
         specs: [
-          { why: "sumSq", tag: "freshman_square", trace: "Added the squares instead of subtracting." },
-          { why: "squareOf", tag: "freshman_square", trace: "Treated the product as the square of a difference.", recipe: "rule-almost-right" },
-          { why: "noSqA", tag: "freshman_square", trace: "Did not square the coefficient of $x$.", recipe: "not-powered" },
-          { why: "noSqB", tag: "freshman_square", trace: "Did not square the constant.", recipe: "wrong-base" },
-          { why: "crossKept", tag: "distribute_negative_dropped", trace: "Kept a middle term that cancels.", recipe: "missing-term" }
+          { why: "sumSq", tag: "freshman_square", trace: `The last term is ${q.b} times $-${q.b}$, which is negative.` },
+          { why: "squareOf", tag: "freshman_square", trace: `This is $(${lin(q.a, -q.b)})^2$. The two factors here have different signs.`, recipe: "rule-almost-right" },
+          { why: "noSqA", tag: "freshman_square", trace: `The ${q.a} has to be squared too: $(${q.a}x)^2 = ${q.a * q.a}x^2$.`, recipe: "not-powered" },
+          { why: "noSqB", tag: "freshman_square", trace: `The last term has to be squared too: $${q.b} \\cdot ${q.b} = ${q.b * q.b}$.`, recipe: "wrong-base" },
+          { why: "crossKept", tag: "distribute_negative_dropped", trace: `This keeps a middle term. The middle products, $${sumTex([[-q.a * q.b, 'x']])}$ and $${sumTex([[q.a * q.b, 'x']])}$, cancel.`, recipe: "missing-term" }
         ],
         stem: `Which of the following is equivalent to $(${lin(q.a, q.b)})(${lin(q.a, -q.b)})$?`,
-        solution: [{ latex: polyTex(dsArr.key!(q)), annotation: "The two middle terms cancel, leaving a difference of squares." }],
-        hints: ["Look at the middle terms after multiplying."]
+        solution: [
+              { latex: `${sumTex([[q.a * q.a, 'x^2'], [-q.a * q.b, 'x'], [q.a * q.b, 'x'], [-q.b * q.b, '']])}`, annotation: "Multiply every term by every term." },
+              { latex: `${sumTex([[-q.a * q.b, 'x'], [q.a * q.b, 'x']])} = 0`, annotation: "The two middle terms are opposites, so they cancel." },
+              { latex: `${polyTex(dsArr.key!(q))}`, annotation: "What is left is a difference of squares." }
+            ],
+        hints: ["Look at the middle terms after multiplying.", `Find the two middle products: $${lin(q.a, 0)}$ times $-${q.b}$, and ${q.b} times $${lin(q.a, 0)}$. What do they add to?`]
       }), { a: 3, b: 5 });
     }
     if (which === 2) {
@@ -97,14 +105,18 @@ export const u3s1: SkillGen = {
         return textDraft({
           variant: "factor", level: 2, steps: 2, closer: "which", kind: "latex", keyText: keyT, params: q, errs: factErrs,
           specs: [
-            { why: "sign", tag: "distribute_negative_dropped", trace: "Gave the second term the wrong sign inside the parentheses." },
-            { why: "noX", tag: "factor_missed_gcf", trace: "Factored out the number but not the variable.", recipe: "missing-term" },
-            { why: "noG", tag: "factor_missed_gcf", trace: "Factored out the variable but not the common number.", recipe: "rule-almost-right" },
-            { why: "halfG", tag: "factor_missed_gcf", trace: "Divided the first term by the common number but not the second.", recipe: "wrong-base" }
+            { why: "sign", tag: "distribute_negative_dropped", trace: `This has the wrong sign inside the parentheses. $${sumTex([[q.g * q.b, 'x']])}$ divided by $${q.g}x$ is $${q.b}$.` },
+            { why: "noX", tag: "factor_missed_gcf", trace: "This is not finished. The terms inside the parentheses still share a factor of $x$.", recipe: "missing-term" },
+            { why: "noG", tag: "factor_missed_gcf", trace: `This is not finished. The terms inside the parentheses still share a factor of ${q.g}.`, recipe: "rule-almost-right" },
+            { why: "halfG", tag: "factor_missed_gcf", trace: `This divides $${sumTex([[q.g * q.b, 'x']])}$ by $x$ only. Divide it by ${q.g} as well.`, recipe: "wrong-base" }
           ],
           stem: `Which of the following is the completely factored form of $${polyTex([q.g * q.a, q.g * q.b, 0])}$?`,
-          solution: [{ latex: `${polyTex([q.g * q.a, q.g * q.b, 0])} = ${keyT}`, annotation: `Both terms share a factor of ${q.g}x, so factor out ${q.g}x and leave nothing common inside.` }],
-          hints: ["Find the greatest common factor of the coefficients and of the variable parts."]
+          solution: [
+              { latex: `${q.g * q.a} = ${q.g} \\cdot ${q.a}, \\quad ${q.g * q.b} = ${q.g} \\cdot ${par(q.b)}`, annotation: `The greatest number that divides both coefficients is ${q.g}, and both terms contain $x$. The greatest common factor is $${q.g}x$.` },
+              { latex: `\\frac{${polyTex([q.g * q.a, 0, 0])}}{${q.g}x} = ${polyTex([q.a, 0])}, \\quad \\frac{${sumTex([[q.g * q.b, 'x']])}}{${q.g}x} = ${q.b}`, annotation: `Divide each term by $${q.g}x$.` },
+              { latex: `${polyTex([q.g * q.a, q.g * q.b, 0])} = ${keyT}`, annotation: "Write the common factor outside and the results inside." }
+            ],
+          hints: ["Find the greatest common factor of the coefficients and of the variable parts.", `Both terms, $${polyTex([q.g * q.a, 0, 0])}$ and $${sumTex([[q.g * q.b, 'x']])}$, contain $x$. What is the greatest number that divides both ${q.g * q.a} and ${Math.abs(q.g * q.b)}?`]
         });
       }, { g: 3, a: 2, b: -3 });
     }
@@ -113,18 +125,20 @@ export const u3s1: SkillGen = {
       return textDraft({
         variant: "ops", level: 4, steps: 3, closer: "which", kind: "latex", keyText: polyTex(opsArr.key!(q)), params: q, errs: textsOf(opsArr),
         specs: [
-          { why: "dropNeg", tag: "distribute_negative_dropped", trace: "Subtracted only the first term of the second product." },
-          { why: "added", tag: "distribute_negative_dropped", trace: "Added the two products instead of subtracting.", recipe: "wrong-operation" },
-          { why: "constSign", tag: "distribute_negative_dropped", trace: "Left the constant term of the second product unchanged.", recipe: "missing-term" },
-          { why: "half", tag: "answered_intermediate_value", trace: "Combined the middle terms without doubling.", recipe: "stop-early" },
-          { why: "noMiddle", tag: "freshman_square", trace: "Multiplied the first and last terms only and then subtracted.", recipe: "rule-almost-right" }
+          { why: "dropNeg", tag: "distribute_negative_dropped", trace: "This subtracts only the first term of the second product. The minus sign applies to all three terms." },
+          { why: "added", tag: "distribute_negative_dropped", trace: "This adds the two products. The expression subtracts the second one.", recipe: "wrong-operation" },
+          { why: "constSign", tag: "distribute_negative_dropped", trace: `This adds the constants. Subtracting gives $${q.a * q.b} - ${par(q.a * q.b)} = 0$.`, recipe: "missing-term" },
+          { why: "half", tag: "answered_intermediate_value", trace: "This counts only one of the two middle terms. Subtracting the second product adds its middle term to the first.", recipe: "stop-early" },
+          { why: "noMiddle", tag: "freshman_square", trace: "This leaves out the middle terms. The $x^2$ terms and constants cancel, but the $x$ terms do not.", recipe: "rule-almost-right" }
         ],
         stem: `Which of the following is equivalent to $(${lin(1, q.a)})(${lin(1, q.b)}) - (${lin(1, -q.a)})(${lin(1, -q.b)})$?`,
         solution: [
-          { latex: `(${polyTex([1, q.a + q.b, q.a * q.b])}) - (${polyTex([1, -(q.a + q.b), q.a * q.b])})`, annotation: "Expand each product." },
-          { latex: polyTex(opsArr.key!(q)), annotation: "Subtract every term of the second product, then combine." }
-        ],
-        hints: ["Put the second product in parentheses and distribute the minus sign to every term."]
+              { latex: `(${lin(1, q.a)})(${lin(1, q.b)}) = ${polyTex([1, q.a + q.b, q.a * q.b])}`, annotation: "Expand the first product." },
+              { latex: `(${lin(1, -q.a)})(${lin(1, -q.b)}) = ${polyTex([1, -(q.a + q.b), q.a * q.b])}`, annotation: "Expand the second product." },
+              { latex: `${polyTex([1, q.a + q.b, q.a * q.b])} ${sumTex([[-1, 'x^2'], [q.a + q.b, 'x'], [-q.a * q.b, '']]).replace('-', '- ')}`, annotation: "Subtract. The minus sign changes every sign in the second product." },
+              { latex: `${polyTex(opsArr.key!(q))}`, annotation: "Combine. The $x^2$ terms and the constants cancel." }
+            ],
+        hints: ["Put the second product in parentheses and distribute the minus sign to every term.", `The first product is $${polyTex([1, q.a + q.b, q.a * q.b])}$. Expand the second one, put it in parentheses, and then subtract every term.`]
       });
     }, { a: 3, b: 5 });
   },
@@ -190,15 +204,18 @@ export const u3s2: SkillGen = {
         return numDraft({
           variant: "sum", level: 3, steps: 2, closer: "what", fade: true, key: q.r + q.s, params: q, errs: s2Sum,
           specs: [
-            { why: "sign", tag: "vieta_sign_error", trace: "Used the opposite sign for the sum of the solutions." },
-            { why: "prod", tag: "vieta_sign_error", trace: "Reported the product of the solutions.", recipe: "wrong-side" },
-            { why: "negB", tag: "answered_intermediate_value", trace: "Reported the negative of the middle coefficient and never divided by the leading coefficient.", recipe: "stop-early" },
-            { why: "bRaw", tag: "answered_intermediate_value", trace: "Reported the middle coefficient itself.", recipe: "read-input" },
-            { why: "cRaw", tag: "vieta_sign_error", trace: "Reported the constant term.", recipe: "missing-term" }
+            { why: "sign", tag: "vieta_sign_error", trace: "This has the wrong sign. The sum is $-\\frac{b}{a}$, not $\\frac{b}{a}$." },
+            { why: "prod", tag: "vieta_sign_error", trace: "This is the product of the solutions. The question asks for their sum.", recipe: "wrong-side" },
+            { why: "negB", tag: "answered_intermediate_value", trace: `This is $-b$. It still has to be divided by $a$, which is ${q.a}.`, recipe: "stop-early" },
+            { why: "bRaw", tag: "answered_intermediate_value", trace: "This is $b$, the number multiplied by $x$. The sum is $-\\frac{b}{a}$.", recipe: "read-input" },
+            { why: "cRaw", tag: "vieta_sign_error", trace: "This is the constant term, which does not give the sum of the solutions.", recipe: "missing-term" }
           ],
           stem: `What is the sum of the solutions of the equation $${polyTex([q.a, -q.a * (q.r + q.s), q.a * q.r * q.s])} = 0$?`,
-          solution: [{ latex: `-\\frac{b}{a} = -\\frac{${-q.a * (q.r + q.s)}}{${q.a}} = ${q.r + q.s}`, annotation: "The sum of the solutions is the opposite of the middle coefficient divided by the leading coefficient; no need to solve." }],
-          hints: ["Compare the equation with $a(x - r)(x - s) = 0$."]
+          solution: [
+              { latex: `a = ${q.a}, \\quad b = ${-q.a * (q.r + q.s)}`, annotation: "In $ax^2 + bx + c = 0$, the solutions add to $-\\frac{b}{a}$. Read $a$ and $b$ from the equation." },
+              { latex: `-\\frac{b}{a} = ${q.a === 1 ? `-(${-(q.r + q.s)})` : `-\\frac{${-q.a * (q.r + q.s)}}{${q.a}}`} = ${q.r + q.s}`, annotation: "Put them in. You don't need to solve the equation." }
+            ],
+          hints: ["Compare the equation with $a(x - r)(x - s) = 0$.", `Here $a = ${q.a}$ and $b = ${-q.a * (q.r + q.s)}$. The sum of the solutions is $-\\frac{b}{a}$. Watch the sign of $b$.`]
         });
       }, { a: 1, r: 3, s: 5 });
     }
@@ -208,14 +225,18 @@ export const u3s2: SkillGen = {
         return textDraft({
           variant: "build", level: 3, steps: 2, closer: "which", fade: true, kind: "latex", keyText: `${polyTex(s2Build.key!(q))} = 0`, params: q, errs: buildTexts(s2Build),
           specs: [
-            { why: "signB", tag: "vieta_sign_error", trace: "Used the sum of the solutions as the middle coefficient without changing its sign." },
-            { why: "signC", tag: "vieta_sign_error", trace: "Gave the constant term the sign of the wrong product.", recipe: "wrong-operation" },
-            { why: "both", tag: "vieta_sign_error", trace: "Flipped the signs of both the middle and constant terms.", recipe: "rule-almost-right" },
-            { why: "diffB", tag: "vieta_sign_error", trace: "Used the difference of the solutions for the middle coefficient.", recipe: "wrong-base" }
+            { why: "signB", tag: "vieta_sign_error", trace: `The $x$ term has the wrong sign. The $x$ terms are $${sumTex([[-q.r, 'x']])}$ and $${sumTex([[-q.s, 'x']])}$.` },
+            { why: "signC", tag: "vieta_sign_error", trace: `The constant has the wrong sign. It is the product of the solutions, $(${q.r})(${q.s})$.`, recipe: "wrong-operation" },
+            { why: "both", tag: "vieta_sign_error", trace: `Both signs are wrong. The $x$ terms are $${sumTex([[-q.r, 'x']])}$ and $${sumTex([[-q.s, 'x']])}$, and the constant is $(${q.r})(${q.s})$.`, recipe: "rule-almost-right" },
+            { why: "diffB", tag: "vieta_sign_error", trace: `This subtracts the solutions to get the $x$ term. The $x$ terms $${sumTex([[-q.r, 'x']])}$ and $${sumTex([[-q.s, 'x']])}$ are added.`, recipe: "wrong-base" }
           ],
           stem: `Which of the following quadratic equations has the solutions $x = ${q.r}$ and $x = ${q.s}$?`,
-          solution: [{ latex: `(x - ${q.r < 0 ? `(${q.r})` : q.r})(x - ${q.s < 0 ? `(${q.s})` : q.s}) = 0`, annotation: "Each solution gives a factor $x - r$." }, { latex: `${polyTex(s2Build.key!(q))} = 0`, annotation: "Multiply the factors out." }],
-          hints: ["A solution $r$ comes from the factor $x - r$."]
+          solution: [
+              { latex: `(${xm(q.r)})(${xm(q.s)}) = 0`, annotation: "Each solution $r$ gives a factor $x - r$." },
+              { latex: `${sumTex([[1, 'x^2'], [-q.s, 'x'], [-q.r, 'x'], [q.r * q.s, '']])} = 0`, annotation: "Multiply every term by every term." },
+              { latex: `${polyTex(s2Build.key!(q))} = 0`, annotation: "Combine the $x$ terms." }
+            ],
+          hints: ["A solution $r$ comes from the factor $x - r$.", `The factors are $(${xm(q.r)})$ and $(${xm(q.s)})$. Multiply them. What are the two $x$ terms?`]
         });
       }, { r: 2, s: -5 });
     }
@@ -227,18 +248,19 @@ export const u3s2: SkillGen = {
         return numDraft({
           variant: "disc", level: 4, steps: 3, closer: "value", fade: true, key: k, params: q, errs: s2Disc,
           specs: [
-            { why: "drop4", tag: "discriminant_sign_or_4a_drop", trace: "Set the discriminant equal to zero but left the 4 out." },
-            { why: "half", tag: "discriminant_sign_or_4a_drop", trace: "Used $2a$ where the discriminant has $4a$.", recipe: "rule-almost-right" },
-            { why: "neg", tag: "discriminant_sign_or_4a_drop", trace: "Gave the constant the opposite sign.", recipe: "sign-slip" },
-            { why: "root", tag: "wrong_target_quantity", trace: "Reported the repeated solution instead of the constant.", recipe: "read-input" },
-            { why: "b", tag: "answered_intermediate_value", trace: "Reported the middle coefficient.", recipe: "stop-early" }
+            { why: "drop4", tag: "discriminant_sign_or_4a_drop", trace: `This solves $${b * b} - ${sumTex([[q.a, 'k']])} = 0$, which leaves the 4 out of $4ac$.` },
+            { why: "half", tag: "discriminant_sign_or_4a_drop", trace: `This uses $2ac$. The discriminant has $4ac$, which is $${4 * q.a}k$ here.`, recipe: "rule-almost-right" },
+            { why: "neg", tag: "discriminant_sign_or_4a_drop", trace: `This has the wrong sign. $${par(b)}^2$ is positive, so $${4 * q.a}k$ must be positive too.`, recipe: "sign-slip" },
+            { why: "root", tag: "wrong_target_quantity", trace: `The equation's one solution is $x = ${-q.m}$. This has its opposite, and the question asks for $k$, not $x$.`, recipe: "read-input" },
+            { why: "b", tag: "answered_intermediate_value", trace: "This is the number multiplied by $x$ in the equation. The question asks for $k$.", recipe: "stop-early" }
           ],
           stem: `In the equation $${q.a === 1 ? "" : q.a}x^2 ${b < 0 ? "-" : "+"} ${Math.abs(b)}x + k = 0$, $k$ is a constant. What is the value of $k$ for which the equation has exactly one real solution?`,
           solution: [
-            { latex: `b^2 - 4ac = ${par(b)}^2 - 4(${q.a})k = 0`, annotation: "Exactly one real solution means the discriminant is zero." },
-            { latex: `k = ${k}`, annotation: `Solve for $k$: ${b * b} = ${4 * q.a}k.` }
-          ],
-          hints: ["The discriminant is $b^2 - 4ac$."]
+              { latex: `${par(b)}^2 - 4(${q.a})(k) = 0`, annotation: "Exactly one real solution means the discriminant, $b^2 - 4ac$, is 0." },
+              { latex: `${b * b} - ${4 * q.a}k = 0`, annotation: "Simplify." },
+              { latex: `k = ${b * b} \\div ${4 * q.a} = ${k}`, annotation: `Add $${4 * q.a}k$ to both sides, and then divide by ${4 * q.a}.` }
+            ],
+          hints: ["The discriminant is $b^2 - 4ac$.", `In $b^2 - 4ac$, use ${q.a} for $a$, ${b} for $b$ and $k$ for $c$. Then set it equal to 0.`]
         });
       }, { a: 1, m: 3 });
     }
@@ -248,18 +270,20 @@ export const u3s2: SkillGen = {
       return numDraft({
         variant: "solve", level: 3, steps: 3, closer: "what", fade: true, key, params: q, errs: s2Solve,
         specs: [
-          { why: "other", tag: "wrong_target_quantity", trace: "Reported the smaller solution." },
-          { why: "negMax", tag: "vieta_sign_error", trace: "Took the opposite of each solution from the factored form.", recipe: "sign-slip" },
-          { why: "negMin", tag: "vieta_sign_error", trace: "Took the opposite of the smaller solution.", recipe: "rule-almost-right" },
-          { why: "sum", tag: "answered_intermediate_value", trace: "Reported the sum of the solutions.", recipe: "wrong-operation" },
-          { why: "prod", tag: "answered_intermediate_value", trace: "Reported the product of the solutions.", recipe: "wrong-base" }
+          { why: "other", tag: "wrong_target_quantity", trace: "This is the other solution. The question asks for the greatest one." },
+          { why: "negMax", tag: "vieta_sign_error", trace: "This is a number from inside a factor. The solution is its opposite.", recipe: "sign-slip" },
+          { why: "negMin", tag: "vieta_sign_error", trace: "This is the opposite of the smaller solution. Set each factor equal to 0 and solve.", recipe: "rule-almost-right" },
+          { why: "sum", tag: "answered_intermediate_value", trace: "This is the sum of the two solutions.", recipe: "wrong-operation" },
+          { why: "prod", tag: "answered_intermediate_value", trace: "This is the product of the two solutions.", recipe: "wrong-base" }
         ],
         stem: `What is the greatest solution of the equation $${polyTex([1, -(q.r + q.s), q.r * q.s])} = 0$?`,
         solution: [
-          { latex: `(x - ${q.r < 0 ? `(${q.r})` : q.r})(x - ${q.s < 0 ? `(${q.s})` : q.s}) = 0`, annotation: "Find two numbers that multiply to the constant and add to the middle coefficient." },
-          { latex: `x = ${q.r}, \\; x = ${q.s}`, annotation: `The greater of the two is ${key}.` }
-        ],
-        hints: ["Factor, then set each factor to zero."]
+              { latex: `(${-q.r})(${-q.s}) = ${q.r * q.s}, \\quad ${-q.r} + ${par(-q.s)} = ${-(q.r + q.s)}`, annotation: `Find two numbers that multiply to ${q.r * q.s} and add to ${-(q.r + q.s)}.` },
+              { latex: `(${xm(q.r)})(${xm(q.s)}) = 0`, annotation: "Use those numbers to factor." },
+              { latex: `x = ${q.r} \\text{ or } x = ${q.s}`, annotation: "Set each factor equal to 0 and solve." },
+              { latex: `${key} > ${Math.min(q.r, q.s)}`, annotation: "The question asks for the greater one." }
+            ],
+        hints: ["Factor, then set each factor to zero.", `Which two numbers multiply to ${q.r * q.s} and add to ${-(q.r + q.s)}? Use them to write two factors.`]
       });
     }, { r: 3, s: -2 });
   },
@@ -313,15 +337,18 @@ export const u3s3: SkillGen = {
         return numDraft({
           variant: "axis", level: 3, steps: 2, closer: "what", key, params: q, errs: s3Axis,
           specs: [
-            { why: "sum", tag: "axis_of_symmetry_not_midpoint", trace: "Added the intercepts and never halved." },
-            { why: "halfWidth", tag: "axis_of_symmetry_not_midpoint", trace: "Halved the distance between the intercepts instead of finding the midpoint.", recipe: "wrong-base" },
-            { why: "width", tag: "axis_of_symmetry_not_midpoint", trace: "Reported the distance between the intercepts.", recipe: "stop-early" },
-            { why: "neg", tag: "vertex_form_sign_flip", trace: "Took the opposite of the midpoint.", recipe: "sign-slip" },
-            { why: "prod", tag: "axis_of_symmetry_not_midpoint", trace: "Multiplied the intercepts.", recipe: "wrong-operation" }
+            { why: "sum", tag: "axis_of_symmetry_not_midpoint", trace: "This is the sum of the intercepts. Divide by 2 to find the midpoint." },
+            { why: "halfWidth", tag: "axis_of_symmetry_not_midpoint", trace: `This is half the distance between the intercepts. Start at ${q.p} and move right that far.`, recipe: "wrong-base" },
+            { why: "width", tag: "axis_of_symmetry_not_midpoint", trace: "This is the distance between the intercepts, not the point halfway between them.", recipe: "stop-early" },
+            { why: "neg", tag: "vertex_form_sign_flip", trace: "This has the wrong sign. The vertex is halfway between the two intercepts.", recipe: "sign-slip" },
+            { why: "prod", tag: "axis_of_symmetry_not_midpoint", trace: "This multiplies the intercepts. The midpoint is their average.", recipe: "wrong-operation" }
           ],
           stem: `A parabola in the standard $(x, y)$ coordinate plane has $x$-intercepts at $(${q.p}, 0)$ and $(${q.q}, 0)$. What is the $x$-coordinate of the vertex of the parabola?`,
-          solution: [{ latex: `\\frac{${q.p} + ${q.q < 0 ? `(${q.q})` : q.q}}{2} = ${key}`, annotation: "The vertex lies on the axis of symmetry, which is halfway between the intercepts." }],
-          hints: ["The axis of symmetry is the midpoint of the $x$-intercepts."]
+          solution: [
+              { latex: `${q.p} + ${par(q.q)} = ${q.p + q.q}`, annotation: "Add the two $x$-intercepts." },
+              { latex: `${q.p + q.q} \\div 2 = ${key}`, annotation: "Divide by 2 to find the number halfway between them." }
+            ],
+          hints: ["The axis of symmetry is the midpoint of the $x$-intercepts.", `The vertex is halfway between ${q.p} and ${q.q} on the $x$-axis. Add the two numbers. What comes next?`]
         });
       }, { p: -2, q: 8 });
     }
@@ -332,43 +359,52 @@ export const u3s3: SkillGen = {
         const kText = q.k < 0 ? `- ${-q.k}` : `+ ${q.k}`;
         const form = `y = ${q.a === 1 ? "" : q.a === -1 ? "-" : q.a}(${lin(1, -q.h)})^2 ${kText}`;
         const specsX = [
-          { why: "neg", tag: "vertex_form_sign_flip", trace: "Read the number inside the parentheses as the coordinate without changing its sign." },
-          { why: "k", tag: "wrong_target_quantity", trace: "Reported the constant outside the parentheses, which is the $y$-coordinate.", recipe: "wrong-side" as const },
-          { why: "a", tag: "answered_intermediate_value", trace: "Reported the leading coefficient.", recipe: "read-input" as const },
-          { why: "hk", tag: "answered_intermediate_value", trace: "Added the two numbers in the equation.", recipe: "wrong-operation" as const },
-          { why: "ah", tag: "answered_intermediate_value", trace: "Multiplied the coefficient by the horizontal shift.", recipe: "wrong-base" as const }
+          { why: "neg", tag: "vertex_form_sign_flip", trace: `This has the wrong sign. Find the value of $x$ that makes $(${lin(1, -q.h)})$ equal to 0.` },
+          { why: "k", tag: "wrong_target_quantity", trace: "This is the $y$-coordinate of the vertex. The question asks for the $x$-coordinate.", recipe: "wrong-side" as const },
+          { why: "a", tag: "answered_intermediate_value", trace: "This is the number in front of the square. It sets how narrow the parabola is, not where the vertex is.", recipe: "read-input" as const },
+          { why: "hk", tag: "answered_intermediate_value", trace: "This adds the two coordinates of the vertex. The question asks for only the $x$-coordinate.", recipe: "wrong-operation" as const },
+          { why: "ah", tag: "answered_intermediate_value", trace: `This multiplies the $x$-coordinate by ${q.a}. The number in front does not move the vertex.`, recipe: "wrong-base" as const }
         ];
         const specsY = [
-          { why: "h", tag: "wrong_target_quantity", trace: "Reported the $x$-coordinate of the vertex.", recipe: "wrong-side" as const },
-          { why: "negH", tag: "vertex_form_sign_flip", trace: "Reported the opposite of the $x$-coordinate.", recipe: "sign-slip" as const },
-          { why: "ak", tag: "answered_intermediate_value", trace: "Multiplied the coefficient by the constant.", recipe: "wrong-base" as const },
-          { why: "hk", tag: "answered_intermediate_value", trace: "Added the two coordinates.", recipe: "wrong-operation" as const },
-          { why: "negK", tag: "vertex_form_sign_flip", trace: "Took the opposite of the constant.", recipe: "rule-almost-right" as const }
+          { why: "h", tag: "wrong_target_quantity", trace: "This is the $x$-coordinate of the vertex. The question asks for the $y$-coordinate.", recipe: "wrong-side" as const },
+          { why: "negH", tag: "vertex_form_sign_flip", trace: "This is the number inside the parentheses, which gives the $x$-coordinate.", recipe: "sign-slip" as const },
+          { why: "ak", tag: "answered_intermediate_value", trace: `This multiplies the constant by ${q.a}. At the vertex, the ${q.a} is multiplied by 0.`, recipe: "wrong-base" as const },
+          { why: "hk", tag: "answered_intermediate_value", trace: "This adds the two coordinates of the vertex. The question asks for only the $y$-coordinate.", recipe: "wrong-operation" as const },
+          { why: "negK", tag: "vertex_form_sign_flip", trace: "This has the wrong sign. The constant outside the parentheses keeps its sign.", recipe: "rule-almost-right" as const }
         ];
         return numDraft({
           variant: askX ? "vertexX" : "vertexY", level: 2, steps: 2, closer: "what", key: askX ? q.h : q.k, params: q, errs: askX ? s3VertX : s3VertY,
           specs: askX ? specsX : specsY,
           stem: `In the standard $(x, y)$ coordinate plane, the graph of $${form}$ is a parabola. What is the ${askX ? "$x$" : "$y$"}-coordinate of the vertex of the parabola?`,
-          solution: [{ annotation: `In vertex form $y = a(x - h)^2 + k$ the vertex is $(h, k)$. Here $h = ${q.h}$ and $k = ${q.k}$.` }, { annotation: `The ${askX ? "$x$" : "$y$"}-coordinate is ${askX ? q.h : q.k}.` }],
-          hints: ["Compare the equation with $y = a(x - h)^2 + k$."]
+          solution: [
+              ...(askX ? [
+                { latex: `${lin(1, -q.h)} = 0`, annotation: "The graph turns where the squared part is as small as it can be, which is 0." },
+                { latex: `x = ${q.h}`, annotation: undo(-q.h) }
+              ] : [
+                { latex: `x = ${q.h}`, annotation: `At the vertex, the squared part is 0, so $${lin(1, -q.h)} = 0$.` },
+                { latex: `y = ${q.a === 1 ? "" : q.a === -1 ? "-" : q.a}(0)^2 ${kText} = ${q.k}`, annotation: "Put 0 in for the squared part." }
+              ])
+            ],
+          hints: ["Compare the equation with $y = a(x - h)^2 + k$.", `${askX ? `The graph turns where the square is 0. What value of $x$ makes $(${lin(1, -q.h)})$ equal to 0?` : `At the vertex, $(${lin(1, -q.h)})^2$ equals 0. What is left on the right side of the equation?`}`]
         });
       }, { a: 2, h: -3, k: 5 });
     }
     return attempt(() => ({ a: rng.pick([2, 3, 4, 5, 6, 8, 10, 16]), T: rng.int(1, 8), obj: rng.pick(["ball", "rocket", "stone", "arrow"]), verb: rng.pick(["thrown", "launched", "fired"]) }), (q) => q.a * q.T * q.T > 700 ? null : numDraft({
       variant: "model", level: 4, steps: 3, closer: "what", modeling: true, key: q.a * q.T * q.T, params: q, errs: s3Model,
       specs: [
-        { why: "T", tag: "wrong_target_quantity", trace: "Reported the time of the maximum instead of the height." },
-        { why: "b", tag: "answered_intermediate_value", trace: "Reported the coefficient of $t$.", recipe: "read-input" },
-        { why: "half", tag: "discriminant_sign_or_4a_drop", trace: "Used $2a$ where the vertex formula has $4a$.", recipe: "rule-almost-right" },
-        { why: "aT", tag: "answered_intermediate_value", trace: "Multiplied the leading coefficient by the time, not by its square.", recipe: "not-powered" },
-        { why: "atOne", tag: "wrong_target_quantity", trace: "Evaluated the height at 1 second.", recipe: "wrong-side" }
+        { why: "T", tag: "wrong_target_quantity", trace: "This is the time, in seconds, when the height is greatest. The question asks for the height." },
+        { why: "b", tag: "answered_intermediate_value", trace: "This is the number multiplied by $t$ in the formula, not a height.", recipe: "read-input" },
+        { why: "half", tag: "discriminant_sign_or_4a_drop", trace: `This is only $${2 * q.a * q.T}(${q.T})$. The height also includes $-${q.a}(${q.T})^2$.`, recipe: "rule-almost-right" },
+        { why: "aT", tag: "answered_intermediate_value", trace: `This is $${q.a} \\times ${q.T}$. The time has to be squared.`, recipe: "not-powered" },
+        { why: "atOne", tag: "wrong_target_quantity", trace: "This is the height after 1 second. The greatest height comes at another time.", recipe: "wrong-side" }
       ],
       stem: `The height, in feet, of ${q.obj === "arrow" ? "an" : "a"} ${q.obj} $t$ seconds after it is ${q.verb} is given by $h(t) = -${q.a}t^2 + ${2 * q.a * q.T}t$. What is the maximum height, in feet, that the ${q.obj} reaches?`,
       solution: [
-        { latex: `t = -\\frac{b}{2a} = \\frac{${2 * q.a * q.T}}{${2 * q.a}} = ${q.T}`, annotation: "The maximum occurs at the vertex." },
-        { latex: `h(${q.T}) = ${q.a * q.T * q.T}`, annotation: "Substitute that time to get the height." }
-      ],
-      hints: ["The maximum of a downward-opening parabola is at its vertex."]
+              { latex: `t = -\\frac{b}{2a} = -\\frac{${2 * q.a * q.T}}{2(-${q.a})} = ${q.T}`, annotation: "The graph opens downward, so the maximum is at the vertex. Find its time." },
+              { latex: `h(${q.T}) = -${q.a}(${q.T})^2 + ${2 * q.a * q.T}(${q.T})`, annotation: "Put that time into the height formula." },
+              { latex: `-${q.a * q.T * q.T} + ${2 * q.a * q.T * q.T} = ${q.a * q.T * q.T}`, annotation: "Simplify." }
+            ],
+      hints: ["The maximum of a downward-opening parabola is at its vertex.", `Here $a = -${q.a}$ and $b = ${2 * q.a * q.T}$. The greatest height is at $t = -\\frac{b}{2a}$. Find that time, and then put it into $h(t)$.`]
     }), { a: 16, T: 2, obj: "ball", verb: "thrown" });
   },
   verify(p) {
@@ -424,17 +460,19 @@ export const u3s4: SkillGen = {
         return numDraft({
           variant: "missing", level: 5, steps: 3, closer: "value", fade: true, key: q.k, params: q, errs: s4Missing,
           specs: [
-            { why: "sign", tag: "factor_theorem_sign", trace: "Moved the terms across the equals sign without changing signs." },
-            { why: "noDiv", tag: "answered_intermediate_value", trace: "Solved for the $k$ term and never divided by the number multiplying $k$.", recipe: "stop-early" },
-            { why: "wrongRoot", tag: "factor_theorem_sign", trace: `Substituted ${-q.r} for $x$ instead of ${q.r}.`, recipe: "wrong-side" },
-            { why: "value", tag: "answered_intermediate_value", trace: "Reported the sum of the known terms.", recipe: "read-input" }
+            { why: "sign", tag: "factor_theorem_sign", trace: "This has the wrong sign. The number changes sign when it moves to the other side of the equation." },
+            { why: "noDiv", tag: "answered_intermediate_value", trace: `This is the value of $${sumTex([[q.r, 'k']])}$. Divide by ${q.r} to get $k$.`, recipe: "stop-early" },
+            { why: "wrongRoot", tag: "factor_theorem_sign", trace: `This puts ${-q.r} in for $x$. The factor $${lin(1, -q.r)}$ is 0 when $x = ${q.r}$.`, recipe: "wrong-side" },
+            { why: "value", tag: "answered_intermediate_value", trace: `This is the sum of the terms without $k$. It still has to be set against $${sumTex([[q.r, 'k']])}$.`, recipe: "read-input" }
           ],
           stem: `In the polynomial $x^3 ${q.a < 0 ? "-" : "+"} ${Math.abs(q.a) === 1 ? "" : Math.abs(q.a)}x^2 + kx ${c < 0 ? "-" : "+"} ${Math.abs(c)}$, $k$ is a constant. If $${lin(1, -q.r)}$ is a factor of the polynomial, what is the value of $k$?`,
           solution: [
-            { latex: `p(${q.r}) = ${par(q.r)}^3 ${q.a < 0 ? "-" : "+"} ${Math.abs(q.a) === 1 ? "" : Math.abs(q.a)}(${q.r})^2 + k(${q.r}) ${c < 0 ? "-" : "+"} ${Math.abs(c)} = 0`, annotation: "If $x - r$ is a factor, then $p(r) = 0$." },
-            { latex: `k = ${q.k}`, annotation: "Solve for $k$." }
-          ],
-          hints: ["A factor $x - r$ means $r$ is a zero of the polynomial."]
+              { latex: `${par(q.r)}^3 ${q.a < 0 ? '-' : '+'} ${Math.abs(q.a) === 1 ? '' : Math.abs(q.a)}(${q.r})^2 + k(${q.r}) ${c < 0 ? '-' : '+'} ${Math.abs(c)} = 0`, annotation: `$${lin(1, -q.r)}$ is a factor, so the polynomial equals 0 when $x = ${q.r}$.` },
+              { latex: `${sumTex([[q.r ** 3, ''], [q.a * q.r ** 2, ''], [q.r, 'k'], [c, '']])} = 0`, annotation: "Work out the powers and products." },
+              { latex: `${sumTex([[q.r, 'k'], [(q.r ** 3 + q.a * q.r ** 2 + c), '']])} = 0`, annotation: "Combine the numbers." },
+              { latex: `k = ${-(q.r ** 3 + q.a * q.r ** 2 + c)} \\div ${par(q.r)} = ${q.k}`, annotation: "Solve for $k$." }
+            ],
+          hints: ["A factor $x - r$ means $r$ is a zero of the polynomial.", `The factor $${lin(1, -q.r)}$ is 0 when $x = ${q.r}$, so the polynomial is 0 there too. Put ${q.r} in for $x$.`]
         });
       }, { r: 2, a: 3, k: -4 });
     }
@@ -444,15 +482,19 @@ export const u3s4: SkillGen = {
         return numDraft({
           variant: "remainder", level: 4, steps: 2, closer: "what", fade: true, key, params: q, errs: s4Rem,
           specs: [
-            { why: "negR", tag: "factor_theorem_sign", trace: `Substituted ${-q.r} for $x$ instead of ${q.r}.` },
-            { why: "constant", tag: "wrong_target_quantity", trace: "Reported the constant term.", recipe: "read-input" },
-            { why: "atOne", tag: "answered_intermediate_value", trace: "Added the coefficients, which is the value at $x = 1$.", recipe: "wrong-base" },
-            { why: "divR", tag: "answered_intermediate_value", trace: "Divided the value at $r$ by $r$.", recipe: "inverted" },
-            { why: "dropTop", tag: "answered_intermediate_value", trace: "Left out the cubic term when evaluating.", recipe: "missing-term" }
+            { why: "negR", tag: "factor_theorem_sign", trace: `This is the value at $x = ${-q.r}$. The divisor $${lin(1, -q.r)}$ is 0 when $x = ${q.r}$.` },
+            { why: "constant", tag: "wrong_target_quantity", trace: "This is the constant term, which is the value at $x = 0$.", recipe: "read-input" },
+            { why: "atOne", tag: "answered_intermediate_value", trace: `This is the value at $x = 1$. The divisor is 0 at $x = ${q.r}$.`, recipe: "wrong-base" },
+            { why: "divR", tag: "answered_intermediate_value", trace: `This divides the remainder by ${q.r}. The value of the polynomial is already the remainder.`, recipe: "inverted" },
+            { why: "dropTop", tag: "answered_intermediate_value", trace: "This leaves out the $x^3$ term.", recipe: "missing-term" }
           ],
           stem: `What is the remainder when $${polyTex([1, q.a, q.k, q.c])}$ is divided by $${lin(1, -q.r)}$?`,
-          solution: [{ latex: `p(${q.r}) = ${key}`, annotation: "By the remainder theorem, the remainder on division by $x - r$ is $p(r)$." }],
-          hints: ["Substitute the zero of the divisor."]
+          solution: [
+              { latex: `x = ${q.r}`, annotation: `The remainder theorem says that the remainder is the value of the polynomial where $${lin(1, -q.r)} = 0$.` },
+              { latex: `p(${q.r}) = ${at([1, q.a, q.k, q.c], q.r)}`, annotation: `Put ${q.r} in for $x$.` },
+              { latex: `${sumTex([[q.r ** 3, ''], [q.a * q.r ** 2, ''], [q.k * q.r, ''], [q.c, '']])} = ${key}`, annotation: "Work out each term, and then add." }
+            ],
+          hints: ["Substitute the zero of the divisor.", `The divisor $${lin(1, -q.r)}$ is 0 when $x = ${q.r}$. Put ${q.r} in for $x$ in the polynomial.`]
         });
       }, { r: 2, a: 1, k: -3, c: 5 });
     }
@@ -462,15 +504,18 @@ export const u3s4: SkillGen = {
       return textDraft({
         variant: "zeros", level: 3, steps: 2, closer: "which", fade: true, kind: "latex", keyText, params: q, errs: zerosErr,
         specs: [
-          { why: "flipAll", tag: "factor_theorem_sign", trace: "Used each zero as the constant in its factor, with the same sign." },
-          { why: "flipOne", tag: "factor_theorem_sign", trace: "Got the sign of one factor backward.", recipe: "rule-almost-right" },
-          { why: "flipTwo", tag: "factor_theorem_sign", trace: "Got the signs of two factors backward.", recipe: "inverted" },
-          { why: "dropOne", tag: "answered_intermediate_value", trace: "Left out one of the three zeros.", recipe: "missing-term" },
-          { why: "repeat", tag: "wrong_target_quantity", trace: "Used one zero twice and left out another.", recipe: "wrong-base" }
+          { why: "flipAll", tag: "factor_theorem_sign", trace: `Every sign is backward. For example, $(${xm(-q.z[0]!)})$ is 0 at $x = ${-q.z[0]!}$.` },
+          { why: "flipOne", tag: "factor_theorem_sign", trace: `One sign is backward. The factor $(${xm(-q.z[0]!)})$ is 0 at $x = ${-q.z[0]!}$, not at $x = ${q.z[0]}$.`, recipe: "rule-almost-right" },
+          { why: "flipTwo", tag: "factor_theorem_sign", trace: `Two signs are backward. Check the factors for the zeros ${q.z[0]} and ${q.z[1]}.`, recipe: "inverted" },
+          { why: "dropOne", tag: "answered_intermediate_value", trace: `This has only two factors. The zero $x = ${q.z[2]}$ is missing.`, recipe: "missing-term" },
+          { why: "repeat", tag: "wrong_target_quantity", trace: `This uses the zero ${q.z[0]} twice and leaves out ${q.z[2]}.`, recipe: "wrong-base" }
         ],
         stem: `A cubic polynomial $p(x)$ has zeros at $x = ${q.z[0]}$, $x = ${q.z[1]}$ and $x = ${q.z[2]}$. Which of the following could be $p(x)$?`,
-        solution: [{ latex: keyText, annotation: "A zero at $x = r$ gives the factor $(x - r)$; multiply one factor for each zero." }],
-        hints: ["A zero at $r$ comes from the factor $x - r$."]
+        solution: [
+              { latex: `${q.z.map((z) => `${z} \\to (${xm(z)})`).join(', \\quad ')}`, annotation: "A zero at $x = r$ comes from the factor $x - r$. Write one factor for each zero." },
+              { latex: `${keyText}`, annotation: "Multiply the three factors." }
+            ],
+        hints: ["A zero at $r$ comes from the factor $x - r$.", `The zero $x = ${q.z[0]}$ comes from the factor $(${xm(q.z[0]!)})$. Write the factors for ${q.z[1]} and ${q.z[2]} the same way.`]
       });
     }, { z: [1, -2, 4] });
   },
@@ -514,20 +559,22 @@ export const u3s5: SkillGen = {
         return numDraft({
           variant: "radical", level: 5, steps: 3, closer: "value", key: r, params: q, errs: s5Rad,
           specs: [
-            { why: "extra", tag: "extraneous_root_unchecked", trace: "Kept the solution that fails when substituted back into the original equation." },
-            { why: "sum", tag: "answered_intermediate_value", trace: "Reported the sum of the two solutions of the squared equation.", recipe: "wrong-operation" },
-            { why: "prod", tag: "answered_intermediate_value", trace: "Reported the product of the two solutions.", recipe: "wrong-base" },
-            { why: "given", tag: "wrong_target_quantity", trace: "Reported the number being subtracted on the right side.", recipe: "read-input" },
-            { why: "sqVal", tag: "answered_intermediate_value", trace: "Reported the value of the squared side instead of $x$.", recipe: "stop-early" },
-          { why: "noCross", tag: "radical_distribution_error", trace: "Squared the right side as $x^2 + b^2$, leaving out the middle term.", recipe: "missing-term" }
+            { why: "extra", tag: "extraneous_root_unchecked", trace: "This solves the squared equation but not the original. It makes the right side negative, and a square root is never negative." },
+            { why: "sum", tag: "answered_intermediate_value", trace: "This is the sum of the two solutions of the squared equation. Check each one in the original equation.", recipe: "wrong-operation" },
+            { why: "prod", tag: "answered_intermediate_value", trace: "This is the product of the two solutions of the squared equation. Check each one in the original equation.", recipe: "wrong-base" },
+            { why: "given", tag: "wrong_target_quantity", trace: `This makes the right side, $${lin(1, -q.b)}$, equal to 0. The left side is not 0 there.`, recipe: "read-input" },
+            { why: "sqVal", tag: "answered_intermediate_value", trace: `This is the value of $(${lin(1, -q.b)})^2$ at the solution, not the value of $x$.`, recipe: "stop-early" },
+          { why: "noCross", tag: "radical_distribution_error", trace: `This squares $${lin(1, -q.b)}$ as $x^2 + ${q.b * q.b}$, which leaves out the middle term, $-${2 * q.b}x$.`, recipe: "missing-term" }
           ],
           stem: `What is the value of $x$ that satisfies the equation $\\sqrt{${radicand}} = ${lin(1, -q.b)}$?`,
           solution: [
-            { latex: `${radicand} = (${lin(1, -q.b)})^2`, annotation: "Square both sides." },
-            { latex: `x = ${r} \\text{ or } x = ${q.s}`, annotation: "Solve the quadratic." },
-            { latex: `\\sqrt{${radicand.replace("x", `(${q.s})`)}} \\ne ${q.s - q.b}`, annotation: `A square root cannot equal a negative number, so only ${r} works in the original equation.` }
-          ],
-          hints: ["Check each solution in the original equation."]
+              { latex: `${radicand} = (${lin(1, -q.b)})^2 = ${polyTex([1, -2 * q.b, q.b * q.b])}`, annotation: "Square both sides." },
+              { latex: `${polyTex([1, -2 * q.b - 1, q.b * q.b - q.a])} = 0`, annotation: "Move everything to one side." },
+              { latex: `${q.s === 0 ? `x(${xm(r)})` : `(${xm(r)})(${xm(q.s)})`} = 0 \\Rightarrow x = ${r} \\text{ or } x = ${q.s}`, annotation: "Factor and solve." },
+              { latex: `\\sqrt{${q.s + q.a}} = ${q.b - q.s} \\ne ${q.s - q.b}`, annotation: `Check $x = ${q.s}$. The left side is ${q.b - q.s}, but the right side is ${q.s - q.b}, so it fails.` },
+              { latex: `\\sqrt{${r + q.a}} = ${r - q.b}, \\quad ${r} - ${q.b} = ${r - q.b}`, annotation: `Check $x = ${r}$. Both sides match, so this is the answer.` }
+            ],
+          hints: ["Check each solution in the original equation.", `Square both sides: $${radicand} = (${lin(1, -q.b)})^2$. Expand the right side, and then move everything to one side.`]
         });
       }, { b: 3, s: 0 });
     }
@@ -537,18 +584,19 @@ export const u3s5: SkillGen = {
       return numDraft({
         variant: "rational", level: 5, steps: 3, closer: "value", key, params: q, errs: s5Rat,
         specs: [
-          { why: "excluded", tag: "extraneous_root_unchecked", trace: `Kept ${q.a}, which makes the denominator zero.` },
-          { why: "plusB", tag: "answered_intermediate_value", trace: "Reported the opposite of the correct solution.", recipe: "sign-slip" },
-          { why: "neg", tag: "domain_exclusion_forgotten", trace: "Used the opposite of the excluded value.", recipe: "wrong-side" },
-          { why: "sq", tag: "answered_intermediate_value", trace: "Reported the common numerator instead of solving.", recipe: "stop-early" }
+          { why: "excluded", tag: "extraneous_root_unchecked", trace: `This makes the denominator $${lin(1, -q.a)}$ equal to 0, so it cannot be a solution.` },
+          { why: "plusB", tag: "answered_intermediate_value", trace: `This has the wrong sign. Set the factor $(${xm(key)})$ equal to 0.`, recipe: "sign-slip" },
+          { why: "neg", tag: "domain_exclusion_forgotten", trace: `This is the opposite of ${q.a}. It does not make the numerators equal.`, recipe: "wrong-side" },
+          { why: "sq", tag: "answered_intermediate_value", trace: "This is the numerator on the right side, not a value of $x$.", recipe: "stop-early" }
         ],
         stem: `What is the value of $x$ that satisfies the equation $\\frac{${polyTex([1, q.b, 0])}}{${lin(1, -q.a)}} = \\frac{${q.a * q.a + q.a * q.b}}{${lin(1, -q.a)}}$?`,
         solution: [
-          { latex: `${polyTex([1, q.b, -(q.a * q.a + q.a * q.b)])} = 0`, annotation: `The denominators match, so set the numerators equal. Note $x \\ne ${q.a}$.` },
-          { latex: `(x - ${q.a < 0 ? `(${q.a})` : q.a})(x ${q.a + q.b < 0 ? "-" : "+"} ${Math.abs(q.a + q.b)}) = 0`, annotation: `The solutions are $x = ${q.a}$ and $x = ${key}$.` },
-          { annotation: `$x = ${q.a}$ makes the denominator zero, so the solution is ${key}.` }
-        ],
-        hints: ["A value that makes a denominator zero cannot be a solution."]
+              { latex: `${polyTex([1, q.b, 0])} = ${q.a * q.a + q.a * q.b}`, annotation: "The denominators match, so the numerators must be equal." },
+              { latex: `${polyTex([1, q.b, -(q.a * q.a + q.a * q.b)])} = (${xm(q.a)})(${xm(key)}) = 0`, annotation: "Move everything to one side and factor." },
+              { annotation: `Set each factor equal to 0. This gives $x = ${q.a}$ or $x = ${key}$.` },
+              { latex: `x = ${key}`, annotation: `$x = ${q.a}$ makes the denominator $${lin(1, -q.a)}$ equal to 0, so it is not a solution. Only the other value is left.` }
+            ],
+        hints: ["A value that makes a denominator zero cannot be a solution.", `The denominators match, so the numerators are equal: $${polyTex([1, q.b, 0])} = ${q.a * q.a + q.a * q.b}$. Which value of $x$ would make $${lin(1, -q.a)}$ equal to 0?`]
       });
     }, { a: 3, b: 2 });
   },
@@ -588,15 +636,20 @@ export const u3s6: SkillGen = {
         return numDraft({
           variant: "term", level: 5, steps: 2, closer: "what", key, params: q, errs: s6Term,
           specs: [
-            { why: "noCoef", tag: "binomial_coefficient_slip", trace: "Left out the binomial coefficient." },
-            { why: "powerBug", tag: "binomial_coefficient_slip", trace: "Put the power on the wrong part of the term.", recipe: "wrong-base" },
-            { why: "nextTerm", tag: "binomial_coefficient_slip", trace: "Used the term for $x$ to the first power.", recipe: "off-by-one" },
-            { why: "prevTerm", tag: "binomial_coefficient_slip", trace: "Used the term for $x$ to the third power.", recipe: "wrong-side" },
-            { why: "coefOnly", tag: "binomial_coefficient_slip", trace: "Reported only the binomial coefficient.", recipe: "stop-early" }
+            { why: "noCoef", tag: "binomial_coefficient_slip", trace: `This is only $(${q.b})^${q.n - q.j}$. Multiply it by $\\binom{${q.n}}{${q.j}}$, the number of such terms.` },
+            { why: "powerBug", tag: "binomial_coefficient_slip", trace: `This uses $(${q.b})^${q.j}$. The exponents add to ${q.n}, so ${q.b} needs the exponent ${q.n - q.j}.`, recipe: "wrong-base" },
+            { why: "nextTerm", tag: "binomial_coefficient_slip", trace: `This is the coefficient of $${q.j - 1 === 1 ? 'x' : `x^${q.j - 1}`}$.`, recipe: "off-by-one" },
+            { why: "prevTerm", tag: "binomial_coefficient_slip", trace: `This is the coefficient of $x^${q.j + 1}$.`, recipe: "wrong-side" },
+            { why: "coefOnly", tag: "binomial_coefficient_slip", trace: `This is only $\\binom{${q.n}}{${q.j}}$. Multiply it by $(${q.b})^${q.n - q.j}$.`, recipe: "stop-early" }
           ],
           stem: `What is the coefficient of $x^${q.j}$ in the expansion of $(x ${q.b < 0 ? "-" : "+"} ${Math.abs(q.b)})^${q.n}$?`,
-          solution: [{ latex: `\\binom{${q.n}}{${q.j}}(${q.b})^{${q.n - q.j}} = ${choose(q.n, q.j)}(${q.b ** (q.n - q.j)}) = ${key}`, annotation: `The $x^${q.j}$ term pairs the ${q.j}th power of $x$ with the ${q.n - q.j}th power of the constant.` }],
-          hints: ["Use the binomial theorem: the $x^k$ term is $\\binom{n}{k}x^k b^{n-k}$."]
+          solution: [
+              { latex: `${q.n} - ${q.j} = ${q.n - q.j}`, annotation: `The exponents add to ${q.n}, so $x^${q.j}$ is paired with $(${q.b})^${q.n - q.j}$.` },
+              { latex: `\\binom{${q.n}}{${q.j}} = ${choose(q.n, q.j)}`, annotation: `Count the ways to choose $x$ from ${q.j} of the ${q.n} factors.` },
+              { latex: `(${q.b})^${q.n - q.j} = ${q.b ** (q.n - q.j)}`, annotation: "Work out the power of the constant." },
+              { latex: `${choose(q.n, q.j)} \\cdot ${par(q.b ** (q.n - q.j))} = ${key}`, annotation: "Multiply." }
+            ],
+          hints: ["Use the binomial theorem: the $x^k$ term is $\\binom{n}{k}x^k b^{n-k}$.", `The exponents in each term add to ${q.n}, so $x^${q.j}$ goes with $(${q.b})^${q.n - q.j}$. How many terms like that are there?`]
         });
       }, { n: 5, j: 2, b: 2 });
     }
@@ -606,19 +659,20 @@ export const u3s6: SkillGen = {
         return numDraft({
           variant: "match", level: 5, steps: 3, closer: "value", key, params: q, errs: s6Match,
           specs: [
-            { why: "sumGiven", tag: "binomial_coefficient_slip", trace: "Added the first and last coefficients of the expanded form." },
-            { why: "a", tag: "answered_intermediate_value", trace: "Found $a$ and stopped.", recipe: "stop-early" },
-            { why: "abs", tag: "binomial_coefficient_slip", trace: "Ignored the sign of the middle term and used the positive value of $b$.", recipe: "sign-slip" },
-            { why: "prod", tag: "wrong_target_quantity", trace: "Multiplied $a$ and $b$ instead of adding.", recipe: "wrong-operation" },
-            { why: "twoAB", tag: "answered_intermediate_value", trace: "Reported the coefficient of the middle term.", recipe: "read-input" }
+            { why: "sumGiven", tag: "binomial_coefficient_slip", trace: "This is $a^2 + b^2$. The question asks for $a + b$." },
+            { why: "a", tag: "answered_intermediate_value", trace: "This is the value of $a$. Find $b$ and add it.", recipe: "stop-early" },
+            { why: "abs", tag: "binomial_coefficient_slip", trace: `This uses ${Math.abs(q.b)} for $b$. The middle term is negative, so $b$ is negative.`, recipe: "sign-slip" },
+            { why: "prod", tag: "wrong_target_quantity", trace: "This is $ab$. The question asks for $a + b$.", recipe: "wrong-operation" },
+            { why: "twoAB", tag: "answered_intermediate_value", trace: "This is $2ab$, the number multiplied by $x$.", recipe: "read-input" }
           ],
           stem: `If $(ax + b)^2 = ${polyTex([q.a * q.a, 2 * q.a * q.b, q.b * q.b])}$ for all values of $x$, where $a$ and $b$ are constants and $a > 0$, what is the value of $a + b$?`,
           solution: [
-            { latex: `a^2 = ${q.a * q.a}, \\quad b^2 = ${q.b * q.b}`, annotation: "Match the $x^2$ and constant terms." },
-            { latex: `2ab = ${2 * q.a * q.b}`, annotation: `Since $a > 0$, the middle term sets the sign of $b$: $a = ${q.a}$, $b = ${q.b}$.` },
-            { latex: `a + b = ${key}`, annotation: "Add the two constants." }
-          ],
-          hints: ["Expand $(ax + b)^2$ and match coefficients."]
+              { latex: "(ax + b)^2 = a^2x^2 + 2abx + b^2", annotation: "Expand the left side." },
+              { latex: `a^2 = ${q.a * q.a} \\Rightarrow a = ${q.a}`, annotation: "Match the $x^2$ terms. Because $a > 0$, use the positive root." },
+              { latex: `2(${q.a})b = ${2 * q.a * q.b} \\Rightarrow b = ${q.b}`, annotation: "Match the $x$ terms." },
+              { latex: `a + b = ${q.a} + ${par(q.b)} = ${key}`, annotation: "Add." }
+            ],
+          hints: ["Expand $(ax + b)^2$ and match coefficients.", `Expanding gives $a^2x^2 + 2abx + b^2$. So $a^2 = ${q.a * q.a}$ and $2ab = ${2 * q.a * q.b}$. What is $a$, and then what is $b$?`]
         });
       }, { a: 3, b: -2 });
     }
@@ -628,18 +682,19 @@ export const u3s6: SkillGen = {
       return numDraft({
         variant: "const", level: 3, steps: 2, closer: "value", key, params: q, errs: s6Const,
         specs: [
-          { why: "sum", tag: "binomial_coefficient_slip", trace: "Reported the middle coefficient, which is the sum of the two constants." },
-          { why: "other", tag: "wrong_target_quantity", trace: "Reported the missing constant instead of the product.", recipe: "stop-early" },
-          { why: "b", tag: "answered_intermediate_value", trace: "Added the given constant to the middle coefficient.", recipe: "wrong-operation" },
-          { why: "sq", tag: "binomial_coefficient_slip", trace: "Squared the missing constant.", recipe: "not-powered" },
-          { why: "diff", tag: "wrong_target_quantity", trace: "Subtracted the constants.", recipe: "sign-slip" }
+          { why: "sum", tag: "binomial_coefficient_slip", trace: `This is the number multiplied by $x$, which is $${q.a} + k$. The constant $c$ is a product.` },
+          { why: "other", tag: "wrong_target_quantity", trace: `This is $k$. Multiply it by ${q.a} to get $c$.`, recipe: "stop-early" },
+          { why: "b", tag: "answered_intermediate_value", trace: `This adds ${q.a} to the number multiplied by $x$. First find $k$, and then multiply.`, recipe: "wrong-operation" },
+          { why: "sq", tag: "binomial_coefficient_slip", trace: `This is $k^2$. The constant $c$ is ${q.a} times $k$.`, recipe: "not-powered" },
+          { why: "diff", tag: "wrong_target_quantity", trace: `This subtracts ${q.a} from $k$. The constant $c$ is their product.`, recipe: "sign-slip" }
         ],
         stem: `For all values of $x$, $(${lin(1, q.a)})(x + k) = x^2 ${q.a + q.k < 0 ? "-" : "+"} ${Math.abs(q.a + q.k) === 1 ? "" : Math.abs(q.a + q.k)}x + c$, where $k$ and $c$ are constants. What is the value of $c$?`,
         solution: [
-          { latex: `${q.a} + k = ${q.a + q.k}`, annotation: "The middle coefficient is the sum of the constants." },
-          { latex: `c = ${q.a}(${q.k}) = ${key}`, annotation: "The last term is their product." }
-        ],
-        hints: ["Expand the product and compare the coefficients."]
+              { latex: `(${lin(1, q.a)})(x + k) = x^2 + (${q.a} + k)x + ${q.a === 1 ? 'k' : q.a === -1 ? '(-k)' : `${par(q.a)}k`}`, annotation: "Expand the left side." },
+              { latex: `${q.a} + k = ${q.a + q.k} \\Rightarrow k = ${q.k}`, annotation: "Match the $x$ terms to find $k$." },
+              { latex: `c = ${q.a} \\cdot ${par(q.k)} = ${key}`, annotation: `Match the constants: $c$ is ${q.a} times $k$.` }
+            ],
+        hints: ["Expand the product and compare the coefficients.", `The $x$ terms give $${q.a} + k = ${q.a + q.k}$. Find $k$. How does $c$ come from ${q.a} and $k$?`]
       });
     }, { a: 3, k: 8 });
   },
@@ -697,18 +752,19 @@ export const u3s7: SkillGen = {
         return textDraft({
           variant: "product", level: 3, steps: 2, closer: "what", kind: "latex", keyText: key, params: q, errs: s7Prod,
           specs: [
-            { why: "iSqPlus", tag: "complex_i_slip", trace: "Used $i^2 = 1$ instead of $-1$.", recipe: "sign-slip" },
-            { why: "noCross", tag: "complex_i_slip", trace: "Multiplied the real parts and the imaginary parts and skipped the cross terms.", recipe: "missing-term" },
-            { why: "crossSign", tag: "complex_i_slip", trace: "Subtracted the cross terms.", recipe: "wrong-operation" },
-            { why: "dropI", tag: "complex_i_slip", trace: "Combined the real and imaginary parts into one real number.", recipe: "stop-early" },
-            { why: "added", tag: "answered_intermediate_value", trace: "Added the two numbers instead of multiplying.", recipe: "wrong-base" }
+            { why: "iSqPlus", tag: "complex_i_slip", trace: "This uses 1 for $i^2$. The value of $i^2$ is $-1$.", recipe: "sign-slip" },
+            { why: "noCross", tag: "complex_i_slip", trace: `This leaves out two of the products, $${cx(0, q.a * q.d)}$ and $${cx(0, q.b * q.c)}$, and does not replace $i^2$.`, recipe: "missing-term" },
+            { why: "crossSign", tag: "complex_i_slip", trace: `This subtracts the two $i$ terms. The products $${cx(0, q.a * q.d)}$ and $${cx(0, q.b * q.c)}$ are added.`, recipe: "wrong-operation" },
+            { why: "dropI", tag: "complex_i_slip", trace: "This adds the number part and the $i$ part. They are not like terms.", recipe: "stop-early" },
+            { why: "added", tag: "answered_intermediate_value", trace: "This adds the two complex numbers. The question asks for their product.", recipe: "wrong-base" }
           ],
           stem: `What is the product $(${cx(q.a, q.b)})(${cx(q.c, q.d)})$, where $i = \\sqrt{-1}$?`,
           solution: [
-            { latex: sumTex([[q.a * q.c, ""], [q.a * q.d, "i"], [q.b * q.c, "i"], [q.b * q.d, "i^2"]]), annotation: "Multiply every term by every term." },
-            { latex: key, annotation: "Replace $i^2$ with $-1$ and combine the real parts and the imaginary parts." }
-          ],
-          hints: ["Remember that $i^2 = -1$."]
+              { latex: `${sumTex([[q.a * q.c, ''], [q.a * q.d, 'i'], [q.b * q.c, 'i'], [q.b * q.d, 'i^2']])}`, annotation: "Multiply every term by every term." },
+              { latex: `${sumTex([[q.a * q.c, ''], [q.a * q.d, 'i'], [q.b * q.c, 'i'], [-q.b * q.d, '']])}`, annotation: "Replace $i^2$ with $-1$." },
+              { latex: `${key}`, annotation: "Combine the numbers, and then combine the $i$ terms." }
+            ],
+          hints: ["Remember that $i^2 = -1$.", `The four products are $${q.a * q.c}$, $${cx(0, q.a * q.d)}$, $${cx(0, q.b * q.c)}$ and $${cx(0, q.b * q.d)}^2$. What number does $i^2$ equal?`]
         });
       }, { a: 2, b: 3, c: 1, d: -4 });
     }
@@ -716,31 +772,41 @@ export const u3s7: SkillGen = {
       return attempt(() => ({ e: [rng.int(5, 60), rng.int(5, 60), rng.int(5, 60)] }), (q) => {
         const [ra, rb] = sumPowers(q.e, CYCLES.true, 4);
         const key = cx(ra, rb);
+        const values = q.e.map((e) => { const [re, im] = CYCLES.true[(e % 4) as 0 | 1 | 2 | 3]; return cx(re, im); });
         return textDraft({
           variant: "powers", level: 4, steps: 3, closer: "value", kind: "latex", keyText: key, params: q, errs: s7Pow,
           specs: [
-            { why: "iSqPlus", tag: "complex_i_slip", trace: "Used $i^2 = 1$.", recipe: "sign-slip" },
-            { why: "shifted", tag: "complex_i_slip", trace: "Matched the remainder to the cycle starting at $i^1$ instead of $i^0$.", recipe: "off-by-one" },
-            { why: "mod3", tag: "complex_i_slip", trace: "Used a cycle of length 3.", recipe: "wrong-base" },
-            { why: "dropNeg", tag: "complex_i_slip", trace: "Used $i^3 = i$.", recipe: "rule-almost-right" }
+            { why: "iSqPlus", tag: "complex_i_slip", trace: "This uses 1 for $i^2$. The value of $i^2$ is $-1$, and $i^3$ is $-i$.", recipe: "sign-slip" },
+            { why: "shifted", tag: "complex_i_slip", trace: "This starts the pattern one place too late. A remainder of 0 gives $i^0$, which is 1, not $i$.", recipe: "off-by-one" },
+            { why: "mod3", tag: "complex_i_slip", trace: "This divides the exponents by 3. The powers of $i$ repeat every 4.", recipe: "wrong-base" },
+            { why: "dropNeg", tag: "complex_i_slip", trace: "This uses $i$ for $i^3$. The value is $i^2 \\cdot i = -i$.", recipe: "rule-almost-right" }
           ],
           stem: `What is the value of $i^{${q.e[0]}} + i^{${q.e[1]}} + i^{${q.e[2]}}$, where $i = \\sqrt{-1}$?`,
-          solution: [{ annotation: "Powers of $i$ repeat every four: $1, i, -1, -i$. Reduce each exponent mod 4." }, { latex: key, annotation: "Add the three values." }],
-          hints: ["Divide each exponent by 4 and use the remainder."]
+          solution: [
+              { latex: `${q.e[0]} = 4(${Math.floor(q.e[0]! / 4)})${q.e[0]! % 4 === 0 ? '' : ` + ${q.e[0]! % 4}`} \\Rightarrow i^{${q.e[0]}} = ${values[0]}`, annotation: "The powers of $i$ repeat every 4: remainder 0 gives 1, 1 gives $i$, 2 gives $-1$ and 3 gives $-i$. Divide the first exponent by 4." },
+              { latex: `${q.e[1]} = 4(${Math.floor(q.e[1]! / 4)})${q.e[1]! % 4 === 0 ? '' : ` + ${q.e[1]! % 4}`} \\Rightarrow i^{${q.e[1]}} = ${values[1]}`, annotation: "Do the same for the second exponent." },
+              { latex: `${q.e[2]} = 4(${Math.floor(q.e[2]! / 4)})${q.e[2]! % 4 === 0 ? '' : ` + ${q.e[2]! % 4}`} \\Rightarrow i^{${q.e[2]}} = ${values[2]}`, annotation: "Do the same for the third exponent." },
+              { latex: `${values.map((v, i) => (i > 0 && v.startsWith('-') ? `(${v})` : v)).join(' + ')} = ${key}`, annotation: "Add the three values." }
+            ],
+          hints: ["Divide each exponent by 4 and use the remainder.", `Divide ${q.e[0]} by 4. The remainder is ${q.e[0]! % 4}. The powers of $i$ go 1, $i$, $-1$, $-i$ for the remainders 0, 1, 2, 3. Do the same for ${q.e[1]} and ${q.e[2]}.`]
         });
       }, { e: [17, 22, 31] });
     }
     return attempt(() => ({ m: rng.int(2, 12), form: rng.int(0, 2), c: rng.int(2, 4) }), (q) => textDraft({
       variant: "roots", level: 3, steps: 2, closer: "what", kind: "latex", keyText: `\\pm ${q.m}i`, params: q, errs: s7Roots,
       specs: [
-        { why: "real", tag: "complex_i_slip", trace: "Ignored that the right side is negative and gave real solutions.", recipe: "sign-slip" },
-        { why: "single", tag: "complex_i_slip", trace: "Gave only the positive imaginary solution.", recipe: "missing-term" },
-        { why: "noRoot", tag: "complex_i_slip", trace: "Did not take the square root of the number.", recipe: "stop-early" },
-        { why: "negOnly", tag: "complex_i_slip", trace: "Gave only the negative imaginary solution.", recipe: "rule-almost-right" }
+        { why: "real", tag: "complex_i_slip", trace: `Squaring ${q.m} or $-${q.m}$ gives ${q.m * q.m}, not $-${q.m * q.m}$. The solutions need $i$.`, recipe: "sign-slip" },
+        { why: "single", tag: "complex_i_slip", trace: `This is only one solution. The square of $-${q.m}i$ is also $-${q.m * q.m}$.`, recipe: "missing-term" },
+        { why: "noRoot", tag: "complex_i_slip", trace: `This keeps ${q.m * q.m}. Take its square root.`, recipe: "stop-early" },
+        { why: "negOnly", tag: "complex_i_slip", trace: `This is only one solution. The square of $${q.m}i$ is also $-${q.m * q.m}$.`, recipe: "rule-almost-right" }
       ],
       stem: `What are the solutions of the equation ${q.form === 0 ? `$z^2 = -${q.m * q.m}$` : q.form === 1 ? `$z^2 + ${q.m * q.m} = 0$` : `$${q.c}z^2 + ${q.c * q.m * q.m} = 0$`}, where $z$ is a complex number?`,
-      solution: [{ latex: `z^2 = -${q.m * q.m}`, annotation: "Isolate $z^2$." }, { latex: `z = \\pm \\sqrt{-${q.m * q.m}} = \\pm ${q.m}i`, annotation: "Take both square roots; $\\sqrt{-1} = i$." }],
-      hints: ["There are two square roots, and $\\sqrt{-1} = i$."]
+      solution: [
+              ...(q.form === 0 ? [] : q.form === 1 ? [{ latex: `z^2 = -${q.m * q.m}`, annotation: `Subtract ${q.m * q.m} from both sides.` }] : [{ latex: `${q.c}z^2 = -${q.c * q.m * q.m}`, annotation: `Subtract ${q.c * q.m * q.m} from both sides.` }, { latex: `z^2 = -${q.m * q.m}`, annotation: `Divide both sides by ${q.c}.` }]),
+              { latex: `z = \\pm \\sqrt{-${q.m * q.m}}`, annotation: "Take the square root of both sides. There are two solutions." },
+              { latex: `z = \\pm \\sqrt{${q.m * q.m}} \\cdot \\sqrt{-1} = \\pm ${q.m}i`, annotation: "Because $\\sqrt{-1} = i$, the negative sign becomes a factor of $i$." }
+            ],
+      hints: ["There are two square roots, and $\\sqrt{-1} = i$.", `Get $z^2$ alone: $z^2 = -${q.m * q.m}$. What is the square root of ${q.m * q.m}, and what does the negative sign add?`]
     }), { m: 7, form: 0, c: 2 });
   },
   verify(p) {
