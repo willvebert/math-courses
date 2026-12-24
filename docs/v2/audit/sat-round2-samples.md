@@ -286,3 +286,118 @@ No question was rewritten. Only the choice of questions for each test changed.
 | 5 | 5.4 | The mass of a substance is modeled by a function that increases by 20% every 6 months. The initial value is 850 grams. By what percent does the value increase each year? | 20; 40; 44; 64 | 44 |
 | 5 | 6.4 | A shop lowered the price of a product by 20%. Afterward, the number of units sold increased by 10%. By what percent did the shop's revenue from this product change? (Enter a decrease as a negative number.) | typed | -12 |
 | 5 | 9.2 | The same tangent-line question with a radius of 4 units and angle APB of 30° | 2π/3; 5π/3; 10π/3; 14π/3 | 10π/3 |
+
+## Step 3: lesson 9.4 (plan, not built)
+
+**Status:** waiting for the owner's approval. Nothing below has changed yet.
+
+**The problem:** lesson 9.4 is the hardest lesson in the course, but all of its practice questions ask only "Which approach should you start with?" (600 of 600 checked). The student never solves the problem.
+
+### The plan
+
+1. **Practice in 9.4 becomes about two full problems for every strategy question.** The five strategy questions stay for teaching.
+2. **The full problems come from ten types.** Five are the level 6 geometry types you approved in round 1, which today appear only on tests. Five are new and mix topics (below). Three of the new ones are level 7 and two are level 6.
+3. **The 9.4 part of the Unit 9 check becomes one strategy question and one full problem.** Today both are strategy questions.
+4. **The lesson gains two full worked examples,** new types 1 and 2, that go from choosing the approach to the final answer.
+5. **Support stays around the math.** Each full problem has two hints (the first names the approach), a full worked solution, and a reason for each wrong choice.
+6. **One strategy question gets corrected timing.** It says "you have used 67 of your 70 minutes". The real test has two separate 35-minute modules, so it would say "32 of the 35 minutes in this module".
+
+**What stays:** phone drills keep the short strategy questions. Strategy questions stay off every test except the Unit 9 check. The mocks, the final, the placement test and the Gauntlet do not change.
+
+### Today's strategy questions (they stay)
+
+- The equation x² + y² - 16x + 8y = 80 defines a circle. What is its radius? Which approach should you start with?<br>**Complete the square (or graph the implicit circle in Desmos)**
+- A cone with radius 9 and height 8 is filled with water. What is the volume of water, in terms of π? Which approach should you start with?<br>**Use the reference sheet formula, then keep π exact**
+- In a right triangle, sin(45°) = 4/x. What is x? Which approach should you start with?<br>**Check the Desmos angle mode before any trig step**
+- Triangle ABC is similar to triangle DEF, with AB = 7 and DE = 12. If BC = 8, what is EF? Which approach should you start with?<br>**Set up a proportion between matching parts of similar figures**
+- A multi-step question combines a circle, a system of two quadratics and a rational function, and you have used 67 of your 70 minutes with 8 questions left. What is the best next move?<br>**Flag it, skip it, and return with the time left**
+
+### Full problems already approved in round 1 (they join practice)
+
+- 2x² + 2y² - 8x + 12y = 136. In the xy-plane, the graph of the given equation is a circle. What is the area of the circle?<br>A) 18π · B) 68π · **C) 81π** · D) 324π
+- A grain silo is made of a right circular cylinder with a hemisphere on top. The cylinder and the hemisphere have the same diameter, 6 feet, and the total height is 19 feet. What is the volume, in cubic feet, of the grain silo?<br>A) 18π · B) 144π · **C) 162π** · D) 180π
+- In triangle ABC, angle C is a right angle and tan A = 15/8. The perimeter of triangle ABC is 120 units. What is the area, in square units, of triangle ABC?<br>A) 180 · **B) 540** · C) 612 · D) 1080
+- Two right cones are similar. The surface area of the smaller solid is 36 square centimeters, and the surface area of the larger solid is 225 square centimeters. The volume of the smaller solid is 16 cubic centimeters. What is the volume, in cubic centimeters, of the larger solid?<br>A) 40 · B) 100 · **C) 250** · D) 625
+- In the xy-plane, the equation (x - 1)² + (y - 5)² = 45 represents a circle. Line ℓ is tangent to the circle at the point (4, 11). What is the y-coordinate of the y-intercept of line ℓ?<br>A) 3 · B) 9 · C) 11 · **D) 13**
+
+### New type 1: a line that touches a circle (level 7)
+
+**Mixes:** circles, systems and the discriminant.
+
+- In the xy-plane, the graph of y = 2x + c, where c is a positive constant, is tangent to the circle with equation (x + 1)² + (y + 1)² = 5. What is the value of c?<br>A) 2 · B) 4 · C) 5 · **D) 6**
+- y = 3x + c and (x - 3)² + (y - 1)² = 10<br>**A) 2** · B) 9 · C) 10 · D) 18
+- y = 3x + c and (x - 5)² + (y + 1)² = 40<br>**A) 4** · B) 20 · C) 24 · D) 36
+- y = 3x + c and (x - 1)² + (y + 2)² = 40<br>**A) 15** · B) 20 · C) 25 · D) 35
+- y = 2x + c and (x - 3)² + (y + 3)² = 20<br>**A) 1** · B) 10 · C) 11 · D) 19
+
+**Worked solution for the first one**
+
+1. Put 2x + c in place of y: (x + 1)² + (2x + c + 1)² = 5.
+2. Expand: 5x² + (4c + 6)x + (c² + 2c - 3) = 0.
+3. Tangent means one solution, so the discriminant is 0: (4c + 6)² - 20(c² + 2c - 3) = 0.
+4. Simplify: c² - 2c - 24 = 0, so c = 6 or c = -4. Because c is positive, c = 6.
+
+### New type 2: a triangle inside a parabola (level 7)
+
+**Mixes:** the vertex, the x-intercepts and area.
+
+- The graph of y = x² - 14x + k, where k is a constant, intersects the x-axis at points A and B and has its vertex at point V. The area of triangle ABV is 64 square units. What is the value of k?<br>**A) 33** · B) 45 · C) 49 · D) 65
+- y = x² - 14x + k, area 8<br>**A) 45** · B) 47 · C) 49 · D) 53
+- y = x² - 22x + k, area 125<br>**A) 96** · B) 116 · C) 121 · D) 146
+- y = x² - 12x + k, area 64<br>**A) 20** · B) 32 · C) 36 · D) 52
+- y = x² - 22x + k, area 64<br>**A) 105** · B) 117 · C) 121 · D) 137
+
+**Worked solution for the first one**
+
+1. Complete the square: y = (x - 7)² + k - 49, so V is (7, k - 49).
+2. Let w be the distance from the axis of symmetry to each x-intercept. Then w² = 49 - k, which is also the height of the triangle.
+3. The base is 2w and the height is w², so the area is (1/2)(2w)(w²) = w³ = 64. So w = 4.
+4. 49 - k = 16, so k = 33.
+
+### New type 3: the greatest revenue (level 7)
+
+**Mixes:** building a quadratic from a story, and its maximum.
+
+- A campground rents 78 sites per night when the price is $40 per site. For each $2 increase in the price, 3 fewer sites are rented. What is the greatest possible revenue, in dollars, from site rentals for one night?<br>A) 2,760 · B) 3,120 · C) 3,150 · **D) 3,174**
+- 96 sites at $18; for each $1 increase, 3 fewer<br>A) 1,350 · B) 1,728 · C) 1,767 · **D) 1,875**
+- 60 sites at $30; for each $3 increase, 2 fewer<br>A) 1,200 · B) 1,800 · C) 1,914 · **D) 2,400**
+- 40 sites at $36; for each $3 increase, 2 fewer<br>A) 1,152 · B) 1,440 · C) 1,482 · **D) 1,536**
+- 64 sites at $20; for each $1 increase, 2 fewer<br>A) 1,040 · B) 1,280 · C) 1,302 · **D) 1,352**
+
+**Worked solution for the first one**
+
+1. Let n be the number of $2 increases. Revenue is (78 - 3n)(40 + 2n).
+2. The revenue is 0 when n = 26 or n = -20. The maximum is halfway between: n = 3.
+3. (78 - 9)(40 + 6) = 69 · 46 = 3,174.
+
+### New type 4: matching two forms of a polynomial (level 6)
+
+**Mixes:** expanding, matching coefficients and a second unknown.
+
+- The equation (3x + 2)(x² + qx + 4) = 3x³ - 10x² + rx + 8 is true for all values of x, where q and r are constants. What is the value of r?<br>A) -8 · B) -4 · **C) 4** · D) 12
+- (2x - 4)(x² + qx + 3) = 2x³ - 8x² + rx - 12<br>A) 6 · B) 8 · C) 11 · **D) 14**
+- (3x + 2)(x² + qx + 6) = 3x³ + 20x² + rx + 12<br>A) 6 · B) 12 · C) 18 · **D) 30**
+- (4x + 5)(x² + qx + 2) = 4x³ + 9x² + rx + 10<br>A) 5 · B) 7 · C) 8 · **D) 13**
+- (4x + 3)(x² + qx + 3) = 4x³ + 27x² + rx + 9<br>A) 12 · B) 18 · C) 21 · **D) 30**
+
+**Worked solution for the first one**
+
+1. Match the x² terms: 3q + 2 = -10, so q = -4.
+2. Match the x terms: r = 3 · 4 + 2q = 12 - 8 = 4.
+
+### New type 5: squares of the solutions (level 6)
+
+**Mixes:** the sum and product of solutions, and an identity.
+
+- The solutions to 2x² - 16x + 15 = 0 are p and q. What is the value of p² + q²?<br>A) 34 · **B) 49** · C) 64 · D) 79
+- 2x² - 14x + 5 = 0<br>A) 39 · **B) 44** · C) 49 · D) 54
+- 2x² - 10x + 1 = 0<br>A) 23 · **B) 24** · C) 25 · D) 26
+- 2x² - 14x + 23 = 0<br>A) 3 · **B) 26** · C) 49 · D) 72
+- 2x² - 18x + 15 = 0<br>A) 51 · **B) 66** · C) 81 · D) 96
+
+**Worked solution for the first one**
+
+1. The sum is 16/2 = 8 and the product is 15/2.
+2. p² + q² = (p + q)² - 2pq = 64 - 15 = 49.
+
+The sample answers were each checked by a second calculation. In these drafts the right answer often lands on the same letter. The built version will spread it across A to D, and a test will check that.
