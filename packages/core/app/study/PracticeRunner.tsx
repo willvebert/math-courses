@@ -16,6 +16,7 @@ import { useHintGate } from "../../lessons/hints.ts";
 import { WordScaffoldView } from "../../lessons/widgets.tsx";
 import { applyRep, localDayKey, topMisconception, unlockedCandidates } from "../../learn/progress.ts";
 import { generateDistinct, practicePick } from "../../learn/queue.ts";
+import { linkKey, linkName, type EarlierLink } from "../../learn/earlier.ts";
 import type { CourseSync } from "../../sync/client.ts";
 import { resolveTools } from "../../tools/resolve.ts";
 import { ToolBar } from "../../tools/Tools.tsx";
@@ -37,6 +38,9 @@ export interface PracticeRunnerProps {
   mode: PracticeMode;
   onExit?: () => void;
   onOpenLesson?: (skillId: string) => void;
+  /** Earlier skills to offer after three misses in a row, most useful first; `onLookBack` opens one. */
+  earlier?: (skillId: string) => readonly EarlierLink[];
+  onLookBack?: (fromSkillId: string, link: EarlierLink) => void;
   /** Where the "what's next" button leads once a practiced skill is done for today. */
   next?: NextHandlers;
   mathLoader?: () => Promise<boolean>;
@@ -231,6 +235,7 @@ export function PracticeRunner(props: PracticeRunnerProps) {
   const blind = slot.isSpiral && config.spiral.blindBadge && !counted && !solution;
   const assistedNow = hintsShown >= 2 || solution;
   const tools = resolveTools({ problem: p, config });
+  const lookBack = showRefresher && props.onLookBack ? (props.earlier?.(p.skillId) ?? []) : [];
 
   function submit(guessing: boolean) {
     if (locked) return;
@@ -390,11 +395,25 @@ export function PracticeRunner(props: PracticeRunnerProps) {
       <HintList hints={p.hints} shown={hintsShown} />
       {solution ? <SolutionPanel problem={p} /> : null}
       {showRefresher ? (
-        <div class="alert alert-info stack-xs" role="status">
-          <span>Three misses in a row. A quick look back at the lesson usually helps.</span>
+        <div class="alert alert-info stack-xs" role="status" data-testid="look-back-offer">
+          <span>
+            {lookBack.length > 0
+              ? "Three misses in a row. This skill builds on an earlier one. A quick look back may help, and then you can pick up here again."
+              : "Three misses in a row. A quick look back at the lesson usually helps."}
+          </span>
+          {lookBack.map((l, i) => (
+            <div key={linkKey(l)}>
+              <button type="button" class={`btn btn-sm ${i === 0 ? "btn-primary" : "btn-secondary"}`} style={{ whiteSpace: "normal", textAlign: "left" }} onClick={() => props.onLookBack?.(p.skillId, l)}>
+                <span>
+                  {i === 0 ? "Look back at " : "Or "}
+                  {linkName(l)}: <RichText text={l.title} />
+                </span>
+              </button>
+            </div>
+          ))}
           {props.onOpenLesson ? (
             <div>
-              <button type="button" class="btn btn-secondary btn-sm" onClick={() => props.onOpenLesson?.(p.skillId)}>
+              <button type="button" class={`btn btn-sm ${lookBack.length > 0 ? "btn-ghost" : "btn-secondary"}`} onClick={() => props.onOpenLesson?.(p.skillId)}>
                 Review the {p.skillId} lesson
               </button>
             </div>

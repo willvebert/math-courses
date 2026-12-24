@@ -2,6 +2,7 @@
  * Prealgebra v2 curriculum table: 10 units (`U0`–`U9`), 51 skills (`U0.S1`–`U9.S5`), 24 Micro-Labs,
  * and cross-course `conceptId`s aligned with SAT & ACT Foundation refresher links.
  */
+import type { EarlierSkill } from "@vdm/contracts";
 
 export type PrealgDomain = "A" | "B" | "C" | "D" | "E";
 export type PrealgDrillFormat = "free_response" | "choice" | "multi_select";
@@ -184,3 +185,60 @@ export const PREALG_READINESS_DOMAINS = [
   { id: "D", label: "Exponents, Radicals & Linear Models", units: ["U7", "U8"], finalItemCount: 7, isCore: true },
   { id: "E", label: "Formula Geometry & Data", units: ["U9"], finalItemCount: 4, isCore: false }
 ] as const;
+
+/**
+ * Where a student can look back after three misses in a row: the earlier skill this one builds on, most useful first.
+ * A `course` marks a skill in another course; its `title` is a copy, so the message works before that course loads
+ * (`tests/ui/earlier-skills.test.tsx` keeps the copies in step). Skills not listed keep the link to their own lesson.
+ */
+export const PREALG_EARLIER_SKILLS: Readonly<Record<string, readonly EarlierSkill[]>> = {
+  "U0.S2": [{ skill: "U0.S1" }],
+  "U0.S3": [{ skill: "U0.S2" }],
+  "U0.S4": [{ skill: "U0.S3" }],
+  "U1.S2": [{ skill: "U1.S1" }],
+  "U1.S3": [{ skill: "U0.S1" }, { skill: "U1.S2" }],
+  "U1.S4": [{ skill: "U1.S3" }],
+  "U1.S5": [{ skill: "U1.S4" }, { skill: "U1.S2" }],
+  "U2.S1": [{ skill: "U0.S4" }, { skill: "U1.S3" }],
+  "U2.S2": [{ skill: "U0.S4" }, { skill: "U2.S1" }],
+  "U2.S3": [{ skill: "U2.S1" }, { skill: "U1.S3" }],
+  "U2.S4": [{ skill: "U2.S3" }, { skill: "U2.S2" }],
+  "U2.S5": [{ skill: "U2.S1" }, { skill: "U1.S2" }],
+  "U3.S1": [{ skill: "U1.S5" }, { skill: "U1.S4" }],
+  "U3.S2": [{ skill: "U1.S2" }, { skill: "U2.S2" }],
+  "U3.S3": [{ skill: "U1.S3" }, { skill: "U3.S2" }],
+  "U3.S4": [{ skill: "U0.S4" }, { skill: "U3.S3" }],
+  "U3.S5": [{ skill: "U3.S1" }],
+  "U4.S1": [{ skill: "U1.S2" }, { skill: "U1.S3" }],
+  "U4.S2": [{ skill: "U4.S1" }, { skill: "U3.S3" }],
+  "U4.S3": [{ skill: "U4.S2" }],
+  "U4.S4": [{ skill: "U4.S2" }, { skill: "U0.S4" }],
+  "U4.S5": [{ skill: "U4.S2" }],
+  "U4.S6": [{ skill: "U3.S5" }, { skill: "U4.S2" }],
+  "U5.S1": [{ skill: "U1.S1" }],
+  "U5.S2": [{ skill: "U4.S1" }, { skill: "U5.S1" }],
+  "U5.S3": [{ skill: "U5.S2" }, { skill: "U4.S2" }],
+  "U5.S4": [{ skill: "U5.S2" }, { skill: "U5.S1" }],
+  "U5.S5": [{ skill: "U5.S1" }, { skill: "U4.S6" }],
+  "U6.S1": [{ skill: "U2.S1" }, { skill: "U2.S4" }],
+  "U6.S2": [{ skill: "U6.S1" }, { skill: "U4.S2" }],
+  "U6.S3": [{ skill: "U6.S1" }, { skill: "U2.S3" }],
+  "U6.S4": [{ skill: "U2.S5" }, { skill: "U4.S1" }],
+  "U6.S5": [{ skill: "U6.S4" }],
+  "U7.S1": [{ skill: "U1.S4" }],
+  "U7.S2": [{ skill: "U7.S1" }],
+  "U7.S3": [{ skill: "U0.S1" }, { skill: "U1.S4" }],
+  "U7.S4": [{ skill: "U7.S3" }, { skill: "U0.S3" }],
+  "U7.S5": [{ skill: "U7.S2" }, { skill: "U2.S5" }],
+  "U8.S1": [{ skill: "U1.S1" }, { skill: "U3.S1" }],
+  "U8.S2": [{ skill: "U1.S2" }, { skill: "U2.S1" }],
+  "U8.S3": [{ skill: "U8.S1" }, { skill: "U4.S1" }],
+  "U8.S4": [{ skill: "U8.S2" }, { skill: "U4.S5" }],
+  "U8.S5": [{ skill: "U8.S4" }, { skill: "U8.S2" }],
+  "U8.S6": [{ skill: "U8.S5" }, { skill: "U4.S6" }],
+  "U9.S1": [{ skill: "U4.S2" }],
+  "U9.S2": [{ skill: "U4.S5" }],
+  "U9.S3": [{ skill: "U9.S2" }],
+  "U9.S4": [{ skill: "U7.S4" }, { skill: "U7.S3" }],
+  "U9.S5": [{ skill: "U4.S1" }]
+};

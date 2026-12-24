@@ -5,6 +5,7 @@
  */
 import { defineCourse, type CourseModule, type Lesson, type MicroLab } from "@vdm/contracts";
 import { ALG1_REFERENCE_SHEET, config } from "./config.ts";
+import { ALG1_EARLIER_SKILLS } from "./curriculum.ts";
 import { engine } from "./engine.ts";
 import { visuals } from "./visuals.ts";
 import { WATCHOUT_LABELS } from "./watchouts.ts";
@@ -37,6 +38,7 @@ const course: CourseModule = defineCourse({
   config,
   engine,
   watchoutLabels: WATCHOUT_LABELS,
+  earlierSkills: ALG1_EARLIER_SKILLS,
   visuals,
   tools: {
     defaultAngleMode: "deg",
