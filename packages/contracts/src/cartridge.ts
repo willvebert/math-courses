@@ -128,6 +128,9 @@ export interface TestDayCard {
   bullets: readonly string[];
 }
 
+/** An earlier skill a student can look back at; `course` and `title` are set only when it lives in another course. */
+export type EarlierSkill = { skill: string; course?: undefined } | { skill: string; course: string; title: string };
+
 export interface CourseModule {
   config: CourseConfig;
   engine: CourseEngine;
@@ -144,6 +147,8 @@ export interface CourseModule {
   testDayCards?(): Promise<readonly TestDayCard[]>;
   /** Student-facing names for `misconceptionTag`s (the "Personal Watch-Outs" card); unknown tags are humanized. */
   watchoutLabels?: Readonly<Record<string, string>>;
+  /** The earlier skills each skill builds on, most useful first (offered after three misses in a row). */
+  earlierSkills?: Readonly<Record<string, readonly EarlierSkill[]>>;
 }
 
 /** Validates the config once at module load (throws with every Zod issue) and returns the module unchanged. */

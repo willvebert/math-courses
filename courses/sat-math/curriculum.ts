@@ -3,6 +3,7 @@
  * Source: `docs/v2/vdm-sat-math-v2-specs/03` §1 (the tier/early-access/hack overlay lives in `config.ts` + `hacks.ts`).
  * `traps` are the watch-out tags a skill's distractors may emit (validated against `WATCHOUT_LABELS` by tests).
  */
+import type { EarlierSkill } from "@vdm/contracts";
 
 export type SatDomain = "META" | "ALG" | "ADV" | "PSDA" | "GEO";
 export type SatDrill = "choice" | "sat_spr" | "strategy";
@@ -184,3 +185,66 @@ export const SAT_UNITS: readonly SatUnitRow[] = [
 
 export const SAT_SKILLS: readonly SatSkillRow[] = SAT_UNITS.flatMap((u) => u.skills);
 export const SAT_SKILL_IDS: readonly string[] = SAT_SKILLS.map((s) => s.id);
+
+/**
+ * Where a student can look back after three misses in a row: the earlier skill this one builds on, most useful first.
+ * A `course` marks a skill in another course; its `title` is a copy, so the message works before that course loads
+ * (`tests/ui/earlier-skills.test.tsx` keeps the copies in step). Skills not listed keep the link to their own lesson.
+ */
+export const SAT_EARLIER_SKILLS: Readonly<Record<string, readonly EarlierSkill[]>> = {
+  "U0.S2": [{ course: "prealgebra", skill: "U2.S5", title: "Signed decimals & FDP benchmarks" }],
+  "U0.S3": [{ course: "prealgebra", skill: "U3.S1", title: "Evaluating expressions with negative/fractional inputs" }],
+  "U0.S4": [{ course: "algebra1", skill: "U2.S1", title: "Solving Systems by Graphing" }],
+  "U0.S5": [{ course: "prealgebra", skill: "U3.S5", title: "Translating English phrases to expressions" }, { course: "prealgebra", skill: "U4.S6", title: "Linear equation modeling" }],
+  "U1.S1": [{ course: "prealgebra", skill: "U4.S4", title: "Clearing fractions & decimals" }, { course: "prealgebra", skill: "U4.S3", title: "Variables on both sides & special cases" }],
+  "U1.S2": [{ course: "prealgebra", skill: "U8.S2", title: "Slope from two points & graphs" }, { course: "algebra1", skill: "U1.S3", title: "Parallel & Perpendicular Lines" }],
+  "U1.S3": [{ skill: "U1.S2" }, { course: "prealgebra", skill: "U8.S6", title: "Interpreting slope (m) & y-intercept (b) in context" }],
+  "U1.S4": [{ skill: "U1.S1" }, { course: "prealgebra", skill: "U4.S3", title: "Variables on both sides & special cases" }],
+  "U1.S5": [{ skill: "U1.S2" }, { course: "prealgebra", skill: "U5.S2", title: "1- & 2-step inequalities with sign-flip" }],
+  "U1.S6": [{ skill: "U1.S1" }, { course: "algebra1", skill: "U1.S6", title: "Absolute-Value Equations" }],
+  "U2.S1": [{ skill: "U1.S1" }, { course: "algebra1", skill: "U2.S3", title: "Solving Systems by Elimination & Special Cases" }],
+  "U2.S2": [{ skill: "U2.S1" }, { skill: "U0.S5" }],
+  "U2.S3": [{ skill: "U1.S4" }, { skill: "U2.S1" }],
+  "U2.S4": [{ skill: "U1.S5" }, { course: "algebra1", skill: "U2.S5", title: "Two-Variable Linear Inequalities & Feasible Regions" }],
+  "U2.S5": [{ skill: "U2.S1" }, { skill: "U0.S4" }],
+  "U3.S1": [{ course: "algebra1", skill: "U5.S2", title: "Multiplying Polynomials & Special Products" }, { course: "algebra1", skill: "U5.S4", title: "Factoring Monic Quadratics ($x^2+bx+c$)" }],
+  "U3.S2": [{ skill: "U3.S1" }, { skill: "U0.S4" }],
+  "U3.S3": [{ course: "prealgebra", skill: "U7.S1", title: "Product, quotient & power-of-power rules" }, { course: "algebra1", skill: "U4.S1", title: "Exponent Fluency Review & Rational Exponents" }],
+  "U3.S4": [{ skill: "U3.S1" }, { course: "algebra1", skill: "U8.S4", title: "Solving Radical Equations & Extraneous Solutions" }],
+  "U3.S5": [{ skill: "U1.S1" }, { course: "algebra1", skill: "U1.S5", title: "Literal Equations & Formula Rearrangement" }],
+  "U3.S6": [{ skill: "U3.S1" }],
+  "U3.S7": [{ skill: "U3.S1" }, { skill: "U3.S6" }],
+  "U4.S1": [{ skill: "U3.S1" }, { course: "algebra1", skill: "U7.S1", title: "Square-Root Property & Zero-Product Property" }],
+  "U4.S2": [{ skill: "U4.S1" }, { course: "algebra1", skill: "U6.S4", title: "Comparing All Three Quadratic Forms" }],
+  "U4.S3": [{ skill: "U4.S1" }],
+  "U4.S4": [{ skill: "U4.S1" }, { course: "algebra1", skill: "U7.S4", title: "The Discriminant & Number of Real Solutions" }],
+  "U4.S5": [{ skill: "U4.S4" }, { skill: "U2.S1" }],
+  "U4.S6": [{ skill: "U4.S2" }, { skill: "U0.S4" }],
+  "U4.S7": [{ skill: "U4.S4" }, { skill: "U4.S3" }],
+  "U4.S8": [{ skill: "U4.S3" }, { skill: "U4.S1" }],
+  "U5.S1": [{ course: "algebra1", skill: "U3.S1", title: "Functions, Relations & Function Notation $f(x)$" }, { course: "prealgebra", skill: "U3.S1", title: "Evaluating expressions with negative/fractional inputs" }],
+  "U5.S2": [{ skill: "U5.S1" }, { skill: "U4.S2" }],
+  "U5.S3": [{ skill: "U3.S3" }, { course: "prealgebra", skill: "U6.S5", title: "Percent increase/decrease & reverse-percent" }],
+  "U5.S4": [{ skill: "U5.S3" }, { skill: "U3.S3" }],
+  "U5.S5": [{ skill: "U5.S3" }, { skill: "U5.S2" }],
+  "U5.S6": [{ skill: "U5.S3" }, { skill: "U4.S2" }],
+  "U6.S1": [{ course: "prealgebra", skill: "U6.S2", title: "Algebraic proportions" }],
+  "U6.S2": [{ skill: "U6.S1" }, { course: "prealgebra", skill: "U6.S3", title: "Dimensional analysis / unit conversion" }],
+  "U6.S3": [{ course: "prealgebra", skill: "U6.S5", title: "Percent increase/decrease & reverse-percent" }, { course: "prealgebra", skill: "U6.S4", title: "Mental-math percent equation" }],
+  "U6.S4": [{ skill: "U6.S3" }],
+  "U6.S5": [{ skill: "U6.S2" }, { skill: "U6.S1" }],
+  "U7.S1": [{ course: "prealgebra", skill: "U9.S5", title: "Mean, median, mode, range & missing value" }],
+  "U7.S2": [{ skill: "U7.S1" }, { course: "algebra1", skill: "U9.S1", title: "Dot Plots, Box Plots, IQR & Outliers" }],
+  "U7.S3": [{ skill: "U1.S3" }, { course: "algebra1", skill: "U9.S4", title: "Scatter Plots, Line of Best Fit & Residuals" }],
+  "U7.S4": [{ skill: "U6.S1" }, { course: "algebra1", skill: "U9.S3", title: "Two-Way Frequency Tables & Conditional Frequencies" }],
+  "U7.S5": [{ skill: "U7.S1" }],
+  "U8.S1": [{ course: "prealgebra", skill: "U9.S1", title: "Angle pairs & triangle angle sum" }],
+  "U8.S2": [{ skill: "U8.S1" }, { skill: "U6.S1" }],
+  "U8.S3": [{ course: "prealgebra", skill: "U9.S4", title: "Pythagorean theorem (triples, exact radicals, decimal)" }, { course: "algebra1", skill: "U8.S1", title: "Simplifying Square Roots & Variable Radicals" }],
+  "U8.S4": [{ skill: "U8.S3" }, { skill: "U8.S2" }],
+  "U8.S5": [{ skill: "U8.S4" }],
+  "U9.S1": [{ skill: "U4.S2" }, { course: "algebra1", skill: "U7.S2", title: "Completing the Square" }],
+  "U9.S2": [{ skill: "U8.S1" }, { course: "prealgebra", skill: "U9.S2", title: "Perimeter, area & circumference (exact in π)" }],
+  "U9.S3": [{ course: "prealgebra", skill: "U9.S3", title: "Volume of prisms & cylinders (exact in π)" }, { skill: "U8.S2" }],
+  "U9.S4": [{ skill: "U4.S7" }, { skill: "U2.S5" }]
+};
