@@ -1,5 +1,6 @@
 /** Prealgebra U7 canonical v2 lessons (U7.S1, U7.S2, U7.S3, U7.S4, U7.S5). */
 import type { Lesson } from "@vdm/contracts";
+import { PICTURES } from "./pictures.ts";
 
 export const U7_LESSONS: Record<string, Lesson> = {
   "U7.S1": {
@@ -411,7 +412,7 @@ export const U7_LESSONS: Record<string, Lesson> = {
       "fixedLatex": "\\sqrt{36 + 64} = \\sqrt{100} = 10"
     },
     "widgets": [],
-    "visual": null,
+    "visual": PICTURES["U7.S3"]!,
     "hasWordScaffold": false,
     "refresherId": null
   },

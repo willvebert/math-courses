@@ -1,5 +1,6 @@
 /** Prealgebra U3 canonical v2 lessons (U3.S1, U3.S2, U3.S3, U3.S4, U3.S5). */
 import type { Lesson } from "@vdm/contracts";
+import { PICTURES } from "./pictures.ts";
 
 export const U3_LESSONS: Record<string, Lesson> = {
   "U3.S1": {
@@ -434,7 +435,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
       "fixedLatex": "7 - 6x + 15 = -6x + 22"
     },
     "widgets": [],
-    "visual": null,
+    "visual": PICTURES["U3.S3"]!,
     "hasWordScaffold": false,
     "refresherId": null
   },

@@ -4,6 +4,8 @@
  * Built-in `number-line`, `coord-plane`, and `table` specs handle Units 1–8 and U9.S3.
  */
 import type { CustomVisual, CustomVisualRenderer, SvgNode } from "@vdm/contracts";
+import { shape } from "../../packages/core/visuals/shape.ts";
+import { visuals as sat } from "../sat-math/visuals.ts";
 
 const num = (v: unknown, fallback = 0): number => (typeof v === "number" && Number.isFinite(v) ? v : Number(v) || fallback);
 const numArr = (v: unknown): number[] => (Array.isArray(v) ? v.map((x) => Number(x)).filter((x) => Number.isFinite(x)) : []);
@@ -303,5 +305,8 @@ function renderScatterResidual(data: Record<string, unknown>): CustomVisual {
 export const visuals: Record<string, CustomVisualRenderer> = {
   "algebra-box-plot": renderBoxPlot,
   "algebra-dot-plot": renderDotPlot,
-  "algebra-scatter-residual": renderScatterResidual
+  "algebra-scatter-residual": renderScatterResidual,
+  // Lesson pictures use the shared graph and shape tools.
+  "lesson-graph": sat["sat-graph"]!,
+  "lesson-shape": shape
 };

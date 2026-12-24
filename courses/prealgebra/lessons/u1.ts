@@ -1,5 +1,6 @@
 /** Prealgebra U1 canonical v2 lessons (U1.S1, U1.S2, U1.S3, U1.S4, U1.S5). */
 import type { Lesson } from "@vdm/contracts";
+import { PICTURES } from "./pictures.ts";
 
 export const U1_LESSONS: Record<string, Lesson> = {
   "U1.S1": {
@@ -127,7 +128,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       "fixedLatex": "|2 - 9| - 3 = |-7| - 3 = 7 - 3 = 4"
     },
     "widgets": [],
-    "visual": null,
+    "visual": PICTURES["U1.S1"]!,
     "hasWordScaffold": false,
     "refresherId": null
   },
@@ -265,7 +266,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       "fixedLatex": "-8 - 5 + 3 = -13 + 3 = -10"
     },
     "widgets": [],
-    "visual": null,
+    "visual": PICTURES["U1.S2"]!,
     "hasWordScaffold": false,
     "refresherId": null
   },

@@ -8,6 +8,7 @@
  * `sat-stats-plot` (dot / box / histogram / scatter; core ships no stats renderer, so the SAT cartridge owns it).
  */
 import type { CustomVisual, CustomVisualRenderer, SvgNode } from "@vdm/contracts";
+import { shape } from "../../packages/core/visuals/shape.ts";
 
 type Tone = NonNullable<SvgNode["tone"]>;
 type Data = Record<string, unknown>;
@@ -639,7 +640,10 @@ const marks = (lo: number, hi: number, step: number): number[] => {
   const first = Math.ceil(lo / s - 1e-9);
   return Array.from({ length: Math.max(0, Math.min(200, Math.floor(hi / s + 1e-9) - first + 1)) }, (_, i) => Math.round((first + i) * s * 1e6) / 1e6);
 };
-/** `window` [x0, x1, y0, y1]; `grid` and `numbers` are the [x, y] spacing of grid lines and printed numbers. */
+/**
+ * `window` [x0, x1, y0, y1]; `grid` and `numbers` are the [x, y] spacing of grid lines and printed numbers. `open` lists
+ * open dots, and `labels` are [x, y, text, dx, dy, anchor?]: placed in graph units, then nudged in drawing units.
+ */
 const graph: CustomVisualRenderer = (d) => {
   const [x0 = -10, x1 = 10, y0 = -10, y1 = 10] = nums(d.window);
   const [gx = 1, gy = 1] = nums(d.grid);
@@ -682,6 +686,11 @@ const graph: CustomVisualRenderer = (d) => {
   for (const x of marks(x0, x1, nx)) if (x !== 0 || x0 === 0) nodes.push(patch(X(x) - (show(x).length * 9 + 3) / 2, Y(ay) + 7, show(x)), text(X(x), Y(ay) + 19, show(x)));
   for (const y of marks(y0, y1, ny)) if (y !== 0) nodes.push(patch(X(ax) - 5 - (show(y).length * 9 + 3), Y(y) - 8, show(y)), text(X(ax) - 7, Y(y) + 4, show(y), { anchor: "end" }));
   for (const p of arr(d.points)) nodes.push(dot(X(num(arr(p)[0], 0)), Y(num(arr(p)[1], 0)), "primary", 4.5));
+  for (const p of arr(d.open)) nodes.push(circle(X(num(arr(p)[0], 0)), Y(num(arr(p)[1], 0)), 4.5, "primary", PAPER));
+  for (const l of arr(d.labels).map(arr)) {
+    const anchor = l[5] === "start" || l[5] === "end" ? l[5] : "middle";
+    nodes.push(text(X(num(l[0], 0)) + num(l[3], 0), Y(num(l[1], 0)) + num(l[4], 0), str(l[2]), { weight: 700, anchor }));
+  }
   return frame(`0 0 400 ${xt ? 342 : 330}`, "Graph in the xy-plane", nodes);
 };
 
@@ -782,7 +791,9 @@ export const visuals: Record<string, CustomVisualRenderer> = {
   "sat-circle-geo": described(circleGeo),
   "sat-solid-3d": described(solid3d),
   "sat-ref-card": refCard,
-  "sat-stats-plot": described(statsPlot)
+  "sat-stats-plot": described(statsPlot),
+  "lesson-graph": described(graph),
+  "lesson-shape": shape
 };
 
 /** Reused by the Micro-Labs so a lab stage and a lesson figure are the same drawing. */

@@ -1,5 +1,6 @@
 /** Prealgebra U8 canonical v2 lessons (U8.S1, U8.S2, U8.S3, U8.S4, U8.S5, U8.S6). */
 import type { Lesson } from "@vdm/contracts";
+import { PICTURES } from "./pictures.ts";
 
 export const U8_LESSONS: Record<string, Lesson> = {
   "U8.S1": {
@@ -150,7 +151,7 @@ export const U8_LESSONS: Record<string, Lesson> = {
       "fixedLatex": "(-3, 4)\\text{: } 3 \\text{ LEFT, } 4 \\text{ UP (Quadrant II)}"
     },
     "widgets": [],
-    "visual": null,
+    "visual": PICTURES["U8.S1"]!,
     "hasWordScaffold": false,
     "refresherId": null
   },
@@ -282,7 +283,7 @@ export const U8_LESSONS: Record<string, Lesson> = {
       "fixedLatex": "m = \\frac{-3 - 3}{2 - (-1)} = \\frac{-6}{3} = -2"
     },
     "widgets": [],
-    "visual": null,
+    "visual": PICTURES["U8.S2"]!,
     "hasWordScaffold": false,
     "refresherId": null
   },
@@ -434,7 +435,7 @@ export const U8_LESSONS: Record<string, Lesson> = {
       "fixedLatex": "-5y = 20 \\implies y = -4 \\implies (0, -4)"
     },
     "widgets": [],
-    "visual": null,
+    "visual": PICTURES["U8.S3"]!,
     "hasWordScaffold": false,
     "refresherId": null
   },
@@ -565,7 +566,7 @@ export const U8_LESSONS: Record<string, Lesson> = {
       "fixedLatex": "m = \\frac{-3}{+4} \\implies \\text{down } 3 \\text{, right } 4 \\implies (4, -1)"
     },
     "widgets": [],
-    "visual": null,
+    "visual": PICTURES["U8.S4"]!,
     "hasWordScaffold": false,
     "refresherId": null
   },
@@ -700,7 +701,7 @@ export const U8_LESSONS: Record<string, Lesson> = {
       "fixedLatex": "m = \\frac{\\Delta y}{\\Delta x} = \\frac{12}{3} = 4 \\implies y = 4x + 1"
     },
     "widgets": [],
-    "visual": null,
+    "visual": PICTURES["U8.S5"]!,
     "hasWordScaffold": false,
     "refresherId": null
   },
@@ -853,7 +854,7 @@ export const U8_LESSONS: Record<string, Lesson> = {
       "fixedLatex": "H = 30 - 2t \\implies m = -2,\\; b = 30"
     },
     "widgets": [],
-    "visual": null,
+    "visual": PICTURES["U8.S6"]!,
     "hasWordScaffold": true,
     "refresherId": null
   }

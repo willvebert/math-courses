@@ -1,5 +1,6 @@
 /** Prealgebra U5 canonical v2 lessons (U5.S1, U5.S2, U5.S3, U5.S4, U5.S5). */
 import type { Lesson } from "@vdm/contracts";
+import { PICTURES } from "./pictures.ts";
 
 export const U5_LESSONS: Record<string, Lesson> = {
   "U5.S1": {
@@ -150,7 +151,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
       "fixedLatex": "3 > x \\iff x < 3 \\implies \\text{shade left from } 3"
     },
     "widgets": [],
-    "visual": null,
+    "visual": PICTURES["U5.S1"]!,
     "hasWordScaffold": false,
     "refresherId": null
   },
@@ -281,7 +282,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
       "fixedLatex": "x < -4"
     },
     "widgets": [],
-    "visual": null,
+    "visual": PICTURES["U5.S2"]!,
     "hasWordScaffold": false,
     "refresherId": null
   },
@@ -586,7 +587,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
       "fixedLatex": "2 \\ge x > -3 \\iff -3 < x \\le 2"
     },
     "widgets": [],
-    "visual": null,
+    "visual": PICTURES["U5.S4"]!,
     "hasWordScaffold": false,
     "refresherId": null
   },
@@ -743,7 +744,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
       "fixedLatex": "c + 4 \\le 50 \\implies c \\le 46"
     },
     "widgets": [],
-    "visual": null,
+    "visual": PICTURES["U5.S5"]!,
     "hasWordScaffold": true,
     "refresherId": null
   }

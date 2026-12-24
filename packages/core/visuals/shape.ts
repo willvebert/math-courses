@@ -2,7 +2,7 @@
  * Labeled plane figures built from parts, for lesson pictures. Coordinates are drawing units (use a frame 400 wide so
  * labels stay readable at 390 px). Pure and deterministic; every paint is a `tone` or a CSS custom property.
  *
- * Parts: `poly`, `line`, `circle`, `arc`, `dot`, `square` (a right-angle mark) and `text`.
+ * Parts: `poly`, `curve`, `line`, `circle`, `oval`, `arc`, `dot`, `square` (a right-angle mark) and `text`.
  */
 import type { CustomVisualRenderer, SvgNode } from "@vdm/contracts";
 
@@ -21,7 +21,10 @@ export type Part =
   | { k: "poly"; pts: P[]; tone?: Tone; shade?: number; hole?: boolean; dash?: boolean }
   /** `w` is the stroke width; `arrow` puts a head on the `b` end or on both ends. */
   | { k: "line"; a: P; b: P; tone?: Tone; w?: number; dash?: boolean; arrow?: "end" | "both" }
+  | { k: "curve"; pts: P[]; tone?: Tone; w?: number; dash?: boolean }
   | { k: "circle"; at: P; r: number; tone?: Tone; shade?: number }
+  /** A round rim seen at an angle: the whole rim, or only its `front` (solid) or `back` (dashed) half. */
+  | { k: "oval"; at: P; rx: number; ry: number; half?: "front" | "back" }
   /** Part of a circle, counterclockwise from angle `from` to angle `to` in degrees; `slice` closes it to the center. */
   | { k: "arc"; at: P; r: number; from: number; to: number; tone?: Tone; w?: number; slice?: boolean }
   | { k: "dot"; at: P; tone?: Tone; open?: boolean; r?: number }
@@ -62,6 +65,13 @@ function draw(p: Part): SvgNode[] {
       if (p.arrow) out.push(head(p.a, p.b, tone));
       if (p.arrow === "both") out.push(head(p.b, p.a, tone));
       return out;
+    }
+    case "curve":
+      return [{ tag: "polyline", tone: p.tone ?? "primary", attrs: { points: join(p.pts), fill: "none", "stroke-width": p.w ?? 2.5, ...(p.dash ? DASH : {}) } }];
+    case "oval": {
+      if (!p.half) return [{ tag: "ellipse", tone: "primary", attrs: { cx: r1(p.at[0]), cy: r1(p.at[1]), rx: p.rx, ry: p.ry, fill: FILL.primary, "fill-opacity": 0.1, "stroke-width": 2 } }];
+      const [l, r, y] = [r1(p.at[0] - p.rx), r1(p.at[0] + p.rx), r1(p.at[1])];
+      return [{ tag: "path", tone: "primary", attrs: { d: `M ${l} ${y} A ${p.rx} ${p.ry} 0 0 ${p.half === "front" ? 0 : 1} ${r} ${y}`, fill: "none", "stroke-width": 2, ...(p.half === "back" ? DASH : {}) } }];
     }
     case "circle":
       return [{ tag: "circle", tone: p.tone ?? "primary", attrs: { cx: r1(p.at[0]), cy: r1(p.at[1]), r: r1(p.r), fill: FILL[p.tone ?? "primary"], "fill-opacity": p.shade ?? 0.1, "stroke-width": 2 } }];

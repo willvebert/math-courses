@@ -1,5 +1,6 @@
 /** Algebra 1 Unit 2 canonical v2 lessons (U2.S1–U2.S6). */
 import type { Lesson } from "@vdm/contracts";
+import { PICTURES } from "./pictures.ts";
 
 const r = String.raw;
 
@@ -73,7 +74,7 @@ export const U2_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`(2, 3)`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U2.S1"]!,
     hasWordScaffold: false,
     refresherId: "REF.SLOPE_INT"
   },
@@ -393,7 +394,7 @@ export const U2_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`y \le \frac{3}{2}x - 3 \text{, shade below}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U2.S5"]!,
     hasWordScaffold: false,
     refresherId: "REF.INT_FRAC"
   },
@@ -475,7 +476,7 @@ export const U2_LESSONS: Record<string, Lesson> = {
       fixedLatex: r`x = 7 \text{ adult tickets}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U2.S6"]!,
     hasWordScaffold: true,
     refresherId: "REF.INT_FRAC"
   }
