@@ -122,7 +122,7 @@ describe("ACT lessons authored so far", () => {
           expect(w, `${id} should reference ${m}, not duplicate card`).toBeUndefined();
           const ref = l.steps.find((st) => st.title === `Calculator shortcut (${m})`);
           expect(ref, `${id} references ${m}`).toBeDefined();
-          expect(ref!.body).toContain(CALC_FIRST_TAUGHT.get(m)!);
+          expect(ref!.body).toContain(`skill ${CALC_FIRST_TAUGHT.get(m)!.replace(/^U(\d+)\.S/, "$1.")}`);
         }
       }
     }

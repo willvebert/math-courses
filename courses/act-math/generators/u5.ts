@@ -2,7 +2,7 @@
 import { Rational } from "@vdm/math-kernel";
 import { tex, tracesMatch, type SkillGen } from "./kit.ts";
 import { attempt, money, numDraft, readItem, textDraft } from "./build.ts";
-import { TRIPLES, exact, frac, lin, nonzero, piText, sgn } from "./util.ts";
+import { TRIPLES, exact, frac, lin, nonzero, over, par, piText, powRatio, sgn } from "./util.ts";
 
 const pt = (x: number, y: number): string => `(${x}, ${y})`;
 const ne = (v: number | null, key: number): number | null => (v === null || v === key ? null : v);
@@ -264,8 +264,8 @@ export const u5s2: SkillGen = {
           ],
           stem: `Two similar triangles have corresponding sides in the ratio $${q.p} : ${q.q}$. The area of the smaller triangle is ${q.m * q.p ** 2} square inches. What is the area, in square inches, of the larger triangle?`,
           solution: [
-            { latex: `\\text{area ratio} = \\left(\\frac{${q.q}}{${q.p}}\\right)^2 = \\frac{${q.q ** 2}}{${q.p ** 2}}`, annotation: "Areas scale with the square of the side ratio." },
-            { latex: `${q.m * q.p ** 2} \\cdot \\frac{${q.q ** 2}}{${q.p ** 2}} = ${key}`, annotation: "Multiply the smaller area by the area ratio." }
+            { latex: `\\text{area ratio} = ${powRatio(q.q, q.p, 2)}`, annotation: "Areas scale with the square of the side ratio." },
+            { latex: `${q.m * q.p ** 2} \\cdot ${over(q.q ** 2, q.p ** 2)} = ${key}`, annotation: "Multiply the smaller area by the area ratio." }
           ],
           hints: ["Lengths scale by $k$, areas by $k^2$."]
         });
@@ -287,8 +287,8 @@ export const u5s2: SkillGen = {
           ],
           stem: `Two similar solids have corresponding edges in the ratio $${q.p} : ${q.q}$. The volume of the smaller solid is ${q.m * q.p ** 3} cubic centimeters. What is the volume, in cubic centimeters, of the larger solid?`,
           solution: [
-            { latex: `\\left(\\frac{${q.q}}{${q.p}}\\right)^3 = \\frac{${q.q ** 3}}{${q.p ** 3}}`, annotation: "Volumes scale with the cube of the edge ratio." },
-            { latex: `${q.m * q.p ** 3} \\cdot \\frac{${q.q ** 3}}{${q.p ** 3}} = ${key}`, annotation: "Multiply the smaller volume by the volume ratio." }
+            { latex: `\\text{volume ratio} = ${powRatio(q.q, q.p, 3)}`, annotation: "Volumes scale with the cube of the edge ratio." },
+            { latex: `${q.m * q.p ** 3} \\cdot ${over(q.q ** 3, q.p ** 3)} = ${key}`, annotation: "Multiply the smaller volume by the volume ratio." }
           ],
           hints: ["Lengths scale by $k$, areas by $k^2$, volumes by $k^3$."]
         });
@@ -726,7 +726,7 @@ export const u5s5: SkillGen = {
           hints: ["Find the area of the outer rectangle, then subtract the inner one."],
           scaffold: {
             target: "the area of the path", units: "square feet",
-            clues: [{ text: `${q.a} feet long and ${q.b} feet wide`, role: "garden size", math: `${q.a} \\times ${q.b}` }, { text: `${q.w} feet wide path on all sides`, role: "path width", math: String(q.w) }],
+            clues: [{ text: `${q.a} feet long and ${q.b} feet wide`, role: "garden size", math: `${q.a} \\times ${q.b}` }, { text: `path ${q.w} ${q.w === 1 ? "foot" : "feet"} wide on all sides`, role: "path width", math: String(q.w) }],
             variable: { good: "$A$ = area of the path only", bad: "$A$ = area of the garden and path" },
             anchor: { prompt: "How long is the outer rectangle, including the path?", answer: String(q.a + 2 * q.w) },
             translation: [{ english: "outer length", math: `${q.a} + 2(${q.w})` }, { english: "outer width", math: `${q.b} + 2(${q.w})` }, { english: "path only", math: "outer - garden" }],
@@ -863,9 +863,9 @@ export const u5s6: SkillGen = {
           ],
           stem: `Points $A$ and $B$ have $x$-coordinates ${q.x1} and ${q.x2}, respectively, and lie on the same horizontal line. Point $P$ is on $\\overline{AB}$, $\\frac{${p}}{${qq}}$ of the way from $A$ to $B$. What is the $x$-coordinate of $P$?`,
           solution: [
-            { latex: `${q.x2} - (${q.x1}) = ${q.x2 - q.x1}`, annotation: "Find the horizontal distance from $A$ to $B$." },
+            { latex: `${q.x2} - ${par(q.x1)} = ${q.x2 - q.x1}`, annotation: "Find the horizontal distance from $A$ to $B$." },
             { latex: `\\frac{${p}}{${qq}}(${q.x2 - q.x1}) = ${(p * (q.x2 - q.x1)) / qq}`, annotation: "Take the fraction of that distance." },
-            { latex: `${q.x1} + ${(p * (q.x2 - q.x1)) / qq} = ${key}`, annotation: "Add it to $A$'s coordinate." }
+            { latex: `${q.x1} + ${par((p * (q.x2 - q.x1)) / qq)} = ${key}`, annotation: "Add it to $A$'s coordinate." }
           ],
           hints: ["Start at $A$ and move the given fraction of the way to $B$."]
         });
@@ -974,9 +974,9 @@ export const u5s6: SkillGen = {
         ],
         stem: `In the $xy$-plane, point $P$ has coordinates $${pt(q.a, q.b)}$. Point $P'$ is the image of $P$ after a dilation with center $${pt(q.c, q.d)}$ and scale factor ${q.k}. What is the $x$-coordinate of $P'$?`,
         solution: [
-          { latex: `${q.a} - (${q.c}) = ${q.a - q.c}`, annotation: "Find the horizontal distance from the center to $P$." },
+          { latex: `${q.a} - ${par(q.c)} = ${q.a - q.c}`, annotation: "Find the horizontal distance from the center to $P$." },
           { latex: `${q.k}(${q.a - q.c}) = ${q.k * (q.a - q.c)}`, annotation: "A dilation multiplies that distance by the scale factor." },
-          { latex: `${q.c} + ${q.k * (q.a - q.c)} = ${key}`, annotation: "Measure from the center again." }
+          { latex: `${q.c} + ${par(q.k * (q.a - q.c))} = ${key}`, annotation: "Measure from the center again." }
         ],
         hints: ["Distances from the center are multiplied by the scale factor."]
       });

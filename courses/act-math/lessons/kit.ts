@@ -118,7 +118,7 @@ function calcRefStep(moveId: string): { title: string; body: string } {
   const suffix = c.status === "verify" ? " (check on practice test)" : "";
   return {
     title: `Calculator shortcut (${moveId})`,
-    body: `Reuse ${c.title} from ${first}: ${c.when}${suffix}`
+    body: `You first used "${c.title}" in skill ${first.replace(/^U(\d+)\.S/, "$1.")}. When it helps: ${c.when}${suffix}`
   };
 }
 
@@ -127,7 +127,7 @@ function refresherWidget(skillId: string, bullets: readonly string[]): WorkedExa
   return {
     type: "worked-example",
     title: "Foundation refresher",
-    prompt: `Quick review before ${skillId} (flagged for the cross-course refresher registry):`,
+    prompt: "A quick review of earlier skills this lesson uses:",
     steps: bullets.map((annotation) => ({ annotation }))
   };
 }

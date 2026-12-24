@@ -227,6 +227,11 @@ const s2Calc = {
 };
 const calcKey = (q: any): string => `Solve it by hand: subtract ${q.b} from both sides, then divide by ${q.a}.`;
 
+/** The friendly fraction closest to each percent the estimate question uses. */
+const FRIENDLY: Readonly<Record<number, string>> = {
+  12: "\\frac{1}{8}", 19: "\\frac{1}{5}", 24: "\\frac{1}{4}", 31: "\\frac{3}{10}", 38: "\\frac{3}{8}", 48: "\\frac{1}{2}", 52: "\\frac{1}{2}", 63: "\\frac{5}{8}", 76: "\\frac{3}{4}"
+};
+
 export const u8s2: SkillGen = {
   make(rng) {
     const which = rng.int(0, 4);
@@ -244,7 +249,7 @@ export const u8s2: SkillGen = {
           ],
           stem: `Without a long calculation, which of the following is closest to ${q.p}% of ${q.N}?`,
           solution: [
-            { latex: `${q.p}\\% \\approx \\frac{1}{${Math.round(100 / q.p)}}`, annotation: "Replace the percent by a friendly fraction to see the size of the answer." },
+            { latex: `${q.p}\\% \\approx ${FRIENDLY[q.p]}`, annotation: "Replace the percent by a friendly fraction to see the size of the answer." },
             { latex: `${q.p}\\% \\text{ of } ${q.N} = ${key}`, annotation: "Choices that are 10 times too big or too small can be eliminated by magnitude." }
           ],
           hints: ["Check the size of the answer first: is the percent more or less than half?"]

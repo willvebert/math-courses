@@ -2,6 +2,7 @@
 import { Rational } from "@vdm/math-kernel";
 import { config } from "../config.ts";
 import { decKey, enough, enoughRecipes, faded, metaOf, numKey, sample, scaffold, textKey, tracesMatch, wrongsOf, type Draft, type SkillGen, type ValText } from "./kit.ts";
+import { sumTex } from "./util.ts";
 
 const TABLE = (config.scoring as NonNullable<typeof config.scoring>).rawToScaleDefault;
 /** Smallest raw score whose default scale score reaches `scale`. */
@@ -156,7 +157,7 @@ export const u0s2: SkillGen = {
         return {
           stem: `Which of the following values of $x$ satisfies the equation $${polyText(a, "x", b)} = ${polyText(c, "x", d)}$?`,
           variant: "backsolve", level: 2, steps: 2, closer: "which", mode: "numeric", answer: String(x), choices,
-          solution: [{ latex: `${a - c}x = ${d - b}`, annotation: "Collect the x terms and constants." }, { latex: `x = ${x}`, annotation: "Or back-solve: put a middle choice in and see which side is larger." }],
+          solution: [{ latex: `${sumTex([[a - c, "x"]])} = ${d - b}`, annotation: "Collect the x terms and constants." }, { ...(a - c === 1 ? {} : { latex: `x = ${x}` }), annotation: "Or back-solve: put a middle choice in and see which side is larger." }],
           hints: ["Start with a middle choice, not the first one."], params: { variant: "backsolve", ...q }
         };
       }, () => {
@@ -267,7 +268,7 @@ export const u0s3: SkillGen = {
       const F = rng.pick([15, 20, 25, 30, 40, 45]);
       const r = rng.pick([4, 5, 6, 8, 9, 12]);
       const v = rng.pick(["v", "h", "n"]);
-      const noun = rng.pick([["gym", "visit"], ["tutoring center", "session"], ["print shop", "hour of use"]] as const);
+      const noun = rng.pick([["gym", "visit", "visits"], ["tutoring center", "session", "sessions"], ["print shop", "hour of use", "hours of use"]] as const);
       const q = { F, r, v };
       const key = `${F} + ${r}${v}`;
       const wrong = wrongsOf(q, s3Fee, [
@@ -278,15 +279,15 @@ export const u0s3: SkillGen = {
       ]);
       const steps = [{ annotation: "The one-time fee does not repeat, so it has no variable." }, { latex: `${r}${v}`, annotation: "The per-use amount multiplies the variable." }, { latex: key, annotation: "Add the two parts." }];
       return {
-        stem: `A ${noun[0]} charges a one-time membership fee of ${money(F)} plus ${money(r)} for each ${noun[1]}. Let $${v}$ be the number of ${noun[1]}s a member uses. Without solving anything, which of the following expressions gives the member's total cost, in dollars?`,
+        stem: `A ${noun[0]} charges a one-time membership fee of ${money(F)} plus ${money(r)} for each ${noun[1]}. Let $${v}$ be the number of ${noun[2]} a member uses. Without solving anything, which of the following expressions gives the member's total cost, in dollars?`,
         variant: "fee", level: 2, steps: 2, closer: "which", mode: "expression", modeling: true, answer: key,
         choices: { key: textKey("latex", key), wrong }, solution: steps, fadedSteps: faded(steps),
         hints: ["Split the story into the part that happens once and the part that repeats."],
         wordScaffold: scaffold({
           target: "the total cost", units: "dollars",
           clues: [{ text: `one-time fee of ${money(F)}`, role: "start (once)", math: String(F) }, { text: `${money(r)} for each ${noun[1]}`, role: "rate (repeats)", math: `${r}${v}` }],
-          variable: { good: `$${v}$ = number of ${noun[1]}s`, bad: `$${v}$ = total cost` },
-          anchor: { prompt: `What would 2 ${noun[1]}s cost?`, answer: String(F + 2 * r) },
+          variable: { good: `$${v}$ = number of ${noun[2]}`, bad: `$${v}$ = total cost` },
+          anchor: { prompt: `What would 2 ${noun[2]} cost?`, answer: String(F + 2 * r) },
           translation: [{ english: "one-time fee", math: String(F) }, { english: `plus ${r} per ${noun[1]}`, math: `+${r}${v}` }],
           model: { canonical: key.replace(/\s/g, ""), latex: key }, sanity: { q: "With zero uses, does the cost equal the fee?", a: "yes" }
         }),

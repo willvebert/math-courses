@@ -104,7 +104,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
       lines: [r`c^2 = 6^2 + 8^2 - 2(6)(8)\sin 60^\circ`, r`c^2 = 100 - 96(0.866) \approx 16.9`, r`c \approx 4.1`],
       err: 0,
       reasons: ["The Law of Cosines uses cos C (cos 60° = 0.5), not sin C, giving c² = 100 - 48 = 52.", "The formula adds 2ab cos C instead of subtracting it.", "You must use Law of Sines whenever an angle is 60°."],
-      counter: "With cos 60° = 0.5, c² = 36 + 64 - 48 = 52 (c ≈ 7.21), whereas using sin 60° gave 4.1, which is shorter than the triangle side difference 8 - 6 = 2 only barely.",
+      counter: "With cos 60° = 0.5, c² = 36 + 64 - 48 = 52, so c ≈ 7.21. A length of 4.1 would make c the shortest side, so C would be the smallest angle. With sides 6, 8 and 4.1, that angle would be less than 60°, so 4.1 cannot be right.",
       fixed: r`c^2 = 6^2 + 8^2 - 2(6)(8)\cos 60^\circ = 52 \Rightarrow c = \sqrt{52}`
     },
     contrast: [

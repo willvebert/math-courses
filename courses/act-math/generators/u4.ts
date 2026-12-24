@@ -1,7 +1,7 @@
 /** Unit 4 generators: functions, inverses, graph reading, exponential models, asymptotes and piecewise rules, logarithms. */
 import { pickDistinct, tracesMatch, type SkillGen } from "./kit.ts";
 import { attempt, numDraft, polyTex, readItem, textDraft } from "./build.ts";
-import { derangement, exact, frac, lin, nonzero, sgn, xm } from "./util.ts";
+import { derangement, exact, frac, lin, nonzero, num, sgn, xm } from "./util.ts";
 
 /* ---------- U4.S1 · function notation, tables, composition, domain ---------- */
 
@@ -339,7 +339,7 @@ export const u4s3: SkillGen = {
         stem: `The point $(${q.p}, ${q.q})$ is on the graph of $y = f(x)$. The function $g$ is defined by $g(x) = f(x ${shiftTxt(q.h)}) ${shiftTxt(-q.k)}$. What is the sum of the coordinates of the corresponding point on the graph of $y = g(x)$?`,
         solution: [
           { latex: `x ${shiftTxt(q.h)}`, annotation: `Inside the function, $x ${shiftTxt(q.h)}$ moves the graph ${q.h > 0 ? "right" : "left"} by ${Math.abs(q.h)}: the new $x$ is ${q.p + q.h}.` },
-          { latex: `${q.p + q.h} + ${q.q + q.k < 0 ? `(${q.q + q.k})` : q.q + q.k} = ${key}`, annotation: `Outside, the ${-q.k < 0 ? "minus" : "plus"} ${Math.abs(q.k)} moves it ${q.k > 0 ? "up" : "down"}: the new $y$ is ${q.q + q.k}.` }
+          { latex: `${q.p + q.h} + ${q.q + q.k < 0 ? `(${q.q + q.k})` : q.q + q.k} = ${key}`, annotation: `Outside, the ${q.k < 0 ? "minus" : "plus"} ${Math.abs(q.k)} moves it ${q.k > 0 ? "up" : "down"}: the new $y$ is ${q.q + q.k}.` }
         ],
         hints: ["A change inside the parentheses works opposite to the sign; a change outside works with the sign."]
       });
@@ -441,9 +441,9 @@ export const u4s4: SkillGen = {
           ],
           stem: `The value of a piece of equipment is \\$${q.V} today. Each year its value ${what} by ${r}% of its value the year before. What is the value of the equipment, in dollars, after ${q.t} years?`,
           solution: [
-            { latex: `1 ${q.up ? "+" : "-"} ${r / 100} = ${q.p / q.q}`, annotation: "Write the yearly change as a factor." },
-            { latex: `${q.V}(${q.p / q.q})^{${q.t}}`, annotation: "Apply the factor once for each year." },
-            { latex: `${q.V} \\cdot ${(q.p / q.q) ** q.t} = ${key}`, annotation: "Evaluate." }
+            { latex: `1 ${q.up ? "+" : "-"} ${num(r / 100)} = ${num(q.p / q.q)}`, annotation: "Write the yearly change as a factor." },
+            { latex: `${q.V}(${num(q.p / q.q)})^{${q.t}}`, annotation: "Apply the factor once for each year." },
+            { latex: `${q.V} \\cdot ${num((q.p / q.q) ** q.t)} = ${key}`, annotation: "Evaluate." }
           ],
           hints: ["The yearly factor is $1 + r$ for growth and $1 - r$ for decay, with $r$ as a decimal."],
           scaffold: {

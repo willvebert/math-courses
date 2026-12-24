@@ -2,7 +2,7 @@
 import { Rational } from "@vdm/math-kernel";
 import { tex, tracesMatch, type SkillGen } from "./kit.ts";
 import { attempt, numDraft, readItem, textDraft } from "./build.ts";
-import { TRIPLES, exact, nonzero, piText } from "./util.ts";
+import { TRIPLES, exact, nonzero, par, piText } from "./util.ts";
 
 const ne = (v: number | null, key: number): number | null => (v === null || v === key ? null : v);
 const noteBox = "(Note: The surface area of a rectangular box with length $l$, width $w$ and height $h$ is $2lw + 2lh + 2wh$.)";
@@ -432,8 +432,8 @@ export const u6s4: SkillGen = {
           ],
           stem: `Three forces act on an object, and the object is in equilibrium. The first two forces are $\\langle ${q.a}, ${q.b} \\rangle$ and $\\langle ${q.c}, ${q.d} \\rangle$, and the third force is $\\langle x, y \\rangle$. What is the value of $x + y$?`,
           solution: [
-            { latex: `${q.a} + ${q.c} + x = 0, \\quad ${q.b} + ${q.d} + y = 0`, annotation: "In equilibrium the forces add to the zero vector, component by component." },
-            { latex: `x + y = ${-(q.a + q.c)} + ${-(q.b + q.d)} = ${key}`, annotation: "Solve each equation and add." }
+            { latex: `${q.a} + ${par(q.c)} + x = 0, \\quad ${q.b} + ${par(q.d)} + y = 0`, annotation: "In equilibrium the forces add to the zero vector, component by component." },
+            { latex: `x + y = ${-(q.a + q.c)} + ${par(-(q.b + q.d))} = ${key}`, annotation: "Solve each equation and add." }
           ],
           hints: ["Equilibrium means the sum of the forces is $\\langle 0, 0 \\rangle$."]
         });

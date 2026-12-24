@@ -124,18 +124,36 @@ interface CorrMission {
   prompt: string;
   wantPick: string;
   choices: readonly string[];
-  /** Three sample correlation values for plots A, B, C shown in the stage. */
-  plots: readonly { id: string; r: number; pts: ReadonlyArray<readonly [number, number]> }[];
+  /** Dots for plots A, B, C. The correlation shown is always calculated from the dots on screen. */
+  plots: readonly { id: string; pts: ReadonlyArray<readonly [number, number]> }[];
 }
-const CORR_MISSIONS: readonly CorrMission[] = [
+type Pts = ReadonlyArray<readonly [number, number]>;
+/** Least-squares line and correlation of a set of dots. */
+export function fitOf(pts: Pts): { line: (x: number) => number; r: number } {
+  const n = pts.length;
+  const mx = pts.reduce((t, [x]) => t + x, 0) / n;
+  const my = pts.reduce((t, [, y]) => t + y, 0) / n;
+  const sxx = pts.reduce((t, [x]) => t + (x - mx) ** 2, 0);
+  const syy = pts.reduce((t, [, y]) => t + (y - my) ** 2, 0);
+  const sxy = pts.reduce((t, [x, y]) => t + (x - mx) * (y - my), 0);
+  return { line: (x) => my + (sxy / sxx) * (x - mx), r: sxy / Math.sqrt(sxx * syy) };
+}
+/** Dots on screen: the slider moves Plot C's middle dot `dy / 2` above or below its line. */
+export function shownPts(plots: readonly { id: string; pts: Pts }[], idx: number, dy: number): Pts {
+  const pts = plots[idx]!.pts;
+  if (idx !== 2) return pts;
+  const { line } = fitOf(pts);
+  return pts.map(([x, y], i) => (i === 2 ? ([x, line(x) + dy * 0.5] as const) : ([x, y] as const)));
+}
+export const CORR_MISSIONS: readonly CorrMission[] = [
   {
     prompt: "Mission 1: Compare the three scatterplots A, B, C and order them from STRONGEST to WEAKEST linear correlation (by |r|).",
     wantPick: "A, C, B",
     choices: ["A, B, C", "A, C, B", "C, A, B"],
     plots: [
-      { id: "A", r: 0.96, pts: [[1, 1.2], [2, 2.0], [3, 2.9], [4, 4.1], [5, 4.8]] },
-      { id: "B", r: 0.28, pts: [[1, 3.8], [2, 1.5], [3, 4.2], [4, 2.1], [5, 4.5]] },
-      { id: "C", r: -0.78, pts: [[1, 4.4], [2, 3.2], [3, 3.4], [4, 1.8], [5, 1.2]] }
+      { id: "A", pts: [[1, 1.5], [2, 1.6], [3, 3.0], [4, 4.4], [5, 4.5]] },
+      { id: "B", pts: [[1, 3.4], [2, 1.0], [3, 3.0], [4, 5.0], [5, 2.6]] },
+      { id: "C", pts: [[1, 5.0], [2, 2.7], [3, 3.0], [4, 3.3], [5, 1.0]] }
     ]
   },
   {
@@ -143,9 +161,9 @@ const CORR_MISSIONS: readonly CorrMission[] = [
     wantPick: "B, A, C",
     choices: ["A, B, C", "B, A, C", "C, B, A"],
     plots: [
-      { id: "A", r: 0.65, pts: [[1, 1.8], [2, 2.9], [3, 2.2], [4, 3.7], [5, 4.2]] },
-      { id: "B", r: -0.95, pts: [[1, 4.9], [2, 3.9], [3, 3.1], [4, 2.0], [5, 1.1]] },
-      { id: "C", r: -0.15, pts: [[1, 2.5], [2, 4.1], [3, 1.6], [4, 3.8], [5, 2.2]] }
+      { id: "A", pts: [[1, 2.5], [2, 1.0], [3, 3.0], [4, 5.0], [5, 3.5]] },
+      { id: "B", pts: [[1, 4.5], [2, 4.5], [3, 3.0], [4, 1.5], [5, 1.5]] },
+      { id: "C", pts: [[1, 4.3], [2, 1.2], [3, 3.0], [4, 4.8], [5, 1.7]] }
     ]
   },
   {
@@ -153,9 +171,9 @@ const CORR_MISSIONS: readonly CorrMission[] = [
     wantPick: "C, B, A",
     choices: ["A, B, C", "B, C, A", "C, B, A"],
     plots: [
-      { id: "A", r: 0.22, pts: [[1, 2.0], [2, 4.2], [3, 1.5], [4, 3.9], [5, 3.0]] },
-      { id: "B", r: 0.72, pts: [[1, 1.6], [2, 2.8], [3, 2.4], [4, 3.9], [5, 4.4]] },
-      { id: "C", r: -0.92, pts: [[1, 4.8], [2, 3.7], [3, 3.2], [4, 2.1], [5, 1.3]] }
+      { id: "A", pts: [[1, 1.7], [2, 4.6], [3, 3.0], [4, 1.4], [5, 4.3]] },
+      { id: "B", pts: [[1, 0.9], [2, 3.7], [3, 3.0], [4, 2.3], [5, 5.1]] },
+      { id: "C", pts: [[1, 5.1], [2, 3.4], [3, 3.0], [4, 2.6], [5, 0.9]] }
     ]
   }
 ];
@@ -189,14 +207,15 @@ export const u7m2 = defineLab<CorrState>({
           {task.plots.map((pl, idx) => {
             const ox = 20 + idx * 218;
             const P = plane(0, 6, 0, 6, { x: ox, y: 26, w: 200, h: 190, px: 20, py: 18, gx: 2, gy: 2, labels: false });
-            const lineF = pl.r >= 0 ? (x: number) => 0.75 * x + 0.8 : (x: number) => -0.75 * x + 5.2;
+            const lineF = fitOf(pl.pts).line;
+            const dots = shownPts(task.plots, idx, s.dy);
+            const r = fitOf(dots).r;
             return (
               <g key={pl.id}>
-                <Txt x={ox + 100} y={20} size={13} weight={700}>{`Plot ${pl.id} (r = ${pl.r.toFixed(2)})`}</Txt>
+                <Txt x={ox + 100} y={20} size={13} weight={700}>{`Plot ${pl.id} (r = ${r.toFixed(2)})`}</Txt>
                 {P.el}
                 <Curve f={lineF} x0={0.5} x1={5.5} y0={0} y1={6} P={P} tone={TONE.secondary} dashed width={2} />
-                {pl.pts.map(([x, y], pi) => {
-                  const yVal = idx === 2 && pi === 2 ? Math.max(0.5, Math.min(5.5, lineF(x) + s.dy * 0.5)) : y;
+                {dots.map(([x, yVal], pi) => {
                   return (
                     <g key={pi}>
                       <line x1={P.X(x)} y1={P.Y(lineF(x))} x2={P.X(x)} y2={P.Y(yVal)} stroke={TONE.error} stroke-width={1.5} />
@@ -204,12 +223,12 @@ export const u7m2 = defineLab<CorrState>({
                     </g>
                   );
                 })}
-                <Txt x={ox + 100} y={232} size={11} tone="var(--text-muted)">{`|r| = ${Math.abs(pl.r).toFixed(2)}`}</Txt>
+                <Txt x={ox + 100} y={232} size={11} tone="var(--text-muted)">{`|r| = ${Math.abs(r).toFixed(2)}`}</Txt>
               </g>
             );
           })}
-          <Txt x={340} y={266} size={12}>
-            {`Residual demo on Plot C middle dot: Actual - Predicted = ${s.dy * 0.5 >= 0 ? `+${fmt(s.dy * 0.5)}` : fmt(s.dy * 0.5)} (${s.dy > 0 ? "above line" : s.dy < 0 ? "below line" : "on line"})`}
+          <Txt x={340} y={268} size={12}>
+            {`Plot C middle dot: Actual - Predicted = ${s.dy * 0.5 >= 0 ? `+${fmt(s.dy * 0.5)}` : fmt(s.dy * 0.5)} (${s.dy > 0 ? "above line" : s.dy < 0 ? "below line" : "on line"})`}
           </Txt>
           <Txt x={340} y={296} size={13} weight={700} tone={ok ? TONE.primary : s.pick ? TONE.error : "var(--text-muted)"}>
             {s.pick ? `Order chosen: ${s.pick} ${ok ? "✓" : "✗"}` : "Pick strongest-to-weakest order below"}

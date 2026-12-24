@@ -274,7 +274,7 @@ export const u2s2: SkillGen = {
               { why: "y0", tag: "answered_intermediate_value", trace: "Reported the $y$-coordinate of the given point.", recipe: "stop-early" },
               { why: "b0", tag: "rate_of_change_vs_value", trace: "Reported the $y$-intercept of the given line.", recipe: "read-input" }
             ],
-            stem: `In the standard $(x, y)$ coordinate plane, line $\\ell$ has the equation $y = ${slopeTex(q.p, q.q)}x ${q.b0 < 0 ? "-" : "+"} ${Math.abs(q.b0)}$. A second line is perpendicular to $\\ell$ and passes through the point $(${x0}, ${q.y0})$. What is the $y$-coordinate of the point where the second line crosses the $y$-axis?`,
+            stem: `In the standard $(x, y)$ coordinate plane, line $\\ell$ has the equation $y = ${slopeTex(q.p, q.q)}x${q.b0 === 0 ? "" : ` ${q.b0 < 0 ? "-" : "+"} ${Math.abs(q.b0)}`}$. A second line is perpendicular to $\\ell$ and passes through the point $(${x0}, ${q.y0})$. What is the $y$-coordinate of the point where the second line crosses the $y$-axis?`,
             solution: [
               { latex: `m_\\perp = ${slopeTex(-q.q, q.p)}`, annotation: "A perpendicular slope is the negative reciprocal." },
               { latex: `${q.y0} = ${slopeTex(-q.q, q.p)}(${x0}) + b`, annotation: "Substitute the point into $y = mx + b$." },
@@ -302,8 +302,8 @@ export const u2s2: SkillGen = {
           ],
           stem: `In the standard $(x, y)$ coordinate plane, a line is given by the equation $${stdTex(q.a, q.b, q.c)}$. What is the slope of the line?`,
           solution: [
-            { latex: `${q.b === 1 ? "" : q.b}y = ${term(-q.a, "x")} + ${q.c}`, annotation: "Isolate the $y$ term." },
-            { latex: `y = ${key}x + ${q.c / q.b}`, annotation: "Divide by the $y$ coefficient; the slope is the coefficient of $x$." }
+            { latex: `${q.b === 1 ? "" : q.b}y = ${lin(-q.a, q.c)}`, annotation: "Isolate the $y$ term." },
+            { latex: `y = ${lin(key, q.c / q.b)}`, annotation: "Divide by the $y$ coefficient; the slope is the coefficient of $x$." }
           ],
           hints: ["Rewrite the equation as $y = mx + b$."]
         });
@@ -533,7 +533,7 @@ export const u2s4: SkillGen = {
               { why: "diff", tag: "wrong_target_quantity", trace: "Subtracted the two unknowns instead of adding them.", recipe: "wrong-operation" },
               { why: "prod", tag: "wrong_target_quantity", trace: "Multiplied the two unknowns instead of adding them.", recipe: "wrong-base" }
             ],
-            stem: `If $${lin(q.a1, 0)} + ${q.b1}y = ${q.c1}$ and $${term(q.k - q.a1, "x")} + ${q.k - q.b1}y = ${q.c2}$, what is the value of $x + y$?`,
+            stem: `If $${xy(q.a1, q.b1)} = ${q.c1}$ and $${xy(q.k - q.a1, q.k - q.b1)} = ${q.c2}$, what is the value of $x + y$?`,
             solution: [
               { latex: `${q.k}x + ${q.k}y = ${q.c1 + q.c2}`, annotation: "Add the two equations; the coefficients of $x$ and $y$ become equal." },
               { latex: `x + y = ${key}`, annotation: `Divide by ${q.k}. There is no need to solve for $x$ and $y$ separately.` }
@@ -623,7 +623,7 @@ export const u2s4: SkillGen = {
           const q = { sys: "linear", kind, a: q0.a, b: q0.b, c: q0.c, a2: kind === "one" ? q0.m * q0.a + q0.e * (q0.b > 0 ? 1 : -1) : q0.m * q0.a, b2: q0.m * q0.b, c2: kind === "one" ? q0.m * q0.c : c2 };
           if (kind === "none" && q0.m * q0.c === c2) return null;
           if (kind === "one" && q.a2 * q.b === q.b2 * q.a) return null;
-          const eq = (a: number, b: number, c: number): string => `${term(a, "x")} ${b < 0 ? "-" : "+"} ${Math.abs(b) === 1 ? "" : Math.abs(b)}y = ${c}`;
+          const eq = (a: number, b: number, c: number): string => `${a === 0 ? term(b, "y") : xy(a, b)} = ${c}`;
           const keyText = COUNT_LABELS[kind];
           return textDraft({
             variant: "count", level: 3, steps: 2, closer: "howmany", kind: "label", keyText, params: q, errs: s4Count, fade: true,
@@ -660,9 +660,9 @@ export const u2s4: SkillGen = {
             { why: "consts", tag: "no_solution_vs_infinite_swap", trace: "Scaled the $x$ coefficient by the ratio of the constants.", recipe: "wrong-base" },
             { why: "negKey", tag: "slope_perpendicular_sign", trace: "Matched the ratio with the wrong sign.", recipe: "sign-slip" }
           ],
-          stem: `In the system $${term(q.a, "x")} + ${q.b}y = ${q.c}$ and $kx + ${q.l}y = ${q.d}$, $k$ is a constant. For what value of $k$ does the system have no solution?`,
+          stem: `In the system $${xy(q.a, q.b)} = ${q.c}$ and $kx ${q.l < 0 ? "-" : "+"} ${term(Math.abs(q.l), "y")} = ${q.d}$, $k$ is a constant. For what value of $k$ does the system have no solution?`,
           solution: [
-            { latex: `\\frac{k}{${q.a}} = \\frac{${q.l}}{${q.b}}`, annotation: "No solution means the lines are parallel: the $x$ and $y$ coefficients are proportional but the constants are not." },
+            { latex: `${q.a === 1 ? "k" : `\\frac{k}{${q.a}}`} = \\frac{${q.l}}{${q.b}}`, annotation: "No solution means the lines are parallel: the $x$ and $y$ coefficients are proportional but the constants are not." },
             { latex: `k = ${key}`, annotation: `The $y$ coefficient is multiplied by ${q.l / q.b}, so $k$ is ${q.a} times ${q.l / q.b}.` }
           ],
           hints: ["Parallel lines have the same slope but different intercepts."]

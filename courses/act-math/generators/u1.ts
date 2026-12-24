@@ -2,7 +2,7 @@
 import { Rational } from "@vdm/math-kernel";
 import { R, enough, enoughRecipes, faded, gcd, metaOf, numKey, sample, scaffold, textKey, tracesMatch, wrongsOf, type Draft, type SkillGen } from "./kit.ts";
 import { attempt, numDraft, readItem, told } from "./build.ts";
-import { exact, nonzero } from "./util.ts";
+import { exact, nonzero, num, par } from "./util.ts";
 
 const ord = (n: number): string => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
 const money = (n: number | Rational): string => `\\$${typeof n === "number" ? n : n.n.toString()}`;
@@ -69,8 +69,8 @@ export const u1s1: SkillGen = {
           stem: `When $\\frac{${q.a}}{${q.d}}$ is written as a decimal, its digits repeat. What is the sum of the first ${q.n} digits to the right of the decimal point?`,
           solution: [
             { latex: `\\frac{${q.a}}{${q.d}} = 0.\\overline{${c.join("")}}`, annotation: `The block has ${L} digits, and their sum is ${addUp(c)}.` },
-            { latex: `${q.n} = ${f}(${L}) + ${m}`, annotation: `The first ${q.n} digits are ${f} full blocks and ${m} extra ${m === 1 ? "digit" : "digits"} from the start of the block.` },
-            { latex: `${f}(${addUp(c)}) + ${extra} = ${key}`, annotation: "Add the full blocks and the extra digits." }
+            { latex: `${q.n} = ${f}(${L})${m === 0 ? "" : ` + ${m}`}`, annotation: `The first ${q.n} digits are ${m === 0 ? `exactly ${f} full blocks` : `${f} full blocks and ${m} extra ${m === 1 ? "digit" : "digits"} from the start of the block`}.` },
+            { latex: `${f}(${addUp(c)})${m === 0 ? "" : ` + ${extra}`} = ${key}`, annotation: m === 0 ? "Multiply the number of blocks by the sum of one block." : "Add the full blocks and the extra digits." }
           ],
           hints: ["Find the repeating block and add its digits.", `How many full blocks fit in ${q.n} digits, and how many digits are left over?`]
         });
@@ -161,10 +161,10 @@ export const u1s2: SkillGen = {
           stem: `If $${map.x}$ is ${px === 1 ? "an odd" : "an even"} integer and $${map.y}$ is an integer, which of the following must be ${target === 1 ? "odd" : "even"}?`,
           variant: "parity", level: 3, steps: 2, closer: "which", mode: "expression", recipeExempt: true, answer: q.key, choices,
           solution: [
-            { annotation: `Test both a ${px === 1 ? "odd" : "even"} $${map.x}$ with an even $${map.y}$ and with an odd $${map.y}$.` },
+            { annotation: `Test an ${px === 1 ? "odd" : "even"} $${map.x}$ with an even $${map.y}$, then with an odd $${map.y}$.` },
             { latex: q.key, annotation: `Only this expression is always ${target === 1 ? "odd" : "even"}.` }
           ],
-          hints: ["Try y = 0 and y = 1 in every choice before you commit."], params: { variant: "parity", ...q }
+          hints: [`Try $${map.y} = 0$ and $${map.y} = 1$ in every choice before you commit.`], params: { variant: "parity", ...q }
         };
       }, () => ({
         stem: "If $x$ is an odd integer and $y$ is an integer, which of the following must be odd?", variant: "parity", level: 3, steps: 2, closer: "which", mode: "expression", recipeExempt: true, answer: "x + 2y",
@@ -359,14 +359,14 @@ export const u1s4: SkillGen = {
         : `On a scale drawing, 1 inch represents ${m} feet. A hallway is ${d} inches long on the drawing. How many feet long is the actual hallway?`;
       return {
         stem, variant: "scale", level: 2, steps: 2, closer: "howmany", mode: "numeric", modeling: true, answer: String(key), choices,
-        solution: [{ latex: `\\frac{1\\text{ in}}{${m}\\text{ ft}} = \\frac{x}{${ask === "drawing" ? L : "x"}}`, annotation: "Set up the scale as a proportion with matching units." }, { annotation: `The answer is ${key}.` }],
+        solution: [{ latex: `\\frac{1\\text{ in}}{${m}\\text{ ft}} = ${ask === "drawing" ? `\\frac{x}{${L}}` : `\\frac{${d}}{x}`}`, annotation: "Set up the scale as a proportion with matching units." }, { annotation: `The answer is ${key}.` }],
         hints: ["Write the scale as a fraction with inches on top and feet on the bottom."],
         wordScaffold: scaffold({
           target: ask === "drawing" ? "the length on the drawing" : "the actual length", units: ask === "drawing" ? "inches" : "feet",
           clues: [{ text: `1 inch represents ${m} feet`, role: "rate", math: `1\\text{ in}=${m}\\text{ ft}` }, { text: ask === "drawing" ? `${L} feet long` : `${d} inches long on the drawing`, role: "given", math: String(ask === "drawing" ? L : d) }],
           variable: { good: ask === "drawing" ? "$x$ = inches on the drawing" : "$x$ = feet in real life", bad: "$x$ = the scale" },
           anchor: { prompt: "How many feet do 2 inches represent?", answer: String(2 * m) },
-          translation: [{ english: "scale", math: `\\frac{1}{${m}}` }, { english: "set equal", math: "\\frac{x}{L}" }],
+          translation: [{ english: "scale", math: `\\frac{1}{${m}}` }, { english: "set equal", math: ask === "drawing" ? `\\frac{x}{${L}}` : `\\frac{${d}}{x}` }],
           model: { canonical: `${key}`, latex: String(key) }, sanity: { q: "Is the drawing smaller than the real object?", a: "yes" }
         }),
         params: { variant: "scale", ...q }
@@ -433,8 +433,8 @@ export const u1s5: SkillGen = {
         ]) };
         if (!enoughRecipes(choices)) return null;
         const steps = [
-          { latex: `${P} \\times ${1 + p / 100} = ${P * (1 + p / 100)}`, annotation: `Increase by ${p}%: multiply by 1 plus the percent.` },
-          { latex: `${P * (1 + p / 100)} \\times ${1 - qq / 100}`, annotation: `Decrease by ${qq}%: multiply by 1 minus the percent.` },
+          { latex: `${P} \\times ${num(1 + p / 100)} = ${num(P * (1 + p / 100))}`, annotation: `Increase by ${p}%: multiply by 1 plus the percent.` },
+          { latex: `${num(P * (1 + p / 100))} \\times ${num(1 - qq / 100)}`, annotation: `Decrease by ${qq}%: multiply by 1 minus the percent.` },
           { annotation: `The final price is ${money(key)}.` }
         ];
         return {
@@ -443,11 +443,11 @@ export const u1s5: SkillGen = {
           hints: ["Two percent changes in a row multiply."],
           wordScaffold: scaffold({
             target: "the final price", units: "dollars",
-            clues: [{ text: `raised by ${p}%`, role: "change 1", math: `\\times${1 + p / 100}` }, { text: `lowered by ${qq}%`, role: "change 2", math: `\\times${1 - qq / 100}` }, { text: `original price ${money(P)}`, role: "start", math: String(P) }],
+            clues: [{ text: `raised by ${p}%`, role: "change 1", math: `\\times${num(1 + p / 100)}` }, { text: `lowered by ${qq}%`, role: "change 2", math: `\\times${num(1 - qq / 100)}` }, { text: `original price ${money(P)}`, role: "start", math: String(P) }],
             variable: { good: "$f$ = final price", bad: "$f$ = total percent change" },
             anchor: { prompt: "What is a 10% increase on $100?", answer: "110" },
-            translation: [{ english: "start", math: String(P) }, { english: "times each factor", math: `\\times${1 + p / 100}\\times${1 - qq / 100}` }],
-            model: { canonical: `${P}*${1 + p / 100}*${1 - qq / 100}`, latex: `${P}(${1 + p / 100})(${1 - qq / 100})` }, sanity: { q: "Is the answer below the first new price?", a: "yes" }
+            translation: [{ english: "start", math: String(P) }, { english: "times each factor", math: `\\times${num(1 + p / 100)}\\times${num(1 - qq / 100)}` }],
+            model: { canonical: `${P}*${num(1 + p / 100)}*${num(1 - qq / 100)}`, latex: `${P}(${num(1 + p / 100)})(${num(1 - qq / 100)})` }, sanity: { q: "Is the answer below the first new price?", a: "yes" }
           }),
           params: { variant: "chain", ...q }
         };
@@ -643,7 +643,7 @@ export const u1s7: SkillGen = {
         return {
           stem: `What is the sum of all values of $x$ that satisfy the equation $${lhs} = ${b}$?`,
           variant: "abs", level: 4, steps: 3, closer: "what", mode: "numeric", answer: String(key), choices,
-          solution: [{ annotation: "An absolute-value equation has two cases." }, { latex: `x = ${a} + ${b / pp}\\ \\text{or}\\ x = ${a} - ${b / pp}`, annotation: "Solve both." }, { latex: `${a + b / pp} + ${a - b / pp} = ${key}`, annotation: "Add the two solutions." }],
+          solution: [{ annotation: "An absolute-value equation has two cases." }, { latex: `x = ${a} + ${b / pp}\\ \\text{or}\\ x = ${a} - ${b / pp}`, annotation: "Solve both." }, { latex: `${a + b / pp} + ${par(a - b / pp)} = ${key}`, annotation: "Add the two solutions." }],
           hints: ["Solve both the positive and negative cases."], params: { variant: "abs", ...q }
         };
       }, () => {

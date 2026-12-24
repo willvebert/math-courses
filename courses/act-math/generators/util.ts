@@ -1,5 +1,21 @@
 /** Small helpers shared by the Unit 4+ generators. */
 export const sgn = (n: number): string => (n < 0 ? "-" : "+");
+/** A number as it goes after an operator: `(-3)` or `3`. */
+export const par = (n: number): string => (n < 0 ? `(${n})` : String(n));
+/** A decimal without floating-point dust: `880`, never `880.0000000000001`. */
+export const num = (v: number): string => String(Number(v.toFixed(10)));
+/** Signed sum of terms: `[[4, ""], [-6, "i"], [1, "i^2"]]` becomes `4 - 6i + i^2`. Zero terms drop out. */
+export const sumTex = (terms: ReadonlyArray<readonly [number, string]>): string => {
+  const out = terms
+    .filter(([c]) => c !== 0)
+    .map(([c, v], i) => `${i === 0 ? (c < 0 ? "-" : "") : c < 0 ? " - " : " + "}${v && Math.abs(c) === 1 ? v : `${Math.abs(c)}${v}`}`)
+    .join("");
+  return out || "0";
+};
+/** `n/d` as a stacked fraction, or just `n` when `d` is 1. */
+export const over = (n: number, d: number): string => (d === 1 ? String(n) : `\\frac{${n}}{${d}}`);
+/** `(n/d)^e = n^e/d^e`, without a denominator of 1. */
+export const powRatio = (n: number, d: number, e: number): string => `${d === 1 ? n : `\\left(\\frac{${n}}{${d}}\\right)`}^${e} = ${over(n ** e, d ** e)}`;
 /** `a x + b` text. */
 export const lin = (a: number, b: number, v = "x"): string => {
   const head = a === 1 ? v : a === -1 ? `-${v}` : `${a}${v}`;

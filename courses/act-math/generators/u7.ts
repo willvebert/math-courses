@@ -2,7 +2,7 @@
 import { Rational } from "@vdm/math-kernel";
 import { tex, tracesMatch, type SkillGen } from "./kit.ts";
 import { attempt, money, numDraft, readItem, textDraft, told } from "./build.ts";
-import { exact, nonzero } from "./util.ts";
+import { exact, nonzero, par } from "./util.ts";
 
 const choose = (n: number, k: number): number => { let r = 1; for (let i = 1; i <= k; i++) r = (r * (n - k + i)) / i; return Math.round(r); };
 const perm = (n: number, k: number): number => { let r = 1; for (let i = 0; i < k; i++) r *= n - i; return r; };
@@ -196,7 +196,7 @@ export const u7s2: SkillGen = {
           stem: `A line of best fit for a data set is $\\hat{y} = ${q.m}x ${q.b < 0 ? "-" : "+"} ${Math.abs(q.b)}$. For the data point $(${q.x}, ${q.y})$, what is the residual?`,
           solution: [
             { latex: `\\hat{y} = ${q.m}(${q.x}) ${q.b < 0 ? "-" : "+"} ${Math.abs(q.b)} = ${pred}`, annotation: "Find the predicted value." },
-            { latex: `${q.y} - ${pred} = ${key}`, annotation: "Residual = actual value minus predicted value." }
+            { latex: `${q.y} - ${par(pred)} = ${key}`, annotation: "Residual = actual value minus predicted value." }
           ],
           hints: ["Residual = actual − predicted."]
         });
@@ -216,7 +216,7 @@ export const u7s2: SkillGen = {
             { why: "swap", tag: "residual_sign_reversed", trace: "Multiplied the intercept and added the slope.", recipe: "wrong-side" },
             { why: "scaled", tag: "residual_sign_reversed", trace: "Multiplied the sum of the intercept and slope by the input.", recipe: "wrong-operation" }
           ],
-          stem: `A model for a data set predicts the ${yn} $\\hat{y}$ from the ${xn} $x$ by the equation $\\hat{y} = ${q.a} ${q.b < 0 ? "-" : "+"} ${Math.abs(q.b)}x$. What is the value that the model predicts for $\\hat{y}$ when $x = ${q.n}$?`,
+          stem: `A model for a data set predicts the ${yn} $\\hat{y}$ from the ${xn} $x$ by the equation $\\hat{y} = ${q.a} ${q.b < 0 ? "-" : "+"} ${Math.abs(q.b) === 1 ? "" : Math.abs(q.b)}x$. What is the value that the model predicts for $\\hat{y}$ when $x = ${q.n}$?`,
           solution: [{ latex: `${q.a} ${q.b < 0 ? "-" : "+"} ${Math.abs(q.b)}(${q.n}) = ${key}`, annotation: "Substitute the value of $x$ into the equation." }],
           hints: ["The intercept is added once; the slope multiplies $x$."]
         });
@@ -235,7 +235,7 @@ export const u7s2: SkillGen = {
             { why: "inter", tag: "wrong_target_quantity", trace: "Reported the intercept.", recipe: "wrong-base" },
             { why: "sq", tag: "residual_sign_reversed", trace: "Multiplied the slope by the square of the increase.", recipe: "not-powered" }
           ],
-          stem: `A linear model predicts the ${yn} $\\hat{y}$ from the ${xn} $x$ by $\\hat{y} = ${q.a} ${q.b < 0 ? "-" : "+"} ${Math.abs(q.b)}x$. What is the change in the predicted ${yn} when $x$ increases by ${q.k}?`,
+          stem: `A linear model predicts the ${yn} $\\hat{y}$ from the ${xn} $x$ by $\\hat{y} = ${q.a} ${q.b < 0 ? "-" : "+"} ${Math.abs(q.b) === 1 ? "" : Math.abs(q.b)}x$. What is the change in the predicted ${yn} when $x$ increases by ${q.k}?`,
           solution: [{ latex: `${q.b}(${q.k}) = ${key}`, annotation: "The slope is the change in the prediction for each unit of $x$; multiply it by the increase." }],
           hints: ["The slope tells you the change in $\\hat{y}$ for each 1-unit change in $x$."]
         });
@@ -303,13 +303,15 @@ const s3Conc = {
 };
 const concKey = (q: any): string => `The percent of all voters in ${CITIES[q.c]} who support the measure is likely close to ${q.p}%, but may differ.`;
 const COIN = {
-  convincing: { key: "A result this far from 50 heads is unlikely for a fair coin, so it is evidence that the coin may be unfair.", wrong: { notEvidence: "A result like this is common for a fair coin, so it is not evidence that the coin is unfair.", proves: "The result proves that the coin is unfair.", moreHeads: "The coin must be unfair, because it landed on heads more often than tails." } },
-  ordinary: { key: "A result this close to 50 heads is common for a fair coin, so it is not convincing evidence that the coin is unfair.", wrong: { evidence: "A result this far from 50 heads is unlikely for a fair coin, so it is evidence that the coin may be unfair.", proves: "The result proves that the coin is unfair.", moreHeads: "The coin must be unfair, because it landed on heads more often than tails." } }
+  convincing: { key: "A result this far from HEADS heads is unlikely for a fair coin, so it is evidence that the coin may be unfair.", wrong: { notEvidence: "A result like this is common for a fair coin, so it is not evidence that the coin is unfair.", proves: "The result proves that the coin is unfair.", moreHeads: "The coin must be unfair, because it landed on heads more often than tails." } },
+  ordinary: { key: "A result this close to HEADS heads is common for a fair coin, so it is not convincing evidence that the coin is unfair.", wrong: { evidence: "A result this far from HEADS heads is unlikely for a fair coin, so it is evidence that the coin may be unfair.", proves: "The result proves that the coin is unfair.", moreHeads: "The coin must be unfair, because it landed on heads more often than tails." } }
 };
+/** A coin statement with the number of heads that is typical for this question. */
+const coinText = (text: string, q: any): string => text.replace("HEADS", String(q.n / 2));
 const coinKind = (q: any): "convincing" | "ordinary" => ((q.k - q.n / 2) / (Math.sqrt(q.n) / 2) >= 2 ? "convincing" : "ordinary");
 const s3Coin: Record<string, (q: any) => string> = {
-  notEvidence: () => COIN.convincing.wrong.notEvidence,
-  evidence: () => COIN.ordinary.wrong.evidence,
+  notEvidence: (q) => coinText(COIN.convincing.wrong.notEvidence, q),
+  evidence: (q) => coinText(COIN.ordinary.wrong.evidence, q),
   proves: () => COIN.convincing.wrong.proves,
   moreHeads: () => COIN.convincing.wrong.moreHeads
 };
@@ -347,7 +349,7 @@ export const u7s3: SkillGen = {
       const k = Math.round(z0.n / 2 + z0.z * (Math.sqrt(z0.n) / 2));
       const q = { n: z0.n, k };
       const kind = coinKind(q);
-      const key = COIN[kind].key;
+      const key = coinText(COIN[kind].key, q);
       const names = Object.keys(COIN[kind].wrong);
       const errs = Object.fromEntries(names.map((nm) => [nm, s3Coin[nm]!]));
       const recipeOf: Record<string, "rule-almost-right" | "overgeneralize" | "wrong-base"> = { notEvidence: "rule-almost-right", evidence: "rule-almost-right", proves: "overgeneralize", moreHeads: "wrong-base" };
@@ -366,7 +368,7 @@ export const u7s3: SkillGen = {
     if (variant === "conclusion") return keyText === concKey(q) && tracesMatch(p, s3Conc);
     const kind = coinKind(q);
     const names = Object.keys(COIN[kind].wrong);
-    return keyText === COIN[kind].key && tracesMatch(p, Object.fromEntries(names.map((nm) => [nm, s3Coin[nm]!])));
+    return keyText === coinText(COIN[kind].key, q) && tracesMatch(p, Object.fromEntries(names.map((nm) => [nm, s3Coin[nm]!])));
   }
 };
 

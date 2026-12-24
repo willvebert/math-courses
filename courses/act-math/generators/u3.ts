@@ -1,6 +1,7 @@
 /** Unit 3 generators: expressions, quadratics, parabolas, polynomials, radical and rational equations, binomials, complex numbers. */
 import { tracesMatch, metaOf, type SkillGen } from "./kit.ts";
 import { attempt, cx, evalPoly, numDraft, polyTex, polyVerify, ratio, readItem, textDraft } from "./build.ts";
+import { par, sumTex } from "./util.ts";
 
 const lin = (a: number, b: number, v = "x"): string => {
   const head = a === 1 ? v : a === -1 ? `-${v}` : `${a}${v}`;
@@ -120,7 +121,7 @@ export const u3s1: SkillGen = {
         ],
         stem: `Which of the following is equivalent to $(${lin(1, q.a)})(${lin(1, q.b)}) - (${lin(1, -q.a)})(${lin(1, -q.b)})$?`,
         solution: [
-          { latex: `(x^2 + ${q.a + q.b}x + ${q.a * q.b}) - (x^2 - ${q.a + q.b}x + ${q.a * q.b})`, annotation: "Expand each product." },
+          { latex: `(${polyTex([1, q.a + q.b, q.a * q.b])}) - (${polyTex([1, -(q.a + q.b), q.a * q.b])})`, annotation: "Expand each product." },
           { latex: polyTex(opsArr.key!(q)), annotation: "Subtract every term of the second product, then combine." }
         ],
         hints: ["Put the second product in parentheses and distribute the minus sign to every term."]
@@ -234,7 +235,7 @@ export const u3s2: SkillGen = {
           ],
           stem: `In the equation $${q.a === 1 ? "" : q.a}x^2 ${b < 0 ? "-" : "+"} ${Math.abs(b)}x + k = 0$, $k$ is a constant. What is the value of $k$ for which the equation has exactly one real solution?`,
           solution: [
-            { latex: `b^2 - 4ac = ${b}^2 - 4(${q.a})k = 0`, annotation: "Exactly one real solution means the discriminant is zero." },
+            { latex: `b^2 - 4ac = ${par(b)}^2 - 4(${q.a})k = 0`, annotation: "Exactly one real solution means the discriminant is zero." },
             { latex: `k = ${k}`, annotation: `Solve for $k$: ${b * b} = ${4 * q.a}k.` }
           ],
           hints: ["The discriminant is $b^2 - 4ac$."]
@@ -362,7 +363,7 @@ export const u3s3: SkillGen = {
         { why: "aT", tag: "answered_intermediate_value", trace: "Multiplied the leading coefficient by the time, not by its square.", recipe: "not-powered" },
         { why: "atOne", tag: "wrong_target_quantity", trace: "Evaluated the height at 1 second.", recipe: "wrong-side" }
       ],
-      stem: `The height, in feet, of a ${q.obj} $t$ seconds after it is ${q.verb} is given by $h(t) = -${q.a}t^2 + ${2 * q.a * q.T}t$. What is the maximum height, in feet, that the ball reaches?`,
+      stem: `The height, in feet, of ${q.obj === "arrow" ? "an" : "a"} ${q.obj} $t$ seconds after it is ${q.verb} is given by $h(t) = -${q.a}t^2 + ${2 * q.a * q.T}t$. What is the maximum height, in feet, that the ${q.obj} reaches?`,
       solution: [
         { latex: `t = -\\frac{b}{2a} = \\frac{${2 * q.a * q.T}}{${2 * q.a}} = ${q.T}`, annotation: "The maximum occurs at the vertex." },
         { latex: `h(${q.T}) = ${q.a * q.T * q.T}`, annotation: "Substitute that time to get the height." }
@@ -430,7 +431,7 @@ export const u3s4: SkillGen = {
           ],
           stem: `In the polynomial $x^3 ${q.a < 0 ? "-" : "+"} ${Math.abs(q.a) === 1 ? "" : Math.abs(q.a)}x^2 + kx ${c < 0 ? "-" : "+"} ${Math.abs(c)}$, $k$ is a constant. If $${lin(1, -q.r)}$ is a factor of the polynomial, what is the value of $k$?`,
           solution: [
-            { latex: `p(${q.r}) = ${q.r}^3 + ${q.a}(${q.r})^2 + k(${q.r}) + ${c} = 0`, annotation: "If $x - r$ is a factor, then $p(r) = 0$." },
+            { latex: `p(${q.r}) = ${par(q.r)}^3 ${q.a < 0 ? "-" : "+"} ${Math.abs(q.a) === 1 ? "" : Math.abs(q.a)}(${q.r})^2 + k(${q.r}) ${c < 0 ? "-" : "+"} ${Math.abs(c)} = 0`, annotation: "If $x - r$ is a factor, then $p(r) = 0$." },
             { latex: `k = ${q.k}`, annotation: "Solve for $k$." }
           ],
           hints: ["A factor $x - r$ means $r$ is a zero of the polynomial."]
@@ -704,7 +705,7 @@ export const u3s7: SkillGen = {
           ],
           stem: `What is the product $(${cx(q.a, q.b)})(${cx(q.c, q.d)})$, where $i = \\sqrt{-1}$?`,
           solution: [
-            { latex: `${q.a * q.c} + ${q.a * q.d}i + ${q.b * q.c}i + ${q.b * q.d}i^2`, annotation: "Multiply every term by every term." },
+            { latex: sumTex([[q.a * q.c, ""], [q.a * q.d, "i"], [q.b * q.c, "i"], [q.b * q.d, "i^2"]]), annotation: "Multiply every term by every term." },
             { latex: key, annotation: "Replace $i^2$ with $-1$ and combine the real parts and the imaginary parts." }
           ],
           hints: ["Remember that $i^2 = -1$."]
