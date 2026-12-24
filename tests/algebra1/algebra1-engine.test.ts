@@ -119,8 +119,8 @@ describe("Algebra 1 v2 config & curriculum", () => {
     }
   });
 
-  it("includes all 14 canonical watch-out labels and 5 refresher drawers", () => {
-    expect(Object.keys(WATCHOUT_LABELS)).toHaveLength(14);
+  it("includes all 16 canonical watch-out labels and 5 refresher drawers", () => {
+    expect(Object.keys(WATCHOUT_LABELS)).toHaveLength(16);
     expect(Object.keys(ALG1_REFRESHERS)).toHaveLength(5);
   });
 

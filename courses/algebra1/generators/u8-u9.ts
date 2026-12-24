@@ -498,9 +498,9 @@ function genU9S2(rng: Rng): RawDraft {
 
     const choices = buildChoices(rng, [
       { label: `${widerLabel} has the larger standard deviation because its values are spread farther from the mean ($${center}$).`, latex: null, isCorrect: true },
-      { label: `${tighterLabel} has the larger standard deviation because more dots are stacked at the center.`, latex: null, isCorrect: false, misconceptionTag: "correlation_as_causation", feedback: "Tightly clustered dots near the mean have a SMALLER standard deviation, not larger." },
-      { label: "Both sets have the same standard deviation because both have the same mean and the same number of points.", latex: null, isCorrect: false, misconceptionTag: "correlation_as_causation", feedback: "Standard deviation measures SPREAD around the mean, not the mean itself." },
-      { label: "Standard deviation cannot be compared without computing the median first.", latex: null, isCorrect: false, misconceptionTag: "correlation_as_causation", feedback: "Visual distance of points from the mean directly shows which set has greater standard deviation." }
+      { label: `${tighterLabel} has the larger standard deviation because more dots are stacked at the center.`, latex: null, isCorrect: false, misconceptionTag: "sd_not_spread", feedback: "Tightly clustered dots near the mean have a SMALLER standard deviation, not larger." },
+      { label: "Both sets have the same standard deviation because both have the same mean and the same number of points.", latex: null, isCorrect: false, misconceptionTag: "sd_not_spread", feedback: "Standard deviation measures SPREAD around the mean, not the mean itself." },
+      { label: "Standard deviation cannot be compared without computing the median first.", latex: null, isCorrect: false, misconceptionTag: "sd_not_spread", feedback: "Visual distance of points from the mean directly shows which set has greater standard deviation." }
     ]);
 
     return {
@@ -519,10 +519,10 @@ function genU9S2(rng: Rng): RawDraft {
   const setting = rng.pick(skewed ? SKEWED_SETTINGS : SYMMETRIC_SETTINGS);
   // The same four plain choices every time: neither the length nor the list hints at the answer.
   const choices = buildChoices(rng, [
-    { label: "Mean and standard deviation", latex: null, isCorrect: !skewed, misconceptionTag: "correlation_as_causation", feedback: "Outliers and strong skew pull the mean and inflate the standard deviation." },
-    { label: "Median and IQR", latex: null, isCorrect: skewed, misconceptionTag: "correlation_as_causation", feedback: "The median and IQR are safe choices when there is skew. With a symmetric shape and no outliers, the standard pair uses every value." },
-    { label: "Mean and IQR", latex: null, isCorrect: false, misconceptionTag: "correlation_as_causation", feedback: "These two do not go together. The IQR is built from quartiles, so its partner is the median." },
-    { label: "Median and standard deviation", latex: null, isCorrect: false, misconceptionTag: "correlation_as_causation", feedback: "These two do not go together. Standard deviation measures distance from the mean, so its partner is the mean." }
+    { label: "Mean and standard deviation", latex: null, isCorrect: !skewed, misconceptionTag: "center_spread_mismatch", feedback: "Outliers and strong skew pull the mean and inflate the standard deviation." },
+    { label: "Median and IQR", latex: null, isCorrect: skewed, misconceptionTag: "center_spread_mismatch", feedback: "The median and IQR are safe choices when there is skew. With a symmetric shape and no outliers, the standard pair uses every value." },
+    { label: "Mean and IQR", latex: null, isCorrect: false, misconceptionTag: "center_spread_mismatch", feedback: "These two do not go together. The IQR is built from quartiles, so its partner is the median." },
+    { label: "Median and standard deviation", latex: null, isCorrect: false, misconceptionTag: "center_spread_mismatch", feedback: "These two do not go together. Standard deviation measures distance from the mean, so its partner is the mean." }
   ]);
 
   return {

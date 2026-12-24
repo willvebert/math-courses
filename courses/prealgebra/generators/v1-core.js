@@ -2695,7 +2695,8 @@ import {
         ],
         steps: [
           { latex: `${rhsStr} = ${rhsStr}`, annotation: "Distribute and combine like terms on the left." },
-          { latex: `${rhsConst} = ${rhsConst} \\implies \\text{All Real Numbers}`, annotation: "A true statement with no variable means every real number is a solution." }
+          { latex: `${rhsConst} = ${rhsConst}`, annotation: `Subtract ${a}x from both sides. The variable is gone, and the statement is true.` },
+          { latex: "\\text{All Real Numbers}", annotation: "A true statement with no variable means every real number is a solution." }
         ],
         phoneLabel: "All Real Numbers",
         phoneDistractors: [
@@ -2731,7 +2732,8 @@ import {
         ],
         steps: [
           { latex: `${a}x ${a * b >= 0 ? "+" : "-"} ${Math.abs(a * b)} = ${rhsStr}`, annotation: `Distribute ${a}.` },
-          { latex: `${a * b} = ${rhsConst} \\implies \\text{No Solution}`, annotation: "A false statement means no value of x can satisfy the equation." }
+          { latex: `${a * b} = ${rhsConst}`, annotation: `Subtract ${a}x from both sides. The variable is gone, and the statement is false.` },
+          { latex: "\\text{No Solution}", annotation: "A false statement means no value of x can satisfy the equation." }
         ],
         phoneLabel: "No Solution",
         phoneDistractors: [

@@ -140,6 +140,10 @@ describe("Prealgebra phone choices all answer the same question", () => {
     expect(zero.right).toBeLessThan(zero.offered * 0.6);
   });
 
+  it("4.3 keeps each solution line short enough for a phone", () => {
+    for (const p of questions(prealgebra, "U4.S3", "drill")) for (const step of p.steps) expect(step.latex ?? "", p.id).not.toMatch(/implies/);
+  });
+
   it("8.1 offers every quadrant and both axes on every location question", () => {
     const answers = new Set<string>();
     for (const surface of SURFACES) {
@@ -181,6 +185,13 @@ describe("Algebra 1 questions do not show their answers", () => {
   it("9.2 offers the same four plain pairs every time", () => {
     for (const p of questions(algebra1, "U9.S2", "study").filter((q) => /Which pair/.test(q.promptText))) {
       expect(p.choices!.map((c) => c.label).sort()).toEqual(["Mean and IQR", "Mean and standard deviation", "Median and IQR", "Median and standard deviation"]);
+    }
+  });
+
+  it("9.2 labels each wrong choice with a mistake about center or spread", () => {
+    for (const p of questions(algebra1, "U9.S2", "study")) {
+      const tag = /Which pair/.test(p.promptText) ? "center_spread_mismatch" : "sd_not_spread";
+      for (const c of p.choices!) expect(c.misconceptionTag, c.label).toBe(c.isCorrect ? null : tag);
     }
   });
 

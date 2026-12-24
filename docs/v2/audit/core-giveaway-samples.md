@@ -101,6 +101,18 @@ The question reads the same. Each number is now separate, so the list can move t
 - Find the **upper outlier fence** ($Q_3 + 1.5 \cdot \text{IQR}$) for the dataset: $35$, $40$, $42$, $38$, $44$, $34$, $46$, $32$, $30$, $36$, $39$.
 - Find the **upper outlier fence** ($Q_3 + 1.5 \cdot \text{IQR}$) for the dataset: $29$, $30$, $35$, $24$, $41$, $17$, $38$, $20$, $32$, $26$, $23$.
 
+## Two follow-up fixes
+
+**Algebra 1 9.2, watch-outs.** Every wrong answer was recorded as the "correlation is not causation" mistake, so a student could get an unrelated watch-out. There are now two that fit:
+
+- **Choosing a pair:** Outliers or strong skew: use the median with the IQR. Symmetric with no outliers: use the mean with the standard deviation. Never mix the pairs.
+- **Comparing two dot plots:** Standard deviation measures how far values are from the mean. The set with values farther from the mean has the larger one.
+
+**Prealgebra 4.3, worked solutions.** The last line was too wide for a small phone. It is now two steps, for $3(x - 3) + 4 = 3x - 5$:
+
+- **Before:** $-5 = -5 \implies \text{All Real Numbers}$
+- **After:** $-5 = -5$ (Subtract 3x from both sides. The variable is gone, and the statement is true.) Then: All Real Numbers (A true statement with no variable means every real number is a solution.)
+
 # Algebra 1 "spot the mistake": all 52
 
 The correct reason is listed first here. The app mixes the order.
