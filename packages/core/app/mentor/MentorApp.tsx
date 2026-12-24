@@ -14,8 +14,8 @@ import type { CallSheetData, PortfolioData } from "../../print/PrintSheets.tsx";
 import { ReviewItem } from "../review/ReviewItem.tsx";
 import { onLinkClick } from "../router.ts";
 import { useServices } from "../services.tsx";
-import { createStaffApi, errorText, safeCall, type RosterStudent, type SnapshotAttempt, type StaffApi, type StudentSnapshot } from "./staff-api.ts";
-import { STAGE_LABEL, STAGE_PILL, snapshotBoot, studentAccess, summarize, type MentorSummary } from "./summary.ts";
+import { createStaffApi, errorText, safeCall, type RosterStudent, type SnapshotAttempt, type StaffApi, type StudentSnapshot, type UnitCheckStatus } from "./staff-api.ts";
+import { STAGE_LABEL, STAGE_PILL, activeDaysSince, goalAge, snapshotBoot, studentAccess, summarize, type MentorSummary } from "./summary.ts";
 import { RichText } from "../../render/RichMath.tsx";
 
 const MentorPrintDoc = lazy(() => import("../../print/MentorPrintDoc.tsx").then((m) => ({ default: m.MentorPrintDoc })));
@@ -51,6 +51,10 @@ export function fmtDateTime(ms: number | null | undefined): string {
   return ms ? new Date(ms).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
 }
 const pct = (x: number | null) => (x === null ? "—" : `${Math.round(x * 100)}%`);
+
+/** Rounded down, so a score just under the pass mark never reads as the pass mark. */
+const pctDown = (x: number | null) => (x === null ? "—" : `${Math.floor(x * 100 + 1e-9)}%`);
+const setAgo = (days: number) => (days === 0 ? "Set today" : `Set ${days} day${days === 1 ? "" : "s"} ago`);
 
 export function studyHref(courseId: string, query = ""): string {
   return `/c/${encodeURIComponent(courseId)}/study${query}`;
@@ -146,9 +150,11 @@ function Students(props: { api: StaffApi; courses: ReturnType<typeof useServices
                 {s.unresolvedPins > 0 ? <span class="pill pill-amber">{s.unresolvedPins} pins</span> : null}
               </div>
               <div class="student-list-meta muted">
-                {s.activeDays7}/7 days · {s.activeCourseId || "no course yet"} · {s.lastActivityAt ? fmtDate(s.lastActivityAt) : "never"}
+                {s.activeDays7}/7 days · {courses.find((c) => c.id === s.activeCourseId)?.title ?? (s.activeCourseId || "no course yet")} · {s.lastActivityAt ? fmtDate(s.lastActivityAt) : "never"}
               </div>
+              <RosterGoal student={s} now={props.now()} />
               <div class="student-list-badges">
+                <FailedBadges checks={s.failedChecks ?? []} activeCourseId={s.activeCourseId} courses={courses} />
                 {s.disabled ? <span class="pill pill-slate">Disabled</span> : null}
                 {s.pendingActivation ? <span class="pill pill-slate">Not activated</span> : null}
                 {s.expired ? <span class="pill pill-slate">Inactive</span> : null}
@@ -171,6 +177,47 @@ function Students(props: { api: StaffApi; courses: ReturnType<typeof useServices
   );
 }
 
+function RosterGoal(props: { student: RosterStudent; now: number }) {
+  const { student: s } = props;
+  if (!s.activeCourseId) return null;
+  const age = goalAge(s.weeklyGoalUpdatedAt, props.now);
+  return (
+    <div class="student-list-goal" data-goal={s.weeklyGoal ? (age?.stale ? "stale" : "set") : "none"}>
+      {s.weeklyGoal ? (
+        <div class="student-list-goal-text">
+          <strong>Goal:</strong> {s.weeklyGoal}
+        </div>
+      ) : (
+        <span class="muted">No weekly goal set</span>
+      )}
+      {s.weeklyGoal && age ? <div class="muted">{`${setAgo(age.days)}${age.stale ? ", may be old" : ""}`}</div> : null}
+    </div>
+  );
+}
+
+const MAX_FAILED_BADGES = 2;
+
+/** Stuck checks first. A check from a course other than the one named on the card says which course. */
+function FailedBadges(props: { checks: readonly UnitCheckStatus[]; activeCourseId: string; courses: ReturnType<typeof useServices>["courses"] }) {
+  const sorted = [...props.checks].sort((a, b) => Number(b.stuck) - Number(a.stuck));
+  const more = sorted.length - MAX_FAILED_BADGES;
+  return (
+    <>
+      {sorted.slice(0, MAX_FAILED_BADGES).map((c) => {
+        const unit = c.assessmentId.replace(/^U(\d+)$/, "Unit $1");
+        const course = c.courseId === props.activeCourseId ? "" : ` · ${props.courses.find((x) => x.id === c.courseId)?.title ?? c.courseId}`;
+        return (
+          <span key={`${c.courseId}:${c.assessmentId}`} class={`pill ${c.stuck ? "pill-crimson" : "pill-amber"}`} data-check={c.assessmentId}>
+            {c.stuck ? `Stuck: ${unit}` : `Failed: ${unit} · ${pctDown(c.bestPct)}`}
+            {course}
+          </span>
+        );
+      })}
+      {more > 0 ? <span class="pill pill-slate">+{more} more</span> : null}
+    </>
+  );
+}
+
 // ---------------------------------------------------------------------------------------------- detail
 
 function StudentDetail(props: {
@@ -187,6 +234,7 @@ function StudentDetail(props: {
   const [module, setModule] = useState<CourseModule | null>(null);
   const [error, setError] = useState("");
   const [tab, setTab] = useState<Tab>("overview");
+  const [openAttempt, setOpenAttempt] = useState<string | null>(null);
   const [cache] = useState(() => new Map<string, StudentSnapshot>());
 
   const load = async (force = false) => {
@@ -278,7 +326,10 @@ function StudentDetail(props: {
 
       <div class="student-detail-tabs" role="tablist">
         {TABS.filter(([t]) => module || t === "notes" || t === "activity").map(([t, label]) => (
-          <button key={t} type="button" role="tab" aria-selected={tab === t} class={`student-tab-btn${tab === t ? " active" : ""}`} onClick={() => setTab(t)}>
+          <button key={t} type="button" role="tab" aria-selected={tab === t} class={`student-tab-btn${tab === t ? " active" : ""}`} onClick={() => {
+              setOpenAttempt(null);
+              setTab(t);
+            }}>
             {label}
             {t === "pins" && summary ? ` (${summary.pins.length})` : ""}
           </button>
@@ -286,9 +337,23 @@ function StudentDetail(props: {
       </div>
 
       <div class="student-tab-panel">
-        {tab === "overview" && module && summary ? <Overview api={api} snap={snap} module={module} summary={summary} onSaved={refresh} /> : null}
+        {tab === "overview" && module && summary ? (
+          <Overview
+            key={snap.courseId}
+            api={api}
+            snap={snap}
+            module={module}
+            summary={summary}
+            now={props.now()}
+            onSaved={refresh}
+            onSeeTest={(id) => {
+              setOpenAttempt(id);
+              setTab("checks");
+            }}
+          />
+        ) : null}
         {tab === "units" && module && summary ? <UnitsTab api={api} snap={snap} module={module} summary={summary} onSaved={refresh} /> : null}
-        {tab === "checks" && module && summary ? <ChecksTab api={api} snap={snap} module={module} summary={summary} onSaved={refresh} /> : null}
+        {tab === "checks" && module && summary ? <ChecksTab api={api} snap={snap} module={module} summary={summary} initialOpen={openAttempt} onSaved={refresh} /> : null}
         {tab === "pins" && module && summary ? <PinsTab api={api} snap={snap} summary={summary} onSaved={refresh} /> : null}
         {tab === "activity" ? <ActivityTab snap={snap} /> : null}
         {tab === "notes" || (!module && tab !== "activity") ? <NotesTab api={api} snap={snap} onSaved={refresh} /> : null}
@@ -307,9 +372,72 @@ function Status(props: { text: string }) {
 
 // ---------------------------------------------------------------------------------------------- overview
 
-function Overview(props: { api: StaffApi; snap: StudentSnapshot; module: CourseModule; summary: MentorSummary; onSaved: () => Promise<void> }) {
+/** Unit checks failed and not yet passed. "Clear alert" hides only the stuck alert; the failed check stays listed. */
+function NeedsAttention(props: { api: StaffApi; snap: StudentSnapshot; module: CourseModule; summary: MentorSummary; onSaved: () => Promise<void>; onSeeTest: (attemptId: string) => void }) {
+  const { snap, module, summary } = props;
+  const [status, setStatus] = useState("");
+  const need = pct(module.config.unitGating.defaultPassPct);
+  if (summary.failedChecks.length === 0 && !status) return null;
+  return (
+    <section class="student-progress-block" data-testid="needs-attention">
+      <h4>Needs attention</h4>
+      {summary.failedChecks.map((c) => (
+        <div key={c.assessmentId} class={`attention-row${c.stuck ? " is-stuck" : ""}`} data-check={c.assessmentId} data-stuck={c.stuck ? "true" : "false"}>
+          <div>
+            <strong>
+              <RichText text={c.title} />
+            </strong>{" "}
+            <span class={`pill ${c.stuck ? "pill-crimson" : "pill-amber"}`}>{c.stuck ? "Stuck" : "Not passed"}</span>
+            <div>
+              Failed {c.failedTries === 1 ? "once" : `${c.failedTries} times`} · best {pctDown(c.bestPct)}, needs {need}
+            </div>
+            <div class="muted">
+              {c.missedSkills.length ? `Missed: ${c.missedSkills.join(", ")} · ` : ""}Last failed {fmtDate(c.lastFailedAt)}
+            </div>
+          </div>
+          <div class="row-wrap">
+            {c.attemptId ? (
+              <button type="button" class="btn btn-secondary btn-sm" onClick={() => props.onSeeTest(c.attemptId!)}>
+                See the test
+              </button>
+            ) : null}
+            {c.stuck ? (
+              <button type="button" class="btn btn-ghost btn-sm" onClick={() => void clearAlert(props.api, snap, c.assessmentId, setStatus, props.onSaved)}>
+                Clear alert
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ))}
+      <Status text={status} />
+    </section>
+  );
+}
+
+async function clearAlert(api: StaffApi, snap: StudentSnapshot, assessmentId: string, setStatus: (s: string) => void, onSaved: () => Promise<void>) {
+  setStatus("Clearing…");
+  const res = await safeCall(api.clearStuckAlert({ studentId: snap.student.userId, courseId: snap.courseId, assessmentId }));
+  if (res.ok) {
+    setStatus("Alert cleared. It comes back if the student fails this check again.");
+    await onSaved();
+  } else setStatus(errorText(res, "Could not clear the alert."));
+}
+
+function Overview(props: {
+  api: StaffApi;
+  snap: StudentSnapshot;
+  module: CourseModule;
+  summary: MentorSummary;
+  now: number;
+  onSaved: () => Promise<void>;
+  onSeeTest: (attemptId: string) => void;
+}) {
   const { api, snap, summary, module } = props;
-  const [goal, setGoal] = useState(String(snap.meta.weeklyGoal ?? ""));
+  const savedGoal = String(snap.meta.weeklyGoal ?? "");
+  const goalSetAt = Number(snap.meta.weeklyGoalUpdatedAt) || null;
+  const age = goalAge(goalSetAt, props.now);
+  const [goal, setGoal] = useState(savedGoal);
+  const [editing, setEditing] = useState(false);
   const [status, setStatus] = useState("");
   const [printDoc, setPrintDoc] = useState<"call" | "portfolio" | null>(null);
   const activeNote = snap.notes.find((n) => Number(n.active) === 1 && !n.dismissed_at);
@@ -319,7 +447,8 @@ function Overview(props: { api: StaffApi; snap: StudentSnapshot; module: CourseM
     setStatus("Saving…");
     const res = await safeCall(api.updateGoal(snap.student.userId, { courseId: snap.courseId, weeklyGoal: goal.trim(), baseRevision: snap.revision }));
     if (res.ok) {
-      setStatus("Weekly goal saved.");
+      setStatus(goal.trim() ? "Weekly goal saved." : "Weekly goal removed.");
+      setEditing(false);
       await props.onSaved();
     } else if (res.status === 409) {
       setStatus("The student synced newer progress. Refreshing…");
@@ -331,7 +460,7 @@ function Overview(props: { api: StaffApi; snap: StudentSnapshot; module: CourseM
   const callData: CallSheetData = {
     courseTitle: module.config.title,
     studentName: name,
-    weeklyGoal: String(snap.meta.weeklyGoal ?? ""),
+    weeklyGoal: savedGoal,
     pins: summary.pins.map((p) => ({ label: p.source === "gate_stuck" ? `Stuck on ${p.unitId || "a unit check"}` : `${p.skillId}${p.seed !== null ? ` (seed ${p.seed})` : ""}`, note: p.note })),
     tuneUps: summary.tuneUps.map((t) => ({ skillId: t.skillId, title: t.title })),
     recentChecks: snap.attempts.slice(0, 5).map((a) => ({ label: `${a.assessmentId} ${MODE_TEXT[a.mode]} · Form ${a.form} · ${fmtDate(a.createdAt)}`, score: `${a.score}/${a.total} (${pct(a.pct)})` }))
@@ -347,6 +476,52 @@ function Overview(props: { api: StaffApi; snap: StudentSnapshot; module: CourseM
 
   return (
     <div class="stack-md">
+      <NeedsAttention api={api} snap={snap} module={module} summary={summary} onSaved={props.onSaved} onSeeTest={props.onSeeTest} />
+
+      <section class="student-progress-block" data-testid="weekly-goal">
+        <h4>Weekly Goal</h4>
+        {savedGoal && !editing ? (
+          <div class="row-between">
+            <div>
+              <div class="student-goal-text">{savedGoal}</div>
+              {age && goalSetAt ? (
+                <div class="muted">
+                  Set {fmtDate(goalSetAt)} · active {activeDaysSince(summary.state, goalSetAt)} {activeDaysSince(summary.state, goalSetAt) === 1 ? "day" : "days"} since then
+                  {age.stale ? <strong> · {age.days} days old, may need a new goal</strong> : null}
+                </div>
+              ) : null}
+            </div>
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              onClick={() => {
+                setGoal(savedGoal);
+                setStatus("");
+                setEditing(true);
+              }}
+            >
+              Change goal
+            </button>
+          </div>
+        ) : (
+          <>
+            {savedGoal ? null : <p class="muted">No weekly goal set for this course.</p>}
+            <div class="student-goal-row">
+              <input type="text" maxLength={240} value={goal} placeholder="e.g., Finish Unit 2 and 15 minutes of daily drills" onInput={(e) => setGoal((e.currentTarget as HTMLInputElement).value)} aria-label="Weekly goal" />
+              <button type="button" class="btn btn-primary btn-sm" onClick={() => void saveGoal()}>
+                Save Goal
+              </button>
+              {editing ? (
+                <button type="button" class="btn btn-ghost btn-sm" onClick={() => setEditing(false)}>
+                  Cancel
+                </button>
+              ) : null}
+            </div>
+          </>
+        )}
+        <Status text={status} />
+      </section>
+
       <div class="kpi-strip" data-testid="kpis">
         <Kpi label="7-day active days" value={`${summary.activeDays7} / 7`} note="Days with practice or lessons" />
         <Kpi label="Verified Mastered" value={String(summary.verified)} note={`of ${totalSkills} skills · passed a cold check`} />
@@ -361,17 +536,6 @@ function Overview(props: { api: StaffApi; snap: StudentSnapshot; module: CourseM
           <div class="usage-status success">{activeNote.note_text}</div>
         </section>
       ) : null}
-
-      <section class="student-progress-block">
-        <h4>Weekly Goal</h4>
-        <div class="student-goal-row">
-          <input type="text" maxLength={240} value={goal} placeholder="e.g., Finish Unit 2 and 15 minutes of daily drills" onInput={(e) => setGoal((e.currentTarget as HTMLInputElement).value)} aria-label="Weekly goal" />
-          <button type="button" class="btn btn-primary btn-sm" onClick={() => void saveGoal()}>
-            Save Goal
-          </button>
-        </div>
-        <Status text={status} />
-      </section>
 
       <section class="student-progress-block">
         <h4>Last 7 UTC days</h4>
@@ -671,9 +835,10 @@ function TutorTests(props: { api: StaffApi; snap: StudentSnapshot; module: Cours
 
 // ---------------------------------------------------------------------------------------------- checks
 
-function ChecksTab(props: { api: StaffApi; snap: StudentSnapshot; module: CourseModule; summary: MentorSummary; onSaved: () => Promise<void> }) {
+function ChecksTab(props: { api: StaffApi; snap: StudentSnapshot; module: CourseModule; summary: MentorSummary; initialOpen: string | null; onSaved: () => Promise<void> }) {
   const { snap, module } = props;
-  const [open, setOpen] = useState<string | null>(snap.attempts[0]?.id ?? null);
+  const [open, setOpen] = useState<string | null>(props.initialOpen ?? snap.attempts[0]?.id ?? null);
+  const unitChecks = new Set(module.config.units.map((u) => u.gateAssessmentId ?? u.id));
   const titles = new Map(module.config.assessments.map((a) => [a.id, a.title]));
   return (
     <div class="stack-md">
@@ -687,6 +852,7 @@ function ChecksTab(props: { api: StaffApi; snap: StudentSnapshot; module: Course
                 <strong>{titles.get(a.assessmentId) ?? a.assessmentId}</strong> · {MODE_TEXT[a.mode]} · Form {a.form} · {fmtDate(a.createdAt)}
               </span>
               <span class="row-wrap">
+                {unitChecks.has(a.assessmentId) && a.mode === "standard" && !a.passedGate ? <span class="pill pill-crimson">Not passed</span> : null}
                 <span class={`pill ${a.passedGate ? "pill-teal" : "pill-slate"}`}>
                   {a.score}/{a.total} ({pct(a.pct)})
                 </span>
@@ -818,7 +984,7 @@ function PinsTab(props: { api: StaffApi; snap: StudentSnapshot; summary: MentorS
           <div key={p.id} class="row-between card-subtle" data-pin={p.source}>
             <div>
               <strong>
-                {p.source === "gate_stuck" ? <span class="pill pill-crimson">Stuck on a check</span> : null} {p.skillId}
+                {p.source === "gate_stuck" ? <span class="pill pill-crimson">Stuck on {p.unitId || "a check"}</span> : p.skillId}
                 {p.seed !== null ? ` (seed ${p.seed})` : ""}
               </strong>
               <div class="muted">{p.note || "No student note"}</div>
@@ -829,6 +995,11 @@ function PinsTab(props: { api: StaffApi; snap: StudentSnapshot; summary: MentorS
                 <a class="btn btn-secondary btn-sm" href={studyHref(snap.courseId, reviewLink(p.skillId, p.seed))} target="_blank" rel="noopener noreferrer">
                   Open Call Pen ↗
                 </a>
+              ) : null}
+              {p.assessmentId ? (
+                <button type="button" class="btn btn-ghost btn-sm" onClick={() => void clearAlert(api, snap, p.assessmentId!, setStatus, props.onSaved)}>
+                  Clear alert
+                </button>
               ) : null}
               {p.resolvable ? (
                 <button type="button" class="btn btn-ghost btn-sm" onClick={() => void resolve(p.id)}>

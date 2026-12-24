@@ -16,13 +16,30 @@ import { assertTargetStudent, effectiveRole, inactiveStudent } from "../auth.ts"
 import { randomId } from "../crypto.ts";
 import type { Env, Row } from "../env.ts";
 import { VALID_COURSE_ID, invalidOrigin, isObject, isObjectLike, jsonResponse, readJsonBody, renewHeaders, safeJsonParse, validOrigin, zodMessage } from "../http.ts";
-import { V1_SQL, V2_SQL } from "../sql.ts";
+import { STUCK_FAILED_TRIES, V1_SQL, V2_SQL } from "../sql.ts";
 import type { Authed } from "./learning.ts";
 
 // Zero-D1-cost in-memory tune-up interval lookup (matches CourseConfig.features.spiral.intervalsDays max)
 const COURSE_TUNEUP_DAYS: Record<string, number> = { "sat-math": 7, "act-math": 7 };
 
 type AnyObj = Record<string, unknown>;
+
+/** One unit check's standing. A stuck alert ends with a pass, or when a tutor clears it, until the next failed try. */
+export function unitCheckFromRow(r: Row) {
+  const failedTries = Number(r.failed_tries) || 0;
+  const passed = Number(r.passed) === 1;
+  const lastFailedAt = r.last_failed_at ? Number(r.last_failed_at) : null;
+  const clearedAt = r.cleared_at ? Number(r.cleared_at) : null;
+  return {
+    courseId: String(r.course_id),
+    assessmentId: String(r.assessment_id),
+    failedTries,
+    passed,
+    bestPct: r.best_pct === null || r.best_pct === undefined ? null : Number(r.best_pct),
+    lastFailedAt,
+    stuck: !passed && failedTries >= STUCK_FAILED_TRIES && (clearedAt === null || (lastFailedAt ?? 0) > clearedAt)
+  };
+}
 
 export function computeRosterSummary(state: AnyObj, meta: AnyObj, nowMs: number, courseId: string) {
   const skills = state && isObject(state.skills) ? (state.skills as Record<string, unknown>) : {};
@@ -59,6 +76,7 @@ export function computeRosterSummary(state: AnyObj, meta: AnyObj, nowMs: number,
   return {
     currentUnit: (meta && (meta.currentUnit as string)) || "",
     weeklyGoal: (meta && (meta.weeklyGoal as string)) || "",
+    weeklyGoalUpdatedAt: Number(meta && meta.weeklyGoalUpdatedAt) || null,
     currentSkill,
     activeDays7,
     unresolvedPins,
@@ -109,6 +127,16 @@ export async function handleStaffRoster(request: Request, env: Env, auth: Authed
   }
 
   const rows = res && Array.isArray(res.results) ? res.results : [];
+  const checksByUser = new Map<unknown, ReturnType<typeof unitCheckFromRow>[]>();
+  if (rows.length > 0) {
+    const ids = JSON.stringify([...new Set(rows.map((r) => r.id))]);
+    const checks = await env.DB.prepare(V2_SQL.unitCheckStatus).bind(ids, ...(isAllCourses ? ["", ""] : [rawCourse, rawCourse])).all<Row>();
+    for (const row of checks.results ?? []) {
+      const check = unitCheckFromRow(row);
+      if (check.passed || check.failedTries === 0) continue;
+      checksByUser.set(row.user_id, [...(checksByUser.get(row.user_id) ?? []), check]);
+    }
+  }
   const seenUsers = new Set<unknown>();
   const students: AnyObj[] = [];
   for (const r of rows) {
@@ -135,7 +163,8 @@ export async function handleStaffRoster(request: Request, env: Env, auth: Authed
       lastActivityAt,
       activeCourseId: activeCid,
       revision: r.revision ? Number(r.revision) : 0,
-      ...summary
+      ...summary,
+      failedChecks: checksByUser.get(r.id) ?? []
     });
   }
   return jsonResponse({ user: auth.user, courseId: isAllCourses ? "all" : rawCourse, students }, 200, env, renewHeaders(auth));
@@ -179,9 +208,10 @@ export async function handleStaffStudentSnapshot(request: Request, env: Env, aut
   let notes: Row[] = [];
   let unitOverrides: AnyObj[] = [];
   let attempts: AnyObj[] = [];
+  let unitChecks: AnyObj[] = [];
 
   if (effectiveCourseId) {
-    const [stateBatch, eventsRes, notesRes, overridesRes, attemptsRes] = await env.DB.batch<Row>([
+    const [stateBatch, eventsRes, notesRes, overridesRes, attemptsRes, checksRes] = await env.DB.batch<Row>([
       env.DB.prepare(V1_SQL.courseState).bind(targetUserId, effectiveCourseId),
       env.DB.prepare(
         `SELECT id, device, event_type, sub_skill, reps, accuracy, top_misconception, review_link, elapsed_ms, meta_json, created_at
@@ -196,7 +226,8 @@ export async function handleStaffStudentSnapshot(request: Request, env: Env, aut
          ORDER BY created_at DESC LIMIT 10`
       ).bind(targetUserId, effectiveCourseId),
       env.DB.prepare(V2_SQL.overridesForStudent).bind(targetUserId, effectiveCourseId),
-      env.DB.prepare(V2_SQL.staffAttempts).bind(targetUserId, effectiveCourseId)
+      env.DB.prepare(V2_SQL.staffAttempts).bind(targetUserId, effectiveCourseId),
+      env.DB.prepare(V2_SQL.unitCheckStatus).bind(JSON.stringify([targetUserId]), effectiveCourseId, effectiveCourseId)
     ]);
     stateRow = stateBatch?.results?.[0] ?? null;
     events = (eventsRes?.results ?? []).map((e) => ({ ...e, meta: safeJsonParse(e.meta_json, {}) }));
@@ -208,6 +239,7 @@ export async function handleStaffStudentSnapshot(request: Request, env: Env, aut
       updatedBy: r.updated_by ?? null,
       updatedAt: Number(r.updated_at)
     }));
+    unitChecks = (checksRes?.results ?? []).map(unitCheckFromRow);
     attempts = (attemptsRes?.results ?? []).map((r) => ({
       id: r.id,
       assessmentId: r.assessment_id,
@@ -256,7 +288,8 @@ export async function handleStaffStudentSnapshot(request: Request, env: Env, aut
       events,
       notes,
       unitOverrides,
-      attempts
+      attempts,
+      unitChecks
     },
     200,
     env,
@@ -461,6 +494,29 @@ export async function handleResetChallenge(request: Request, env: Env, auth: Aut
   if (!targetCheck.ok) return jsonResponse({ error: targetCheck.error }, targetCheck.status, env);
   const res = await env.DB.prepare(V2_SQL.challengeDelete).bind(o.studentId, o.courseId, o.assessmentId).run();
   return jsonResponse({ ok: true, removed: Number(res.meta?.changes ?? 0) }, 200, env, renewHeaders(auth));
+}
+
+/** `DELETE /api/staff/learning/stuck-alert`: hides one check's stuck alert until the student fails that check again. */
+export async function handleClearStuckAlert(request: Request, env: Env, auth: Authed): Promise<Response> {
+  if (!validOrigin(request)) return invalidOrigin(env);
+  // Same body as a Test-Out reset: student, course and assessment.
+  const parsed = ResetChallengeRequestSchema.safeParse(await readJsonBody(request));
+  if (!parsed.success) return jsonResponse({ error: zodMessage(parsed.error) }, 400, env);
+  const o = parsed.data;
+  const targetCheck = await assertTargetStudent(env, o.studentId, auth.user.role);
+  if (!targetCheck.ok) return jsonResponse({ error: targetCheck.error }, targetCheck.status, env);
+  const now = Date.now();
+  await env.DB.prepare(V2_SQL.stuckAlertClear)
+    .bind(
+      `gate_stuck_clear:${o.studentId}:${o.courseId}:${o.assessmentId}`,
+      o.studentId,
+      o.courseId,
+      o.assessmentId,
+      JSON.stringify({ reason: "gate_stuck_cleared", assessmentId: o.assessmentId, clearedBy: auth.user.id }),
+      now
+    )
+    .run();
+  return jsonResponse({ ok: true, clearedAt: now }, 200, env, renewHeaders(auth));
 }
 
 // ---------------------------------------------------------------------------

@@ -5,7 +5,7 @@ import mockAlgebra from "../fixtures/fixture-algebra/index.ts";
 import type { CourseEntry } from "@vdm/courses/registry.ts";
 import { App } from "../../packages/core/app/App.tsx";
 import { DEFAULT_SITE, ServicesProvider } from "../../packages/core/app/services.tsx";
-import { summarize } from "../../packages/core/app/mentor/summary.ts";
+import { activeDaysSince, goalAge, summarize } from "../../packages/core/app/mentor/summary.ts";
 import type { StudentSnapshot } from "../../packages/core/app/mentor/staff-api.ts";
 import { usageAlerts } from "../../packages/core/app/admin/AdminApp.tsx";
 import { createApi } from "../../packages/core/sync/api.ts";
@@ -47,7 +47,7 @@ function snapshot(): StudentSnapshot {
       dailyLog: { [new Date(NOW).toISOString().slice(0, 10)]: { reps: 12, correct: 10, minutes: 9, lessons: 0, sprints: 0 } },
       pins: [{ id: "pin1", skillId: "M2.S1", seed: 77, note: "Why is the slope negative?", reason: "", resolved: false, resolvedAt: null, createdAt: NOW - 2 * DAY }]
     },
-    meta: { weeklyGoal: "Finish Unit 2" },
+    meta: { weeklyGoal: "Finish Unit 2", weeklyGoalUpdatedAt: NOW - 3 * DAY },
     revision: 4,
     updatedAt: NOW - DAY,
     events: [
@@ -87,7 +87,28 @@ function snapshot(): StudentSnapshot {
         createdAt: NOW - 2 * DAY,
         updatedAt: NOW - 2 * DAY
       },
-      { id: "att-u1", assessmentId: "U1", form: "A", mode: "standard", score: 6, total: 6, pct: 1, passedGate: true, elapsedMs: 200_000, items: [], createdAt: NOW - 4 * DAY, updatedAt: NOW - 4 * DAY }
+      { id: "att-u1", assessmentId: "U1", form: "A", mode: "standard", score: 6, total: 6, pct: 1, passedGate: true, elapsedMs: 200_000, items: [], createdAt: NOW - 4 * DAY, updatedAt: NOW - 4 * DAY },
+      {
+        id: "att-u2-st",
+        assessmentId: "U2",
+        form: "C",
+        mode: "standard",
+        score: 4,
+        total: 6,
+        pct: 0.7955,
+        passedGate: false,
+        elapsedMs: 200_000,
+        items: [
+          { s: "M2.S1", sd: 21, a: "1", ok: false, ms: 5_000 },
+          { s: "M2.S2", sd: 22, a: "2", ok: false, ms: 5_000 }
+        ],
+        createdAt: NOW - 5 * DAY,
+        updatedAt: NOW - 5 * DAY
+      }
+    ],
+    unitChecks: [
+      { courseId: "fixture-algebra", assessmentId: "U2", failedTries: 3, passed: false, bestPct: 0.7955, lastFailedAt: NOW - 5 * DAY, stuck: true },
+      { courseId: "fixture-algebra", assessmentId: "U1", failedTries: 1, passed: true, bestPct: 1, lastFailedAt: NOW - 6 * DAY, stuck: false }
     ]
   };
 }
@@ -119,12 +140,19 @@ beforeEach(() => {
     if (p === "/api/staff/learning/roster")
       return json(200, {
         students: [
-          { userId: "s1", username: "ava", displayName: "Ava <b>Bold</b>", loginEmail: "", disabled: false, pendingActivation: false, expired: false, lastLoginAt: NOW, lastSyncAt: NOW, lastActivityAt: NOW, activeCourseId: "fixture-algebra", currentUnit: "U2", weeklyGoal: "", currentSkill: "M2.S1", activeDays7: 3, unresolvedPins: 1, masteredCount: 1, tuneUpCount: 0 },
+          { userId: "s1", username: "ava", displayName: "Ava <b>Bold</b>", loginEmail: "", disabled: false, pendingActivation: false, expired: false, lastLoginAt: NOW, lastSyncAt: NOW, lastActivityAt: NOW, activeCourseId: "fixture-algebra", currentUnit: "U2", weeklyGoal: "Finish <i>Unit 2</i>", weeklyGoalUpdatedAt: NOW - 12 * DAY,
+            failedChecks: [
+              { courseId: "fixture-algebra", assessmentId: "U1", failedTries: 1, passed: false, bestPct: 0.65, lastFailedAt: NOW, stuck: false },
+              { courseId: "other-course", assessmentId: "U3", failedTries: 3, passed: false, bestPct: 0.7, lastFailedAt: NOW, stuck: true },
+              { courseId: "fixture-algebra", assessmentId: "U4", failedTries: 1, passed: false, bestPct: 0.5, lastFailedAt: NOW, stuck: false }
+            ],
+            currentSkill: "M2.S1", activeDays7: 3, unresolvedPins: 1, masteredCount: 1, tuneUpCount: 0 },
           { userId: "s2", username: "ben", displayName: "Ben", loginEmail: "", disabled: true, pendingActivation: false, expired: false, lastLoginAt: null, lastSyncAt: null, lastActivityAt: null, activeCourseId: "", currentUnit: "", weeklyGoal: "", currentSkill: "", activeDays7: 0, unresolvedPins: 0, masteredCount: 0, tuneUpCount: 0 }
         ]
       });
     if (p === "/api/staff/learning/student/s1") return json(200, snapshot());
     if (p === "/api/staff/learning/overrides") return json(200, { ok: true, removed: 1 });
+    if (p === "/api/staff/learning/stuck-alert") return json(200, { ok: true, clearedAt: NOW });
     if (p === "/api/staff/learning/challenge") return json(200, { ok: true, removed: 1 });
     if (p === "/api/staff/learning/student/s1/goal") return json(200, { ok: true, revision: 5, updatedAt: NOW, meta: {} });
     if (p === "/api/staff/learning/reports") return json(200, { reports: reports.filter((r) => r.status === (url.searchParams.get("status") ?? "open")) });
@@ -157,7 +185,51 @@ describe("Mentor View", () => {
     expect(within(kpis).getByText("Proficient").parentElement!.textContent).toContain("1");
     expect(within(kpis).getByText("Due for tune-up").parentElement!.textContent).toContain("1");
     expect(within(detail).getByText("Great week!")).toBeTruthy();
-    expect((within(detail).getByLabelText("Weekly goal") as HTMLInputElement).value).toBe("Finish Unit 2");
+    expect(within(detail).getByTestId("weekly-goal").textContent).toContain("Finish Unit 2");
+  });
+
+  it("the student list shows the weekly goal with its age, and stuck or failed checks", async () => {
+    await openAva();
+    const ava = document.querySelector("[data-student=s1]")!;
+    expect(ava.querySelector("[data-goal=stale]")!.textContent).toBe("Goal: Finish <i>Unit 2</i>Set 12 days ago, may be old");
+    expect(document.querySelector("i")).toBeNull();
+    const badges = [...ava.querySelectorAll("[data-check]")].map((b) => b.textContent);
+    expect(badges).toEqual(["Stuck: Unit 3 · other-course", "Failed: Unit 1 · 65%"]);
+    expect(ava.textContent).toContain("+1 more");
+    // No course yet: nothing to set a goal for.
+    expect(document.querySelector("[data-student=s2] [data-goal]")).toBeNull();
+  });
+
+  it("the overview lists failed checks, opens the test and clears a stuck alert", async () => {
+    const detail = await openAva();
+    const box = await within(detail).findByTestId("needs-attention");
+    expect([...box.querySelectorAll("[data-check]")].map((r) => (r as HTMLElement).dataset.check)).toEqual(["U2"]);
+    // 79.55% is under the 80% pass mark and must not read as 80%.
+    expect(box.textContent).toContain("Failed 3 times · best 79%, needs 80%");
+    expect(box.textContent).toContain("Missed: M2.S1, M2.S2");
+    fireEvent.click(within(box).getByText("Clear alert"));
+    await within(box).findByText(/Alert cleared/);
+    const cleared = server.calls.find((c) => c.path === "/api/staff/learning/stuck-alert")!;
+    expect(cleared.method).toBe("DELETE");
+    expect(cleared.body).toEqual({ studentId: "s1", courseId: "fixture-algebra", assessmentId: "U2" });
+    fireEvent.click(within(box).getByText("See the test"));
+    const attempts = await within(detail).findByTestId("attempts");
+    expect(attempts.querySelector("[data-attempt=att-u2-st] [data-testid=attempt-detail]")).toBeTruthy();
+    expect(attempts.querySelector("[data-attempt=att-u2-st]")!.textContent).toContain("Not passed");
+    expect(attempts.querySelector("[data-attempt=att-u1]")!.textContent).not.toContain("Not passed");
+  });
+
+  it("changes the weekly goal", async () => {
+    const detail = await openAva();
+    const goal = await within(detail).findByTestId("weekly-goal");
+    expect(goal.textContent).toContain("active 1 day since then");
+    fireEvent.click(within(goal).getByText("Change goal"));
+    const input = within(goal).getByLabelText("Weekly goal") as HTMLInputElement;
+    expect(input.value).toBe("Finish Unit 2");
+    fireEvent.input(input, { target: { value: "Start Unit 3" } });
+    fireEvent.click(within(goal).getByText("Save Goal"));
+    await within(goal).findByText("Weekly goal saved.");
+    expect(server.calls.find((c) => c.path === "/api/staff/learning/student/s1/goal")!.body).toEqual({ courseId: "fixture-algebra", weeklyGoal: "Start Unit 3", baseRevision: 4 });
   });
 
   it("shows the student's exact unit locks and sends Unlock / Reset Test-Out", async () => {
@@ -188,6 +260,7 @@ describe("Mentor View", () => {
     fireEvent.click(await within(detail).findByRole("tab", { name: /Pins & Check-In/ }));
     const queue = await within(detail).findByTestId("pin-queue");
     expect(queue.querySelector("[data-pin=gate_stuck]")!.textContent).toContain("Missed: M2.S1, M2.S2");
+    expect(within(queue).getByText("Clear alert")).toBeTruthy();
     const link = within(queue).getByText("Open Call Pen ↗") as HTMLAnchorElement;
     expect(link.getAttribute("href")).toBe("/c/fixture-algebra/study?review=M2.S1:77");
     fireEvent.click(within(queue).getByText("Resolve"));
@@ -251,6 +324,27 @@ describe("Mentor View", () => {
     expect(s.tuneUps.map((t) => t.skillId)).toEqual(["M1.S1"]);
     expect(s.pins.map((p) => p.source)).toEqual(["gate_stuck", "student"]);
     expect(s.activeDays7).toBe(1);
+  });
+
+  it("an old stuck event raises no alert once the check is passed or cleared", () => {
+    const snap = snapshot();
+    expect(snap.events.some((e) => e.meta.reason === "gate_stuck")).toBe(true);
+    const u2 = snap.unitChecks![0]!;
+    const passed = summarize(mockAlgebra.config, { ...snap, unitChecks: [{ ...u2, passed: true, stuck: false }] }, NOW);
+    expect(passed.failedChecks).toEqual([]);
+    expect(passed.pins.map((p) => p.source)).toEqual(["student"]);
+    const cleared = summarize(mockAlgebra.config, { ...snap, unitChecks: [{ ...u2, stuck: false }] }, NOW);
+    expect(cleared.failedChecks.map((c) => c.assessmentId)).toEqual(["U2"]);
+    expect(cleared.pins.map((p) => p.source)).toEqual(["student"]);
+  });
+
+  it("dates a weekly goal and counts active days since it was set", () => {
+    expect(goalAge(null, NOW)).toBeNull();
+    expect(goalAge(NOW - 6.9 * DAY, NOW)).toEqual({ days: 6, stale: false });
+    expect(goalAge(NOW - 7 * DAY, NOW)).toEqual({ days: 7, stale: true });
+    const day = (reps: number) => ({ reps, correct: 0, minutes: 0, lessons: 0, sprints: 0 });
+    const dailyLog = { "2026-12-01": day(5), "2026-12-02": day(5), "2026-12-03": day(0), "2026-12-04": day(1) };
+    expect(activeDaysSince({ dailyLog }, Date.parse("2026-12-02T20:00:00Z"))).toBe(2);
   });
 });
 

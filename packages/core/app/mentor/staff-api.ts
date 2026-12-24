@@ -5,6 +5,17 @@
 import type { ReportStatus, StaffReport, UnitOverrideState } from "@vdm/contracts";
 import type { Api, ApiResult } from "../../sync/api.ts";
 
+/** Standing on one unit check. `stuck` follows the server's rule: three failed tries, not passed, not cleared since. */
+export interface UnitCheckStatus {
+  courseId: string;
+  assessmentId: string;
+  failedTries: number;
+  passed: boolean;
+  bestPct: number | null;
+  lastFailedAt: number | null;
+  stuck: boolean;
+}
+
 export interface RosterStudent {
   userId: string;
   username: string;
@@ -19,6 +30,9 @@ export interface RosterStudent {
   activeCourseId: string;
   currentUnit: string;
   weeklyGoal: string;
+  weeklyGoalUpdatedAt?: number | null;
+  /** Unit checks failed and not yet passed, newest first. */
+  failedChecks?: UnitCheckStatus[];
   currentSkill: string;
   activeDays7: number;
   unresolvedPins: number;
@@ -85,6 +99,8 @@ export interface StudentSnapshot {
   notes: SnapshotNote[];
   unitOverrides: Array<{ unitId: string; state: UnitOverrideState; reason: string; updatedBy: string | null; updatedAt: number }>;
   attempts: SnapshotAttempt[];
+  /** Every unit check tried in this course, passed or not. */
+  unitChecks?: UnitCheckStatus[];
 }
 
 const enc = encodeURIComponent;
@@ -105,6 +121,8 @@ export function createStaffApi(api: Api) {
     clearOverride: (body: { studentId: string; courseId: string; unitId: string }) => api<{ ok: true; removed: number }>("/api/staff/learning/overrides", { method: "DELETE", body }),
     resetChallenge: (body: { studentId: string; courseId: string; assessmentId: string }) =>
       api<{ ok: true; removed: number }>("/api/staff/learning/challenge", { method: "DELETE", body }),
+    clearStuckAlert: (body: { studentId: string; courseId: string; assessmentId: string }) =>
+      api<{ ok: true; clearedAt: number }>("/api/staff/learning/stuck-alert", { method: "DELETE", body }),
     reports: (status: ReportStatus) => api<{ reports: StaffReport[] }>(`/api/staff/learning/reports?status=${enc(status)}`),
     updateReport: (id: string, status: ReportStatus) => api<{ ok: true }>(`/api/staff/learning/reports/${enc(id)}`, { method: "PATCH", body: { status } })
   };

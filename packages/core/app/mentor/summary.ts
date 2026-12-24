@@ -1,12 +1,12 @@
 /**
  * Pure Mentor View summaries over a staff snapshot: KPIs, the 7-day strip, skill rows that keep Proficient
  * (Stage 2) apart from Verified Mastered (Stage 3), the student's exact unit access, and the pin queue
- * (student pins plus automatic `gate_stuck` alerts from `learning_events`).
+ * (student pins plus "stuck" alerts worked out from the unit checks, so an alert ends when the check is passed).
  */
 import { migrateSyncState, type AttemptSummary, type CourseConfig, type SyncStateV2 } from "@vdm/contracts";
 import { emptyBootstrapCache, type BootstrapCache } from "../../sync/client.ts";
 import { computeAccess, topMisconception } from "../../learn/progress.ts";
-import type { SnapshotEvent, StudentSnapshot } from "./staff-api.ts";
+import type { StudentSnapshot, UnitCheckStatus } from "./staff-api.ts";
 
 const DAY = 86_400_000;
 
@@ -42,10 +42,12 @@ export interface QueuePin {
   seed: number | null;
   note: string;
   createdAt: number;
-  /** Student pins can be resolved; gate alerts are events and clear when the tutor acts on the unit. */
+  /** Student pins can be resolved; stuck alerts end when the check is passed or a tutor clears them. */
   resolvable: boolean;
   missedSkills: string[];
   unitId: string;
+  /** Set on stuck alerts: the check to clear. */
+  assessmentId?: string;
 }
 
 export interface BandPaceRow {
@@ -90,6 +92,7 @@ export interface MentorSummary {
   learning: number;
   /** Verified skills whose FSRS review is due: worth a quick tune-up on the next call. */
   tuneUps: SkillRow[];
+  failedChecks: FailedCheck[];
   pins: QueuePin[];
   resolvedPins: SyncStateV2["pins"];
   testPrep: TestPrepSummary | null;
@@ -104,25 +107,59 @@ export function snapshotState(config: CourseConfig, snap: Pick<StudentSnapshot, 
   return migrateSyncState(snap.state, { validSkillIds: valid });
 }
 
-export function gateStuckPins(events: readonly SnapshotEvent[]): QueuePin[] {
-  return events
-    .filter((e) => e.event_type === "Pin" && e.meta?.reason === "gate_stuck")
-    .map((e) => {
-      const m = e.meta as { unitId?: unknown; missedSkills?: unknown; assessmentId?: unknown };
-      const missed = Array.isArray(m.missedSkills) ? m.missedSkills.map(String) : [];
-      const unitId = typeof m.unitId === "string" ? m.unitId : "";
+export interface FailedCheck extends UnitCheckStatus {
+  title: string;
+  missedSkills: string[];
+  /** The newest failed try, when the snapshot still carries it. */
+  attemptId: string | null;
+}
+
+/** Unit checks tried and not yet passed, stuck ones first, then newest failure first. */
+export function failedChecks(config: CourseConfig, snap: Pick<StudentSnapshot, "attempts" | "unitChecks">): FailedCheck[] {
+  return (snap.unitChecks ?? [])
+    .filter((c) => !c.passed && c.failedTries > 0)
+    .map((c) => {
+      const last = snap.attempts.find((a) => a.assessmentId === c.assessmentId && a.mode === "standard" && !a.passedGate);
       return {
-        id: e.id,
-        source: "gate_stuck" as const,
-        skillId: missed[0] ?? e.sub_skill ?? "",
-        seed: null,
-        note: `Stuck on the ${unitId || "unit"} check after repeated retakes.${missed.length ? ` Missed: ${missed.join(", ")}.` : ""}`,
-        createdAt: Number(e.created_at),
-        resolvable: false,
-        missedSkills: missed,
-        unitId
+        ...c,
+        title: config.assessments.find((a) => a.id === c.assessmentId)?.title ?? c.assessmentId,
+        missedSkills: last ? [...new Set(last.items.filter((i) => !i.ok).map((i) => i.s))].sort() : [],
+        attemptId: last?.id ?? null
       };
-    });
+    })
+    .sort((a, b) => Number(b.stuck) - Number(a.stuck) || (b.lastFailedAt ?? 0) - (a.lastFailedAt ?? 0));
+}
+
+function stuckPins(config: CourseConfig, checks: readonly FailedCheck[]): QueuePin[] {
+  return checks
+    .filter((c) => c.stuck)
+    .map((c) => ({
+      id: `stuck:${c.assessmentId}`,
+      source: "gate_stuck" as const,
+      skillId: c.missedSkills[0] ?? "",
+      seed: null,
+      note: `Failed ${c.failedTries} times.${c.missedSkills.length ? ` Missed: ${c.missedSkills.join(", ")}.` : ""}`,
+      createdAt: c.lastFailedAt ?? 0,
+      resolvable: false,
+      missedSkills: c.missedSkills,
+      unitId: config.units.find((u) => (u.gateAssessmentId ?? u.id) === c.assessmentId)?.id ?? c.assessmentId,
+      assessmentId: c.assessmentId
+    }));
+}
+
+const STALE_GOAL_DAYS = 7;
+
+/** Whole days since the goal was set, and whether it is old enough to need another look. */
+export function goalAge(updatedAt: number | null | undefined, now: number): { days: number; stale: boolean } | null {
+  if (!updatedAt) return null;
+  const days = Math.max(0, Math.floor((now - updatedAt) / DAY));
+  return { days, stale: days >= STALE_GOAL_DAYS };
+}
+
+/** Days with practice or lessons from the (UTC) day the goal was set through today. */
+export function activeDaysSince(state: Pick<SyncStateV2, "dailyLog">, since: number): number {
+  const from = utcDay(since);
+  return Object.entries(state.dailyLog).filter(([day, e]) => day >= from && (e.reps > 0 || e.minutes > 0 || e.lessons > 0)).length;
 }
 
 export function summarize(config: CourseConfig, snap: StudentSnapshot, now: number): MentorSummary {
@@ -178,7 +215,9 @@ export function summarize(config: CourseConfig, snap: StudentSnapshot, now: numb
       missedSkills: [],
       unitId: ""
     }));
-  const pins = [...gateStuckPins(snap.events), ...student].sort((a, b) => b.createdAt - a.createdAt);
+  const failed = failedChecks(config, snap);
+  // Stuck alerts first: their date is the last failed try, which can be older than a student's pins.
+  const pins = [...stuckPins(config, failed), ...student.sort((a, b) => b.createdAt - a.createdAt)];
 
 function medianVal(xs: readonly number[]): number | null {
   if (xs.length === 0) return null;
@@ -271,6 +310,7 @@ function summarizeTestPrep(config: CourseConfig, snap: StudentSnapshot, state: S
     verified: skills.filter((s) => s.stage === 3).length,
     learning: skills.filter((s) => s.stage === 1).length,
     tuneUps: skills.filter((s) => s.stage === 3 && s.dueAt !== null && s.dueAt <= now).sort((a, b) => (a.dueAt ?? 0) - (b.dueAt ?? 0)),
+    failedChecks: failed,
     pins,
     resolvedPins: state.pins.filter((p) => p.resolved).sort((a, b) => (b.resolvedAt ?? 0) - (a.resolvedAt ?? 0)),
     testPrep: summarizeTestPrep(config, snap, state)
