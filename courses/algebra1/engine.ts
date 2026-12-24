@@ -16,7 +16,7 @@ import type {
 } from "@vdm/contracts";
 import { deriveSeed } from "@vdm/math-kernel";
 import { ALG1_SKILL_BY_ID, ALG1_UNITS, type Alg1RefresherId } from "./curriculum.ts";
-import { buildChoices, finalizeProblem, rngFor, type RawDraft, type SkillGenerator } from "./generators/helpers.ts";
+import { buildChoices, finalizeProblem, fmtCoeffVar, fmtSigned, paren, rngFor, type RawDraft, type SkillGenerator } from "./generators/helpers.ts";
 import { U1_U2_GENERATORS } from "./generators/u1-u2.ts";
 import { U3_U4_GENERATORS } from "./generators/u3-u4.ts";
 import { U5_U7_GENERATORS } from "./generators/u5-u7.ts";
@@ -38,7 +38,8 @@ interface ErrorDebugCase {
   correctReason: string;
   wrongReasons: readonly [string, string, string];
   tag: string;
-  fixLatex: string;
+  /** The corrected work. A `null` note is filled with `correctReason`. */
+  fix: ReadonlyArray<{ latex: string; annotation: string | null }>;
 }
 
 const UNIT_ERROR_DEBUG: Readonly<Record<string, ErrorDebugCase>> = {
@@ -53,7 +54,11 @@ const UNIT_ERROR_DEBUG: Readonly<Record<string, ErrorDebugCase>> = {
       "Point-slope form requires dividing both sides by $3$ first."
     ],
     tag: "sign_flip_point_slope",
-    fixLatex: r`y - 5 = 3(x + 2)`
+    fix: [
+      { latex: r`x - (-2) = x + 2`, annotation: "The point is $(-2, 5)$, so $x_1$ is $-2$. Subtracting $-2$ is the same as adding 2." },
+      { latex: r`y - 5 = 3(x + 2)`, annotation: null },
+      { latex: r`3(-2 + 2) = 0`, annotation: "Check with the point. When $x = -2$ the right side is 0, and when $y = 5$ the left side is $5 - 5 = 0$. They match." }
+    ]
   },
   U2: {
     skillId: "U2.S5",
@@ -66,7 +71,11 @@ const UNIT_ERROR_DEBUG: Readonly<Record<string, ErrorDebugCase>> = {
       "Two-variable inequalities cannot be solved for $y$."
     ],
     tag: "inequality_flip_missed",
-    fixLatex: r`y < -3x + 4`
+    fix: [
+      { latex: r`\frac{-2y}{-2} = y, \quad \frac{6x}{-2} = -3x, \quad \frac{-8}{-2} = 4`, annotation: "Divide every term by $-2$. The student did this part correctly." },
+      { latex: r`y < -3x + 4`, annotation: null },
+      { latex: r`-2(0) > 6(0) - 8`, annotation: "Test $(0, 0)$. The original inequality says $0 > -8$, which is true. The corrected line says $0 < 4$, which is also true. The student's line says $0 > 4$, which is false." }
+    ]
   },
   U3: {
     skillId: "U3.S1",
@@ -79,7 +88,12 @@ const UNIT_ERROR_DEBUG: Readonly<Record<string, ErrorDebugCase>> = {
       "Function notation only works for positive integers."
     ],
     tag: "function_input_vs_output",
-    fixLatex: r`3x - 4 = 11 \Rightarrow x = 5`
+    fix: [
+      { latex: r`3x - 4 = 11`, annotation: null },
+      { latex: r`3x = 11 + 4 = 15`, annotation: "Add 4 to both sides." },
+      { latex: r`x = \frac{15}{3} = 5`, annotation: "Divide both sides by 3." },
+      { latex: r`f(5) = 3(5) - 4 = 11`, annotation: "Check: the input 5 gives the output 11." }
+    ]
   },
   U4: {
     skillId: "U4.S3",
@@ -92,7 +106,11 @@ const UNIT_ERROR_DEBUG: Readonly<Record<string, ErrorDebugCase>> = {
       "Percent rates should not be converted to decimals."
     ],
     tag: "decay_rate_as_base",
-    fixLatex: r`V(t) = 20000(0.85)^t`
+    fix: [
+      { latex: r`1 - 0.15 = 0.85`, annotation: null },
+      { latex: r`20000 \cdot 0.85 = 17000`, annotation: "Test one year. Keeping $85\\%$ leaves \\$17,000. The student's model leaves $20000 \\cdot 0.15 = 3000$ dollars, which is a loss of $85\\%$." },
+      { latex: r`V(t) = 20000(0.85)^t`, annotation: "Write the model with the correct base." }
+    ]
   },
   U5: {
     skillId: "U5.S2",
@@ -105,7 +123,12 @@ const UNIT_ERROR_DEBUG: Readonly<Record<string, ErrorDebugCase>> = {
       "Binomials cannot be squared when both terms are positive."
     ],
     tag: "freshman_dream",
-    fixLatex: r`(x + 5)^2 = x^2 + 10x + 25`
+    fix: [
+      { latex: r`(x + 5)^2 = (x + 5)(x + 5)`, annotation: null },
+      { latex: r`x^2 + 5x + 5x + 25`, annotation: "Multiply all four pairs. The student left out the two middle products, $5x$ and $5x$." },
+      { latex: r`(x + 5)^2 = x^2 + 10x + 25`, annotation: "Combine the middle terms: $5x + 5x = 10x$." },
+      { latex: r`(1 + 5)^2 = 36, \quad 1^2 + 25 = 26`, annotation: "Test $x = 1$. The two sides of the student's line are not equal." }
+    ]
   },
   U6: {
     skillId: "U6.S2",
@@ -118,7 +141,11 @@ const UNIT_ERROR_DEBUG: Readonly<Record<string, ErrorDebugCase>> = {
       "Vertex form does not show the vertex when $a \\neq 1$."
     ],
     tag: "sign_flip_point_slope",
-    fixLatex: r`\text{Vertex} = (-3, -7)`
+    fix: [
+      { latex: r`x + 3 = x - (-3)`, annotation: "Compare $(x + 3)$ with $(x - h)$. Rewrite the plus sign as subtracting a negative." },
+      { latex: r`\text{Vertex} = (-3, -7)`, annotation: null },
+      { latex: r`2(-3 + 3)^2 - 7 = -7`, annotation: "Check: when $x$ is $-3$, the squared part is 0, so the output is $-7$. That is the lowest point of the parabola." }
+    ]
   },
   U7: {
     skillId: "U7.S1",
@@ -131,7 +158,11 @@ const UNIT_ERROR_DEBUG: Readonly<Record<string, ErrorDebugCase>> = {
       "Subtracting $2$ from $4$ gives $x = 2$, not $x = 6$."
     ],
     tag: "missing_plus_minus",
-    fixLatex: r`x - 2 = \pm 4 \Rightarrow x = 6 \text{ or } x = -2`
+    fix: [
+      { latex: r`x - 2 = \pm 4`, annotation: null },
+      { latex: r`x = 2 + 4 = 6, \quad x = 2 - 4 = -2`, annotation: "Add 2 to both sides in each case." },
+      { latex: r`(6 - 2)^2 = 16, \quad (-2 - 2)^2 = 16`, annotation: "Check both solutions. Each one gives 16." }
+    ]
   },
   U8: {
     skillId: "U8.S4",
@@ -144,7 +175,10 @@ const UNIT_ERROR_DEBUG: Readonly<Record<string, ErrorDebugCase>> = {
       "Radical equations always have two real solutions."
     ],
     tag: "extraneous_root_unchecked",
-    fixLatex: r`\text{No real solution (} x = 3 \text{ is extraneous)}`
+    fix: [
+      { latex: r`\sqrt{3 + 6} = \sqrt{9} = 3`, annotation: "Put $x = 3$ into the left side of the original equation. The result is 3, but the equation needs $-3$." },
+      { latex: r`\text{No real solution (} x = 3 \text{ is extraneous)}`, annotation: null }
+    ]
   },
   U9: {
     skillId: "U9.S4",
@@ -157,7 +191,11 @@ const UNIT_ERROR_DEBUG: Readonly<Record<string, ErrorDebugCase>> = {
       "Residuals are computed using $x$-values instead of $y$-values."
     ],
     tag: "residual_sign_flipped",
-    fixLatex: r`e = y - \hat{y} = 15 - 19 = -4`
+    fix: [
+      { latex: r`y = 15, \quad \hat{y} = 19`, annotation: "Read the actual value from the point $(4, 15)$. The predicted value comes from the line." },
+      { latex: r`e = y - \hat{y} = 15 - 19 = -4`, annotation: null },
+      { latex: r`15 < 19`, annotation: "Check the sign. The actual point is below the line, so the residual must be negative." }
+    ]
   }
 };
 
@@ -182,7 +220,7 @@ function generateErrorDebug(unitId: string, seed: number, surface: Surface): Pro
     promptText: spec.prompt,
     promptLatex: spec.workLatex,
     hints: ["Check each algebra rule and sign carefully on the line shown."],
-    steps: [{ latex: spec.fixLatex, annotation: spec.correctReason }]
+    steps: spec.fix.map((s) => ({ latex: s.latex, annotation: s.annotation ?? spec.correctReason }))
   };
   return finalizeProblem(spec.skillId, seed, surface, draft);
 }
@@ -206,7 +244,13 @@ export function getRefresher(refId: Alg1RefresherId, seed: number, surface: Surf
         promptText: `Refresher (Signed Arithmetic): Evaluate:`,
         promptLatex: `${a} - (${b})`,
         hints: [`Subtracting a negative turns into addition: $${a} - (${b}) = ${a} + ${-b}$.`],
-        steps: [{ latex: `${a} + ${-b} = ${ans}`, annotation: "Rewrite subtracting a negative as adding a positive." }]
+        steps: [
+          { latex: `${a} - (${b}) = ${a} + ${-b}`, annotation: "Rewrite subtracting a negative as adding a positive." },
+          ans === 0
+            ? { latex: `${a} + ${-b} = 0`, annotation: "Opposites add to 0." }
+            : { latex: `${Math.max(-a, -b)} - ${Math.min(-a, -b)} = ${Math.abs(ans)}`, annotation: "The signs are different, so subtract the smaller size from the larger size." },
+          ...(ans === 0 ? [] : [{ latex: `${a} + ${-b} = ${ans}`, annotation: `The number with the larger size is ${ans < 0 ? "negative, so the answer is negative" : "positive, so the answer is positive"}.` }])
+        ]
       };
       break;
     }
@@ -218,7 +262,7 @@ export function getRefresher(refId: Alg1RefresherId, seed: number, surface: Surf
       const c = rng.int(2, 7);
       const xCoeff = k * a + c;
       const constTerm = k * b;
-      const ans = `${xCoeff}x ${constTerm >= 0 ? "+" : "-"} ${Math.abs(constTerm)}`;
+      const ans = `${fmtCoeffVar(xCoeff, "x", true)} ${fmtSigned(constTerm, xCoeff === 0)}`.trim();
       draft = {
         answerType: "expression",
         canonical: ans,
@@ -229,8 +273,8 @@ export function getRefresher(refId: Alg1RefresherId, seed: number, surface: Surf
         promptLatex: `${k}(${a}x ${b}) + ${c}x`,
         hints: [`Distribute $${k}$ to BOTH terms inside the parentheses, then combine $x$-terms.`],
         steps: [
-          { latex: `${k * a}x + ${constTerm} + ${c}x`, annotation: "Distribute the negative multiplier cleanly." },
-          { latex: ans, annotation: "Combine like $x$-terms." }
+          { latex: `${k * a}x + ${constTerm} + ${c}x`, annotation: `Distribute $${k}$ to both terms: $${k} \\cdot ${a}x = ${k * a}x$ and $${k} \\cdot (${b}) = ${constTerm}$.` },
+          { latex: ans, annotation: `Combine like $x$-terms: $${k * a}x + ${c}x = ${fmtCoeffVar(xCoeff, "x", true) || "0"}$.` }
         ]
       };
       break;
@@ -250,7 +294,11 @@ export function getRefresher(refId: Alg1RefresherId, seed: number, surface: Surf
         variant: "refresher",
         promptText: `Refresher (Slope Formula): Find the slope of the line through $(${x1}, ${y1})$ and $(${x2}, ${y2})$:`,
         hints: [r`Compute rise over run: $m = \frac{y_2 - y_1}{x_2 - x_1}$.`],
-        steps: [{ latex: `m = \\frac{${y2} - (${y1})}{${x2} - (${x1})} = \\frac{${m * dx}}{${dx}} = ${m}`, annotation: "Divide change in $y$ by change in $x$." }]
+        steps: [
+          { latex: `${y2} - ${paren(y1)} = ${m * dx}`, annotation: "Find the rise. Subtract the $y$-values." },
+          { latex: `${x2} - ${paren(x1)} = ${dx}`, annotation: "Find the run. Subtract the $x$-values in the same order." },
+          { latex: `m = \\frac{${m * dx}}{${dx}} = ${m}`, annotation: "Divide change in $y$ by change in $x$." }
+        ]
       };
       break;
     }
@@ -267,7 +315,11 @@ export function getRefresher(refId: Alg1RefresherId, seed: number, surface: Surf
         variant: "refresher",
         promptText: `Refresher (Exponent Laws): When $\\frac{x^{${a}} \\cdot x^{${b}}}{x^{${c}}}$ is simplified to $x^k$, what is $k$?`,
         hints: ["Add exponents when multiplying same bases; subtract when dividing."],
-        steps: [{ latex: `k = ${a} + ${b} - ${c} = ${ans}`, annotation: "Apply the product and quotient rules." }]
+        steps: [
+          { latex: `x^{${a}} \\cdot x^{${b}} = x^{${a} + ${b}} = x^{${a + b}}`, annotation: "Use the product rule on the top. Add the exponents." },
+          { latex: `\\frac{x^{${a + b}}}{x^{${c}}} = x^{${a + b} - ${c}} = x^{${ans}}`, annotation: "Use the quotient rule. Subtract the exponents." },
+          { latex: `k = ${ans}`, annotation: "The exponent of $x$ is $k$." }
+        ]
       };
       break;
     }
@@ -281,7 +333,13 @@ export function getRefresher(refId: Alg1RefresherId, seed: number, surface: Surf
         variant: "refresher",
         promptText: `Refresher (Perfect Squares): Evaluate $${n}^2$:`,
         hints: [`Multiply $${n} \\times ${n}$.`],
-        steps: [{ latex: `${n}^2 = ${n * n}`, annotation: `Memorizing squares up to $15^2 = 225$ speeds up factoring and radicals.` }]
+        steps: [
+          { latex: `${n}^2 = ${n} \\cdot ${n}`, annotation: `The exponent 2 means two factors of ${n}.` },
+          n > 10
+            ? { latex: `${n} \\cdot 10 = ${n * 10}, \\quad ${n} \\cdot ${n - 10} = ${n * (n - 10)}`, annotation: `Split the second ${n} into $10 + ${n - 10}$, and multiply each part.` }
+            : { latex: `${n} \\cdot 5 = ${n * 5}, \\quad ${n} \\cdot ${n - 5} = ${n * (n - 5)}`, annotation: `Split the second ${n} into $5 + ${n - 5}$, and multiply each part.` },
+          { latex: `${n}^2 = ${n > 10 ? n * 10 : n * 5} + ${n > 10 ? n * (n - 10) : n * (n - 5)} = ${n * n}`, annotation: `Add the parts. Memorizing squares up to $15^2 = 225$ speeds up factoring and radicals.` }
+        ]
       };
       break;
     }

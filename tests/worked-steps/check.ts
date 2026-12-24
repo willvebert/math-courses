@@ -196,7 +196,8 @@ function readFacts(p: ProblemObject, course: string): Facts {
   const numbers = (s: string) => (s.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
   const id = `${course} ${p.skillId}`;
   const stepMath = p.steps.map((s) => s.latex ?? "").join(" ; ");
-  const stepX = /(?:^|[;\s])x = (-?\d+)(?![\d/.])/.exec(stepMath);
+  // The value of x, whether a step prints it alone or after its work: `x = 7` or `x = \frac{35}{5} = 7`.
+  const stepX = /(?:^|[;\s])x = (?:[^;,]*= )?(-?\d+)(?![\d/.\\])/.exec(stepMath);
   if (id === "algebra1 U1.S2" && p.answer.type !== "ordered_pair") {
     const line = given.find((g) => g.startsWith("y = "));
     if (line) facts.solutions = [-3, 1, 4].map((x) => ({ x, y: evalMath(line.slice(4), { x }) }));
@@ -208,6 +209,15 @@ function readFacts(p: ProblemObject, course: string): Facts {
   }
   if (id === "algebra1 U2.S6") facts.solutions = [{ x: answerValue!, y: Number(/sold (\d+)/.exec(p.promptText)![1]) - answerValue! }];
   if (id === "algebra1 U3.S1" && /such that/.test(p.promptText)) facts.solutions = [{ x: answerValue! }];
+  if (id === "algebra1 U7.S5") {
+    // The question asks for a method, so the solutions come from the printed equation itself.
+    const [left, right] = p.promptLatex!.split(" = ") as [string, string];
+    const f = (x: number) => evalMath(left, { x }) - evalMath(right, { x });
+    const [a, b, c] = [(f(1) + f(-1)) / 2 - f(0), (f(1) - f(-1)) / 2, f(0)];
+    const root = Math.sqrt(b * b - 4 * a * c);
+    facts.solutions = [{ x: (-b + root) / (2 * a) }, { x: (-b - root) / (2 * a) }];
+    facts.anyOf = true;
+  }
   if (id === "algebra1 U7.S3" && fns.h) {
     // "Hits the ground" means h(t) = 0.
     const rule = given.find((g) => g.startsWith("h(t) = "))!;
@@ -412,6 +422,8 @@ function judge(raw: string, facts: Facts, defined: Env, fromStep: boolean): Verd
   return "unread";
 }
 
+/** Where each inequality answer is true, so it is worked out once and not for every step. */
+const answerTruth = new Map<string, boolean[]>();
 /** An inequality answer: each step must describe the same set of numbers. */
 function judgeSet(raw: string, answer: string): Verdict {
   const v = [...variables(answer.replace(/ or | and /g, " "))][0]!;
@@ -423,7 +435,9 @@ function judgeSet(raw: string, answer: string): Verdict {
     return either.some((part) => part.split(/\\text\{ and \}| and /).every((q) => holds(q, { [v]: x })));
   };
   try {
-    return grid.every((x) => truth(raw, x) === truth(answer, x)) ? "checked" : "wrong";
+    const expected = answerTruth.get(answer) ?? grid.map((x) => truth(answer, x));
+    answerTruth.set(answer, expected);
+    return grid.every((x, i) => truth(raw, x) === expected[i]) ? "checked" : "wrong";
   } catch {
     return "unread";
   }

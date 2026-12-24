@@ -7,7 +7,15 @@ export type Fns = Record<string, (x: number) => number>;
 
 const SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹⁻";
 
+const normalized = new Map<string, string>();
+/** The same text is read at many values of x, so each rewrite is kept. */
 function normalize(src: string): string {
+  let s = normalized.get(src);
+  if (s === undefined) normalized.set(src, (s = rewrite(src)));
+  return s;
+}
+
+function rewrite(src: string): string {
   return src
     .replace(/\\left|\\right|\\[,;:!]/g, "")
     .replace(/\\ /g, " ")

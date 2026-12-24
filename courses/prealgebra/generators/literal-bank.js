@@ -30,13 +30,16 @@ function item(id, name, promptLatex, target, answer, hints, steps, wrong) {
   };
 }
 
-/** `Y = (product)`, one step: divide by everything that multiplies the target. */
+/** `Y = (product)`, one move: divide by everything that multiplies the target. */
 function product(id, name, Y, right, target, others) {
   const bottom = others.length > 1 ? `(${others})` : others;
   return item(
     id, name, `${Y} = ${tex(right)}`, target, `${Y}/${bottom}`,
     [`${others} is multiplied by ${target}; use the inverse operation.`, `Divide both sides by ${others}.`],
-    [[`${target} = ${Y}/${bottom}`, `Divide both sides by ${others}.`]],
+    [
+      [`${Y}/${bottom} = ${right}/${bottom}`, `Divide both sides by ${others}.`],
+      [`${target} = ${Y}/${bottom}`, `On the right, ${others} divided by ${others} is 1, so only ${target} is left.`]
+    ],
     [
       [`${others}/${Y}`, "literal_wrong_inverse", `Divide ${Y} by ${others}, not ${others} by ${Y}.`],
       [`${Y} - ${others}`, "literal_wrong_inverse", `${others} and ${target} are multiplied, so divide rather than subtract.`],
