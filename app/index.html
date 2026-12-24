@@ -5,6 +5,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <title>Vebert Does Math — Learning</title>
+    <script>
+      /* If the program itself does not load (an update still arriving), say so and try again instead of staying blank. */
+      addEventListener("error", function (e) {
+        var el = e.target, app = document.getElementById("app");
+        var url = el && (el.src || el.href);
+        if (!url || url.indexOf("/assets/") < 0 || (app && app.childNodes.length) || window.vdmRetry) return;
+        window.vdmRetry = 1;
+        var tries = 0;
+        try { tries = Number(sessionStorage.getItem("vdm_start_tries")) || 0; sessionStorage.setItem("vdm_start_tries", tries + 1); } catch (x) { tries = 5; }
+        addEventListener("DOMContentLoaded", show);
+        if (document.readyState !== "loading") show();
+        function show() {
+          app = document.getElementById("app");
+          app.setAttribute("role", "status");
+          app.style.cssText = "font:1.1rem system-ui,sans-serif;padding:3rem 1.5rem;text-align:center";
+          app.textContent = tries < 5 ? "Getting the latest version. This page will reload in a moment." : "The latest version is not ready yet. Please reload this page in a few minutes. Your saved progress is safe.";
+          if (tries >= 5) { try { sessionStorage.removeItem("vdm_start_tries"); } catch (x) {} return; }
+          var files = [].map.call(document.querySelectorAll('script[src*="/assets/"],link[href*="/assets/"]'), function (f) { return fetch(f.src || f.href, { cache: "reload" }).catch(function () {}); });
+          Promise.all(files).then(function () { setTimeout(function () { location.reload(); }, 3000); });
+        }
+      }, true);
+    </script>
   </head>
   <body>
     <div id="app"></div>

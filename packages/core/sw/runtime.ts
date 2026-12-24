@@ -63,10 +63,35 @@ export async function cleanResponse(response: Response): Promise<Response> {
   return new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
 }
 
+/**
+ * While a new version is still arriving, the host answers a missing file with the home page and status 200. Saved as
+ * the file it stands in for, that page would leave the app blank until the browser's storage is cleared.
+ */
+export function isPageInsteadOfFile(path: string, response: Response): boolean {
+  return /^\/(assets|vendor)\//.test(path) && /\btext\/html\b/i.test(response.headers.get("Content-Type") ?? "");
+}
+
 export function installServiceWorker(scope: SwScopeLike, deps: SwDeps): void {
   const manifest = Array.isArray(deps.manifest) ? deps.manifest : [];
   const precacheName = precacheCacheName(manifest);
   const { caches } = deps;
+
+  const pathOf = (request: Request | string) => new URL(typeof request === "string" ? request : request.url, scope.location.origin).pathname;
+
+  /** Fetches a file, asking the host again (past the browser's own cache) if the home page came back in its place. */
+  const getFile = async (request: Request | string, init?: RequestInit): Promise<Response> => {
+    const path = pathOf(request);
+    const first = await cleanResponse(await deps.fetch(request, init));
+    if (!isPageInsteadOfFile(path, first)) return first;
+    const again = await cleanResponse(await deps.fetch(request, { cache: "reload" }));
+    return isPageInsteadOfFile(path, again) ? new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain" } }) : again;
+  };
+
+  /** A saved copy, unless it is a page saved in place of a file by an earlier version of this worker. */
+  const saved = async (request: Request | string): Promise<Response | undefined> => {
+    const hit = await caches.match(request);
+    return hit && !isPageInsteadOfFile(pathOf(request), hit) ? hit : undefined;
+  };
 
   const putIfOk = async (cacheName: string, request: Request | string, response: Response) => {
     if (!response.ok || response.type === "opaque") return;
@@ -80,8 +105,10 @@ export function installServiceWorker(scope: SwScopeLike, deps: SwDeps): void {
         const cache = await caches.open(precacheName);
         await Promise.all(
           manifest.map(async (path) => {
-            const res = await cleanResponse(await deps.fetch(path, { cache: "reload" }));
-            if (res.ok) await cache.put(path, res);
+            const res = await getFile(path, { cache: "reload" });
+            // An incomplete update must not replace a working copy: the browser keeps the old worker and tries again.
+            if (!res.ok) throw new Error(`Missing ${path}`);
+            await cache.put(path, res);
           })
         );
         await scope.skipWaiting();
@@ -103,8 +130,8 @@ export function installServiceWorker(scope: SwScopeLike, deps: SwDeps): void {
     const cache = await caches.open(coursesName);
     await Promise.all(
       files.map(async (path) => {
-        if (await caches.match(path)) return;
-        const r = await cleanResponse(await deps.fetch(path));
+        if (await saved(path)) return;
+        const r = await getFile(path);
         if (r.ok) await cache.put(path, r);
       })
     );
@@ -142,9 +169,9 @@ export function installServiceWorker(scope: SwScopeLike, deps: SwDeps): void {
     if (strategy === "cache-first") {
       event.respondWith(
         (async () => {
-          const hit = await caches.match(req);
+          const hit = await saved(req);
           if (hit) return hit;
-          const res = await cleanResponse(await deps.fetch(req));
+          const res = await getFile(req);
           event.waitUntil(putIfOk(RUNTIME_CACHE, req, res.clone()));
           return res;
         })()

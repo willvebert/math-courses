@@ -18,7 +18,13 @@ export interface CourseData {
 
 export function useCourseData(module: CourseModule, sync: CourseSync, user: SessionUser | null): CourseData {
   const [version, setVersion] = useState(0);
-  useEffect(() => sync.onChange(() => setVersion((v) => v + 1)), [sync]);
+  useEffect(() => {
+    const reread = () => setVersion((v) => v + 1);
+    const stop = sync.onChange(reread);
+    // The server may have answered between the first drawing and now; without this the tutor's unlock or note waits for a reload.
+    reread();
+    return stop;
+  }, [sync]);
   const skills = useMemo(() => skillIndex(module.config), [module]);
   return useMemo(() => {
     const state = sync.state();

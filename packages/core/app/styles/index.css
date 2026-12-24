@@ -59,6 +59,9 @@ button { color: inherit; font: inherit; }
 @media screen and (max-width: 760px), screen and (pointer: coarse) {
   .btn, .skill-nav-item, .sync-pill, .desk-tab, .desk-nav-tab, .student-tab-btn, .attempt-item, .multi-select-btn, .q-pill { min-height: 44px; }
   .q-pill { min-width: 44px; }
+  /* A long skill name wraps instead of running off the screen. */
+  .row-wrap > .pill { white-space: normal; max-width: 100%; border-radius: 14px; }
+  .row-between > .row-wrap { min-width: 0; }
   .choice-strike-btn { width: 44px; min-height: 44px; }
   select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { min-height: 44px; }
   .checkbox-row, summary, .topbar .workspace-account-menu > summary { min-height: 44px; }

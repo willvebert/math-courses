@@ -445,7 +445,7 @@ function TodayTab(
             <span class="pill pill-teal">Step 3</span>
             <strong>Mastery Practice</strong>
             {props.activeSkill ? <SkillProgressLine data={data} skillId={props.activeSkill} now={now()} /> : null}
-            <p class="muted">Focused reps with a blind Mixed Review check every {config.spiral.practiceInterleaveEvery}th rep.</p>
+            <p class="muted">Focused reps with a blind Mixed Review check every {config.spiral.practiceInterleaveEvery}{["th", "st", "nd", "rd"][config.spiral.practiceInterleaveEvery] ?? "th"} rep.</p>
             <button type="button" class="btn btn-primary btn-sm" onClick={() => props.onTab("practice")}>
               Start Practice
             </button>

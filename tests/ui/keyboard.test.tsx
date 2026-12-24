@@ -1,8 +1,10 @@
 /** Keyboard use: the place is kept, arrow keys move between choices, and shortcuts work only outside tests and typing. */
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { afterEach, describe, expect, it } from "vitest";
+import { useState } from "preact/hooks";
 import { emptySyncStateV2 } from "@vdm/contracts";
 import mock from "../fixtures/fixture-algebra/index.ts";
+import { useCatchLostFocus } from "../../packages/core/a11y/focus.ts";
 import { ExamApp } from "../../packages/core/app/exam/ExamApp.tsx";
 import { DrillApp } from "../../packages/core/app/drill/DrillApp.tsx";
 import { DEFAULT_SITE, ServicesProvider } from "../../packages/core/app/services.tsx";
@@ -150,5 +152,19 @@ describe("tests", () => {
     key("Escape");
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Check your work" })).toBeNull());
     expect(screen.queryByText("Keyboard shortcuts")).toBeNull();
+  });
+});
+
+describe("any other button that removes itself", () => {
+  it("leaves the focus in the nearest box that is still there", async () => {
+    function Page() {
+      useCatchLostFocus();
+      const [gone, setGone] = useState(false);
+      return <main><section data-testid="box">{gone ? <p>Shown</p> : <div><button type="button" onClick={() => setGone(true)}>Reveal</button></div>}</section></main>;
+    }
+    render(<Page />);
+    screen.getByText("Reveal").focus();
+    fireEvent.click(screen.getByText("Reveal"));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("box")));
   });
 });

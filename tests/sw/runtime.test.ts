@@ -44,12 +44,14 @@ class FakeCaches implements CacheStorageLike {
   }
 }
 
-function env(opts: { manifest?: string[] } = {}) {
+function env(opts: { manifest?: string[]; caches?: FakeCaches } = {}) {
   const handlers: Record<string, (e: never) => void> = {};
   const calls: string[] = [];
   let online = true;
   const lifecycle = { skipWaiting: 0, claim: 0 };
-  const caches = new FakeCaches();
+  const caches = opts.caches ?? new FakeCaches();
+  /** Paths the host answers with the home page, because the new file has not arrived; the number is how many times. */
+  const missing = new Map<string, number>();
   const scope: SwScopeLike = {
     location: { origin: ORIGIN },
     skipWaiting: async () => void lifecycle.skipWaiting++,
@@ -62,6 +64,11 @@ function env(opts: { manifest?: string[] } = {}) {
     const url = keyOf(r);
     calls.push(url);
     if (!online) throw new TypeError("Failed to fetch");
+    const left = missing.get(new URL(url).pathname) ?? 0;
+    if (left > 0) {
+      missing.set(new URL(url).pathname, left - 1);
+      return new Response("<!DOCTYPE html>", { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } });
+    }
     return new Response(`body:${new URL(url).pathname}`, { status: 200, headers: { "Content-Type": "text/plain" } });
   };
   installServiceWorker(scope, { manifest: opts.manifest ?? MANIFEST, caches, fetch: fetchImpl });
@@ -75,6 +82,7 @@ function env(opts: { manifest?: string[] } = {}) {
     caches,
     calls,
     lifecycle,
+    missing,
     setOnline: (v: boolean) => void (online = v),
     async lifecycleEvent(type: "install" | "activate") {
       const { waits, event } = extendable();
@@ -173,5 +181,61 @@ describe("cleanResponse", () => {
     expect(await clean.text()).toBe("shell");
     const plain = new Response("x");
     expect(await cleanResponse(plain)).toBe(plain);
+  });
+});
+
+describe("an update that has not fully arrived", () => {
+  const FILE = "/assets/main-abc.js";
+
+  it("never saves or serves the home page in place of a file, and recovers when the file arrives", async () => {
+    const sw = env();
+    sw.missing.set("/assets/new-1.js", 2);
+    expect((await sw.request("/assets/new-1.js"))!.status).toBe(404);
+    expect(sw.caches.map.get(RUNTIME_CACHE)?.store.size ?? 0).toBe(0);
+    expect(await (await sw.request("/assets/new-1.js"))!.text()).toBe("body:/assets/new-1.js");
+  });
+
+  it("asks once more when the browser's own cache holds the wrong page", async () => {
+    const sw = env();
+    sw.missing.set("/assets/new-1.js", 1);
+    expect(await (await sw.request("/assets/new-1.js"))!.text()).toBe("body:/assets/new-1.js");
+  });
+
+  it("does not install an incomplete version, so the working one stays", async () => {
+    const sw = env();
+    sw.missing.set(FILE, 9);
+    await expect(sw.lifecycleEvent("install")).rejects.toThrow("Missing");
+    expect(sw.lifecycle.skipWaiting).toBe(0);
+  });
+
+  it("ignores a wrong page saved by an earlier version", async () => {
+    const sw = env();
+    const cache = await sw.caches.open(RUNTIME_CACHE);
+    await cache.put(keyOf("/assets/old-1.js"), new Response("<!DOCTYPE html>", { headers: { "Content-Type": "text/html" } }));
+    expect(await (await sw.request("/assets/old-1.js"))!.text()).toBe("body:/assets/old-1.js");
+  });
+});
+
+describe("a page left open during an update", () => {
+  const run = async (home: string | null, store = new Map<string, string>()) => {
+    const { reloadIfUpdated } = await import("../../packages/core/app/update.ts");
+    let reloads = 0;
+    const deps = {
+      fetchHome: async () => {
+        if (home === null) throw new TypeError("offline");
+        return `<script type="module" src="/assets/${home}.js"></script>`;
+      },
+      current: "/assets/main-old1.js",
+      storage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) },
+      reload: () => void reloads++
+    };
+    await reloadIfUpdated(deps);
+    await reloadIfUpdated(deps);
+    return reloads;
+  };
+  it("reloads once for a new version, and never when offline or already up to date", async () => {
+    expect(await run("main-new-_2")).toBe(1);
+    expect(await run("main-old1")).toBe(0);
+    expect(await run(null)).toBe(0);
   });
 });

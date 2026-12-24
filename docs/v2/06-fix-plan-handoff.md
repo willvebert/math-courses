@@ -89,7 +89,7 @@ Checked in the code on 2026-12-24. These came from `audit/student-audit.md` or t
 - **ACT 8.2** sends students to "Pace Radar", which has no screen of its own for students.
 - **Algebra 1 ticket problems** still mostly use a theater. The audit asks for at least five settings per skill.
 - **"Open Lesson"** still looks like plain text beside the solid practice button.
-- **Readiness check result** is not shown to tutors. This needs a server change.
+- **Readiness check result** is not shown to tutors. The server already sends it to the tutor page, so only the page needs to change.
 
 ### Changes in round 4 that students or tutors will notice
 
@@ -117,6 +117,16 @@ All 52 Algebra 1 activities were then rewritten the same way, because their titl
 - **Weekly goals:** students see theirs only on the printed call sheet.
 - **ACT size limit:** the largest ACT file is about 357 KB, against a limit of 380 KB.
 - **Size limit:** the SAT question file is about 103 KB compressed, against a limit of 110 KB. Large additions will need another split in `vite.config.ts`.
+
+### Checked in the signed-in app (2026-12-24)
+
+Done on a local copy with made-up accounts and its own database.
+
+- **All 205 lessons and practice screens** at phone and computer size: no broken math or images, and nothing cut off. Long skill names used to run off phone screens; they now wrap.
+- **Also worked:** readiness check online then offline, a failed Unit Check, its review and Recovery Checklist, the Back button, a blank placement test, the drill page, tutor unlocks, notes, and 1.5× time on tests.
+- **Blank page after an update, fixed:** if a file of a new version had not arrived yet, the browser could save the wrong page in its place and stay blank. The app now refuses such files, says it is getting the latest version, and reloads. A page left open during an update reloads itself once.
+- **Tutor changes missing after sign-in, fixed:** an unlock or note could stay hidden until the student reloaded.
+- **Not covered there:** each lab, activity and look-back link by hand, passing a Unit Check, and a real iPhone.
 
 ### Before this goes live
 

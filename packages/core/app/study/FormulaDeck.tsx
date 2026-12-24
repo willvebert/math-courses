@@ -5,7 +5,8 @@
  * Cards unlock when their matching skill starts (or when the student switches to "All Formulas"),
  * never expire, and draw due FSRS cards first.
  */
-import { useMemo, useState } from "preact/hooks";
+import { useMemo, useRef, useState } from "preact/hooks";
+import { useKeepPlace } from "../../a11y/focus.ts";
 import type { CourseConfig, FormulaDeckEntry, FSRSState, SyncStateV2, UnitAccess } from "@vdm/contracts";
 import { newFsrsState, scheduleFsrs, type FsrsRating } from "@vdm/math-kernel";
 import { RichText, TeX } from "../../render/RichMath.tsx";
@@ -117,6 +118,9 @@ export function FormulaDeckView(props: FormulaDeckProps) {
 
   const card = queue[cursor % Math.max(1, queue.length)] ?? null;
 
+  const root = useRef<HTMLDivElement>(null);
+  useKeepPlace(root, [revealed, reviewedCount, card?.key], ['[data-testid="formula-answer"]', '[data-testid="formula-card"]']);
+
   function grade(rating: FsrsRating) {
     if (!card) return;
     const t = now();
@@ -130,7 +134,7 @@ export function FormulaDeckView(props: FormulaDeckProps) {
   }
 
   return (
-    <div class="card stack-md" data-testid="formula-deck">
+    <div ref={root} class="card stack-md" data-testid="formula-deck">
       <div class="row-between">
         <div class="stack-xs">
           <h2 style={{ margin: 0 }}>Formula Flashcard Deck</h2>

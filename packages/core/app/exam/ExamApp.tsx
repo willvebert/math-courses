@@ -272,7 +272,7 @@ function ExamRunner(props: ExamAppProps & { spec: ExamSpec; openedAt: number | n
       <div class="row-between exam-section-bar">
         <div class="stack-xs">
           <strong>
-            {spec.title} · {sec.title}
+            {sec.title === spec.title ? spec.title : `${spec.title} · ${sec.title}`}
           </strong>
           <span class="muted" style={{ fontSize: "0.85rem" }}>
             Question {posInSec + 1} of {sec.items.length} · {tools.tools.some(isCalculator) ? "Calculator allowed" : "No calculator"}

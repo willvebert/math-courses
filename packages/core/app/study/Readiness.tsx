@@ -21,6 +21,7 @@ import {
   type ReadinessPlan,
   type ReadinessQuestion
 } from "../../learn/readiness.ts";
+import { focusLost, focusOn } from "../../a11y/focus.ts";
 import { RichText } from "../../render/RichMath.tsx";
 import type { CourseSync } from "../../sync/client.ts";
 import { warmCourseCache } from "../../sw/warm.ts";
@@ -36,6 +37,8 @@ function useStartAtTop() {
   const card = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (card.current && card.current.getBoundingClientRect().top < 0) card.current.scrollIntoView?.();
+    // The button that opened this screen is gone, so the keyboard moves here too.
+    if (focusLost()) focusOn(card.current);
   }, []);
   return card;
 }
