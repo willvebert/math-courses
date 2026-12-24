@@ -114,33 +114,40 @@ export const U8_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Swapping x and y when plotting or testing a point",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the first line that contains a mistake.",
+      "promptLatex": "\\text{Plot the point } (-3, 4)",
       "lines": [
         {
-          "text": "Common trap to watch for: Swapping x and y when plotting or testing a point"
+          "text": "Start at the origin, $(0, 0)$."
         },
         {
-          "latex": "\\text{Plot } (-2, 5) \\text{ as } 2 \\text{ down, } 5 \\text{ right}"
+          "text": "The first number is $-3$, so move $3$ down."
+        },
+        {
+          "text": "The second number is $4$, so move $4$ right."
+        },
+        {
+          "text": "The point is in Quadrant IV."
         }
       ],
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "The first number is ALWAYS horizontal ($x$) and the second number is ALWAYS vertical ($y$)—alphabetical order!",
+          "label": "The first number is $x$, which goes left or right. $-3$ means $3$ left.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: calling an axis point like (4, 0) a quadrant point.",
+          "label": "The moves should start at $(-3, 0)$, because $-3$ is the first number.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "The first number is $y$, and $-3$ means $3$ up, not $3$ down.",
           "correct": false
         }
       ],
-      "counterexample": "In $y = 2x + 9$: $(-2, 5)$ gives $5 = 2(-2) + 9 = 5\\;\\checkmark$, while swapped $(5, -2)$ gives $-2 \\neq 19$!",
-      "fixedLatex": "\\text{Plot } (-2, 5) \\text{ as } 2 \\text{ LEFT, } 5 \\text{ UP (Quadrant II)}"
+      "counterexample": "Moving $3$ down and $4$ right lands on $(4, -3)$, a different point. $(-3, 4)$ is $3$ left and $4$ up, in Quadrant II.",
+      "fixedLatex": "(-3, 4)\\text{: } 3 \\text{ LEFT, } 4 \\text{ UP (Quadrant II)}"
     },
     "widgets": [],
     "visual": null,
@@ -391,33 +398,40 @@ export const U8_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Dropping the minus sign on −By when finding the y-intercept",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the first line that contains a mistake.",
+      "promptLatex": "\\text{Find the } y\\text{-intercept of } 2x - 5y = 20",
       "lines": [
         {
-          "text": "Common trap to watch for: Dropping the minus sign on −By when finding the y-intercept"
+          "latex": "\\text{Let } x = 0\\text{: } \\; 2(0) - 5y = 20"
         },
         {
-          "latex": "3x - 4y = 12 \\xrightarrow{x=0} 4y = 12 \\implies (0, 3)"
+          "latex": "5y = 20"
+        },
+        {
+          "latex": "y = 4"
+        },
+        {
+          "latex": "(0, 4)"
         }
       ],
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Covering up $3x$ leaves $-4y = 12$, NOT $+4y = 12$!",
+          "label": "The minus sign was dropped. The equation should be $-5y = 20$.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: combining both intercepts into one fake point (a, b).",
+          "label": "$y$ should be set to $0$ to find the $y$-intercept, not $x$.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "The $5$ should be subtracted from $20$, giving $y = 15$.",
           "correct": false
         }
       ],
-      "counterexample": "Plug $(0, 3)$ back into $3x - 4y$: $0 - 12 = -12 \\neq 12$, while $(0, -3)$ gives $0 - (-12) = 12\\;\\checkmark$.",
-      "fixedLatex": "3x - 4y = 12 \\xrightarrow{x=0} -4y = 12 \\implies (0, -3)"
+      "counterexample": "Test $(0, 4)$: $2(0) - 5(4) = -20$, not $20$. Test $(0, -4)$: $2(0) - 5(-4) = 20\\;\\checkmark$.",
+      "fixedLatex": "-5y = 20 \\implies y = -4 \\implies (0, -4)"
     },
     "widgets": [],
     "visual": null,
@@ -518,33 +532,37 @@ export const U8_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Making both rise and run negative for a negative slope",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the first line that contains a mistake.",
+      "promptLatex": "\\text{Find two points on } y = -\\frac{3}{4}x + 2",
       "lines": [
         {
-          "text": "Common trap to watch for: Making both rise and run negative for a negative slope"
+          "latex": "b = 2\\text{, so start at } (0, 2)"
         },
         {
-          "latex": "m = -\\frac{2}{3} \\implies \\text{down } 2,\\text{ left } 3"
+          "latex": "m = -\\frac{3}{4}\\text{, so go down } 3 \\text{, left } 4"
+        },
+        {
+          "latex": "\\text{The next point is } (-4, -1)"
         }
       ],
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Two negatives divide to a positive slope ($\\frac{-2}{-3} = +\\frac{2}{3}$)—making both negative flips your downhill line uphill.",
+          "label": "Down and left are both negative, which makes the slope positive. Go right $4$.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: swapping horizontal (y = c) and vertical (x = c) lines.",
+          "label": "The slope was read upside down. The moves should be down $4$ and left $3$.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "The line should start at $(2, 0)$, because $b$ tells where to start on the $x$-axis.",
           "correct": false
         }
       ],
-      "counterexample": "A negative slope must go downhill from left to right: $(0, 4) \\to (3, 2)$ drops as $x$ increases ✓.",
-      "fixedLatex": "m = -\\frac{2}{3} = \\frac{-2}{+3} \\implies \\text{down } 2,\\text{ right } 3"
+      "counterexample": "Test $x = -4$: $y = -\\frac{3}{4}(-4) + 2 = 5$, not $-1$. Test $x = 4$: $y = -3 + 2 = -1$, so $(4, -1)$ is on the line $\\checkmark$.",
+      "fixedLatex": "m = \\frac{-3}{+4} \\implies \\text{down } 3 \\text{, right } 4 \\implies (4, -1)"
     },
     "widgets": [],
     "visual": null,
@@ -650,33 +668,36 @@ export const U8_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Reading Δy as the slope when Δx ≠ 1",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "A line passes through $(0, 1)$, $(3, 13)$ and $(6, 25)$. Write its equation. Find the first line that contains a mistake.",
       "lines": [
         {
-          "text": "Common trap to watch for: Reading Δy as the slope when Δx ≠ 1"
+          "latex": "\\text{At } x = 0,\\; y = 1\\text{, so } b = 1"
         },
         {
-          "latex": "(0, 3), (2, 9), (4, 15) \\implies m = 6 \\implies y = 6x + 3"
+          "latex": "m = 13 - 1 = 12"
+        },
+        {
+          "latex": "y = 12x + 1"
         }
       ],
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Slope is the change in $y$ for $1$ step in $x$—when $x$ jumps by $2$, you MUST divide $\\Delta y$ by $2$!",
+          "label": "$y$ goes up $12$ while $x$ goes up $3$, so the slope is $12 \\div 3$.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: using the first row's y-value as b when x ≠ 0.",
+          "label": "The slope should use the first and last points, so $m = 25 - 1 = 24$.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "The $y$-intercept should be $13$, because $(3, 13)$ is the middle point.",
           "correct": false
         }
       ],
-      "counterexample": "Test $(2, 9)$: $6(2) + 3 = 15 \\neq 9$, while $3(2) + 3 = 9\\;\\checkmark$.",
-      "fixedLatex": "m = \\frac{\\Delta y}{\\Delta x} = \\frac{6}{2} = 3 \\implies y = 3x + 3"
+      "counterexample": "Test $(3, 13)$: $12(3) + 1 = 37$, not $13$. But $4(3) + 1 = 13\\;\\checkmark$.",
+      "fixedLatex": "m = \\frac{\\Delta y}{\\Delta x} = \\frac{12}{3} = 4 \\implies y = 4x + 1"
     },
     "widgets": [],
     "visual": null,
@@ -800,33 +821,36 @@ export const U8_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Grabbing the first number as slope m in y = b − mx",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "A candle's height in centimeters after $t$ hours is $H = 30 - 2t$. Describe what the numbers mean. Find the first line that contains a mistake.",
       "lines": [
         {
-          "text": "Common trap to watch for: Grabbing the first number as slope m in y = b − mx"
+          "text": "When $t = 0$, $H = 30$. The candle starts at $30$ cm."
         },
         {
-          "latex": "V = 500 - 15t \\implies m = 500,\\; b = -15"
+          "text": "$30$ comes first, so the slope is $30$."
+        },
+        {
+          "text": "The candle's height changes by $30$ cm each hour."
         }
       ],
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Slope $m$ is ALWAYS the coefficient multiplied by the variable ($-15$), regardless of whether $b$ is written first!",
+          "label": "The slope is the number multiplying $t$, which is $-2$, wherever it is written.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: dropping the negative sign when interpreting a decreasing rate.",
+          "label": "The slope is $+2$, because a candle's height cannot be a negative number.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "The starting height should be $28$ cm, because $30 - 2 = 28$.",
           "correct": false
         }
       ],
-      "counterexample": "At $t = 0$, $V = 500$ (starting value $b$). At $t = 1$, $V = 485$ (dropped by $-15$, so $m = -15$).",
-      "fixedLatex": "V = 500 - 15t \\implies m = -15,\\; b = 500"
+      "counterexample": "At $t = 0$, $H = 30$. At $t = 1$, $H = 28$. The height changed by $-2$ cm, not $30$ cm.",
+      "fixedLatex": "H = 30 - 2t \\implies m = -2,\\; b = 30"
     },
     "widgets": [],
     "visual": null,

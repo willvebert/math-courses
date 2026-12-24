@@ -2,6 +2,7 @@
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import type { ContrastCardWidget as ContrastCardW, ErrorDebuggerWidget as ErrorDebuggerW, WorkedExampleWidget as WorkedExampleW, WordScaffold } from "@vdm/contracts";
+import { createRng } from "@vdm/math-kernel";
 import { RichText, TeX } from "../render/RichMath.tsx";
 
 /** Annotated example; `predict` reveals one step at a time (predict before reveal). */
@@ -32,9 +33,21 @@ export function WorkedExample(props: { widget: WorkedExampleW; predict?: boolean
   );
 }
 
+/** Mixes the reasons so the correct one has no fixed place. The order is the same every time for a given activity. */
+export function orderedReasons(w: ErrorDebuggerW): ErrorDebuggerW["reasons"] {
+  return createRng([w.prompt, w.promptLatex ?? "", ...w.reasons.map((r) => r.label)].join("|")).shuffle(w.reasons);
+}
+
+function lineMessage(picked: number, errorLine: number): string {
+  if (picked === errorLine) return `Good catch — the mistake happens on Line ${picked + 1}. Now pick why.`;
+  if (picked < errorLine) return `Line ${picked + 1} is valid. Check the move to the next line.`;
+  return `Line ${picked + 1} is not where it starts. An earlier line already has a mistake.`;
+}
+
 /** 3-step debugger: click the wrong line → pick why → prove it with a number. */
 export function ErrorDebugger(props: { widget: ErrorDebuggerW }) {
   const w = props.widget;
+  const reasons = orderedReasons(w);
   const [picked, setPicked] = useState<Record<number, "right" | "wrong">>({});
   const [found, setFound] = useState(false);
   const [reason, setReason] = useState<{ ok: boolean; label: string } | null>(null);
@@ -55,7 +68,7 @@ export function ErrorDebugger(props: { widget: ErrorDebuggerW }) {
               const ok = i === w.errorLineIndex;
               setPicked({ ...picked, [i]: ok ? "right" : "wrong" });
               if (ok) setFound(true);
-              setMessage({ ok, text: ok ? `Good catch — the mistake happens on Line ${i + 1}. Now pick why.` : `Line ${i + 1} is valid. Check the move to the next line.` });
+              setMessage({ ok, text: lineMessage(i, w.errorLineIndex) });
             }}
           >
             <span class="pill pill-slate">Line {i + 1}</span>
@@ -72,7 +85,7 @@ export function ErrorDebugger(props: { widget: ErrorDebuggerW }) {
         <div class="stack-xs">
           <div class="field-label">Step 2 — Why is that move invalid?</div>
           <div class="row-wrap">
-            {w.reasons.map((r, i) => (
+            {reasons.map((r, i) => (
               <button key={i} type="button" class="btn btn-sm" onClick={() => setReason({ ok: r.correct, label: r.label })}>
                 <RichText text={r.label} />
               </button>

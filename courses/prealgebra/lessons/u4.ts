@@ -93,33 +93,40 @@ export const U4_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Doing the inverse operation twice on the SAME side",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the first line that contains a mistake.",
+      "promptLatex": "\\text{Solve: } 4x + 7 = 31",
       "lines": [
         {
-          "text": "Common trap to watch for: Doing the inverse operation twice on the SAME side"
+          "latex": "4x + 7 = 31"
         },
         {
-          "latex": "2x + 3 = 11 \\implies 2x + 3 - 3 = 11"
+          "latex": "4x + 7 - 7 = 31"
+        },
+        {
+          "latex": "4x = 31"
+        },
+        {
+          "latex": "x = \\frac{31}{4}"
         }
       ],
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Subtracting $3$ from only the left side tips the balance—you must subtract $3$ from the right side too.",
+          "label": "$7$ was subtracted from the left side only. Both sides must change.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: dividing by the coefficient before peeling off the constant.",
+          "label": "$7$ should be added to both sides, because the equation has $+7$.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "The left side should be divided by $4$ first, leaving $x + 7 = 31$.",
           "correct": false
         }
       ],
-      "counterexample": "If $2x = 11$, then $x = 5.5$, and $2(5.5) + 3 = 14 \\neq 11$!",
-      "fixedLatex": "2x + 3 = 11 \\implies 2x = 11 - 3 = 8"
+      "counterexample": "Put $x = \\frac{31}{4}$ back in: $4 \\cdot \\frac{31}{4} + 7 = 38$, not $31$. With $x = 6$, $4(6) + 7 = 31\\;\\checkmark$.",
+      "fixedLatex": "4x = 31 - 7 = 24 \\implies x = 6"
     },
     "widgets": [],
     "visual": null,
@@ -696,33 +703,37 @@ export const U4_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Dividing only ONE term on the other side",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the first line that contains a mistake.",
+      "promptLatex": "\\text{Solve for } y\\text{: } 5x + 4y = 20",
       "lines": [
         {
-          "text": "Common trap to watch for: Dividing only ONE term on the other side"
+          "latex": "5x + 4y = 20"
         },
         {
-          "latex": "3y = 12 - 2x \\implies y = 4 - 2x"
+          "latex": "4y = 20 - 5x"
+        },
+        {
+          "latex": "y = 5 - 5x"
         }
       ],
-      "errorLineIndex": 1,
+      "errorLineIndex": 2,
       "reasons": [
         {
-          "label": "Dividing the right side by $3$ means BOTH $12$ and $-2x$ get divided by $3$, not just $12$.",
+          "label": "Only the $20$ was divided by $4$. The $-5x$ must be divided by $4$ too.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: forgetting to flip the sign when moving a letter term across =.",
+          "label": "$5x$ should be added to the right side when it crosses the equals sign.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "The $4$ should be subtracted from both sides, because it is next to $y$.",
           "correct": false
         }
       ],
-      "counterexample": "Test $x = 3$: Original gives $3y = 12 - 6 = 6 \\implies y = 2$. Wrong gives $4 - 6 = -2 \\neq 2$!",
-      "fixedLatex": "3y = 12 - 2x \\implies y = \\frac{12 - 2x}{3} = 4 - \\frac{2}{3}x"
+      "counterexample": "Test $x = 4$. The original gives $20 + 4y = 20$, so $y = 0$. But Line 3 gives $y = 5 - 5(4) = -15$.",
+      "fixedLatex": "4y = 20 - 5x \\implies y = \\frac{20 - 5x}{4} = 5 - \\frac{5}{4}x"
     },
     "widgets": [],
     "visual": null,
@@ -850,33 +861,39 @@ export const U4_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Using only two sides instead of all four sides for rectangle perimeter",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "A rectangle is $5$ m longer than it is wide. Its perimeter is $46$ m. Find the width $w$. Find the first line that contains a mistake.",
       "lines": [
         {
-          "text": "Common trap to watch for: Using only two sides instead of all four sides for rectangle perimeter"
+          "latex": "\\text{Width} = w, \\quad \\text{length} = w + 5"
         },
         {
-          "latex": "(w + 3) + w = 34 \\implies w = 15.5"
+          "latex": "w + (w + 5) = 46"
+        },
+        {
+          "latex": "2w = 41"
+        },
+        {
+          "latex": "w = 20.5"
         }
       ],
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Perimeter walks all the way around all four sides: two widths plus two lengths.",
+          "label": "Only two sides were added. The perimeter goes around all four sides.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: stepping consecutive odd integers by +1 instead of +2.",
+          "label": "The length should be $5w$, because the rectangle is $5$ m longer.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "The perimeter should be found by multiplying the width and the length.",
           "correct": false
         }
       ],
-      "counterexample": "If $w = 15.5$ and $l = 18.5$, all 4 sides add to $68 \\neq 34$. With $w = 7, l = 10$, $2(7) + 2(10) = 34\\;\\checkmark$.",
-      "fixedLatex": "2(w + 3) + 2w = 34 \\implies w = 7"
+      "counterexample": "A width of $20.5$ and a length of $25.5$ give a perimeter of $2(20.5) + 2(25.5) = 92$, not $46$. A width of $9$ and a length of $14$ give $18 + 28 = 46\\;\\checkmark$.",
+      "fixedLatex": "2w + 2(w + 5) = 46 \\implies 4w = 36 \\implies w = 9"
     },
     "widgets": [],
     "visual": null,

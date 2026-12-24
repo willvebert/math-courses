@@ -4,13 +4,13 @@
 **Owner:** Will, who runs a tutoring company
 **Read next:** `AGENTS.md`, then `docs/v2/v2-handoff.md` (decisions 12 to 19). Evidence is in `docs/v2/audit/student-audit.md`.
 
-## 0. Where things stand (updated 2026-12-23)
+## 0. Where things stand (updated 2026-12-24)
 
 **Start here in a new session.** Round 2 is finished except ACT figures. All finished work is combined and committed on the local branch `fix-plan`. Nothing is pushed, `main` is unchanged, and the live site does not have any of this yet.
 
 - **Checks on the combined version:** `npm run typecheck` and `npm run build` pass, and 1,613 tests pass with 1 skipped. All four built course files load, and every test in them can be built.
 - **Old branches:** every `claude/…` branch from rounds 1 and 2 is fully merged into `fix-plan`. Do not continue work on them. Cut new branches from `fix-plan`.
-- **Next task:** the ACT figures plan (item 3), or the 27 Prealgebra "spot the mistake" lessons, whichever the owner picks. Both need a short plan and approval first.
+- **Next task:** the ACT figures plan (item 3). It needs a short plan and approval first.
 
 ### Status of every item
 
@@ -50,15 +50,18 @@ I simulated 750 students at each of ten true levels, on 30 mocks. The average sc
 
 ### Suggested order for what is left
 
-1. The 27 Prealgebra "spot the mistake" lessons, below. They tell students the wrong thing.
-2. ACT figures (item 3).
-3. Items 17, 18, 19 and 22: hints, wrong-choice explanations, worked solutions, links to earlier skills.
-4. The 7 SAT and ACT lesson rewrites, the 72 trims, then items 21, 23, 25 and 26.
-5. The app items, 27 to 33.
+1. ACT figures (item 3).
+2. Items 17, 18, 19 and 22: hints, wrong-choice explanations, worked solutions, links to earlier skills.
+3. The 7 SAT and ACT lesson rewrites, the 72 trims, then items 21, 23, 25 and 26.
+4. The app items, 27 to 33.
+
+### Prealgebra "spot the mistake" (done 2026-12-24)
+
+In 27 of 51 lessons the instructions told students which line was wrong, so there was nothing to find. (An earlier version of this file read that as naming an incorrect line.) Each now has full student work with new numbers. In all four courses the app mixes the order of the reasons, and it no longer calls a line after the mistake "valid." Samples: `audit/spot-the-mistake-samples.md`. Test: `tests/ui/spot-the-mistake.test.tsx`.
 
 ### Found along the way, not fixed
 
-- **Prealgebra "spot the mistake":** in 27 of 51 lessons the activity names the wrong line. In Prealgebra and Algebra 1, the correct reason is also always listed first.
+- **Algebra 1 "spot the mistake":** many titles name the mistake, such as "Spot the Dropped Negative."
 - **Figure position:** figures appear below the question text in every course. The SAT spec wants them above. This is shared code in `packages/core/`.
 - **Word-problem help:** opening it is not recorded as using help.
 - **Problem-report order:** the test in `tests/worker/staff.test.ts` sometimes fails because two reports saved at the same instant can swap places. The fix belongs in `server/`.

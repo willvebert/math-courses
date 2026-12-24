@@ -117,33 +117,37 @@ export const U5_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Shading in the direction the symbol points when x is on the right",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the first line that contains a mistake.",
+      "promptLatex": "\\text{Graph: } 3 > x",
       "lines": [
         {
-          "text": "Common trap to watch for: Shading in the direction the symbol points when x is on the right"
+          "text": "The symbol $>$ has no equals bar, so $3$ gets an open circle."
         },
         {
-          "latex": "5 \\ge x \\implies \\text{shade RIGHT from } 5"
+          "text": "The tip of $>$ points right."
+        },
+        {
+          "text": "So shade to the right of $3$."
         }
       ],
-      "errorLineIndex": 1,
+      "errorLineIndex": 2,
       "reasons": [
         {
-          "label": "The \"follow the tip\" shortcut ONLY works when $x$ is on the LEFT side.",
+          "label": "$3 > x$ says that $x$ is less than $3$, so the shading goes left.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: using a closed dot for strict < or >.",
+          "label": "The circle at $3$ should be filled in, because $3$ is the boundary.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "The tip of $>$ points left, so the symbol was read incorrectly.",
           "correct": false
         }
       ],
-      "counterexample": "Test $x = 10$ (to the right of $5$): is $5 \\ge 10$? FALSE! Test $x = 0$ (to the left): $5 \\ge 0$ is TRUE ✓.",
-      "fixedLatex": "5 \\ge x \\iff x \\le 5 \\implies \\text{shade LEFT from } 5"
+      "counterexample": "Test $x = 10$, on the right: $3 > 10$ is false. Test $x = 0$, on the left: $3 > 0$ is true $\\checkmark$.",
+      "fixedLatex": "3 > x \\iff x < 3 \\implies \\text{shade LEFT from } 3"
     },
     "widgets": [],
     "visual": null,
@@ -549,33 +553,37 @@ export const U5_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Flipping only ONE sign in a three-part AND inequality (Half-Flip)",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the first line that contains a mistake.",
+      "promptLatex": "\\text{Solve: } -6 \\le -3x < 9",
       "lines": [
         {
-          "text": "Common trap to watch for: Flipping only ONE sign in a three-part AND inequality (Half-Flip)"
+          "latex": "-6 \\le -3x < 9"
         },
         {
-          "latex": "-4 < -2x \\le 6 \\implies 2 > x \\le -3"
+          "latex": "\\frac{-6}{-3} \\ge \\frac{-3x}{-3} < \\frac{9}{-3}"
+        },
+        {
+          "latex": "2 \\ge x < -3"
         }
       ],
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Dividing by $-2$ reflects ALL THREE parts at once, so BOTH inequality symbols must flip—and the equals bar stays attached to $-3$!",
+          "label": "Only the first symbol was flipped. Dividing by $-3$ flips both symbols.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: writing a compound or answer as a broken sandwich.",
+          "label": "Neither symbol should flip, because only the middle part has an $x$.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "Only the middle part should be divided by $-3$. The ends stay the same.",
           "correct": false
         }
       ],
-      "counterexample": "Test $x = 0$: original gives $-4 < 0 \\le 6$ (TRUE ✓), which sits cleanly inside $-3 \\le x < 2$.",
-      "fixedLatex": "-4 < -2x \\le 6 \\implies 2 > x \\ge -3 \\iff -3 \\le x < 2"
+      "counterexample": "Test $x = 0$: the original gives $-6 \\le 0 < 9$, which is true. But Line 3 says $0 < -3$, which is false.",
+      "fixedLatex": "2 \\ge x > -3 \\iff -3 < x \\le 2"
     },
     "widgets": [],
     "visual": null,
@@ -703,33 +711,36 @@ export const U5_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Swapping 'at most' (≤) and 'at least' (≥)",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "A packed suitcase can weigh at most $50$ pounds. The empty suitcase weighs $4$ pounds. Let $c$ be the weight of the contents in pounds. Find the first line that contains a mistake.",
       "lines": [
         {
-          "text": "Common trap to watch for: Swapping 'at most' (≤) and 'at least' (≥)"
+          "latex": "\\text{Total weight} = c + 4"
         },
         {
-          "latex": "\\text{\"at most 1,200\"} \\to w \\ge 1200"
+          "latex": "c + 4 \\ge 50"
+        },
+        {
+          "latex": "c \\ge 46"
         }
       ],
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "\"At most\" names the MAXIMUM ceiling—nothing over $1,200$ is allowed, so $w$ must be LESS than or equal to $1,200$.",
+          "label": "\"At most $50$\" means $50$ or less, so the symbol should be $\\le$.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: dropping the equals bar on 'at most' or 'no more than'.",
+          "label": "\"At most $50$\" leaves out $50$, so the symbol should be $<$.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "The suitcase's $4$ pounds should be subtracted, giving $c - 4$.",
           "correct": false
         }
       ],
-      "counterexample": "Test $w = 2000$: does a $2,000$-lb load obey \"at most $1,200$ lbs\"? Definitely NOT! Test $w = 900$: $900 \\le 1200\\;\\checkmark$.",
-      "fixedLatex": "\\text{\"at most 1,200\"} \\to w \\le 1200"
+      "counterexample": "Contents weighing $60$ pounds fit $c \\ge 46$, but the total would be $64$ pounds, which is over the limit.",
+      "fixedLatex": "c + 4 \\le 50 \\implies c \\le 46"
     },
     "widgets": [],
     "visual": null,

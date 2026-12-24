@@ -85,33 +85,37 @@ export const U0_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Adding instead of multiplying the leftover piece",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the first line that contains a mistake.",
+      "promptLatex": "\\text{Multiply: } 14 \\times 6",
       "lines": [
         {
-          "text": "Common trap to watch for: Adding instead of multiplying the leftover piece"
+          "latex": "14 = 10 + 4"
         },
         {
-          "latex": "12 \\times 7 = (10 \\times 7) + 2 = 72"
+          "latex": "14 \\times 6 = (10 \\times 6) + 4"
+        },
+        {
+          "latex": "= 60 + 4 = 64"
         }
       ],
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Both parts of $12 = 10 + 2$ must be multiplied by $7$, not just the $10$.",
+          "label": "Only the $10$ was multiplied by $6$. The $4$ must be multiplied by $6$ too.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: confusing nearby facts like 7 × 8 and 6 × 9.",
+          "label": "$14$ must be split into $7 + 7$. Splitting it into $10 + 4$ is not allowed.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "$10 \\times 6$ was worked out incorrectly. It is not $60$.",
           "correct": false
         }
       ],
-      "counterexample": "Check $12 \\times 2 = 24$, whereas $(10 \\times 2) + 2 = 22$ (mismatch!).",
-      "fixedLatex": "12 \\times 7 = (10 \\times 7) + (2 \\times 7) = 70 + 14 = 84"
+      "counterexample": "Ten $6$s make $60$. Four more $6$s make $24$, not $4$. The total is $84$, not $64$.",
+      "fixedLatex": "14 \\times 6 = (10 \\times 6) + (4 \\times 6) = 60 + 24 = 84"
     },
     "widgets": [],
     "visual": null,
@@ -203,33 +207,40 @@ export const U0_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Calling odd 'sneaky composites' prime without testing 3 and 7",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the first line that contains a mistake.",
+      "promptLatex": "\\text{Is } 119 \\text{ prime?}",
       "lines": [
         {
-          "text": "Common trap to watch for: Calling odd 'sneaky composites' prime without testing 3 and 7"
+          "text": "$119$ is odd, so $2$ is not a factor."
         },
         {
-          "latex": "51, 57, 87, 91 \\text{ are prime}"
+          "text": "$1 + 1 + 9 = 11$, so $3$ is not a factor."
+        },
+        {
+          "text": "$119$ does not end in $0$ or $5$, so $5$ is not a factor."
+        },
+        {
+          "text": "No factor turned up, so $119$ is prime."
         }
       ],
-      "errorLineIndex": 1,
+      "errorLineIndex": 3,
       "reasons": [
         {
-          "label": "Being odd only rules out $2$—it never rules out $3$ or $7$.",
+          "label": "The testing stopped too soon. $7$ still has to be checked.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: assuming divisible by 3 means divisible by 9.",
+          "label": "$1 + 1 + 9$ is $12$, so $3$ is a factor of $119$.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "An odd number can still have $2$ as a factor.",
           "correct": false
         }
       ],
-      "counterexample": "Digit sums: $5+1=6$, $5+7=12$, $8+7=15$ (all multiples of $3$), and $91 = 70 + 21 = 7(10+3)$.",
-      "fixedLatex": "51 = 3 \\cdot 17,\\quad 57 = 3 \\cdot 19,\\quad 87 = 3 \\cdot 29,\\quad 91 = 7 \\cdot 13"
+      "counterexample": "$7 \\times 17 = 70 + 49 = 119$. Because $7$ and $17$ are factors, $119$ is composite.",
+      "fixedLatex": "119 = 7 \\cdot 17"
     },
     "widgets": [],
     "visual": null,
@@ -491,7 +502,7 @@ export const U0_LESSONS: Record<string, Lesson> = {
           "latex": "18 = 2^1 \\cdot 3^2, \\quad 24 = 2^3 \\cdot 3^1"
         },
         {
-          "latex": "\\text{Take the highest power of each prime: } 2^3 \\cdot 3^2"
+          "text": "Take the highest power of each prime: $2^3 \\cdot 3^2$"
         },
         {
           "latex": "\\text{GCF}(18, 24) = 8 \\cdot 9 = 72"

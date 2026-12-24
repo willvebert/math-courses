@@ -114,33 +114,36 @@ export const U6_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Calling any steady linear table 'proportional' without checking y/x",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "A table contains the points $(2, 9)$, $(4, 13)$ and $(6, 17)$. Is $y$ proportional to $x$? Find the first line that contains a mistake.",
       "lines": [
         {
-          "text": "Common trap to watch for: Calling any steady linear table 'proportional' without checking y/x"
+          "latex": "13 - 9 = 4 \\quad \\text{and} \\quad 17 - 13 = 4"
         },
         {
-          "latex": "(1, 7), (2, 10), (3, 13) \\text{ goes up by } +3 \\implies \\text{Proportional}"
+          "text": "So $y$ goes up by the same amount each time."
+        },
+        {
+          "text": "So $y$ is proportional to $x$."
         }
       ],
-      "errorLineIndex": 1,
+      "errorLineIndex": 2,
       "reasons": [
         {
-          "label": "A steady step ($+3$) only proves the table is linear—proportional tables MUST also pass through $(0, 0)$ so $\\frac{y}{x}$ stays identical on every row.",
+          "label": "Equal steps are not enough. $\\frac{y}{x}$ must be the same in every row.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: dividing x by y instead of y by x for 'cost per item'.",
+          "label": "The steps in $y$ are not equal, because $17 - 13$ is $3$.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "The $x$-values must go up by $1$ before a table can be proportional.",
           "correct": false
         }
       ],
-      "counterexample": "Row 1 gives $\\frac{7}{1} = 7$, while Row 2 gives $\\frac{10}{2} = 5 \\neq 7$.",
-      "fixedLatex": "\\frac{7}{1} = 7 \\neq \\frac{10}{2} = 5 \\implies \\text{NOT Proportional } (y = 3x + 4)"
+      "counterexample": "$\\frac{9}{2} = 4.5$, but $\\frac{13}{4} = 3.25$. The ratios do not match.",
+      "fixedLatex": "\\frac{9}{2} \\neq \\frac{13}{4} \\implies \\text{NOT proportional}"
     },
     "widgets": [],
     "visual": null,
@@ -394,33 +397,37 @@ export const U6_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Using an upside-down conversion factor (same-level units)",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the first line that contains a mistake.",
+      "promptLatex": "\\text{Convert 84 inches to feet.}",
       "lines": [
         {
-          "text": "Common trap to watch for: Using an upside-down conversion factor (same-level units)"
+          "latex": "1\\text{ ft} = 12\\text{ in}"
         },
         {
-          "latex": "\\frac{4\\text{ ft}}{1} \\cdot \\frac{1\\text{ ft}}{12\\text{ in}} = \\frac{1}{3}\\text{ in}"
+          "latex": "\\frac{84\\text{ in}}{1} \\cdot \\frac{12\\text{ in}}{1\\text{ ft}}"
+        },
+        {
+          "latex": "= 1008\\text{ ft}"
         }
       ],
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Units on the SAME level do NOT cancel—they multiply into $\\text{ft}^2/\\text{in}$!",
+          "label": "The conversion factor is upside down. Inches must be on the bottom to cancel.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: forgetting that a rate's bottom unit cancels on top.",
+          "label": "The conversion fact is backwards. It should say that $1$ inch equals $12$ feet.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "The two numbers should be added, because this is a change of units.",
           "correct": false
         }
       ],
-      "counterexample": "$4$ feet is taller than a yardstick, so it MUST be $48$ inches, definitely not $\\frac{1}{3}$ of an inch!",
-      "fixedLatex": "\\frac{4\\;\\cancel{\\text{ft}}}{1} \\cdot \\frac{12\\text{ in}}{1\\;\\cancel{\\text{ft}}} = 48\\text{ in}"
+      "counterexample": "A foot is longer than an inch, so the number of feet must be smaller than $84$. It cannot be $1008$.",
+      "fixedLatex": "\\frac{84\\;\\cancel{\\text{in}}}{1} \\cdot \\frac{1\\text{ ft}}{12\\;\\cancel{\\text{in}}} = 7\\text{ ft}"
     },
     "widgets": [],
     "visual": null,
@@ -539,33 +546,37 @@ export const U6_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Multiplying instead of dividing when the Whole is unknown",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the first line that contains a mistake.",
+      "promptLatex": "\\text{24 is 40\\% of what number?}",
       "lines": [
         {
-          "text": "Common trap to watch for: Multiplying instead of dividing when the Whole is unknown"
+          "latex": "40\\% = 0.40"
         },
         {
-          "latex": "\\text{\"18 is 30\\% of what?\"} \\implies 0.30 \\times 18 = 5.4"
+          "latex": "0.40 \\times 24 = 9.6"
+        },
+        {
+          "latex": "\\text{The number is } 9.6"
         }
       ],
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "$18$ is only $30\\%$ of the total, so the full $100\\%$ Whole MUST be larger than $18$—not $5.4$!",
+          "label": "$24$ is the part, not the whole. Write $24 = 0.40w$, then divide.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: forgetting to convert a percent to a decimal/fraction (off by 100×).",
+          "label": "$40\\%$ was converted incorrectly. It should be $4.0$, not $0.40$.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "$0.40 \\times 24$ was worked out incorrectly. It is $96$, not $9.6$.",
           "correct": false
         }
       ],
-      "counterexample": "Check $w = 60$: $30\\%$ of $60 = 18\\;\\checkmark$, whereas $30\\%$ of $5.4 = 1.62 \\neq 18$.",
-      "fixedLatex": "18 = 0.30w \\implies w = 18 \\div \\frac{3}{10} = 60"
+      "counterexample": "$40\\%$ of $9.6$ is $3.84$, not $24$. But $40\\%$ of $60$ is $24\\;\\checkmark$.",
+      "fixedLatex": "24 = 0.40w \\implies w = 24 \\div 0.40 = 60"
     },
     "widgets": [],
     "visual": null,

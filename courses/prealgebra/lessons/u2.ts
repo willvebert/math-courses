@@ -115,33 +115,36 @@ export const U2_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Putting the negative sign on both top and bottom",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Reduce $-\\frac{10}{15}$, then move the negative sign into the fraction. Find the first line that contains a mistake.",
       "lines": [
         {
-          "text": "Common trap to watch for: Putting the negative sign on both top and bottom"
+          "latex": "-\\frac{10}{15} = -\\frac{10 \\div 5}{15 \\div 5}"
         },
         {
-          "latex": "-\\frac{3}{4} = \\frac{-3}{-4}"
+          "latex": "= -\\frac{2}{3}"
+        },
+        {
+          "latex": "= \\frac{-2}{-3}"
         }
       ],
-      "errorLineIndex": 1,
+      "errorLineIndex": 2,
       "reasons": [
         {
-          "label": "Putting a negative on both numerator and denominator creates two negatives, which divide to positive $+\\frac{3}{4}$.",
+          "label": "The negative sign went on both the top and the bottom. It belongs on only one.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: adding instead of subtracting the fractional part on a negative mixed number.",
+          "label": "$10$ and $15$ should both be divided by $10$, because $10$ is the larger factor.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "The negative sign must be removed before the fraction can be reduced.",
           "correct": false
         }
       ],
-      "counterexample": "Check with decimals: $\\frac{-3}{-4} = +0.75$, while $-\\frac{3}{4} = -0.75$ (opposite signs).",
-      "fixedLatex": "-\\frac{3}{4} = \\frac{-3}{4} = \\frac{3}{-4}"
+      "counterexample": "$\\frac{-2}{-3}$ is a negative divided by a negative, which is positive $\\frac{2}{3}$. The original fraction is negative.",
+      "fixedLatex": "-\\frac{10}{15} = -\\frac{2}{3} = \\frac{-2}{3} = \\frac{2}{-3}"
     },
     "widgets": [],
     "visual": null,
@@ -553,33 +556,40 @@ export const U2_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Flipping the TOP fraction instead of the BOTTOM fraction",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the first line that contains a mistake.",
+      "promptLatex": "\\text{Simplify: } \\dfrac{3/4}{9/8}",
       "lines": [
         {
-          "text": "Common trap to watch for: Flipping the TOP fraction instead of the BOTTOM fraction"
+          "latex": "\\dfrac{3/4}{9/8} = \\frac{3}{4} \\div \\frac{9}{8}"
         },
         {
-          "latex": "\\dfrac{2/3}{5/6} = \\frac{3}{2} \\cdot \\frac{5}{6} = \\frac{5}{4}"
+          "latex": "= \\frac{4}{3} \\cdot \\frac{9}{8}"
+        },
+        {
+          "latex": "= \\frac{36}{24}"
+        },
+        {
+          "latex": "= \\frac{3}{2}"
         }
       ],
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "The bottom fraction is the divisor—only the bottom flips to its reciprocal.",
+          "label": "The top fraction was flipped. Only the bottom fraction, the divisor, gets flipped.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: flipping pieces individually across a + sign.",
+          "label": "$\\frac{36}{24}$ was reduced incorrectly. It should reduce to $\\frac{2}{3}$, not $\\frac{3}{2}$.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "The main fraction bar means multiply, so neither fraction should be flipped.",
           "correct": false
         }
       ],
-      "counterexample": "$\\frac{2}{3} \\approx 0.67$ is SMALLER than $\\frac{5}{6} \\approx 0.83$, so their quotient must be $< 1$ ($\\frac{4}{5} = 0.80$), not $> 1$!",
-      "fixedLatex": "\\dfrac{2/3}{5/6} = \\frac{2}{3} \\cdot \\frac{6}{5} = \\frac{4}{5}"
+      "counterexample": "$\\frac{3}{4}$ is smaller than $\\frac{9}{8}$, so the quotient must be less than $1$. But $\\frac{3}{2}$ is greater than $1$.",
+      "fixedLatex": "\\frac{3}{4} \\div \\frac{9}{8} = \\frac{3}{4} \\cdot \\frac{8}{9} = \\frac{24}{36} = \\frac{2}{3}"
     },
     "widgets": [],
     "visual": null,
@@ -699,33 +709,37 @@ export const U2_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Misplacing the decimal in products like (0.3)(0.2)",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the first line that contains a mistake.",
+      "promptLatex": "\\text{Evaluate: } (0.4)(0.2) + 0.5",
       "lines": [
         {
-          "text": "Common trap to watch for: Misplacing the decimal in products like (0.3)(0.2)"
+          "latex": "(0.4)(0.2) + 0.5"
         },
         {
-          "latex": "(0.3)(0.2) = 0.6"
+          "latex": "0.8 + 0.5"
+        },
+        {
+          "latex": "1.3"
         }
       ],
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Multiplying tenths by tenths produces hundredths—always add the decimal places of both factors ($1 + 1 = 2$).",
+          "label": "Tenths times tenths makes hundredths, so $(0.4)(0.2)$ is $0.08$.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: turning the digits of a fraction into a decimal.",
+          "label": "$0.2 + 0.5$ should be added first, before multiplying by $0.4$.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "$0.8 + 0.5$ is $0.13$, because each number has one decimal place.",
           "correct": false
         }
       ],
-      "counterexample": "Rewrite as fractions: $\\frac{3}{10} \\cdot \\frac{2}{10} = \\frac{6}{100} = 0.06$ (not $\\frac{6}{10} = 0.6$).",
-      "fixedLatex": "(0.3)(0.2) = 0.06"
+      "counterexample": "As fractions, $\\frac{4}{10} \\cdot \\frac{2}{10} = \\frac{8}{100} = 0.08$. Taking $0.2$ of $0.4$ must give less than $0.4$, so it cannot be $0.8$.",
+      "fixedLatex": "(0.4)(0.2) + 0.5 = 0.08 + 0.5 = 0.58"
     },
     "widgets": [],
     "visual": null,

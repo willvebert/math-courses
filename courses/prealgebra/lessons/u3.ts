@@ -550,33 +550,37 @@ export const U3_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Forgetting to flip the second sign when factoring out a negative GCF",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the first line that contains a mistake.",
+      "promptLatex": "\\text{Factor } -4 \\text{ out of } -4x + 20",
       "lines": [
         {
-          "text": "Common trap to watch for: Forgetting to flip the second sign when factoring out a negative GCF"
+          "latex": "\\text{First term: } -4x \\div (-4) = x"
         },
         {
-          "latex": "-6x + 15 = -3(2x + 5)"
+          "latex": "\\text{Second term: } 20 \\div (-4) = 5"
+        },
+        {
+          "latex": "-4x + 20 = -4(x + 5)"
         }
       ],
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Pulling out $-3$ divides $+15$ by $-3$, which flips $+15$ to $-5$.",
+          "label": "$20 \\div (-4)$ is $-5$. Dividing by a negative flips the sign.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: dropping the 1 when an entire term equals the gcf.",
+          "label": "$-4x \\div (-4)$ is $-x$, because the term starts out negative.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "$20$ should stay as $20$, because it has no $x$ to factor.",
           "correct": false
         }
       ],
-      "counterexample": "Distribute back to check: $-3(2x + 5) = -6x - 15 \\neq -6x + 15$, while $-3(2x - 5) = -6x + 15\\;\\checkmark$.",
-      "fixedLatex": "-6x + 15 = -3(2x - 5)"
+      "counterexample": "Distribute to check: $-4(x + 5) = -4x - 20$. The original expression ends in $+20$, so the sign is wrong.",
+      "fixedLatex": "-4x + 20 = -4(x - 5)"
     },
     "widgets": [],
     "visual": null,
@@ -695,33 +699,36 @@ export const U3_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Translating '7 less than twice n' left-to-right",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Write \"$5$ less than three times $n$\" as an expression. Find the first line that contains a mistake.",
       "lines": [
         {
-          "text": "Common trap to watch for: Translating '7 less than twice n' left-to-right"
+          "text": "Three times $n$ is $3n$."
         },
         {
-          "latex": "\\text{\"7 less than } 2n\\text{\"} \\to 7 - 2n"
+          "text": "\"Less than\" tells us to subtract."
+        },
+        {
+          "text": "So the expression is $5 - 3n$."
         }
       ],
-      "errorLineIndex": 1,
+      "errorLineIndex": 2,
       "reasons": [
         {
-          "label": "Subtraction is NOT commutative—\"$7$ less than $2n$\" starts with $2n$ and takes away $7$.",
+          "label": "The order is backwards. Start with $3n$, then take $5$ away from it.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: leaving out parentheses on 'twice the sum of n and 5'.",
+          "label": "\"Less than\" should be written with the symbol $<$, not with subtraction.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "\"Three times $n$\" should be written $n + 3$, not $3n$.",
           "correct": false
         }
       ],
-      "counterexample": "If $n = 10$, twice $n$ is $20$. Seven less than $20$ is $13$ ($20 - 7$), NOT $-13$ ($7 - 20$).",
-      "fixedLatex": "\\text{\"7 less than } 2n\\text{\"} \\to 2n - 7"
+      "counterexample": "If $n = 10$, three times $n$ is $30$, and $5$ less than $30$ is $25$. But $5 - 3(10) = -25$.",
+      "fixedLatex": "\\text{5 less than three times } n \\to 3n - 5"
     },
     "widgets": [],
     "visual": null,

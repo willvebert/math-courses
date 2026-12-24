@@ -91,33 +91,40 @@ export const U1_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Distributing absolute value over subtraction",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the first line that contains a mistake.",
+      "promptLatex": "\\text{Evaluate: } |2 - 9| - 3",
       "lines": [
         {
-          "text": "Common trap to watch for: Distributing absolute value over subtraction"
+          "latex": "|2 - 9| - 3"
         },
         {
-          "latex": "|3 - 10| = |3| + |10| = 13"
+          "latex": "|2| + |9| - 3"
+        },
+        {
+          "latex": "2 + 9 - 3"
+        },
+        {
+          "latex": "8"
         }
       ],
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Absolute value bars are grouping symbols—you must finish the subtraction inside BEFORE taking the distance from zero.",
+          "label": "The bars were split across the subtraction. Finish $2 - 9$ inside the bars first.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: thinking absolute value makes $-|-6|$ positive.",
+          "label": "The $3$ was left outside the bars. It should be subtracted inside them first.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "$|9|$ should be $-9$, because the $9$ is being subtracted.",
           "correct": false
         }
       ],
-      "counterexample": "The distance between $3$ and $10$ on a ruler is $7$ units, not $13$ units!",
-      "fixedLatex": "|3 - 10| = |-7| = 7"
+      "counterexample": "On a number line, $2$ and $9$ are $7$ units apart, not $11$. So the value is $7 - 3 = 4$, not $8$.",
+      "fixedLatex": "|2 - 9| - 3 = |-7| - 3 = 7 - 3 = 4"
     },
     "widgets": [],
     "visual": null,
@@ -374,33 +381,40 @@ export const U1_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Writing 0 instead of Undefined when dividing by 0",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the first line that contains a mistake.",
+      "promptLatex": "\\text{Evaluate: } \\frac{(-4)(-3)}{5 - 5}",
       "lines": [
         {
-          "text": "Common trap to watch for: Writing 0 instead of Undefined when dividing by 0"
+          "latex": "\\frac{(-4)(-3)}{5 - 5}"
         },
         {
-          "latex": "\\frac{-8}{0} = 0"
+          "latex": "\\frac{12}{5 - 5}"
+        },
+        {
+          "latex": "\\frac{12}{0}"
+        },
+        {
+          "latex": "0"
         }
       ],
-      "errorLineIndex": 1,
+      "errorLineIndex": 3,
       "reasons": [
         {
-          "label": "If $\\frac{-8}{0} = 0$ were true, then multiplying back would claim $0 \\times 0 = -8$, which is false.",
+          "label": "Dividing by $0$ has no answer. The result is undefined, not $0$.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: keeping the sign of the 'bigger number' when multiplying.",
+          "label": "$(-4)(-3)$ should be $-12$, because both numbers are negative.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "$5 - 5$ should be $1$, because the two numbers match.",
           "correct": false
         }
       ],
-      "counterexample": "Multiplication check: $0 \\times 0 = 0 \\neq -8$, proving no number works.",
-      "fixedLatex": "\\frac{-8}{0} = \\text{Undefined}"
+      "counterexample": "If $\\frac{12}{0}$ were $0$, then $0 \\times 0$ would have to equal $12$. But $0 \\times 0 = 0$.",
+      "fixedLatex": "\\frac{(-4)(-3)}{5 - 5} = \\frac{12}{0} = \\text{Undefined}"
     },
     "widgets": [],
     "visual": null,

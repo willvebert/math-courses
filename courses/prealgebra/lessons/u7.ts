@@ -375,33 +375,40 @@ export const U7_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Splitting a square root across + or −",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the first line that contains a mistake.",
+      "promptLatex": "\\text{Evaluate: } \\sqrt{36 + 64}",
       "lines": [
         {
-          "text": "Common trap to watch for: Splitting a square root across + or −"
+          "latex": "\\sqrt{36 + 64}"
         },
         {
-          "latex": "\\sqrt{9 + 16} = \\sqrt{9} + \\sqrt{16} = 3 + 4 = 7"
+          "latex": "\\sqrt{36} + \\sqrt{64}"
+        },
+        {
+          "latex": "6 + 8"
+        },
+        {
+          "latex": "14"
         }
       ],
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Square roots NEVER distribute over addition or subtraction—always simplify the sum inside first.",
+          "label": "The square root was split across the plus sign. Add $36 + 64$ first.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: dividing by 2 instead of taking a square root.",
+          "label": "$\\sqrt{64}$ was found incorrectly. It is $32$, because $64 \\div 2 = 32$.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "$36$ and $64$ should be multiplied, because they share one square root.",
           "correct": false
         }
       ],
-      "counterexample": "Square both sides to check: $7^2 = 49 \\neq 25$, while $5^2 = 25\\;\\checkmark$!",
-      "fixedLatex": "\\sqrt{9 + 16} = \\sqrt{25} = 5"
+      "counterexample": "Square to check: $14^2 = 196$, but $36 + 64 = 100$. And $10^2 = 100\\;\\checkmark$.",
+      "fixedLatex": "\\sqrt{36 + 64} = \\sqrt{100} = 10"
     },
     "widgets": [],
     "visual": null,
@@ -502,33 +509,40 @@ export const U7_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Stopping before extracting the LARGEST perfect square",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the first line that contains a mistake.",
+      "promptLatex": "\\text{Simplify completely: } \\sqrt{48}",
       "lines": [
         {
-          "text": "Common trap to watch for: Stopping before extracting the LARGEST perfect square"
+          "latex": "48 = 4 \\cdot 12"
         },
         {
-          "latex": "\\sqrt{72} = \\sqrt{4 \\cdot 18} = 2\\sqrt{18}"
+          "latex": "\\sqrt{48} = \\sqrt{4} \\cdot \\sqrt{12}"
+        },
+        {
+          "latex": "= 2\\sqrt{12}"
+        },
+        {
+          "text": "$2\\sqrt{12}$ is completely simplified."
         }
       ],
-      "errorLineIndex": 1,
+      "errorLineIndex": 3,
       "reasons": [
         {
-          "label": "$18$ is NOT square-free ($18 = 9 \\cdot 2$), so $2\\sqrt{18}$ is only half-simplified!",
+          "label": "$12$ still has the perfect square $4$ as a factor, so there is more to pull out.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: forgetting to take the square root of the pulled-out factor.",
+          "label": "$\\sqrt{4}$ should come out of the square root as $4$, not as $2$.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "$48$ must be split into $6 \\cdot 8$, because those factors are closest together.",
           "correct": false
         }
       ],
-      "counterexample": "Finish splitting $2\\sqrt{18} = 2\\sqrt{9 \\cdot 2} = 2 \\cdot 3\\sqrt{2} = 6\\sqrt{2}\\;\\checkmark$.",
-      "fixedLatex": "\\sqrt{72} = \\sqrt{36 \\cdot 2} = 6\\sqrt{2}"
+      "counterexample": "$2\\sqrt{12} = 2\\sqrt{4 \\cdot 3} = 2 \\cdot 2\\sqrt{3} = 4\\sqrt{3}$. Now $3$ has no perfect-square factor except $1$.",
+      "fixedLatex": "\\sqrt{48} = \\sqrt{16 \\cdot 3} = 4\\sqrt{3}"
     },
     "widgets": [],
     "visual": null,

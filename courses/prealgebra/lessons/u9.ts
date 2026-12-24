@@ -371,33 +371,36 @@ export const U9_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Using diameter d instead of radius r in cylinder volume",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the exact volume of a cylinder with diameter $8$ cm and height $3$ cm. Find the first line that contains a mistake.",
       "lines": [
         {
-          "text": "Common trap to watch for: Using diameter d instead of radius r in cylinder volume"
+          "latex": "V = \\pi r^2 h"
         },
         {
-          "latex": "d = 6,\\; h = 5 \\implies V = \\pi(6)^2(5) = 180\\pi"
+          "latex": "V = \\pi(8)^2(3)"
+        },
+        {
+          "latex": "V = 192\\pi\\text{ cm}^3"
         }
       ],
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Just like circle area, plugging diameter into $r^2$ makes the volume $4\\times$ too big!",
+          "label": "$8$ is the diameter. The radius is half of it, $4$.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: computing r² as 2r instead of r · r.",
+          "label": "$8^2$ should be worked out as $8 \\cdot 2 = 16$.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "The formula should be $V = 2\\pi rh$, not $V = \\pi r^2 h$.",
           "correct": false
         }
       ],
-      "counterexample": "$180\\pi$ is $4\\times$ larger than the true cylinder volume $45\\pi$.",
-      "fixedLatex": "d = 6 \\implies r = 3 \\implies V = \\pi(3)^2(5) = 45\\pi"
+      "counterexample": "With $r = 4$, the volume is $\\pi(16)(3) = 48\\pi\\text{ cm}^3$. Using the diameter made it $4$ times too large.",
+      "fixedLatex": "r = \\frac{8}{2} = 4 \\implies V = \\pi(4)^2(3) = 48\\pi\\text{ cm}^3"
     },
     "widgets": [],
     "visual": null,
@@ -641,33 +644,37 @@ export const U9_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Picking the middle position of an unsorted list as the Median",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the first line that contains a mistake.",
+      "promptLatex": "\\text{Find the median of } 9,\\, 3,\\, 14,\\, 6,\\, 10",
       "lines": [
         {
-          "text": "Common trap to watch for: Picking the middle position of an unsorted list as the Median"
+          "text": "There are $5$ numbers."
         },
         {
-          "latex": "\\{14, 5, 22, 8, 11\\} \\implies \\text{Median} = 22"
+          "text": "With $5$ numbers, the median is the 3rd number in order."
+        },
+        {
+          "text": "The 3rd number is $14$, so the median is $14$."
         }
       ],
-      "errorLineIndex": 1,
+      "errorLineIndex": 2,
       "reasons": [
         {
-          "label": "Median means the middle value in **numerical order**, not whatever happened to be typed in the middle spot.",
+          "label": "The numbers were never put in order. $14$ is only third in the list as written.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: dividing by the count of known scores (n − 1) on a missing-value mean.",
+          "label": "With $5$ numbers, the median is the average of the two middle numbers.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "The median is the total divided by $5$, so the numbers should be added first.",
           "correct": false
         }
       ],
-      "counterexample": "$22$ is actually the maximum of the dataset, so no number in it is greater than $22$.",
-      "fixedLatex": "\\text{Sort: } \\{5, 8, 11, 14, 22\\} \\implies \\text{Median} = 11"
+      "counterexample": "$14$ is the largest number in the list, so it cannot be the middle. In order, $9$ has two numbers below it and two above it.",
+      "fixedLatex": "\\text{In order: } 3,\\, 6,\\, 9,\\, 10,\\, 14 \\implies \\text{Median} = 9"
     },
     "widgets": [],
     "visual": null,
