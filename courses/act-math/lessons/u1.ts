@@ -81,8 +81,12 @@ export const U1_LESSONS: Record<string, Lesson> = {
   "U1.S2": lesson({
     id: "U1.S2",
     minutes: 10,
-    why: r`Number-property and must-be-true questions average over two items per Enhanced ACT form. They test whether you check edge cases instead of trusting the first easy positive integer you plug in, and they often pair cleanly with greatest common factor and divisor counts.`,
-    intuition: r`To prove a statement is not "must be true", you only need one counterexample that satisfies the given conditions and breaks the claim. Most wrong choices survive positive integers like 2 and 3, then collapse as soon as you test 0, 1, a negative integer, a fraction between 0 and 1, or an irrational number. For rational and irrational combinations, watch zero: zero times an irrational is rational, and two irrationals can cancel to a rational.`,
+    why: r`Number-property and must-be-true questions average over two items per Enhanced ACT form. They test whether you check special cases instead of trusting the first positive integer you try. They often appear together with greatest common factor and divisor counts.`,
+    intuition: r`To show that a statement is not "must be true," you need only one **counterexample**: a number that fits the given conditions and breaks the claim.
+
+Most wrong choices work for positive integers such as 2 and 3. They fail when you test 0, 1, a negative integer, a fraction between 0 and 1, or an irrational number.
+
+With rational and irrational numbers, watch for zero. Zero times an irrational number is rational, and two irrational numbers can cancel to give a rational number.`,
     rule: {
       label: "Counterexample kit and divisor rule",
       latex: r`\text{Test } \{0,\ 1,\ -2,\ \tfrac{1}{2},\ \sqrt{2}\};\qquad n = p_1^{a_1}\cdots p_k^{a_k} \text{ has } (a_1+1)\cdots(a_k+1) \text{ positive divisors}`,
@@ -90,9 +94,9 @@ export const U1_LESSONS: Record<string, Lesson> = {
     },
     steps: [
       ["Read the exact restriction", "Check whether the variable is any real number, nonzero, positive, an integer, even, or odd."],
-      ["Attack each choice with edge cases", "Try 0, 1, -2, 1/2 and an irrational like square root of 2 whenever allowed by the stem."],
+      ["Test each choice with special cases", "Try 0, 1, -2, 1/2 and an irrational like square root of 2 whenever allowed by the stem."],
       ["Use parity and prime factors", "For integer claims, track even/odd rules (even + odd = odd, even × anything = even) and factor integers into primes for GCF or divisor counts."],
-      ["Verify the lone survivor", "Confirm algebraically why the last choice holds for every allowed value, not just your test numbers."]
+      ["Verify the choice that is left", "Confirm algebraically why the last choice holds for every allowed value, not just your test numbers."]
     ],
     ex: [
       [

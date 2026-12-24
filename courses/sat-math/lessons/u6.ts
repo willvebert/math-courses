@@ -29,8 +29,12 @@ export const U6_LESSONS: Record<string, Lesson> = {
   "U6.S2": lesson({
     id: "U6.S2",
     minutes: 14,
-    why: r`Unit conversions chain several rates, and squared or cubed units are a favorite trap. Multiplying by conversion fractions so the unwanted units cancel keeps the setup honest, and one extra step handles area and volume.`,
-    intuition: r`A conversion factor is a fraction equal to one: 12 inches over 1 foot changes the unit and not the amount. Write the starting quantity, then multiply by fractions arranged so the old unit appears once on top and once on the bottom and cancels. For area, the factor must be squared, because both dimensions change: 1 yard is 3 feet, but 1 square yard is 9 square feet.`,
+    why: r`Unit conversions chain several rates, and squared or cubed units are a common trap. Multiply by conversion fractions so that the unwanted units cancel. If they cancel, the setup is right. Area and volume need one extra step.`,
+    intuition: r`A conversion factor is a fraction equal to one. Multiplying by 12 inches over 1 foot changes the unit and not the amount.
+
+Write the starting quantity. Then multiply by fractions arranged so that the old unit appears once on top and once on the bottom, and cancels.
+
+For area, square the factor, because both dimensions change: 1 yard is 3 feet, but 1 square yard is 9 square feet. For volume, cube it.`,
     rule: { label: "Cancel the units", latex: r`1\ \text{yd}^2=9\ \text{ft}^2,\quad 1\ \text{yd}^3=27\ \text{ft}^3`, summary: "Arrange each factor so the old unit cancels. Square the factor for area and cube it for volume." },
     steps: [
       ["Strip and tag", "Name the starting and target units."],
@@ -71,8 +75,12 @@ export const U6_LESSONS: Record<string, Lesson> = {
   "U6.S4": lesson({
     id: "U6.S4",
     minutes: 16,
-    why: r`Successive percent changes do not add. A 20 percent increase followed by a 20 percent decrease does not return you to the start, and the SAT asks for the net effect. Multiplying the factors, or anchoring on 100, gives the answer reliably.`,
-    intuition: r`Each percent change multiplies the current amount by its factor, so two changes multiply together. The second change applies to the already changed amount, not to the original. Anchoring the start at 100 makes the arithmetic easy to follow: the final number is directly the percent of the original. For chains with several variables, apply the factors one at a time and keep track of what each percent is a percent of.`,
+    why: r`Successive percent changes do not add. A 20 percent increase followed by a 20 percent decrease does not return you to the start, and the SAT asks for the net effect. To find it, multiply the factors or start from 100.`,
+    intuition: r`Each percent change multiplies the current amount by its factor, so two changes multiply together. The second change applies to the already changed amount, not to the original.
+
+Starting at 100 makes the arithmetic easy to follow. The final number is the percent of the original.
+
+For chains with several variables, apply the factors one at a time and keep track of what each percent is a percent of.`,
     rule: { label: "Multiply the factors", latex: r`1.20\times0.80=0.96`, summary: "Net factor is the product of the individual factors. Anchor the start at 100 to read the net percent directly." },
     steps: [
       ["Strip and tag", "List each change in order and its direction."],
@@ -91,8 +99,12 @@ export const U6_LESSONS: Record<string, Lesson> = {
   "U6.S5": lesson({
     id: "U6.S5",
     minutes: 16,
-    why: r`Density, average speed and scaling problems combine a formula with a trap. Density divides mass by volume, an average speed over two equal distances is not the mean of the speeds, and a figure scaled up by k has k squared the area and k cubed the volume.`,
-    intuition: r`Density tells how much mass sits in each unit of volume, so mass equals density times volume. Average speed is total distance divided by total time, and slow stretches take longer, so they pull the average down more than fast stretches pull it up. When a shape is enlarged, lengths grow by k, areas by k squared and volumes by k cubed, so doubling every side makes the volume eight times as large.`,
+    why: r`This lesson covers three ideas, each with a trap. Density divides mass by volume. An average speed over two equal distances is not the mean of the speeds. A figure scaled up by k has k squared times the area and k cubed times the volume.`,
+    intuition: r`**Density** tells how much mass sits in each unit of volume, so mass equals density times volume.
+
+**Average speed** is total distance divided by total time. Over equal distances, the slow stretch takes longer, so it pulls the average down more than the fast stretch pulls it up.
+
+**Scaling** a shape by $k$ multiplies lengths by $k$, areas by $k^2$ and volumes by $k^3$. Doubling every side makes the volume eight times as large.`,
     rule: { label: "Three relationships", latex: r`D=\frac{m}{V},\quad \bar v=\frac{\text{total distance}}{\text{total time}},\quad \text{volume}\propto k^3`, summary: "Density is mass over volume. Average speed is total distance over total time. Scale lengths by k, areas by k squared, volumes by k cubed." },
     steps: [
       ["Strip and tag", "Mass, volume, distance, time, or scale factor."],

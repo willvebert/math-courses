@@ -8,15 +8,21 @@ export const U6_LESSONS: Record<string, Lesson> = {
   "U6.S1": lesson({
     id: "U6.S1",
     minutes: 6,
-    why: r`Three-dimensional solids — cones, spheres, cylinders, inscribed solids and volume scaling — average one item per Enhanced ACT form. Although the ACT sometimes supplies an unfamiliar surface-area note, it expects you to halve diameters, keep the 1/3 factor on cones and pyramids, and cube scale factors for volume.`,
-    intuition: r`Every prism or cylinder stacks identical flat slices from bottom to top, so its volume is simply Base Area times Height ($Bh$). Pointed solids — cones and pyramids — hold exactly ONE-THIRD of the matching cylinder or prism with the same base and height ($\frac{1}{3}Bh$). When a sphere sits snugly inside a cube, the cube's side length equals the sphere's diameter (so $r = s/2$). And when a 3D solid is scaled linearly by $k$, its surface area multiplies by $k^2$ and its volume multiplies by $k^3$.`,
+    why: r`Three-dimensional solids average one item per Enhanced ACT form: cones, spheres, cylinders, inscribed solids and volume scaling. The ACT sometimes gives an unfamiliar surface-area formula in a note, but it expects you to halve diameters, keep the 1/3 factor on cones and pyramids, and cube scale factors for volume.`,
+    intuition: r`Every prism or cylinder is a stack of identical flat slices, so its volume is base area times height, $Bh$.
+
+Pointed solids, cones and pyramids, hold exactly one-third of the cylinder or prism with the same base and height: $\frac{1}{3}Bh$.
+
+When a sphere fits exactly inside a cube, touching every face, the cube's side equals the sphere's diameter, so $r = s/2$.
+
+When every length of a solid is multiplied by $k$, its surface area multiplies by $k^2$ and its volume by $k^3$.`,
     rule: {
       label: "Solids volume and surface area",
       latex: r`V_{\text{cyl}} = \pi r^2 h,\quad V_{\text{cone}} = \frac{1}{3}\pi r^2 h,\quad V_{\text{sphere}} = \frac{4}{3}\pi r^3,\quad SA_{\text{sphere}} = 4\pi r^2`,
       summary: "Halve any given diameter to get r first, keep the 1/3 on cones and pyramids, and scale volumes by k³."
     },
     steps: [
-      ["Convert diameter to radius and match units", "Write r = d/2 immediately whenever diameter is given, and check that radius and height share the same unit."],
+      ["Convert diameter to radius and match units", "Write r = d/2 whenever a diameter is given. Check that the radius and height use the same unit."],
       ["Choose the right base-area and factor", "Prisms/cylinders use Bh; cones/pyramids use (1/3)Bh; spheres use (4/3)πr³ (volume) and 4πr² (surface area)."],
       ["Cube the scale factor for volume ratios", "If every linear dimension multiplies by k, multiply volume by k³ rather than k or k²."]
     ],
@@ -146,8 +152,14 @@ $\cos^2\theta + \sin^2\theta = 1$`,
   "U6.S3": lesson({
     id: "U6.S3",
     minutes: 6,
-    why: r`Sine and cosine graph questions appear on roughly half of Enhanced ACT forms, almost always asking for amplitude, period, midline or matching an equation to a wave. Separating amplitude $|A|$ from period $360^\circ/|B|$ (or $2\pi/|B|$) prevents the single most common swap.`,
-    intuition: r`In $y = A\sin(Bx) + D$ (or cosine), each constant plays one clean visual job. $D$ is the horizontal midline halfway between the peak and valley. $|A|$ is the amplitude — the vertical reach from the midline to a peak (half the total height, never the full peak-to-valley span). And $B$ counts how many full cycles fit into $360^\circ$ (or $2\pi$ radians), so larger $B$ compresses the wave into a SHORTER period of $360^\circ/|B|$ (or $2\pi/|B|$).`,
+    why: r`Sine and cosine graph questions appear on roughly half of Enhanced ACT forms. They almost always ask for the amplitude, period or midline, or ask you to match an equation to a wave. The most common mistake is swapping the amplitude $|A|$ with the period, $360^\circ/|B|$ or $2\pi/|B|$.`,
+    intuition: r`In $y = A\sin(Bx) + D$, or the same with cosine, each constant does one job.
+
+$D$ gives the **midline**, the horizontal line $y = D$ halfway between the highest and lowest points.
+
+$|A|$ is the **amplitude**, the vertical distance from the midline to a peak. It is half of the total height, never the full distance from valley to peak.
+
+$|B|$ counts how many full cycles fit into $360^\circ$, or $2\pi$ radians. A larger $|B|$ squeezes the wave into a shorter **period**: $360^\circ/|B|$, or $2\pi/|B|$.`,
     rule: {
       label: "Amplitude, period and midline",
       latex: r`y = A\sin(Bx) + D:\quad \text{amp} = |A|,\quad \text{period} = \frac{360^\circ}{|B|} \text{ (or } \frac{2\pi}{|B|}\text{)},\quad \text{midline } y = D`,
@@ -177,7 +189,7 @@ $\cos^2\theta + \sin^2\theta = 1$`,
       ]
     ],
     traps: [
-      ["Swapping amplitude and period or using B as the period", r`In $y = 4\sin(3x)$, the period is $360^\circ/3 = 120^\circ$ (or $2\pi/3$), NOT $3$ and NOT $3 \times 360^\circ$.`, r`\text{period} = 3`, r`\text{period} = \frac{360^\circ}{3} = 120^\circ`]
+      ["Swapping amplitude and period or using B as the period", r`In $y = 4\sin(3x)$, the period is $360^\circ/3 = 120^\circ$ (or $2\pi/3$), not $3$ and not $3 \times 360^\circ$.`, r`\text{period} = 3`, r`\text{period} = \frac{360^\circ}{3} = 120^\circ`]
     ],
     dbg: {
       prompt: "Find the amplitude and period (in radians) of y = 5 cos(2x). Find the first line that goes wrong.",
@@ -193,8 +205,12 @@ $\cos^2\theta + \sin^2\theta = 1$`,
   "U6.S4": lesson({
     id: "U6.S4",
     minutes: 6,
-    why: r`Vectors and small matrices appear as Support-tier items near the back of roughly half of Enhanced ACT forms. Because vector addition works coordinate by coordinate and a $2\times 2$ determinant is a single cross-difference, these are quick late-ramp points once you know the component recipe.`,
-    intuition: r`A 2D vector $\langle v_x, v_y \rangle$ is simply a directed step: move $v_x$ horizontally and $v_y$ vertically. Adding two vectors just adds their horizontal steps and adds their vertical steps separately. For forces in equilibrium, the sum of all x-components equals 0 and the sum of all y-components equals 0. Its magnitude is the Pythagorean length $\sqrt{v_x^2 + v_y^2}$. For matrices, dimensions are always Rows × Columns, and the $2\times 2$ determinant is main diagonal minus other diagonal: $ad - bc$.`,
+    why: r`Vectors and small matrices are Support-tier items that appear near the back of roughly half of Enhanced ACT forms. Vectors add one coordinate at a time, and the determinant of a $2\times 2$ matrix is one product minus another, so each calculation is short once you know the rule.`,
+    intuition: r`A 2D **vector** $\langle v_x, v_y \rangle$ is a directed step: move $v_x$ horizontally and $v_y$ vertically. These two numbers are its **components**. Its **magnitude** is its length, found with the Pythagorean theorem: $\sqrt{v_x^2 + v_y^2}$.
+
+To add two vectors, add the horizontal steps and add the vertical steps separately. The sum is called the **resultant**. For forces in **equilibrium**, the x-components add to 0 and the y-components add to 0.
+
+The dimensions of a **matrix** are always rows × columns. The **determinant** of a $2\times 2$ matrix is the main diagonal product minus the other diagonal product: $ad - bc$.`,
     rule: {
       label: "Vector components, magnitude and 2×2 determinant",
       latex: r`\|\langle a, b \rangle\| = \sqrt{a^2 + b^2},\qquad \det\begin{bmatrix} a & b \\ c & d \end{bmatrix} = ad - bc`,
@@ -223,7 +239,7 @@ $\cos^2\theta + \sin^2\theta = 1$`,
       ]
     ],
     traps: [
-      ["Adding magnitudes instead of adding components first", r`The magnitude of $\langle 3, 0 \rangle + \langle 0, 4 \rangle$ is $\sqrt{3^2 + 4^2} = 5$, NOT $3 + 4 = 7$.`, r`3 + 4 = 7`, r`\|\langle 3, 4 \rangle\| = \sqrt{3^2 + 4^2} = 5`]
+      ["Adding magnitudes instead of adding components first", r`The magnitude of $\langle 3, 0 \rangle + \langle 0, 4 \rangle$ is $\sqrt{3^2 + 4^2} = 5$, not $3 + 4 = 7$.`, r`3 + 4 = 7`, r`\|\langle 3, 4 \rangle\| = \sqrt{3^2 + 4^2} = 5`]
     ],
     dbg: {
       prompt: "Find the magnitude of the sum of u = <3, 1> and v = <-3, 4>. Find the first line that goes wrong.",

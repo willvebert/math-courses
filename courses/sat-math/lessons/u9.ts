@@ -29,8 +29,12 @@ export const U9_LESSONS: Record<string, Lesson> = {
   "U9.S2": lesson({
     id: "U9.S2",
     minutes: 14,
-    why: r`Arc length, sector area, central and inscribed angles, and tangents are a family of facts that each use one fraction of the circle. Once you see the fraction, the formulas are short, and the angle theorems let you skip long calculations.`,
-    intuition: r`An arc is a fraction of the circle's circumference, and a sector is the same fraction of its area. The fraction is the central angle divided by 360 degrees. An inscribed angle, with its vertex on the circle, is half of the central angle that cuts the same arc. A tangent line touches the circle at one point and is perpendicular to the radius drawn there.`,
+    why: r`Arc length and sector area each use a fraction of the circle, and once you have the fraction the formulas are short. Questions also use central angles, inscribed angles and tangents. The angle theorems for these let you skip long calculations.`,
+    intuition: r`An arc is a fraction of the circle's circumference, and a sector is the same fraction of its area. The fraction is the central angle divided by $360^\circ$.
+
+An **inscribed angle** has its vertex on the circle. It is half of the central angle that cuts the same arc.
+
+A **tangent line** touches the circle at one point. It is perpendicular to the radius drawn there.`,
     rule: { label: "Use the fraction of the circle", latex: r`\text{arc}=\tfrac{\theta}{360}\cdot2\pi r,\quad \text{sector}=\tfrac{\theta}{360}\cdot\pi r^2`, summary: "Fraction = angle over 360. An inscribed angle is half the central angle. A tangent is perpendicular to the radius." },
     steps: [
       ["Find the fraction", "Write the angle over 360."],
@@ -39,7 +43,8 @@ export const U9_LESSONS: Record<string, Lesson> = {
     ],
     ex: [
       ["Arc and sector", r`A circle has radius 6. What are the arc length and the sector area for a central angle of $60^\circ$?`, [["The fraction is $60/360 = 1/6$."], ["Arc length $= \\tfrac{1}{6}(2\\pi \\cdot 6) = 2\\pi$."], ["Sector area $= \\tfrac{1}{6}(\\pi \\cdot 36) = 6\\pi$."]]],
-      ["Inscribed angle", r`A central angle measures $100^\circ$. What is an inscribed angle on the same arc?`, [["An inscribed angle is half the central angle."], ["$100/2 = 50$, so the angle is $50^\\circ$."]]]
+      ["Inscribed angle", r`A central angle measures $100^\circ$. What is an inscribed angle on the same arc?`, [["An inscribed angle is half the central angle."], ["$100/2 = 50$, so the angle is $50^\\circ$."]]],
+      ["Tangent line", r`A circle has center $O$ and radius 5. Line $PT$ is tangent to the circle at $T$, and $OP = 13$. How long is segment $PT$?`, [["The radius $OT$ is perpendicular to the tangent at $T$, so triangle $OTP$ has a right angle at $T$. The hypotenuse is $OP = 13$."], ["Use the Pythagorean theorem.", r`PT^2 = 13^2 - 5^2 = 169 - 25 = 144`], ["So $PT = 12$. This is a 5-12-13 triangle."]]]
     ],
     traps: [["Using the central angle for an inscribed angle", r`An inscribed angle is half the central angle on the same arc.`, r`100^\circ`, r`50^\circ`]],
     dbg: { prompt: "Find the first wrong line for an arc of 60 degrees in a circle of radius 6.", lines: [r`\text{arc}=60\cdot2\pi\cdot6`, r`=720\pi`], err: 0, reasons: ["The angle must become the fraction 60/360 first", "The radius should be squared", "The circumference is pi r"], counter: "An arc cannot be longer than the whole circumference, 12 pi, and 720 pi is far larger.", fixed: r`\tfrac{60}{360}\cdot2\pi\cdot6=2\pi` },

@@ -72,8 +72,12 @@ export const U4_LESSONS: Record<string, Lesson> = {
   "U4.S2": lesson({
     id: "U4.S2",
     minutes: 6,
-    why: r`Inverse-function questions appear on roughly half of Enhanced ACT forms, often asking you to find $f^{-1}(x)$, read an inverse value from a table, or justify whether two functions truly undo each other using composition.`,
-    intuition: r`An inverse function $f^{-1}$ runs the original function backward, swapping every input and output: if $f(4) = 7$, then $f^{-1}(7) = 4$. On a graph, swapping x and y reflects the curve across the diagonal line $y = x$. To find the formula for $f^{-1}(x)$, write $y = f(x)$, swap the letters $x$ and $y$, and solve for the new $y$. To verify that $g$ is the inverse of $f$, check that $f(g(x)) = x$ and $g(f(x)) = x$.`,
+    why: r`Inverse-function questions appear on roughly half of Enhanced ACT forms. They ask you to find $f^{-1}(x)$, to read an inverse value from a table, or to use composition to justify whether two functions undo each other.`,
+    intuition: r`An **inverse function** $f^{-1}$ runs the original function backward, swapping every input and output. If $f(4) = 7$, then $f^{-1}(7) = 4$. On a graph, swapping $x$ and $y$ reflects the curve across the diagonal line $y = x$.
+
+To find the formula for $f^{-1}(x)$, write $y = f(x)$, swap the letters $x$ and $y$, and solve for the new $y$.
+
+To verify that $g$ is the inverse of $f$, check that $f(g(x)) = x$ and $g(f(x)) = x$. Putting one function inside another like this is called **composition**.`,
     rule: {
       label: "Swap inputs and outputs",
       latex: r`f(a) = b \iff f^{-1}(b) = a;\qquad f(f^{-1}(x)) = x \text{ and } f^{-1}(f(x)) = x`,
@@ -82,7 +86,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
     steps: [
       ["Swap x and y first", "Replace f(x) with y, swap x and y, then solve for y to get f⁻¹(x)."],
       ["Read tables backward for f⁻¹(b)", "Do not plug b into the x column; locate b in the f(x) column and read its matching x."],
-      ["Verify inverse pairs by composition", "Check that both f(g(x)) = x and g(f(x)) = x (or test a non-trivial number like x = 5)."]
+      ["Verify inverse pairs by composition", "Check that both f(g(x)) = x and g(f(x)) = x. Testing one number, such as x = 5, can show that a pair is wrong, but it cannot prove that the pair is right."]
     ],
     ex: [
       [
@@ -106,7 +110,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
     ],
     traps: [
       ["Confusing f⁻¹(x) with the reciprocal 1/f(x)", r`The $-1$ superscript on a function name means inverse, not $\frac{1}{3x - 5}$.`, r`f^{-1}(x) = \frac{1}{3x - 5}`, r`f^{-1}(x) = \frac{x + 5}{3}`],
-      ["Forgetting to undo operations in reverse order", r`For $f(x) = 3x - 5$, undoing $-5$ comes BEFORE dividing by 3, giving $\frac{x + 5}{3}$, not $\frac{x}{3} + 5$.`, r`\frac{x}{3} + 5`, r`\frac{x + 5}{3}`]
+      ["Forgetting to undo operations in reverse order", r`For $f(x) = 3x - 5$, undoing $-5$ comes before dividing by 3, giving $\frac{x + 5}{3}$, not $\frac{x}{3} + 5$.`, r`\frac{x}{3} + 5`, r`\frac{x + 5}{3}`]
     ],
     dbg: {
       prompt: "Find the inverse of f(x) = 2x + 6. Find the first line that goes wrong.",

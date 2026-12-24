@@ -8,9 +8,13 @@ export const U7_LESSONS: Record<string, Lesson> = {
   "U7.S1": lesson({
     id: "U7.S1",
     minutes: 16,
-    why: r`Mean and median questions test whether you can use the definitions, not just compute them. Missing-value problems run the mean backward, frequency tables need weighted counting, and the median needs a sorted list. A careful setup beats a fast guess here.`,
-    intuition: r`The mean is the total divided by the count, so the total equals the mean times the count. That single fact solves missing-value problems: find the total you need, subtract the total you have, and what is left is the missing value. The median is the middle of the sorted list, so unsorted data must be ordered first. For a frequency table, count each value as many times as its frequency says before finding the middle position.`,
-    rule: { label: "Totals make it easy", latex: r`\text{mean}=\frac{\text{total}}{n},\quad \text{total}=\text{mean}\times n`, summary: "Work with totals. Sort before finding the median. Count each value by its frequency." },
+    why: r`Mean and median questions test whether you can use the definitions, not only compute them. Missing-value problems run the mean backward, frequency tables need weighted counting, and the median needs a sorted list. Set the problem up before you calculate.`,
+    intuition: r`The mean is the total divided by the count, so the total equals the mean times the count. That fact solves missing-value problems. Find the total you need and subtract the total you have. What is left is the missing value.
+
+The median is the middle of the sorted list, so put unsorted data in order first. With an even number of values, it is the mean of the middle two.
+
+For a frequency table, count each value as many times as its frequency says before you find the middle position.`,
+    rule: { label: "Work with totals", latex: r`\text{mean}=\frac{\text{total}}{n},\quad \text{total}=\text{mean}\times n`, summary: "Find the total first. Sort before finding the median. Count each value by its frequency." },
     steps: [
       ["Strip and tag", "Mean, median or a missing value? List the data."],
       ["Convert to totals", "Multiply mean by count to get the total."],

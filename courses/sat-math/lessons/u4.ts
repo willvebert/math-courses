@@ -111,9 +111,13 @@ export const U4_LESSONS: Record<string, Lesson> = {
   "U4.S6": lesson({
     id: "U4.S6",
     minutes: 14,
-    why: r`When a problem hands you a table or a few points on a parabola, you can find the equation with a quadratic regression in one line. It saves a lot of algebra, but only if you enter the table with the right brackets, and the check that residuals are zero keeps you honest.`,
-    intuition: r`Three points determine exactly one parabola, so a fit through three points matches perfectly. In Desmos, you can type y1 tilde a x1 squared plus b x1 plus c and read a, b and c. For an input table the entries must align row by row. An equal-step table also lets you find the pattern by hand: the second differences of a quadratic are constant and equal to 2a.`,
-    rule: { label: "Fit and check", latex: r`y_1\sim ax_1^2+bx_1+c,\quad \text{second difference}=2a`, summary: "Enter the table, fit the quadratic, and confirm the residual is 0. Second differences equal 2a for equal x steps." },
+    why: r`When a problem gives you a table or a few points on a parabola, a quadratic regression finds the equation in one line. It works only if you enter the table with the right brackets. Checking that the residuals are zero tells you whether you did.`,
+    intuition: r`Three points with different x-values that are not on one line determine exactly one parabola of the form $y = ax^2 + bx + c$, so a fit through them matches perfectly.
+
+In Desmos, type y1 ~ a*x1^2 + b*x1 + c and read $a$, $b$ and $c$. The entries in the table must align row by row.
+
+When the x-values are equally spaced, you can also find the pattern by hand, because the second differences of a quadratic are constant. When the x-values go up by 1, they equal $2a$.`,
+    rule: { label: "Fit and check", latex: r`y_1\sim ax_1^2+bx_1+c,\quad \text{second difference}=2a`, summary: "Enter the table, fit the quadratic, and confirm the residual is 0. Second differences are constant for equal x steps, and they equal 2a when each step is 1." },
     steps: [
       ["Enter the table", "Put x in the first column and y in the second."],
       ["Type the regression", "y1 ~ a*x1^2 + b*x1 + c."],
