@@ -11,6 +11,8 @@ export interface PacketItem {
   number: number;
   problem: ProblemObject;
   spiral: boolean;
+  /** Scored apart from the unit's own questions; the answer key says so. */
+  stretch?: boolean;
   /** Set when this question allows a calculator in a section that otherwise does not. */
   calculator?: boolean;
   /** Looks like any other question on the paper; the answer key tells the tutor not to count it. */
@@ -79,7 +81,7 @@ export function buildFormPacket(input: {
   now: number;
 }): FormPacket {
   const spec = buildExam({ ...input, mode: "standard" });
-  const items: PacketItem[] = spec.items.map((it) => ({ number: it.index + 1, problem: it.problem, spiral: it.spiral, ...(it.tools ? { calculator: true } : {}), ...(it.unscored ? { unscored: true } : {}) }));
+  const items: PacketItem[] = spec.items.map((it) => ({ number: it.index + 1, problem: it.problem, spiral: it.spiral, ...(it.stretch ? { stretch: true } : {}), ...(it.tools ? { calculator: true } : {}), ...(it.unscored ? { unscored: true } : {}) }));
   const sections: PacketSection[] = spec.sections.map((s) => ({
     id: s.id,
     title: s.title,

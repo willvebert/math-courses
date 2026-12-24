@@ -406,6 +406,7 @@ function Intro(props: { spec: ExamSpec; onStart: () => void; back: preact.Compon
   const limits = sectionLimits.length > 0 || !spec.totalTimeMs ? sectionLimits : [spec.totalTimeMs];
   const total = spec.sections.reduce((n, s) => n + s.items.length, 0);
   const reviewCount = spec.items.filter((i) => i.spiral).length;
+  const stretchCount = spec.items.filter((i) => i.stretch).length;
   const adaptive = new Set(spec.sections.map((s) => s.title)).size < spec.sections.length;
   const moduleMinutes = [...new Set(spec.sections.map((s) => Math.round((s.timeLimitMs ?? 0) / 60_000)))];
   return (
@@ -423,6 +424,7 @@ function Intro(props: { spec: ExamSpec; onStart: () => void; back: preact.Compon
       ) : spec.passPct !== null ? (
         <p class="muted" style={{ margin: 0 }}>
           Score {Math.round(spec.passPct * 100)}% to pass. If you do not pass yet, a short Recovery Checklist unlocks a retake on a fresh form.
+          {stretchCount > 0 ? ` ${stretchCount} of the questions are stretch questions. They are scored separately and are good practice for the hardest test questions.` : ""}
           {reviewCount > 0 ? ` ${reviewCount} of the questions review earlier units. They are scored separately and shape what you review next.` : ""}
         </p>
       ) : null}

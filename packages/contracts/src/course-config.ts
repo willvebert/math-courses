@@ -17,7 +17,9 @@ export const UnitGatingSchema = z.object({
   diagnosticTestOutSuggestPct: z.number().min(0).max(1).default(0.8),
   diagnosticMinClusterItems: z.number().int().min(1).max(20).default(3),
   /** v2.0.4 §4.J (test-prep only): below this many weeks to the test date, unmet gates become advisory. */
-  advisoryBelowWeeks: z.number().int().min(1).max(52).optional()
+  advisoryBelowWeeks: z.number().int().min(1).max(52).optional(),
+  /** v2.0.5: leave `stretch` skills out of a unit check's (and Test-Out's) score. Omit to count every question of the unit. */
+  gatePctBasis: z.literal("core-base-items").optional()
 });
 export type UnitGating = z.infer<typeof UnitGatingSchema>;
 export const DEFAULT_UNIT_GATING: UnitGating = UnitGatingSchema.parse({});

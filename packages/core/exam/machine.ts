@@ -19,6 +19,8 @@ export interface ExamItem {
   sectionId: string;
   /** Unit 2+ spiral-tail item (prior-unit skill). */
   spiral: boolean;
+  /** Stretch-skill item on a unit check that scores core skills only: reported, never counted in `score` or `total`. */
+  stretch?: boolean;
   /** Field-test item on a linear mock: served and recorded like the rest, never counted in `score` or `total`. */
   unscored?: boolean;
   /** Tools for this one question, on top of its section's (Desmos scientific on a rounded-decimal question). */
@@ -305,7 +307,7 @@ export interface ExamResult {
   items: AttemptItem[];
   /** Form index of each stored item (parallel to `items`). */
   indices: number[];
-  /** Auto-graded items correct / served. Typed FRQs (scored later by rubric) and review questions (`sp`) are excluded. */
+  /** Auto-graded items correct / served. Typed FRQs (scored later by rubric) review questions (`sp`) and stretch questions (`tr: "s"`) are excluded. */
   score: number;
   total: number;
   pct: number;
@@ -325,8 +327,8 @@ export function scoreExam(spec: ExamSpec, st: ExamState, scorer?: CourseScorer):
   const frq: Record<string, string> = {};
   let score = 0;
   let total = 0;
-  // Review questions from earlier units are saved and reported, but never decide a unit's score.
-  const counts = (it: ExamItem): boolean => isAutoGraded(it.problem) && !it.unscored && !it.spiral;
+  // Review and stretch questions are saved and reported, but never decide a unit's score.
+  const counts = (it: ExamItem): boolean => isAutoGraded(it.problem) && !it.unscored && !it.spiral && !it.stretch;
   for (const it of spec.items) {
     if (!servedIdx.has(it.index)) continue;
     const a = st.answers[String(it.index)] ?? "";
@@ -347,7 +349,8 @@ export function scoreExam(spec: ExamSpec, st: ExamState, scorer?: CourseScorer):
       ms: Math.min(24 * 3_600_000, Math.round(st.ms[String(it.index)] ?? 0)),
       fl: st.marked.includes(it.index),
       err: "",
-      ...(it.spiral ? { sp: true } : {})
+      ...(it.spiral ? { sp: true } : {}),
+      ...(it.stretch ? { tr: "s" as const } : {})
     });
     indices.push(it.index);
   }

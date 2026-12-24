@@ -194,7 +194,8 @@ export function buildConfigInput(): unknown {
       diagnosticTestOutSuggestPct: 0.8,
       diagnosticMinClusterItems: 3,
       conceptGraphUnlockPct: 0.8,
-      advisoryBelowWeeks: 6
+      advisoryBelowWeeks: 6,
+      gatePctBasis: "core-base-items"
     },
     spiral: { enabled: true, warmUpCount: 5, practiceInterleaveEvery: 4, blindBadge: true, unitTestSpiralCount: 3, printSheetSpiralRatio: 0.25, includeUnit0InSpiral: true },
     diagnostic: {

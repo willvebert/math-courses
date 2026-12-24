@@ -46,6 +46,12 @@ export function reviewScore(record: Pick<TestRecord, "items">): { score: number;
   return items.length > 0 ? { score: items.filter((i) => i.ok).length, total: items.length } : null;
 }
 
+/** Stretch questions on a unit check that scores core skills only, reported the same way. */
+export function stretchScore(record: Pick<TestRecord, "items">): { score: number; total: number } | null {
+  const items = record.items.filter((i) => i.tr === "s" && !i.sp);
+  return items.length > 0 ? { score: items.filter((i) => i.ok).length, total: items.length } : null;
+}
+
 function isRecord(v: unknown): v is TestRecord {
   if (!v || typeof v !== "object") return false;
   const r = v as Partial<TestRecord>;

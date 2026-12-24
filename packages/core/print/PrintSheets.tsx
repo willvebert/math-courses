@@ -57,6 +57,7 @@ export function AnswerKeyPage(props: { title: string; items: readonly PacketItem
   const unscored = props.items.filter((it) => it.unscored).length;
   // On a test, review questions from earlier units are scored apart from the unit's own questions.
   const review = props.test ? props.items.filter((it) => it.spiral).length : 0;
+  const stretch = props.items.filter((it) => it.stretch).length;
   const groups = props.sections?.map((s) => ({ title: s.keyNote ? `${s.title} (${s.keyNote})` : s.title, items: s.items })) ?? [{ title: "", items: props.items }];
   return (
     <section class="print-page-break-before" data-testid="answer-key">
@@ -66,7 +67,11 @@ export function AnswerKeyPage(props: { title: string; items: readonly PacketItem
           Score this test out of {props.items.length - unscored}. The {unscored} questions marked “not scored” do not count.
         </p>
       ) : null}
-      {review > 0 ? (
+      {stretch > 0 ? (
+        <p class="print-instructions">
+          Score this test out of {props.items.length - review - stretch}. The {stretch} questions marked “Stretch”{review > 0 ? ` and the ${review} marked “Spiral” (review of earlier units)` : ""} are scored separately. They do not decide whether the student passes.
+        </p>
+      ) : review > 0 ? (
         <p class="print-instructions">
           Score this test out of {props.items.length - review}. The {review} questions marked “Spiral” review earlier units: score them separately. They do not decide whether the student passes.
         </p>
@@ -77,7 +82,7 @@ export function AnswerKeyPage(props: { title: string; items: readonly PacketItem
           <ol class="print-key-list">
             {g.items.map((it) => (
               <li key={it.number} value={it.number}>
-                <AnswerKey problem={it.problem} /> <span class="print-key-skill">[{it.problem.skillId}{it.spiral ? " — Spiral" : ""}]{it.unscored ? " (not scored)" : ""}</span>
+                <AnswerKey problem={it.problem} /> <span class="print-key-skill">[{it.problem.skillId}{it.spiral ? " — Spiral" : it.stretch ? " — Stretch" : ""}]{it.unscored ? " (not scored)" : ""}</span>
               </li>
             ))}
           </ol>

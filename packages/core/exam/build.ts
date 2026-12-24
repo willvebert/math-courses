@@ -4,6 +4,7 @@
  * Forms and seeds: a unit gate's form comes from the Recovery Checklist (`nextForm`) or the attempt count
  * (A, A-2, A-3 …); a Test-Out uses its own form "T" so it never shows the gate's items; every form's seed is
  * `formSeed(courseId, assessmentId, form)`, so a reload or a review regenerates exactly the same items.
+ * On a unit check, questions on a skill whose `skillGate` units are unfinished are replaced by review questions.
  * Unit 2+ assessments get `spiralTailCount` prior-unit items appended to the last section automatically.
  */
 import type { AssessmentConfig, AttemptMode, CourseModule, Role, SyncStateV2, UnitAccess } from "@vdm/contracts";
@@ -49,7 +50,11 @@ function unitOfGate(module: CourseModule, assessmentId: string) {
 
 /** Units a student still has to finish before a cumulative check opens (none for staff or for a test without `afterUnits`). */
 export function unitsLeft(a: Pick<AssessmentConfig, "afterUnits">, access: readonly UnitAccess[]): string[] {
-  return (a.afterUnits ?? []).filter((id) => {
+  return unitsUnfinished(a.afterUnits, access);
+}
+
+function unitsUnfinished(ids: readonly string[] | undefined, access: readonly UnitAccess[]): string[] {
+  return (ids ?? []).filter((id) => {
     const ua = access.find((x) => x.unitId === id);
     return !!ua && ua.reason !== "staff" && !ua.finished;
   });
@@ -133,22 +138,29 @@ export function buildExam(input: {
   const config = module.config;
   const seed = formSeed(config.id, a.id, form);
   const generated = module.engine.generateAssessment(a, form, seed, "exam");
-  const items: ExamItem[] = generated.items
+  const gateUnit = unitOfGate(module, a.id);
+  const skillOf = new Map(config.units.flatMap((u) => u.skills.map((s) => [s.id, s] as const)));
+  /** A question on a skill the student cannot have reached yet (staff and printed forms keep it). */
+  const notReached = (skillId: string): boolean => !!gateUnit && unitsUnfinished(skillOf.get(skillId)?.skillGate?.requiresUnits, input.access).length > 0;
+  const coreOnly = !!gateUnit && config.unitGating.gatePctBasis === "core-base-items";
+  const base = generated.items.filter((g) => !notReached(g.problem.skillId));
+  const swapped = generated.items.length - base.length;
+  const items: ExamItem[] = base
     .slice()
     .sort((x, y) => x.index - y.index)
-    .map((g, i) => ({ index: i, problem: g.problem, sectionId: g.sectionId ?? "", spiral: !!g.spiral, ...(g.unscored ? { unscored: true } : {}) }));
+    .map((g, i) => ({ index: i, problem: g.problem, sectionId: g.sectionId ?? "", spiral: !!g.spiral, ...(g.unscored ? { unscored: true } : {}), ...(coreOnly && !g.spiral && skillOf.get(g.problem.skillId)?.tier === "stretch" ? { stretch: true } : {}) }));
 
-  const gateUnit = unitOfGate(module, a.id);
   const unitId = a.unitId ?? gateUnit?.id ?? null;
   const unitNo = config.units.find((u) => u.id === unitId)?.number ?? 0;
 
   // Unit 2+ spiral tail, unless the engine already supplied spiral items.
-  if (a.spiralTailCount > 0 && unitId && !items.some((it) => it.spiral) && mode !== "challenge" && mode !== "diagnostic") {
+  const tailCount = !items.some((it) => it.spiral) && mode !== "challenge" && mode !== "diagnostic" ? a.spiralTailCount : 0;
+  if (tailCount + swapped > 0 && unitId) {
     const open = new Set(input.access.filter((x) => x.unlocked).map((x) => x.unitId));
     const prior = config.units
       .filter((u) => u.number < unitNo && open.has(u.id) && (u.number > 0 || config.spiral.includeUnit0InSpiral))
-      .flatMap((u) => u.skills.map((s) => ({ skillId: s.id, unitId: u.id })));
-    const tail = buildUnitSpiralTail({ courseId: config.id, assessmentId: a.id, form, priorCandidates: prior, skills: input.state.skills, count: a.spiralTailCount, now: input.now });
+      .flatMap((u) => u.skills.filter((s) => !notReached(s.id)).map((s) => ({ skillId: s.id, unitId: u.id })));
+    const tail = buildUnitSpiralTail({ courseId: config.id, assessmentId: a.id, form, priorCandidates: prior, skills: input.state.skills, count: tailCount + swapped, now: input.now });
     for (const t of tail) items.push({ index: items.length, problem: module.engine.generate(t.skillId, t.seed, { surface: "exam" }), sectionId: "", spiral: true });
   }
 
