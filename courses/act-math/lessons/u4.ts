@@ -250,7 +250,7 @@ For $f(x) = x^3$, $f(2) = 8$ and $f(-2) = -8$. Opposite inputs give opposite out
 
 $f(x) = \frac{(x - 1)(x + 4)}{(x - 1)(x - 2)}$
 
-A fraction made of two polynomials, $\frac{p(x)}{q(x)}$, is called a **rational function**. This one is undefined at $x = 1$ and at $x = 2$, because each makes the denominator 0. The graph does something different at each.
+A fraction made of two polynomials, $\frac{p(x)}{q(x)}$, is called a **rational function**. This one has no value at $x = 1$ or at $x = 2$, because each makes the denominator 0. The graph does something different at each.
 
 At $x = 1$, the factor $(x - 1)$ cancels. What is left is $\frac{x + 4}{x - 2}$, and at $x = 1$ that equals $-5$. The graph heads toward $(1, -5)$ but is missing that one point. This is a **hole**.
 
