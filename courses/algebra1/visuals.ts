@@ -124,6 +124,17 @@ function renderBoxPlot(data: Record<string, unknown>): CustomVisual {
   };
 }
 
+const minus = (v: number) => String(v).replace("-", "−");
+
+/** "13 has 1 dot, 18 has 3 dots": the plot in words, for students who cannot see it. */
+function dotsInWords(vals: readonly number[]): string {
+  const counts = new Map<number, number>();
+  for (const v of [...vals].sort((a, b) => a - b)) counts.set(v, (counts.get(v) ?? 0) + 1);
+  return [...counts].map(([v, n]) => `${minus(v)} has ${n} dot${n === 1 ? "" : "s"}`).join(", ");
+}
+
+const pointsInWords = (pts: ReadonlyArray<{ x: number; y: number }>) => pts.map((p) => `(${minus(p.x)}, ${minus(p.y)})`).join(", ");
+
 function renderDotPlot(data: Record<string, unknown>): CustomVisual {
   const seriesA = numArr(data.values ?? data.seriesA);
   const seriesB = numArr(data.seriesB);
@@ -180,7 +191,7 @@ function renderDotPlot(data: Record<string, unknown>): CustomVisual {
     ];
     return {
       viewBox: `0 0 520 ${baseB + 28}`,
-      ariaLabel: `Paired dot plot comparing ${labelA} and ${labelB}`,
+      ariaLabel: `Two dot plots. ${labelA}: ${dotsInWords(seriesA)}. ${labelB}: ${dotsInWords(seriesB)}.`,
       nodes
     };
   }
@@ -189,7 +200,7 @@ function renderDotPlot(data: Record<string, unknown>): CustomVisual {
   const baseA = 20 + hA;
   return {
     viewBox: `0 0 520 ${baseA + 28}`,
-    ariaLabel: `Dot plot of ${labelA} with ${seriesA.length} values`,
+    ariaLabel: `Dot plot. ${labelA}: ${dotsInWords(seriesA)}.`,
     nodes: drawRow(seriesA, baseA, "var(--svg-curve-primary)", labelA, 18)
   };
 }
@@ -242,7 +253,7 @@ function renderScatterResidual(data: Record<string, unknown>): CustomVisual {
       nodes.push({ tag: "line", attrs: { x1: X(p.x), y1: Y(0), x2: X(p.x), y2: Y(p.y), stroke: "var(--svg-error)", "stroke-width": 1.6, "stroke-dasharray": "2 2" } });
       nodes.push({ tag: "circle", attrs: { cx: X(p.x), cy: Y(p.y), r: 4.5, fill: "var(--svg-curve-primary)", stroke: "var(--bg-card)", "stroke-width": 1.2 } });
     }
-    return { viewBox: "0 0 510 186", ariaLabel: `${caption} with ${pts.length} residual points`, nodes };
+    return { viewBox: "0 0 510 186", ariaLabel: `${caption}. Points: ${pointsInWords(pts)}. A dashed line marks zero.`, nodes };
   }
 
   const yMin = ys.length ? Math.floor(Math.min(...ys) - 2) : 0;
@@ -299,7 +310,7 @@ function renderScatterResidual(data: Record<string, unknown>): CustomVisual {
     nodes.push({ tag: "circle", attrs: { cx: X(p.x), cy: Y(p.y), r: 4.5, fill: "var(--svg-curve-primary)", stroke: "var(--bg-card)", "stroke-width": 1.2 } });
   }
 
-  return { viewBox: "0 0 510 194", ariaLabel: `${caption} showing ${pts.length} data points`, nodes };
+  return { viewBox: "0 0 510 194", ariaLabel: `${caption}. Points: ${pointsInWords(pts)}.${slope !== null && intercept !== null ? ` A straight line ${slope > 0 ? "rises" : slope < 0 ? "falls" : "runs level"} from left to right through the points.${mode === "both" ? " A dashed segment joins each point to the line." : ""}` : ""}`, nodes };
 }
 
 export const visuals: Record<string, CustomVisualRenderer> = {

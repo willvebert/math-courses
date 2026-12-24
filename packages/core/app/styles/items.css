@@ -286,6 +286,9 @@
   text-align: center;
 }
 
+/* The spoken copy of a formula is hidden from view, so keep it out of copied text too. */
+.katex-mathml { -webkit-user-select: none; user-select: none; }
+
 .katex-preview {
   min-height: 2.3rem;
   padding: 0.45rem 0.75rem;

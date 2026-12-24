@@ -3,15 +3,18 @@
  * the only HTML injected is KaTeX's escaped output (see `katex.ts`). Same components serve interactive and print.
  */
 import { Fragment } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { looksLikePlainProse, parseRichText, type RichNode } from "@vdm/math-kernel";
-import { renderLatex } from "./katex.ts";
+import { renderLatex, spokenInButton } from "./katex.ts";
 import { isNarrow, onNarrowChange, watchMath } from "./wide-math.ts";
 
 export function TeX(props: { latex: string; display?: boolean; class?: string }) {
   const [phone, setPhone] = useState(isNarrow);
-  const html = renderLatex(props.latex, !!props.display, phone);
+  const [inButton, setInButton] = useState(false);
+  const drawn = renderLatex(props.latex, !!props.display, phone);
+  const html = inButton ? spokenInButton(drawn) : drawn;
   const ref = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => setInButton(!!ref.current?.closest("button, summary, label, [role=button], [role=radio]")), []);
   useEffect(() => onNarrowChange(setPhone), []);
   useEffect(() => (phone && ref.current ? watchMath(ref.current) : undefined), [html, phone]);
   if (!html) return <code class={props.class}>{props.latex}</code>;
