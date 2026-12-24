@@ -8,7 +8,7 @@ import { HARD, HARD_PREFIX, HARD_SKILLS } from "../../courses/sat-math/generator
 import { hardSeed, isHardSeed } from "../../courses/sat-math/generators/index.ts";
 import { WATCHOUT_LABELS } from "../../courses/sat-math/watchouts.ts";
 
-const FULL = ["MOCK1", "MOCK2", "FINAL"];
+const FULL = ["MOCK1", "MOCK2"];
 // These build hundreds of full tests, which is slow on a busy machine.
 vi.setConfig({ testTimeout: 30_000 });
 const FORMS = ["A", "B", "C"];

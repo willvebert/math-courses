@@ -120,7 +120,7 @@ describe("all 18 assessments", () => {
   const FORMS = ["A", "B"] as const;
   const domainOf = (id: string) => SAT_SKILLS.find((s) => s.id === id)!.domain;
 
-  it("the config declares 18 assessments", () => expect(config.assessments).toHaveLength(18));
+  it("the config declares 17 assessments", () => expect(config.assessments).toHaveLength(17));
 
   for (const a of config.assessments) {
     it(`${a.id}: deterministic, forms differ, every item verifies, no neighbouring duplicates`, () => {
@@ -170,7 +170,7 @@ describe("all 18 assessments", () => {
     }
   });
 
-  for (const id of ["MOCK1", "MOCK2", "FINAL"]) {
+  for (const id of ["MOCK1", "MOCK2"]) {
     it(`${id}: 3 pools of 22 (M1, M2E, M2H) with the 15/15/7/7 domain mix and 33 MCQ / 11 SPR on every route`, () => {
       const g = engine.generateAssessment(byId[id]!, "A", 5, "exam");
       expect(g.items).toHaveLength(66);

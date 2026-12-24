@@ -99,6 +99,7 @@ export const config: CourseConfig = CourseConfigSchema.parse({
   syncPrefix: "PREA",
   version: "2.0.0",
   defaultTools: [],
+  testCalculator: "rounded-items",
   unitGating: {
     defaultPassPct: 0.8,
     challengePassPct: 0.9,

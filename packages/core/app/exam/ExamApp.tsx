@@ -28,10 +28,11 @@ import {
   type ExamSpec,
   type ExamState
 } from "../../exam/machine.ts";
-import { BLOCK_TEXT, buildExam, examAccess, resolveForm, type ExamAccess } from "../../exam/build.ts";
+import { BLOCK_TEXT, buildExam, calculatorUse, examAccess, resolveForm, type CalculatorUse, type ExamAccess } from "../../exam/build.ts";
+import { tutorTestStatus } from "../../exam/openings.ts";
 import { applyExamResult } from "../../exam/outcome.ts";
 import type { TestRecord } from "../../exam/records.ts";
-import { resolveTools } from "../../tools/resolve.ts";
+import { isCalculator, resolveTools } from "../../tools/resolve.ts";
 import { ToolBar } from "../../tools/Tools.tsx";
 import { newClientId, type CourseSync } from "../../sync/client.ts";
 import { useCourseData } from "../course-data.ts";
@@ -69,7 +70,7 @@ export function ExamApp(props: ExamAppProps) {
   const data = useCourseData(module, sync, user);
 
   // Access and the form are decided once, at mount: submitting changes access (e.g. the gate is now passed).
-  const [setup] = useState(() => {
+  const decide = () => {
     const access: ExamAccess = examAccess({
       module,
       assessmentId: props.assessmentId,
@@ -78,12 +79,23 @@ export function ExamApp(props: ExamAppProps) {
       access: data.access,
       boot: data.boot
     });
-    if (!access.ok) return { access, spec: null };
+    if (!access.ok) return { access, spec: null, openedAt: null };
     const gateUnit = config.units.find((u) => (u.gateAssessmentId ?? u.id) === access.assessment.id);
     const form = resolveForm(access, data.state, gateUnit?.id ?? null);
     const spec = buildExam({ module, assessment: access.assessment, mode: access.mode, form, state: data.state, access: data.access, now: now() });
-    return { access, spec };
-  });
+    return { access, spec, openedAt: access.assessment.staffGated ? tutorTestStatus(access.assessment.id, data.boot).openedAt : null };
+  };
+  const [setup, setSetup] = useState(decide);
+  // A closed page looks again whenever fresh account data arrives; an exam that has opened is never re-decided.
+  useEffect(() => {
+    if (!setup.spec) setSetup(decide());
+  }, [data]);
+  const [checking, setChecking] = useState<"idle" | "busy" | "closed" | "offline">("idle");
+  const checkAgain = async () => {
+    setChecking("busy");
+    const res = await sync.bootstrap();
+    setChecking(res.ok ? "closed" : "offline");
+  };
 
   const back = (
     <a class="btn btn-secondary" href={routePath({ name: "study", courseId: config.id })} onClick={onLinkClick}>
@@ -99,19 +111,35 @@ export function ExamApp(props: ExamAppProps) {
         <p class="muted" style={{ margin: 0 }}>
           {BLOCK_TEXT[reason]}
         </p>
-        <div>{back}</div>
+        {checking === "closed" || checking === "offline" ? (
+          <p style={{ margin: 0 }} role="status">
+            {checking === "closed" ? "Checked just now: it is not open yet." : "Could not check. Make sure you are online, then try again."}
+          </p>
+        ) : null}
+        <div class="row-wrap">
+          {reason === "staff_only" || reason === "staff_taken" ? (
+            <button type="button" class="btn btn-primary" disabled={checking === "busy"} onClick={() => void checkAgain()}>
+              {checking === "busy" ? "Checking…" : "Check again"}
+            </button>
+          ) : null}
+          {back}
+        </div>
       </div>
     );
   }
-  return <ExamRunner {...props} spec={setup.spec} back={back} />;
+  return <ExamRunner {...props} spec={setup.spec} openedAt={setup.openedAt} back={back} />;
 }
 
-function ExamRunner(props: ExamAppProps & { spec: ExamSpec; back: preact.ComponentChildren }) {
+function ExamRunner(props: ExamAppProps & { spec: ExamSpec; openedAt: number | null; back: preact.ComponentChildren }) {
   const { module, sync, spec } = props;
   const config = module.config;
   const now = props.now ?? Date.now;
   const scorer = module.scorer;
-  const [st, setSt] = useState<ExamState>(() => restoreState(spec, sync.state().inProgress[initialState(spec).key]) ?? initialState(spec));
+  const [st, setSt] = useState<ExamState>(() => {
+    const saved = restoreState(spec, sync.state().inProgress[initialState(spec).key]);
+    // Work left over from an earlier opening is dropped, so a reopened test starts with a full timer.
+    return saved && (saved.startedAt ?? 0) >= (props.openedAt ?? 0) ? saved : initialState(spec);
+  });
   const [resumed] = useState(() => st.phase === "active");
   const [clock, setClock] = useState(now);
   const [hideTimer, setHideTimer] = useState(false);
@@ -192,7 +220,8 @@ function ExamRunner(props: ExamAppProps & { spec: ExamSpec; back: preact.Compone
   const posInSec = sec.items.indexOf(st.cursor);
   const left = timeLeftMs(st, clock);
   const last = isLastSection(spec, st, scorer);
-  const tools = resolveTools({ problem: p, config, assessment: { section: { allowedTools: sec.allowedTools } } });
+  const tools = resolveTools({ problem: p, config, assessment: { section: { allowedTools: sec.allowedTools }, itemTools: item.tools } });
+  const mixedCalc = calculatorUse(spec, sec) === "some" ? " on this question" : "";
   const reachable = new Set(reachableItems(spec, st));
   const served = st.served.flatMap((id) => sectionOf(spec, id)?.items ?? []);
   const progress = sectionProgress(spec, st, sec.id);
@@ -220,7 +249,8 @@ function ExamRunner(props: ExamAppProps & { spec: ExamSpec; back: preact.Compone
             {spec.title} · {sec.title}
           </strong>
           <span class="muted" style={{ fontSize: "0.85rem" }}>
-            Question {posInSec + 1} of {sec.items.length} · {sec.allowedTools.some((t) => t === "desmos" || t === "scientific" || t === "stats") ? "Calculator allowed" : "No calculator"}
+            Question {posInSec + 1} of {sec.items.length} · {tools.tools.some(isCalculator) ? "Calculator allowed" : "No calculator"}
+            {mixedCalc}
           </span>
         </div>
         <div class="row-wrap">
@@ -343,6 +373,21 @@ function ExamRunner(props: ExamAppProps & { spec: ExamSpec; back: preact.Compone
   );
 }
 
+const CALCULATOR_SHORT: Record<CalculatorUse, string> = {
+  all: "calculator allowed",
+  some: "calculator on some questions",
+  none: "no calculator"
+};
+
+/** The start screen's one-line calculator rule for a test that has the same rule throughout. */
+function calculatorRule(spec: ExamSpec): string {
+  const first = spec.sections[0]!;
+  const use = calculatorUse(spec, first);
+  if (use === "none") return "No calculator";
+  if (use === "some") return "Calculator only on questions that ask for a rounded decimal";
+  return `Desmos calculator${first.allowedTools.includes("reference-sheet") ? " and reference sheet" : ""} on every question`;
+}
+
 function Intro(props: { spec: ExamSpec; onStart: () => void; back: preact.ComponentChildren }) {
   const { spec } = props;
   const total = spec.sections.reduce((n, s) => n + s.items.length, 0);
@@ -369,13 +414,14 @@ function Intro(props: { spec: ExamSpec; onStart: () => void; back: preact.Compon
         {spec.sections.length > 1 && !adaptive
           ? spec.sections.map((s) => (
               <li key={s.id}>
-                {s.title}: {s.items.length} questions, {s.allowedTools.length > 0 ? "calculator allowed" : "no calculator"}
+                {s.title}: {s.items.length} questions, {CALCULATOR_SHORT[calculatorUse(spec, s)]}
                 {s.timeLimitMs ? `, ${Math.round(s.timeLimitMs / 60_000)} min` : ""}
                 {s.lockOnAdvance ? " (locks when you continue)" : ""}
               </li>
             ))
           : null}
         {spec.sections.some((s) => s.timeLimitMs) && adaptive ? <li>{Math.round((spec.sections[0]!.timeLimitMs ?? 0) / 60_000)} minutes per module</li> : null}
+        {spec.sections.length === 1 || adaptive ? <li data-testid="exam-calculator-rule">{calculatorRule(spec)}</li> : null}
         {spec.totalTimeMs ? <li>Time limit: {Math.round(spec.totalTimeMs / 60_000)} minutes</li> : null}
         <li>Skip around and mark questions for review; you get a Check-Your-Work screen before each section ends.</li>
       </ul>

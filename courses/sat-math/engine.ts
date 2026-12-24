@@ -40,18 +40,21 @@ export const engine: CourseEngine = {
   }
 };
 
-/** Provisional band per outcome: the mid-point of the skill's band range (real items carry their own band). */
+/** Fallback only: the mid-point of the skill's band range, for an outcome that does not carry its question's own level. */
 const BAND_OF = new Map(SAT_SKILLS.map((s) => [s.id, Math.round((s.band[0] + s.band[1]) / 2)] as const));
 const MCQ_OF = new Map(SAT_SKILLS.map((s) => [s.id, s.drill !== "sat_spr"] as const));
 
 function scored(outcomes: ModuleRouteInput["outcomes"]): SatScoredItem[] {
-  return outcomes.map((o) => ({ band: BAND_OF.get(o.skillId) ?? 4, mcq: MCQ_OF.get(o.skillId) ?? true, correct: o.ok }));
+  return outcomes.map((o) => ({ band: o.band ?? BAND_OF.get(o.skillId) ?? 4, mcq: o.mcq ?? MCQ_OF.get(o.skillId) ?? true, correct: o.ok }));
 }
 
-const MOCKS = ["MOCK1", "MOCK2", "FINAL"];
+const MOCKS = ["MOCK1", "MOCK2"];
 
 /** Module 1 routes to `M2E` / `M2H` at the EAP 510 cut; the diagnostic routes `S1` to `S2E` / `S2H` at 7 of 12. */
 export const scorer: CourseScorer = {
+  /** 2: each question counts at its own level. 1 (unmarked records): at its skill's middle level. */
+  version: 2,
+  earlierVersionNote: "Scored with an earlier method that usually read higher.",
   routeNextSection(input) {
     if (input.assessmentId === "DIAG" && input.completedSectionId === "S1") return input.correct >= 7 ? "S2H" : "S2E";
     if (!MOCKS.includes(input.assessmentId) || input.completedSectionId !== "M1") return null;

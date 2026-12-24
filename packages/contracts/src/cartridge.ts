@@ -48,11 +48,15 @@ export interface ModuleRouteInput {
   completedSectionId: string;
   correct: number;
   total: number;
-  /** Per-item correctness in order, for IRT-style scorers. */
-  outcomes: ReadonlyArray<{ skillId: string; ok: boolean }>;
+  /** Per-item correctness in order, for IRT-style scorers, with the question's own level (1–7) and whether it is multiple choice. */
+  outcomes: ReadonlyArray<{ skillId: string; ok: boolean; band?: number; mcq?: boolean }>;
 }
 
 export interface CourseScorer {
+  /** Current scoring method, stored with each scaled score. Raise it when the method changes; saved scores are never recomputed. */
+  version?: number;
+  /** Shown beside a saved scaled score that used an earlier method. */
+  earlierVersionNote?: string;
   /** Returns the next section id to serve, or null to use the default order. */
   routeNextSection?(input: ModuleRouteInput): string | null;
   /** Scaled score for a finished attempt (e.g. 200–800, 1–36). */

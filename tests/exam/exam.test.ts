@@ -62,7 +62,7 @@ describe("buildExam", () => {
     expect(spec.seed).toBe(formSeed(config.id, "U2", "A"));
     expect(spec.sections.map((s) => [s.id, s.items.length, s.allowedTools.length, s.lockOnAdvance])).toEqual([
       ["PA", 3, 0, true],
-      ["PB", 5, 2, false]
+      ["PB", 5, 1, false]
     ]);
     const tail = spec.items.filter((i) => i.spiral);
     expect(tail).toHaveLength(2);

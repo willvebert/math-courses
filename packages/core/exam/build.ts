@@ -9,7 +9,9 @@
 import type { AssessmentConfig, AttemptMode, CourseModule, Role, SyncStateV2, UnitAccess } from "@vdm/contracts";
 import { buildUnitSpiralTail, formSeed, retakeForm } from "@vdm/math-kernel";
 import type { BootstrapCache } from "../sync/client.ts";
+import { asksForRoundedAnswer, assessmentTools, isCalculator } from "../tools/resolve.ts";
 import type { ExamItem, ExamSection, ExamSpec } from "./machine.ts";
+import { tutorTestStatus } from "./openings.ts";
 
 export const TEST_OUT_FORM = "T";
 export const DEFAULT_SECTION_ID = "S1";
@@ -17,6 +19,7 @@ export const DEFAULT_SECTION_ID = "S1";
 export type ExamBlock =
   | "unknown"
   | "staff_only"
+  | "staff_taken"
   | "unit_locked"
   | "gate_passed"
   | "recovery_required"
@@ -29,6 +32,7 @@ export type ExamAccess = { ok: true; form: string; mode: AttemptMode; assessment
 export const BLOCK_TEXT: Record<ExamBlock, string> = {
   unknown: "This assessment is not part of the course.",
   staff_only: "Your tutor opens this assessment during a session.",
+  staff_taken: "You have taken this assessment. Your tutor can open a new version.",
   unit_locked: "This unit is still locked. Pass the unit before it, or use Test Out if it is offered.",
   gate_passed: "You have already passed this Unit Check. Keep reviewing in Practice and the Daily Warm-Up.",
   recovery_required: "Finish the Recovery Checklist first. It unlocks your retake on a fresh form.",
@@ -55,7 +59,10 @@ export function examAccess(input: {
   if (!a) return { ok: false, reason: "unknown" };
   if (a.itemCount < 1) return { ok: false, reason: "no_items" };
   const staff = input.role === "tutor" || input.role === "admin";
-  if (a.staffGated && !staff) return { ok: false, reason: "staff_only" };
+  if (a.staffGated && !staff) {
+    const { state } = tutorTestStatus(a.id, input.boot);
+    if (state !== "open") return { ok: false, reason: state === "taken" ? "staff_taken" : "staff_only" };
+  }
   const attempts = input.boot.recentAttempts.filter((x) => x.assessmentId === a.id);
   const gateUnit = unitOfGate(input.module, a.id);
   const unitAccess = (id: string | undefined) => input.access.find((x) => x.unitId === id);
@@ -90,6 +97,14 @@ export function resolveForm(access: Extract<ExamAccess, { ok: true }>, state: Sy
   return cl && cl.assessmentId === access.assessment.id ? cl.nextForm : access.form;
 }
 
+export type CalculatorUse = "all" | "some" | "none";
+
+/** Whether a calculator is allowed on every question of a section, on some of them, or on none. */
+export function calculatorUse(spec: Pick<ExamSpec, "items">, section: Pick<ExamSection, "allowedTools" | "items">): CalculatorUse {
+  if (section.allowedTools.some(isCalculator)) return "all";
+  return section.items.some((i) => spec.items[i]?.tools?.some(isCalculator)) ? "some" : "none";
+}
+
 export function buildExam(input: {
   module: CourseModule;
   assessment: AssessmentConfig;
@@ -122,12 +137,12 @@ export function buildExam(input: {
     for (const t of tail) items.push({ index: items.length, problem: module.engine.generate(t.skillId, t.seed, { surface: "exam" }), sectionId: "", spiral: true });
   }
 
-  // Sections: the config's (1-based tiles over the first itemCount items), else one default section.
-  const cfgSections = a.sections.length > 0 ? a.sections : [{ id: DEFAULT_SECTION_ID, title: a.title, itemStart: 1, itemEnd: Math.min(a.itemCount, items.length), allowedTools: [], timeLimitMinutes: null, lockOnAdvance: false, instructions: "" }];
+  // Sections: the config's (1-based tiles over the first itemCount items), else one default section with the course's tools.
+  const cfgSections = a.sections.length > 0 ? a.sections : [{ id: DEFAULT_SECTION_ID, title: a.title, itemStart: 1, itemEnd: Math.min(a.itemCount, items.length), allowedTools: config.defaultTools, timeLimitMinutes: null, lockOnAdvance: false, instructions: "" }];
   const sections: ExamSection[] = cfgSections.map((s) => ({
     id: s.id,
     title: s.title,
-    allowedTools: [...s.allowedTools],
+    allowedTools: assessmentTools(s.allowedTools),
     timeLimitMs: s.timeLimitMinutes ? Math.round(s.timeLimitMinutes * 60_000) : null,
     lockOnAdvance: s.lockOnAdvance,
     instructions: s.instructions,
@@ -142,6 +157,7 @@ export function buildExam(input: {
     }
     it.sectionId = sec.id;
     sec.items.push(it.index);
+    if (config.testCalculator === "rounded-items" && !sec.allowedTools.some(isCalculator) && asksForRoundedAnswer(it.problem)) it.tools = ["desmos-scientific"];
   }
 
   return {

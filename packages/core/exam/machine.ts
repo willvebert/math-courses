@@ -21,6 +21,8 @@ export interface ExamItem {
   spiral: boolean;
   /** Field-test item on a linear mock: served and recorded like the rest, never counted in `score` or `total`. */
   unscored?: boolean;
+  /** Tools for this one question, on top of its section's (Desmos scientific on a rounded-decimal question). */
+  tools?: Tool[];
 }
 
 export interface ExamSection {
@@ -193,11 +195,16 @@ export function isAutoGraded(p: ProblemObject): boolean {
   return p.itemType !== "typed_frq";
 }
 
+/** What a scorer sees for one question. */
+function outcome(p: ProblemObject, ok: boolean) {
+  return { skillId: p.skillId, ok, mcq: p.itemType === "choice", ...(p.band !== undefined && p.band !== null ? { band: p.band } : {}) };
+}
+
 function outcomesFor(spec: ExamSpec, st: ExamState, itemIdx: readonly number[]) {
   return itemIdx
     .map((i) => spec.items[i]!)
     .filter((it) => isAutoGraded(it.problem))
-    .map((it) => ({ skillId: it.problem.skillId, ok: countsOnTest(it.problem, gradeItem(it.problem, st.answers[String(it.index)] ?? "")) }));
+    .map((it) => outcome(it.problem, countsOnTest(it.problem, gradeItem(it.problem, st.answers[String(it.index)] ?? ""))));
 }
 
 /** The section that follows `fromId`, or null when the exam should end. */
@@ -285,6 +292,8 @@ export interface ExamResult {
   pct: number;
   passed: boolean | null;
   scaledScore: number | null;
+  /** The course's scoring method that produced `scaledScore`, when the course numbers its methods. */
+  scorerVersion?: number;
   elapsedMs: number;
   /** Full typed-FRQ text by form index (items_json caps `a` at 200 chars). */
   frq: Record<string, string>;
@@ -322,7 +331,10 @@ export function scoreExam(spec: ExamSpec, st: ExamState, scorer?: CourseScorer):
     indices.push(it.index);
   }
   const pct = total > 0 ? score / total : 0;
-  const outcomes = items.filter((_, k) => isAutoGraded(spec.items[indices[k]!]!.problem) && !spec.items[indices[k]!]!.unscored).map((i) => ({ skillId: i.s, ok: i.ok }));
+  const outcomes = items.flatMap((i, k) => {
+    const it = spec.items[indices[k]!]!;
+    return isAutoGraded(it.problem) && !it.unscored ? [outcome(it.problem, i.ok)] : [];
+  });
   const scaled = scorer?.scaledScore?.({ assessmentId: spec.assessmentId, correct: score, total, outcomes }) ?? null;
   return {
     items,
@@ -332,6 +344,7 @@ export function scoreExam(spec: ExamSpec, st: ExamState, scorer?: CourseScorer):
     pct,
     passed: spec.passPct === null ? null : total > 0 && pct >= spec.passPct,
     scaledScore: scaled,
+    ...(scaled !== null && scorer?.version !== undefined ? { scorerVersion: scorer.version } : {}),
     elapsedMs: st.startedAt !== null && st.submittedAt !== null ? Math.max(0, st.submittedAt - st.startedAt) : 0,
     frq
   };

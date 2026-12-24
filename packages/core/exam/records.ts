@@ -2,7 +2,7 @@
  * Saved assessment records (`state.tests[attemptId]`), the source of Post-Test Review, diagnostic unit scores,
  * the stuck-student Pin's missed skills, the 1-tap error audit and pacing data.
  */
-import type { AttemptItem, AttemptMode, CourseConfig, ErrorAuditTag, ProblemObject, SyncStateV2 } from "@vdm/contracts";
+import type { AttemptItem, AttemptMode, CourseConfig, CourseScorer, ErrorAuditTag, ProblemObject, SyncStateV2 } from "@vdm/contracts";
 import { fitQuestions } from "./questions.ts";
 
 export const MAX_TEST_RECORDS = 40;
@@ -21,6 +21,8 @@ export interface TestRecord {
   pct: number;
   passed: boolean | null;
   scaledScore: number | null;
+  /** Scoring method behind `scaledScore`; missing on records from before methods were numbered. */
+  scorerVersion?: number;
   elapsedMs: number;
   createdAt: number;
   /** Section ids served, in order (adaptive forms skip some). */
@@ -56,6 +58,12 @@ export function keepNewest(tests: SyncStateV2["tests"]): SyncStateV2["tests"] {
   if (v2.length <= MAX_TEST_RECORDS) return fitQuestions(tests);
   const drop = new Set(v2.sort((a, b) => b[1].createdAt - a[1].createdAt).slice(MAX_TEST_RECORDS).map(([k]) => k));
   return fitQuestions(Object.fromEntries(Object.entries(tests).filter(([k]) => !drop.has(k))));
+}
+
+/** The course's note for a saved scaled score that used an earlier scoring method, else null. The score itself never changes. */
+export function earlierScoringNote(record: Pick<TestRecord, "scaledScore" | "scorerVersion">, scorer?: CourseScorer): string | null {
+  if (record.scaledScore === null || scorer?.version === undefined) return null;
+  return (record.scorerVersion ?? 1) < scorer.version ? (scorer.earlierVersionNote ?? null) : null;
 }
 
 /** Per-unit share correct on the latest diagnostic record (feeds `resolveUnitAccess`). */

@@ -282,7 +282,13 @@ export const CourseConfigSchema = z
     version: z.string().min(1),
     desmosUrl: z.string().url().optional(),
     desmosGuides: z.array(DesmosGuideSchema).default([]),
+    /** Practice defaults; a test with no `sections` of its own offers these too. */
     defaultTools: z.array(ToolSchema).default([]),
+    /**
+     * `rounded-items`: a test with no calculator still opens Desmos scientific on the questions that ask for a
+     * rounded decimal (and only those). `none`: no per-question calculator.
+     */
+    testCalculator: z.enum(["none", "rounded-items"]).default("none"),
     unitGating: UnitGatingSchema.default(DEFAULT_UNIT_GATING),
     spiral: SpiralConfigSchema.default(SpiralConfigSchema.parse({})),
     diagnostic: DiagnosticConfigSchema.optional(),

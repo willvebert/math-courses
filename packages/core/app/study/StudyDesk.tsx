@@ -12,6 +12,7 @@ import { currentUnitId, useCourseData, type CourseData } from "../course-data.ts
 import { isStaffUser } from "../../sync/session.ts";
 import { PrintMenu } from "./PrintMenu.tsx";
 import { navigate, onLinkClick, routePath } from "../router.ts";
+import { tutorTestStatus } from "../../exam/openings.ts";
 import { testRecord, testRecords } from "../../exam/records.ts";
 import { ReviewItem } from "../review/ReviewItem.tsx";
 import { useSessionUser } from "../services.tsx";
@@ -237,8 +238,10 @@ function TodayTab(
   const gateIds = new Set(config.units.map((u) => u.gateAssessmentId ?? u.id));
   const openUnits = new Set(data.access.filter((a) => a.unlocked).map((a) => a.unitId));
   const practiceTests = config.assessments.filter(
-    (a) => (a.type === "checkin" || a.type === "mock-exam" || a.type === "final") && !gateIds.has(a.id) && !a.staffGated && (!a.unitId || openUnits.has(a.unitId))
+    (a) => (a.type === "checkin" || a.type === "mock-exam" || a.type === "final") && !gateIds.has(a.id) && (!a.staffGated || tutorTestStatus(a.id, data.boot).state === "open") && (!a.unitId || openUnits.has(a.unitId))
   );
+  // A test the tutor just opened comes first, above the ones that are always there.
+  practiceTests.sort((a, b) => Number(b.staffGated) - Number(a.staffGated));
   const labels = module.watchoutLabels ?? {};
   const diag = config.diagnostic?.enabled ? config.diagnostic : null;
   const diagDone = !!diag && data.boot.recentAttempts.some((a) => a.assessmentId === diag.assessmentId);
@@ -400,6 +403,7 @@ function TodayTab(
             <div key={a.id} class="row-between">
               <span>
                 {a.title} · {servedCount(a)} questions{a.timeLimitMinutes ? ` · ${a.timeLimitMinutes} min` : ""}
+                {a.staffGated ? " · Opened by your tutor, one attempt" : ""}
               </span>
               <a class="btn btn-ghost btn-sm" href={examHref(config.id, a.id)} onClick={onLinkClick}>
                 Start

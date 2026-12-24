@@ -40,8 +40,8 @@ describe("print packets", () => {
     const packet = buildFormPacket({ module: mockAlgebra, assessment: a, form: "A", state, access, now: NOW });
     expect(packet.items.length).toBe(8);
     expect(packet.sections.map((s) => [s.id, s.calculator, s.items.length])).toEqual([
-      ["PA", false, 3],
-      ["PB", true, 5]
+      ["PA", "none", 3],
+      ["PB", "all", 5]
     ]);
     expect(packet.items.filter((i) => i.spiral).length).toBe(2);
     const staff = html(<FormPacketView packet={packet} staff showKey />);

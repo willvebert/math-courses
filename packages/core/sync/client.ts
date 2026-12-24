@@ -226,6 +226,8 @@ export class CourseSync {
   submitAttempt(req: Omit<CreateAttemptRequest, "id" | "courseId"> & { id?: string }): AttemptSummary {
     const id = req.id ?? newClientId("att");
     const body: CreateAttemptRequest = { ...req, id, courseId: this.courseId };
+    // A device clock that runs behind must not date the attempt before the tutor's opening it uses up.
+    const openedAt = this.boot().unitOverrides.find((o) => o.unitId === req.assessmentId)?.updatedAt ?? 0;
     const summary: AttemptSummary = {
       id,
       assessmentId: req.assessmentId,
@@ -233,7 +235,7 @@ export class CourseSync {
       mode: req.mode,
       pct: Math.round((req.score / req.total) * 10000) / 10000,
       passedGate: !!req.passedGate,
-      createdAt: this.now()
+      createdAt: Math.max(this.now(), openedAt)
     };
     const b = this.boot();
     b.recentAttempts = [summary, ...b.recentAttempts.filter((a) => a.id !== id)].slice(0, 200);
