@@ -21,6 +21,7 @@ import { resolveTools } from "../../tools/resolve.ts";
 import { ToolBar } from "../../tools/Tools.tsx";
 import type { CourseData } from "../course-data.ts";
 import { ItemActions } from "./ItemActions.tsx";
+import { NextStepButton, SkillProgressLine, type NextHandlers } from "./SkillProgress.tsx";
 import { RichText } from "../../render/RichMath.tsx";
 
 export type PracticeMode =
@@ -36,6 +37,8 @@ export interface PracticeRunnerProps {
   mode: PracticeMode;
   onExit?: () => void;
   onOpenLesson?: (skillId: string) => void;
+  /** Where the "what's next" button leads once a practiced skill is done for today. */
+  next?: NextHandlers;
   mathLoader?: () => Promise<boolean>;
   now?: () => number;
 }
@@ -90,6 +93,8 @@ export function PracticeRunner(props: PracticeRunnerProps) {
   const [solution, setSolution] = useState(false);
   const [eliminated, setEliminated] = useState<Set<string>>(new Set());
   const [showRefresher, setShowRefresher] = useState(false);
+  /** Set on the answer that makes the practiced skill Proficient Today, until the student moves on. */
+  const [justDone, setJustDone] = useState(false);
   const gate = useHintGate(slot?.problem.id + ":" + n);
 
   const queue = mode.kind === "warmup" || mode.kind === "review" ? mode.queue : null;
@@ -135,6 +140,7 @@ export function PracticeRunner(props: PracticeRunnerProps) {
     setSolution(false);
     setEliminated(new Set());
     setShowRefresher(false);
+    setJustDone(false);
     setLoadError(false);
     counters.current.itemStartedAt = now();
     setElapsedSec(0);
@@ -265,6 +271,7 @@ export function PracticeRunner(props: PracticeRunnerProps) {
       setShowRefresher(true);
       counters.current.misses = 0;
     }
+    if (mode.kind === "skill" && p.skillId === mode.skillId && applied?.outcome.becameProficient) setJustDone(true);
     counters.current.sinceEvent += 1;
     const milestone = !!applied && (applied.outcome.becameProficient || applied.outcome.becameVerified);
     if (!queue && (counters.current.sinceEvent >= EVENT_EVERY || milestone)) {
@@ -332,6 +339,15 @@ export function PracticeRunner(props: PracticeRunnerProps) {
         <ToolBar resolved={tools} />
       </div>
 
+      {mode.kind === "skill" && !justDone ? (
+        <div class="card-subtle row-between">
+          <SkillProgressLine data={props.data} skillId={mode.skillId} now={now()} showRule />
+          {props.next && (props.data.state.skills[mode.skillId]?.stage ?? 0) >= 2 ? (
+            <NextStepButton config={config} data={props.data} skillId={mode.skillId} handlers={props.next} />
+          ) : null}
+        </div>
+      ) : null}
+
       {p.wordScaffold ? (
         <details class="word-breakdown">
           <summary>Break Down This Word Problem</summary>
@@ -386,8 +402,21 @@ export function PracticeRunner(props: PracticeRunnerProps) {
         </div>
       ) : null}
 
+      {mode.kind === "skill" && justDone ? (
+        <div class="alert alert-info stack-sm" role="status" data-testid="skill-done">
+          <strong>{mode.skillId} is done for today!</strong>
+          <SkillProgressLine data={props.data} skillId={mode.skillId} now={now()} />
+          <div class="row-wrap">
+            {props.next ? <NextStepButton config={config} data={props.data} skillId={mode.skillId} handlers={props.next} primary /> : null}
+            <button type="button" class="btn btn-ghost" onClick={() => load(n + 1)}>
+              Keep Practicing
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       <div class="row-wrap">
-        {locked ? (
+        {justDone ? null : locked ? (
           <button type="button" class="btn btn-primary" onClick={() => (solution && !counted ? load(n, { ...slot, problem: module.engine.generateTwin(p) }) : load(n + 1))}>
             {solution && !counted ? "Try a fresh twin →" : "Next Problem →"}
           </button>

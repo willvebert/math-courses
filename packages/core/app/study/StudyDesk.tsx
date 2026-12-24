@@ -2,16 +2,16 @@
  * Study Desk: unit map sidebar + Today's Session (tutor note, Recovery, Warm-Up, Lesson, Practice, phone QR,
  * Personal Watch-Outs), the 7-part Lesson, and Practice. Assessments open the exam route (checkpoint 2D).
  */
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { CourseConfig, CourseModule, FormulaDeckEntry, Lesson, TestDayCard } from "@vdm/contracts";
-import { buildWarmUpQueue, hashSeed, type QueueItem } from "@vdm/math-kernel";
+import { buildWarmUpQueue, hashSeed, isRecoveryComplete, type QueueItem } from "@vdm/math-kernel";
 import { LessonView } from "../../lessons/LessonView.tsx";
 import { applyRep, humanizeTag, localDayKey, markLessonDone, pendingTutorAlerts, topWatchouts, unlockedCandidates } from "../../learn/progress.ts";
 import type { CourseSync } from "../../sync/client.ts";
 import { currentUnitId, useCourseData, type CourseData } from "../course-data.ts";
 import { isStaffUser } from "../../sync/session.ts";
 import { PrintMenu } from "./PrintMenu.tsx";
-import { navigate, onLinkClick, routePath } from "../router.ts";
+import { onLinkClick, onNavigation, routePath } from "../router.ts";
 import { tutorTestStatus } from "../../exam/openings.ts";
 import { testRecord, testRecords } from "../../exam/records.ts";
 import { ReviewItem } from "../review/ReviewItem.tsx";
@@ -19,10 +19,13 @@ import { useSessionUser } from "../services.tsx";
 import { FormulaDeckView, formulaDeckStats } from "./FormulaDeck.tsx";
 import { PhoneQr } from "./PhoneQr.tsx";
 import { PracticeRunner, type PracticeMode } from "./PracticeRunner.tsx";
-import { examHref, UnitMap } from "./UnitMap.tsx";
+import { openedFromToday, parseScreen, recordScreen, savedSkill, type Screen, type StudyTab } from "./screen.ts";
+import { examHref } from "./next-step.ts";
+import { SkillProgressLine } from "./SkillProgress.tsx";
+import { UnitMap } from "./UnitMap.tsx";
 import { RichText } from "../../render/RichMath.tsx";
 
-export type StudyTab = "today" | "lesson" | "practice" | "formulas";
+export type { StudyTab } from "./screen.ts";
 
 export interface StudyDeskProps {
   module: CourseModule;
@@ -45,27 +48,34 @@ export function StudyDesk(props: StudyDeskProps) {
   const data = useCourseData(module, sync, user);
   const unitId = currentUnitId(module, data);
   const unit = config.units.find((u) => u.id === unitId) ?? config.units[0]!;
-  const [tab, setTab] = useState<StudyTab>(() => (typeof location !== "undefined" && new URLSearchParams(location.search).has("missed") ? "practice" : (props.initialTab ?? "today")));
-  const [skillId, setSkillId] = useState<string>(() => {
-    const saved = data.meta.activeSkill;
-    return typeof saved === "string" && data.skills.has(saved) ? saved : (unit.skills[0]?.id ?? "");
+  const hasFormulaDeck = !!(config.features?.formulaDeck && module.formulaDeck);
+  /** A Recovery run can be rebuilt from saved progress; warm-up and review runs cannot (their answers already counted). */
+  const recoveryRun = (u: string | null): Run => {
+    const cl = u ? sync.state().recovery[u] : undefined;
+    return u && cl && !isRecoveryComplete(cl) ? { key: now(), mode: { kind: "recovery", unitId: u } } : null;
+  };
+  const [initial] = useState(() => {
+    const search = typeof location !== "undefined" ? location.search : "";
+    const at = parseScreen(search);
+    // "Drill My Missed Skills" from Post-Test Review arrives as ?missed=<attemptId>.
+    const missed = new URLSearchParams(search).get("missed");
+    const queue = missed ? missedQueue(config, sync.state(), missed) : [];
+    const run: Run = queue.length > 0 ? { key: now(), mode: { kind: "review", queue } } : at?.run?.kind === "recovery" ? recoveryRun(at.run.unitId) : null;
+    const tab: StudyTab = missed ? "practice" : at?.run && !run ? "today" : at?.tab === "formulas" && !hasFormulaDeck ? "today" : (at?.tab ?? props.initialTab ?? "today");
+    const skill = [at?.skill, typeof history !== "undefined" ? savedSkill() : null, data.meta.activeSkill].find((x): x is string => typeof x === "string" && data.skills.has(x));
+    return { tab, run, skill: skill ?? unit.skills[0]?.id ?? "" };
   });
-  // "Drill My Missed Skills" from Post-Test Review arrives as ?missed=<attemptId>.
-  const [run, setRun] = useState<Run>(() => {
-    const q = typeof location !== "undefined" ? new URLSearchParams(location.search) : null;
-    const id = q?.get("missed");
-    const queue = id ? missedQueue(config, sync.state(), id) : [];
-    return queue.length > 0 ? { key: now(), mode: { kind: "review", queue } } : null;
-  });
+  const [tab, setTab] = useState<StudyTab>(initial.tab);
+  const [skillId, setSkillId] = useState<string>(initial.skill);
+  const [run, setRun] = useState<Run>(initial.run);
   const [callPen, setCallPen] = useState(() => parseReviewParam(typeof location !== "undefined" ? location.search : "", data.skills));
+  // Name the first screen in this history entry (a `?review=` link keeps its address until it is closed).
   useEffect(() => {
-    const q = new URLSearchParams(location.search);
-    if (q.has("missed")) navigate(location.pathname, { replace: true });
+    if (!callPen) recordScreen(screenOf(initial.tab, initial.skill, initial.run), { replace: true });
   }, []);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [formulaEntries, setFormulaEntries] = useState<readonly FormulaDeckEntry[]>([]);
   const [testDayCards, setTestDayCards] = useState<readonly TestDayCard[]>([]);
-  const hasFormulaDeck = !!(config.features?.formulaDeck && module.formulaDeck);
 
   useEffect(() => {
     let live = true;
@@ -95,23 +105,43 @@ export function StudyDesk(props: StudyDeskProps) {
   const activeUnlocked = !!activeInfo && !!data.access.find((a) => a.unitId === activeInfo.unitId)?.unlocked;
   const activeSkill = activeUnlocked ? skillId : (unit.skills[0]?.id ?? "");
 
-  function selectSkill(id: string, unit: string) {
-    setSkillId(id);
-    setRun(null);
-    setMobileOpen(false);
-    sync.updateMeta({ currentUnit: unit, activeSkill: id });
-    if (tab === "today") setTab("lesson");
-  }
-
-  function openTab(t: StudyTab) {
-    setRun(null);
+  /** Shows a screen and records it, so Back returns to the one before. */
+  function show(t: StudyTab, id: string, next: Run = null, opts: Parameters<typeof recordScreen>[1] = {}) {
     setTab(t);
+    setSkillId(id);
+    setRun(next);
+    recordScreen(screenOf(t, id, next), opts);
   }
 
-  function startRun(mode: PracticeMode) {
-    setRun({ key: now(), mode });
-    setTab("practice");
+  function rememberSkill(id: string) {
+    const u = data.skills.get(id)?.unitId;
+    if (u && (data.meta.activeSkill !== id || data.meta.currentUnit !== u)) sync.updateMeta({ currentUnit: u, activeSkill: id });
   }
+
+  function selectSkill(id: string) {
+    setMobileOpen(false);
+    rememberSkill(id);
+    show(tab === "today" ? "lesson" : tab, id);
+  }
+
+  const openTab = (t: StudyTab) => show(t, activeSkill);
+  const startRun = (mode: PracticeMode) => show("practice", activeSkill, { key: now(), mode }, { fromToday: tab === "today" });
+
+  // Back / Forward, and the "Study Desk" link while already here. Moving to another page is the router's job.
+  const deskPath = routePath({ name: "study", courseId: config.id });
+  const restore = useRef<() => void>(() => undefined);
+  restore.current = () => {
+    if (location.pathname.replace(/\/+$/, "") !== deskPath) return;
+    const at = parseScreen(location.search);
+    const saved = at?.skill ?? savedSkill();
+    const id = saved && data.skills.has(saved) ? saved : activeSkill;
+    const next = at?.run?.kind === "recovery" ? recoveryRun(at.run.unitId) : null;
+    const t = !at || (at.run && !next) || (at.tab === "formulas" && !hasFormulaDeck) ? "today" : at.tab;
+    setMobileOpen(false);
+    if (data.access.find((a) => a.unitId === data.skills.get(id)?.unitId)?.unlocked) rememberSkill(id);
+    show(t, id, next, { replace: true });
+  };
+  useEffect(() => onNavigation(() => restore.current()), []);
 
   const activeTitle = data.skills.get(activeSkill)?.title ?? "";
 
@@ -143,7 +173,7 @@ export function StudyDesk(props: StudyDeskProps) {
                 class="btn btn-ghost btn-sm"
                 onClick={() => {
                   setCallPen(null);
-                  navigate(location.pathname, { replace: true });
+                  recordScreen(screenOf(tab, activeSkill, run), { replace: true });
                 }}
               >
                 Close
@@ -188,11 +218,8 @@ export function StudyDesk(props: StudyDeskProps) {
             sync={sync}
             data={data}
             mode={run.mode}
-            onExit={() => openTab("today")}
-            onOpenLesson={(id) => {
-              setSkillId(id);
-              openTab("lesson");
-            }}
+            onExit={() => (openedFromToday() ? history.back() : show("today", activeSkill, null, { replace: true }))}
+            onOpenLesson={(id) => show("lesson", id)}
             {...(props.mathLoader ? { mathLoader: props.mathLoader } : {})}
             {...(props.now ? { now: props.now } : {})}
           />
@@ -204,6 +231,14 @@ export function StudyDesk(props: StudyDeskProps) {
             data={data}
             mode={{ kind: "skill", skillId: activeSkill }}
             onOpenLesson={() => openTab("lesson")}
+            next={{
+              onSkill: (id, t) => {
+                rememberSkill(id);
+                show(t, id);
+              },
+              onRecovery: (u) => startRun({ kind: "recovery", unitId: u }),
+              onToday: () => openTab("today")
+            }}
             {...(props.mathLoader ? { mathLoader: props.mathLoader } : {})}
             {...(props.now ? { now: props.now } : {})}
           />
@@ -213,6 +248,10 @@ export function StudyDesk(props: StudyDeskProps) {
       </div>
     </div>
   );
+}
+
+function screenOf(tab: StudyTab, skill: string, run: Run): Screen {
+  return { tab, skill, run: run ? { kind: run.mode.kind === "skill" ? "review" : run.mode.kind, unitId: run.mode.kind === "recovery" ? run.mode.unitId : null } : null };
 }
 
 function TodayTab(
@@ -344,6 +383,7 @@ function TodayTab(
           <div class="card-subtle session-step-card">
             <span class="pill pill-teal">Step 3</span>
             <strong>Mastery Practice</strong>
+            {props.activeSkill ? <SkillProgressLine data={data} skillId={props.activeSkill} now={now()} /> : null}
             <p class="muted">Focused reps with a blind Mixed Review check every {config.spiral.practiceInterleaveEvery}th rep.</p>
             <button type="button" class="btn btn-primary btn-sm" onClick={() => props.onTab("practice")}>
               Start Practice

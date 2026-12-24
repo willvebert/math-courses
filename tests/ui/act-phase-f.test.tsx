@@ -5,6 +5,7 @@ import { emptySyncStateV2 } from "@vdm/contracts";
 import type { CourseEntry } from "@vdm/courses/registry.ts";
 import actCourse from "../../courses/act-math/index.ts";
 import { FormulaDeckView } from "../../packages/core/app/study/FormulaDeck.tsx";
+import { gradeItem } from "../../packages/core/items/grade.ts";
 import { StudyDesk } from "../../packages/core/app/study/StudyDesk.tsx";
 import { DrillApp } from "../../packages/core/app/drill/DrillApp.tsx";
 import { ExamApp } from "../../packages/core/app/exam/ExamApp.tsx";
@@ -134,6 +135,54 @@ describe("ACT Phase F: Timer-Off & Hide-Timer enforcement", () => {
     expect(sync.state().preferences.timerOff).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Untimed Set" }));
     expect(screen.getByTestId("sprint-timer").textContent).toBe("Untimed Set");
+    // The timer cannot be switched partway through a set.
+    expect(screen.queryByTestId("drill-timer-off")).toBeNull();
+  });
+
+  it("the drill menu names the unit its questions come from (ACT drills leave Unit 0 out)", async () => {
+    const { sync, wrap } = await makeHarness();
+    sync.updateMeta({ currentUnit: "U0" });
+    render(wrap(<DrillApp module={actCourse} sync={sync} mathLoader={noMathLive} now={now} />));
+    const item = await screen.findByTestId("drill-item");
+    const menu = screen.getByLabelText("Select active unit") as HTMLSelectElement;
+    expect(menu.value).toBe("U1");
+    expect([...menu.options].map((o) => o.value)).not.toContain("U0");
+    expect(item.dataset.skill).toMatch(/^U1\./);
+  });
+
+  it("an Untimed Set waits after every answer, offers the worked steps on a miss and ends under its own name", async () => {
+    const { sync, wrap } = await makeHarness();
+    sync.update((s) => {
+      s.preferences = { ...s.preferences, timerOff: true };
+    });
+    render(wrap(<DrillApp module={actCourse} sync={sync} mathLoader={noMathLive} now={now} />));
+    fireEvent.click(await screen.findByRole("button", { name: "Untimed Set" }));
+    const answer = (right: boolean) => {
+      const item = screen.getByTestId("drill-item");
+      const el = item.querySelector<HTMLElement>(".item")!;
+      const p = actCourse.engine.generate(el.dataset.skill!, Number(el.dataset.seed), { surface: "drill" });
+      const i = p.choices!.findIndex((c) => (gradeItem(p, c.id).status === "correct") === right);
+      const letter = p.choices![i]!.id;
+      fireEvent.click([...item.querySelectorAll("button, label")].find((b) => b.textContent!.trim().startsWith(letter))!);
+      fireEvent.click(screen.getByRole("button", { name: "Check" }));
+      return el.dataset.seed;
+    };
+    const seed = () => screen.getByTestId("drill-item").querySelector<HTMLElement>(".item")!.dataset.seed;
+    const first = answer(true);
+    await new Promise((r) => setTimeout(r, 900));
+    expect(seed()).toBe(first);
+    expect(screen.queryByRole("button", { name: "Show Worked Steps" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Next Problem →" }));
+    const second = answer(false);
+    await new Promise((r) => setTimeout(r, 900));
+    expect(seed()).toBe(second);
+    fireEvent.click(screen.getByRole("button", { name: "Show Worked Steps" }));
+    expect(screen.getByTestId("full-solution")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "End" }));
+    const summary = screen.getByTestId("sprint-summary").textContent;
+    expect(summary).toContain("Untimed Set Complete!");
+    expect(summary).toContain("1 / 2 correct");
+    expect(summary).not.toContain("60s");
   });
 });
 
