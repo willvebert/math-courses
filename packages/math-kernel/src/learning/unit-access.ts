@@ -4,12 +4,15 @@
  * Order: (1) staff see everything unlocked; (2) a staff override wins (`locked` also disables Test-Out);
  * (3) entry units are open; (4) a unit opens when every prerequisite is satisfied by an 80% Form A gate, an 80%
  * diagnostic cluster, or Stage 3 on 80% of its concepts; (5) a passed 90% Test-Out opens it immediately.
+ * A unit named by a placement rule (`placementOpened`) is open too, but it still has to be passed: it never satisfies
+ * another unit's prerequisite.
  * Standard courses are strictly linear (U0 and U1 open, Unit N needs Unit N-1). Only `subject: "test-prep"`
  * courses may declare `prereqUnits` DAGs (also enforced by `CourseConfigSchema`).
  */
 import {
   DEFAULT_UNIT_GATING,
   type AttemptSummary,
+  type PlacementRule,
   type MasteryStage,
   type RecoveryChecklist,
   type Role,
@@ -50,11 +53,38 @@ export interface ResolveUnitAccessInput {
    * Defaults to `true` (v2.0.3 behavior).
    */
   diagnosticUnlocksUnits?: boolean;
+  /** Units opened by a course's placement rule (see `placementOpens`). Open, not passed. */
+  placementOpened?: readonly string[];
   /**
    * v2.0.4 §4.J: weeks until the student's test date (`null`/omitted = no date). With
    * `unitGating.advisoryBelowWeeks`, unmet gates become advisory on a short runway (test-prep only).
    */
   weeksToTest?: number | null;
+}
+
+/**
+ * Units a finished placement test opens. `items` are the questions the student was served, `served` the section ids.
+ * Nothing opens when `requiresSection` was not served.
+ */
+export function placementOpens(input: {
+  rule: PlacementRule;
+  unlockPct: number;
+  served: readonly string[];
+  items: ReadonlyArray<{ unitId: string; ok: boolean }>;
+}): string[] {
+  const { rule } = input;
+  if (rule.requiresSection && !input.served.includes(rule.requiresSection)) return [];
+  const strong = new Set<string>();
+  const opens = new Set<string>();
+  for (const area of rule.areas) {
+    const asked = input.items.filter((i) => area.units.includes(i.unitId));
+    const right = asked.filter((i) => i.ok).length;
+    if (asked.length < rule.minItems || right / asked.length < input.unlockPct) continue;
+    if (area.requiresArea && !strong.has(area.requiresArea)) continue;
+    strong.add(area.id);
+    for (const u of area.opens) opens.add(u);
+  }
+  return [...opens];
 }
 
 function gateId(u: AccessUnit): string {
@@ -150,6 +180,7 @@ export function resolveUnitAccess(input: ResolveUnitAccessInput): UnitAccess[] {
   const overrides = new Map((input.overrides ?? []).map((o) => [o.unitId, o]));
   const byId = new Map(input.units.map((u) => [u.id, u]));
   const advisory = isAdvisoryRunway(input);
+  const placed = new Set(input.diagnosticUnlocksUnits === false ? [] : (input.placementOpened ?? []));
 
   return [...input.units]
     .sort((a, b) => a.number - b.number)
@@ -189,7 +220,7 @@ export function resolveUnitAccess(input: ResolveUnitAccessInput): UnitAccess[] {
         const pu = byId.get(id);
         return !pu || !ev.satisfied(pu);
       });
-      if (blockedBy.length === 0) {
+      if (blockedBy.length === 0 || placed.has(u.id)) {
         return { ...base, unlocked: true, reason: "prereqs-passed", blockedBy: [], testOut: testOutFor(false, false) };
       }
       if (s.testOutPassed) {

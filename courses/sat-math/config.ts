@@ -136,13 +136,13 @@ function assessments(): AssessmentConfig[] {
     type: "diagnostic",
     title: "Placement Diagnostic (2-stage adaptive)",
     skillIds: SAT_SKILLS.filter((s) => s.id !== "U9.S4" && s.domain !== "META").map((s) => s.id),
-    /** Stage 1 (12) + both Stage 2 pools (12 each); a student answers 24. */
-    itemCount: 36,
-    timeLimitMinutes: 36,
+    /** Stage 1 (12) + both Stage 2 pools (16 each); a student answers 28. */
+    itemCount: 44,
+    timeLimitMinutes: 42,
     sections: [
       { id: "S1", title: "Stage 1", itemStart: 1, itemEnd: 12, allowedTools: [...TOOLS], timeLimitMinutes: 18, lockOnAdvance: true, instructions: "12 mixed items. Your result routes Stage 2." },
-      { id: "S2E", title: "Stage 2", itemStart: 13, itemEnd: 24, allowedTools: [...TOOLS], timeLimitMinutes: 18, lockOnAdvance: true, instructions: "Routed from Stage 1." },
-      { id: "S2H", title: "Stage 2", itemStart: 25, itemEnd: 36, allowedTools: [...TOOLS], timeLimitMinutes: 18, lockOnAdvance: true, instructions: "Routed from Stage 1." }
+      { id: "S2E", title: "Stage 2", itemStart: 13, itemEnd: 28, allowedTools: [...TOOLS], timeLimitMinutes: 24, lockOnAdvance: true, instructions: "Routed from Stage 1." },
+      { id: "S2H", title: "Stage 2", itemStart: 29, itemEnd: 44, allowedTools: [...TOOLS], timeLimitMinutes: 24, lockOnAdvance: true, instructions: "Routed from Stage 1." }
     ]
   });
 
@@ -197,7 +197,24 @@ export function buildConfigInput(): unknown {
       advisoryBelowWeeks: 6
     },
     spiral: { enabled: true, warmUpCount: 5, practiceInterleaveEvery: 4, blindBadge: true, unitTestSpiralCount: 3, printSheetSpiralRatio: 0.25, includeUnit0InSpiral: true },
-    diagnostic: { enabled: true, assessmentId: "DIAG", seedsMastery: "provisional", unlocksUnits: false, adaptive: { stages: 2, routeAfter: 12, harderAtOrAbove: 7 } },
+    diagnostic: {
+      enabled: true,
+      assessmentId: "DIAG",
+      seedsMastery: "provisional",
+      unlocksUnits: true,
+      /** Owner decision, 2026-12-24: only students who reach the harder half open units; both halves count toward the score. */
+      placement: {
+        minItems: 5,
+        requiresSection: "S2H",
+        areas: [
+          { id: "ALG", label: "Algebra", units: ["U1", "U2"], opens: ["U2"] },
+          { id: "ADV", label: "Advanced Math", units: ["U3", "U4", "U5"], opens: ["U4", "U5"] },
+          { id: "PSDA", label: "Data", units: ["U6", "U7"], opens: ["U7"] },
+          { id: "GEO", label: "Geometry", units: ["U8", "U9"], opens: ["U9"] }
+        ]
+      },
+      adaptive: { stages: 2, routeAfter: 12, harderAtOrAbove: 7 }
+    },
     features: {
       prereqCards: { enabled: true, maxMinutes: 3, checkItems: 2, seenConceptPrefix: HACK_CONCEPT_PREFIX, cardIds: [...HACK_CARD_IDS] },
       desmosSprint: { enabled: true, minViewportWidthPx: 768, tipsHidden: true },

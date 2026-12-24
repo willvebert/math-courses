@@ -29,7 +29,7 @@ import {
   type SkillCandidate
 } from "@vdm/math-kernel";
 import type { BootstrapCache } from "../sync/client.ts";
-import { diagnosticUnitPct, latestMissedSkills } from "../exam/records.ts";
+import { diagnosticUnitPct, latestMissedSkills, placementOpened } from "../exam/records.ts";
 
 /** `YYYY-MM-DD` in the student's local time zone. */
 export function localDayKey(now: number): string {
@@ -195,6 +195,8 @@ export function computeAccess(config: CourseConfig, role: Role, boot: BootstrapC
     usedChallenges: boot.usedChallenges,
     conceptMastery: boot.conceptMastery,
     diagnosticUnitPct: diagnosticUnitPct(config, state),
+    placementOpened: placementOpened(state),
+    ...(config.diagnostic ? { diagnosticUnlocksUnits: config.diagnostic.unlocksUnits } : {}),
     recovery: state.recovery
   });
 }

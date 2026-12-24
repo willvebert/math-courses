@@ -191,7 +191,9 @@ const M2H_LEVEL7 = 3;
 const M2H_RESISTANT = 4;
 /** And at least this many must be able to carry a figure, because few level 5 questions can. */
 const M2H_SHOWN = 2;
-const DIAG_STAGE = { ALG: 4, ADV: 4, PSDA: 2, GEO: 2, spr: 3 } as const;
+const DIAG_STAGE1 = { ALG: 4, ADV: 4, PSDA: 2, GEO: 2, spr: 3 } as const;
+/** Two more data and two more geometry questions, so both areas have 6 across the test: enough to open units on. */
+const DIAG_STAGE2 = { ALG: 4, ADV: 4, PSDA: 4, GEO: 4, spr: 4 } as const;
 /** Hard Module 2 Gauntlet: all 22 at levels 6–7. Typed places per area; algebra has only two typed types. */
 const MOD2H_MIX = { ALG: 7, ADV: 8, PSDA: 3, GEO: 4 } as const;
 const MOD2H_TYPED = [
@@ -213,6 +215,25 @@ function pooledSlots(mix: Mix, window: readonly [number, number], section: strin
     if (s.spr === undefined) s.spr = false;
   });
   return slots;
+}
+
+/**
+ * Harder half of placement, all at levels 5–7. Geometry and data have one multiple-choice type each up there, so random
+ * places would ask it again and again. Their places name the skill: four geometry skills, and four different data types.
+ */
+function placementHardSlots(rng: Rng): Slot[] {
+  const window = [5, 7] as const;
+  const named = (skillId: string, domain: string, spr: boolean, rest: Partial<Slot> = {}): Slot => ({ skillId, domain, spr, window, section: "S2H", ...rest });
+  const areas = rng.shuffle([...Array.from({ length: DIAG_STAGE2.ALG }, (_, i) => ["ALG", i === 0] as const), ...Array.from({ length: DIAG_STAGE2.ADV }, (_, i) => ["ADV", i === 0] as const)]);
+  return [
+    ...areas.map(([domain, spr]): Slot => ({ domain, spr, window, section: "S2H" })),
+    named("U6.S4", "PSDA", true, { window: [5, 5] }),
+    named("U6.S4", "PSDA", true, { type: rng.pick(TOP_TYPES.filter((t) => t.skillId === "U6.S4" && t.level === 6 && !typeKey(t).includes(HARD_PREFIX))) }),
+    named("U6.S5", "PSDA", true),
+    named("U7.S2", "PSDA", false),
+    ...["U8.S2", "U9.S1", "U9.S3"].map((id) => named(id, "GEO", true)),
+    named("U8.S5", "GEO", false)
+  ];
 }
 
 interface Need {
@@ -336,10 +357,10 @@ export function assemble(assessment: AssessmentConfig, form: string, seed: numbe
   }
   if (assessment.id === "DIAG") {
     const all = pool.filter((id) => ROW.get(id)?.domain !== "META");
-    const s1 = buildSection(pooledSlots(DIAG_STAGE, [1, 5], "S1", rng), all, rng, deriveSeed(seed, form, "S1"), surface, true, seen);
-    const e = buildSection(pooledSlots(DIAG_STAGE, [2, 5], "S2E", rng), all, rng, deriveSeed(seed, form, "S2E"), surface, true, seen, kindsOf(s1));
-    const h = buildSection(pooledSlots(DIAG_STAGE, [5, 7], "S2H", rng), all, rng, deriveSeed(seed, form, "S2H"), surface, true, seen, kindsOf(s1));
-    return [...tag(s1, "S1", 0), ...tag(e, "S2E", 12), ...tag(h, "S2H", 24)];
+    const s1 = buildSection(pooledSlots(DIAG_STAGE1, [1, 5], "S1", rng), all, rng, deriveSeed(seed, form, "S1"), surface, true, seen);
+    const e = buildSection(pooledSlots(DIAG_STAGE2, [2, 5], "S2E", rng), all, rng, deriveSeed(seed, form, "S2E"), surface, true, seen, kindsOf(s1));
+    const h = buildSection(placementHardSlots(rng), all, rng, deriveSeed(seed, form, "S2H"), surface, true, seen, kindsOf(s1));
+    return [...tag(s1, "S1", 0), ...tag(e, "S2E", 12), ...tag(h, "S2H", 28)];
   }
   if (assessment.id === "MOD2H") return buildSection(planMod2H(rng), pool, rng, deriveSeed(seed, form, "MOD2H"), surface, true, seen).map((problem, i) => ({ index: i + 1, problem }));
 

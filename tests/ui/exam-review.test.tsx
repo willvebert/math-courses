@@ -10,6 +10,8 @@ import { ExamApp } from "../../packages/core/app/exam/ExamApp.tsx";
 import { ReviewApp } from "../../packages/core/app/review/ReviewApp.tsx";
 import { DEFAULT_SITE, ServicesProvider } from "../../packages/core/app/services.tsx";
 import { StudyDesk } from "../../packages/core/app/study/StudyDesk.tsx";
+import { buildExam } from "../../packages/core/exam/build.ts";
+import { initialState, setAnswer, start } from "../../packages/core/exam/machine.ts";
 import { testRecords } from "../../packages/core/exam/records.ts";
 import { createApi } from "../../packages/core/sync/api.ts";
 import { CourseSync } from "../../packages/core/sync/client.ts";
@@ -320,5 +322,36 @@ describe("Call Pen", () => {
     study();
     await screen.findByTestId("study-desk");
     expect(screen.queryByTestId("call-pen")).toBeNull();
+  });
+});
+
+describe("placement result message", () => {
+  /** Resumes a placement with only the given unit's answers right, then submits it on screen. */
+  async function submitPlacement(rightUnit: string) {
+    const assessment = mock.config.assessments.find((a) => a.id === "DIAG")!;
+    const spec = buildExam({ module: mock, assessment, mode: "diagnostic", form: "A", state: emptySyncStateV2(), access: [], now: clock });
+    let st = start(spec, initialState(spec), clock);
+    for (const it of spec.items) {
+      const p = it.problem;
+      const right = p.skillId.startsWith(rightUnit);
+      st = setAnswer(st, it.index, p.itemType === "choice" ? p.choices!.find((c) => c.isCorrect === right)!.id : right ? p.answer.canonical : "98765");
+    }
+    const view = (await setup({ state: { ...emptySyncStateV2(), inProgress: { [st.key]: st } } as SyncStateV2 })).exam("DIAG", "diagnostic");
+    fireEvent.click(await view.findByRole("button", { name: "Review & Submit" }));
+    fireEvent.click(await view.findByRole("button", { name: "Submit" }));
+    return view.findByTestId("placement-result");
+  }
+
+  it("names the units that opened", async () => {
+    const box = await submitPlacement("M1");
+    expect(box.textContent).toContain("Your placement opened a new unit");
+    expect(box.textContent).toContain("Unit 2:");
+    expect(box.textContent).not.toContain("Unit 3:");
+  });
+
+  it("says so when nothing opened", async () => {
+    const box = await submitPlacement("none");
+    expect(box.textContent).toContain("It did not open any new units.");
+    expect(box.textContent).not.toContain("Unit 2:");
   });
 });

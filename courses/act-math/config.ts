@@ -16,7 +16,7 @@ export const DESMOS_URL = "https://www.desmos.com/testing/digital-act/graphing";
 export const PHASE_A_NOTES = [
   "defaultTools is [\"desmos\"] (the platform ToolSchema has no \"graphing-calc\"); handheld use is a student preference, not a tool.",
   "Tier: Core and Meta map to core; Support and Watch map to stretch (never block a unit gate). The 4-way tier is kept in `sourceTier`. U8 stays core so its gate is meaningful; the plan layer (Phase D) restricts the hard-question playbook to 32+ targets.",
-  "Diagnostic: unlocksUnits false and seedsMastery provisional (platform v2.0.4 section 4.O); spec 06 section 5 said Stage 2 seeding and diagnosticUnlockPct 0.90, both superseded.",
+  "Diagnostic: units open by area through diagnostic.placement at 80% (owner decision, 2026-12-24); seedsMastery provisional (platform v2.0.4 section 4.O). Spec 06 section 5 said Stage 2 seeding and diagnosticUnlockPct 0.90, both superseded.",
   "testDatePlan.replanEvery is week (contract enum); the spec asked for mock.",
   "spiral.unitTestSpiralCount is 2 (20% of a 10-item gate form, spec 03 section 6); spec 06 said 5.",
   "Assessments: unit gates are one config entry each; Form A/B are seeds and Test-Out is attempt mode challenge, so they are not separate entries.",
@@ -96,7 +96,7 @@ function assessments(): AssessmentConfig[] {
       spiralTailCount: u.id === "U0" || u.id === "U1" ? 0 : 2
     });
   }
-  mk({ id: "DIAG", type: "diagnostic", title: "Skill-Frontier Diagnostic", skillIds: ACT_SKILLS.map((s) => s.id), itemCount: 30, timeLimitMinutes: 35 });
+  mk({ id: "DIAG", type: "diagnostic", title: "Skill-Frontier Diagnostic", skillIds: ACT_SKILLS.map((s) => s.id), itemCount: 32, timeLimitMinutes: 37 });
   const cumulative = (id: string, title: string, upTo: number) => {
     const units = ACT_UNITS.filter((u) => u.number <= upTo).map((u) => u.id);
     const items = units.length * 5;
@@ -142,7 +142,21 @@ export function buildConfigInput(): unknown {
       conceptGraphUnlockPct: 0.9
     },
     spiral: { enabled: true, warmUpCount: 4, practiceInterleaveEvery: 3, blindBadge: true, unitTestSpiralCount: 2, printSheetSpiralRatio: 0.25, includeUnit0InSpiral: false },
-    diagnostic: { enabled: true, assessmentId: "DIAG", seedsMastery: "provisional", unlocksUnits: false },
+    diagnostic: {
+      enabled: true,
+      assessmentId: "DIAG",
+      seedsMastery: "provisional",
+      unlocksUnits: true,
+      /** Owner decision, 2026-12-24. Unit 8 combines the others, so placement never opens it. */
+      placement: {
+        minItems: 5,
+        areas: [
+          { id: "U1", label: "Numbers", units: ["U1"], opens: ["U2", "U7"] },
+          { id: "U2", label: "Linear algebra", units: ["U2"], requiresArea: "U1", opens: ["U3", "U4"] },
+          { id: "GEO", label: "Geometry", units: ["U5"], opens: ["U6"] }
+        ]
+      }
+    },
     features: {
       attemptPlan: true,
       timingLadder: true,
