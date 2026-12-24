@@ -8,6 +8,7 @@ import { ACT_SKILLS, ACT_UNITS } from "./curriculum.ts";
 import { config } from "./config.ts";
 import { HARD } from "./generators/hard.ts";
 import { generateSkill } from "./generators/index.ts";
+import { isLong, longTypesFor } from "./generators/long.ts";
 import { metaOf } from "./generators/kit.ts";
 
 export { estimateRange, rawForScale, rawToScale } from "./scoring.ts";
@@ -29,9 +30,9 @@ const templateOf = (p: ProblemObject): string => `${p.skillId}|${metaOf(p).varia
 
 /**
  * First item from `seedAt(0)`, `seedAt(1)`, … that is not already on the test. In order of preference: passes `ok` and uses a
- * template not yet on the test, passes `ok`, then any new question.
+ * template not yet on the test, passes `ok`, then any new question. A question that `skip` names is never used.
  */
-function freshItem(skillId: string, seedAt: (t: number) => number, surface: Surface, on: readonly ProblemObject[], ok: (p: ProblemObject) => boolean = () => true, tries = TRIES): ProblemObject {
+function freshItem(skillId: string, seedAt: (t: number) => number, surface: Surface, on: readonly ProblemObject[], ok: (p: ProblemObject) => boolean = () => true, tries = TRIES, skip: (p: ProblemObject) => boolean = () => false): ProblemObject {
   const seen = new Set(on.map(signature));
   const templates = new Set(on.map(templateOf));
   let second: ProblemObject | null = null;
@@ -40,6 +41,7 @@ function freshItem(skillId: string, seedAt: (t: number) => number, surface: Surf
   for (let t = 0; t < 100; t++) {
     if (t >= tries && (second ?? third)) break;
     const p = generateSkill(skillId, seedAt(t), { surface });
+    if (skip(p)) continue;
     first ??= p;
     if (seen.has(signature(p))) continue;
     if (!ok(p)) { third ??= p; continue; }
@@ -148,6 +150,12 @@ function expectedPosition(p: ProblemObject): number {
   return (1 - w) * byLevel + w * mean;
 }
 
+/** Long types enter a mock only through `lengthenLate()`, so they never change its levels, skills or categories. */
+const longItem = (p: ProblemObject): boolean => isLong(metaOf(p).variant);
+/** Long types take places after this question number, and this share of the places they could fill. The rest stay short, as on the real test. */
+export const LONG_AFTER = 28;
+export const LONG_SHARE = 0.85;
+
 const isHard = (p: ProblemObject): boolean => (p.band ?? 0) >= HARD_LEVEL;
 
 /** Quota per skill inside a category: proportional to observed per-form frequency, remainders by seeded chance, capped at 4. */
@@ -246,7 +254,8 @@ export function buildMock(assessmentId: string, form: string, seed: number, surf
       surface,
       on,
       (p) => newHard(p) && (reserved ? isHard(p) : wantModeling ? metaOf(p).modeling : avoidModeling ? !metaOf(p).modeling : true),
-      reserved ? 100 : TRIES
+      reserved ? 100 : TRIES,
+      longItem
     );
     if (metaOf(pick).modeling) modeling++;
     on.push(pick);
@@ -258,7 +267,7 @@ export function buildMock(assessmentId: string, form: string, seed: number, surf
     if (!metaOf(p).modeling || hardSlots.has(i)) continue;
     for (let t = TRIES; t < TRIES + 60; t++) {
       const alt = generateSkill(p.skillId, deriveSeed(seed, form, assessmentId, "item", i, t), { surface });
-      if (metaOf(alt).modeling || on.some((q) => signature(q) === signature(alt)) || !newHard(alt)) continue;
+      if (metaOf(alt).modeling || on.some((q) => signature(q) === signature(alt)) || !newHard(alt) || longItem(alt)) continue;
       on[on.indexOf(p)] = alt;
       made.set(i, alt);
       modeling--;
@@ -286,11 +295,36 @@ export function buildMock(assessmentId: string, form: string, seed: number, surf
       continue;
     }
     const x = xi++;
-    const problem = freshItem(extras[x] as string, (t) => (t === 0 ? deriveSeed(seed, form, assessmentId, "unscored", x) : deriveSeed(seed, form, assessmentId, "unscored", x, t)), surface, on, newHard);
+    const problem = freshItem(extras[x] as string, (t) => (t === 0 ? deriveSeed(seed, form, assessmentId, "unscored", x) : deriveSeed(seed, form, assessmentId, "unscored", x, t)), surface, on, newHard, TRIES, longItem);
     on.push(problem);
     items.push({ index: pos, problem, sectionId: "M", unscored: true });
   }
-  return items;
+  return lengthenLate(items, (...salt) => deriveSeed(seed, form, assessmentId, "long", ...salt), surface, modHi);
+}
+
+/**
+ * Swap most late questions that have a longer type of the same skill and level for that type. Each type appears at most once,
+ * and the scored modeling count never goes over `modHi`.
+ */
+function lengthenLate(items: GeneratedAssessmentItem[], seedFor: (...salt: Array<string | number>) => number, surface: Surface, modHi: number): GeneratedAssessmentItem[] {
+  const rng = createRng(seedFor("order"));
+  const out = [...items];
+  const used = new Set<string>();
+  let modeling = items.filter((it) => !it.unscored && metaOf(it.problem).modeling).length;
+  for (const i of rng.shuffle(items.map((_, k) => k).filter((k) => (items[k] as GeneratedAssessmentItem).index > LONG_AFTER))) {
+    const it = items[i] as GeneratedAssessmentItem;
+    const types = longTypesFor(it.problem.skillId).filter((t) => t.level === it.problem.band && !used.has(t.variant));
+    if (types.length === 0 || rng.next() >= LONG_SHARE) continue;
+    const variant = rng.pick(types).variant;
+    for (let t = 0; t < 100; t++) {
+      const p = generateSkill(it.problem.skillId, seedFor(it.index, t), { surface });
+      if (metaOf(p).variant !== variant) continue;
+      const after = modeling + (it.unscored ? 0 : Number(metaOf(p).modeling) - Number(metaOf(it.problem).modeling));
+      if (after <= modHi) { out[i] = { ...it, problem: p }; used.add(variant); modeling = after; }
+      break;
+    }
+  }
+  return out;
 }
 
 /** Category counts and modeling share of the scored items on a built mock (used by tests and the Mentor View). */
