@@ -5,8 +5,13 @@
 import type { RefObject } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 
+/** Until the student does something there is no place to keep, so a page that is still loading never takes the focus. */
+let started = false;
+if (typeof document !== "undefined") for (const type of ["keydown", "pointerdown", "click", "focusin"]) document.addEventListener(type, () => (started = true), { capture: true, once: true });
+
 /** True when nothing useful has the focus: the focused control was removed or switched off. */
 export function focusLost(): boolean {
+  if (!started) return false;
   const el = document.activeElement;
   return !el || el === document.body || el.hasAttribute("disabled");
 }

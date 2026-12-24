@@ -56,6 +56,14 @@ afterEach(() => {
   store.removeItem(GLOBAL_KEY);
 });
 
+describe("a page that has just loaded", () => {
+  it("does not take the focus, so the first Tab reaches the skip link", async () => {
+    (await setup())((sync) => <StudyDesk module={course} sync={sync} initialTab="practice" mathLoader={noMathLive} />);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(document.activeElement).toBe(document.body);
+  });
+});
+
 describe("practice", () => {
   const open = async () => (await setup())((sync) => <StudyDesk module={course} sync={sync} initialTab="practice" mathLoader={noMathLive} />);
 
@@ -84,6 +92,12 @@ describe("practice", () => {
     expect(document.activeElement).toBe(radios()[radios().length - 1]);
     expect(radios().every((r) => r.getAttribute("aria-checked") === "false")).toBe(true);
     expect(radios().filter((r) => r.tabIndex === 0)).toHaveLength(1);
+  });
+
+  it("H shows the first hint inside a part of the page that is read aloud", async () => {
+    await open();
+    key("h", document.body);
+    expect(document.querySelector('[aria-live="polite"] [data-hint="new"]')?.textContent).toContain("Hint 1");
   });
 
   it("? lists the shortcuts, and switching the letters off is remembered on this device", async () => {

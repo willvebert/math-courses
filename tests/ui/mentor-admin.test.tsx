@@ -387,3 +387,26 @@ describe("Admin usage page", () => {
     expect(usageAlerts({ accountRequests: 10, limits: { workerRequests: 100, d1RowsRead: 1, d1RowsWritten: 1 } })).toEqual([]);
   });
 });
+
+describe("Mentor View by keyboard and screen reader", () => {
+  it("names which student, unit and check each button is for, says right or wrong in words, and labels its tables", async () => {
+    mount("/mentor");
+    const row = (await within(await screen.findByTestId("roster")).findByText("Ben")).closest(".student-progress-list")!.querySelector<HTMLElement>('[data-student="s1"]')!;
+    expect(row.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(row);
+    const detail = await screen.findByTestId("student-detail");
+    expect(row.getAttribute("aria-pressed")).toBe("true");
+    await within(detail).findByRole("tab", { name: "Overview" });
+    const tabs = within(detail).getAllByRole("tab");
+    tabs[0]!.focus();
+    fireEvent.keyDown(tabs[0]!, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(tabs[1]);
+    fireEvent.click(tabs[1]!);
+    for (const b of within(await screen.findByTestId("unit-access")).getAllByRole("button", { name: /^(Unlock|Lock)/ })) expect(b.textContent).toMatch(/ock ?\S+/);
+    expect(screen.getByTestId("skill-table").closest('[tabindex="0"]')).not.toBeNull();
+    fireEvent.click(within(detail).getByRole("tab", { name: "Checks" }));
+    const items = [...document.querySelectorAll(".attempt-item")];
+    expect(items.map((i) => (i.classList.contains("is-ok") ? "Correct: " : "Missed: "))).toEqual(items.map((i) => i.querySelector(".sr-only")!.textContent));
+    expect(items.length).toBeGreaterThan(0);
+  });
+});

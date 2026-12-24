@@ -9,14 +9,15 @@ import type { HintGate } from "./hints.ts";
 
 export function HintList(props: { hints: readonly string[]; shown: number }) {
   return (
-    <>
+    // Always on the page, so a screen reader hears each hint as it appears.
+    <div class="item-live stack-sm" aria-live="polite">
       {props.hints.slice(0, props.shown).map((h, i) => (
         <div key={i} class="alert alert-info" data-hint={i === props.shown - 1 ? "new" : undefined}>
           <strong>Hint {i + 1}: </strong>
           <RichText text={h} />
         </div>
       ))}
-    </>
+    </div>
   );
 }
 

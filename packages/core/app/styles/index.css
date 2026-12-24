@@ -63,5 +63,5 @@ button { color: inherit; font: inherit; }
   select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { min-height: 44px; }
   .checkbox-row, summary, .topbar .workspace-account-menu > summary { min-height: 44px; }
   summary { padding-block: 0.6rem; }
-  .desk-tab, .desk-nav-tab, .student-tab-btn, a.attempt-item { display: inline-flex; align-items: center; }
+  .desk-tab, .desk-nav-tab, .student-tab-btn, .attempt-item { display: inline-flex; align-items: center; gap: 0.3rem; }
 }

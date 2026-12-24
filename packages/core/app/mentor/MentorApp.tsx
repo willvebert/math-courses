@@ -4,7 +4,7 @@
  * Every student- or tutor-written string renders as text (Preact escapes it); math goes through RichText/TeX.
  */
 import { Suspense, lazy } from "preact/compat";
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { TIME_MULTIPLIERS, type CourseModule, type ReportStatus, type StaffReport, type TimeMultiplier, type UnitAccess } from "@vdm/contracts";
 import { reviewLink, humanizeTag } from "../../learn/progress.ts";
 import { reviewQuestion } from "../../exam/questions.ts";
@@ -17,7 +17,7 @@ import { useServices } from "../services.tsx";
 import { createStaffApi, errorText, safeCall, type RosterStudent, type SnapshotAttempt, type StaffApi, type StudentSnapshot, type UnitCheckStatus } from "./staff-api.ts";
 import { STAGE_LABEL, STAGE_PILL, activeDaysSince, goalAge, snapshotBoot, studentAccess, summarize, type MentorSummary } from "./summary.ts";
 import { RichText } from "../../render/RichMath.tsx";
-import { onTabListKeys } from "../../a11y/focus.ts";
+import { onTabListKeys, useKeepPlace } from "../../a11y/focus.ts";
 
 const MentorPrintDoc = lazy(() => import("../../print/MentorPrintDoc.tsx").then((m) => ({ default: m.MentorPrintDoc })));
 
@@ -137,13 +137,14 @@ function Students(props: { api: StaffApi; courses: ReturnType<typeof useServices
             {error}
           </p>
         ) : null}
-        <p class="student-list-status muted">{roster === null ? (error ? "" : "Loading…") : `${shown.length} of ${roster.length} students`}</p>
+        <p class="student-list-status muted" aria-live="polite">{roster === null ? (error ? "" : "Loading…") : `${shown.length} of ${roster.length} students`}</p>
         <div class="student-progress-list" data-testid="roster">
           {shown.map((s) => (
             <button
               key={s.userId}
               type="button"
               class={`student-list-item${selected === s.userId ? " active" : ""}`}
+              aria-pressed={selected === s.userId}
               onClick={() => setSelected(s.userId)}
               data-student={s.userId}
             >
@@ -166,7 +167,7 @@ function Students(props: { api: StaffApi; courses: ReturnType<typeof useServices
           ))}
         </div>
       </aside>
-      <section class="student-progress-main card">
+      <section class="student-progress-main card" aria-label="Student progress">
         {selected ? (
           <StudentDetail key={selected} api={api} userId={selected} courses={courses} initialCourse={course === "all" ? "" : course} now={props.now} onChanged={() => void load()} />
         ) : (
@@ -239,6 +240,9 @@ function StudentDetail(props: {
   const [tab, setTab] = useState<Tab>("overview");
   const [openAttempt, setOpenAttempt] = useState<string | null>(null);
   const [cache] = useState(() => new Map<string, StudentSnapshot>());
+  // A button that disappears once it has worked (Unlock, Resolve, Clear alert) leaves the focus in its section.
+  const panel = useRef<HTMLDivElement>(null);
+  useKeepPlace(panel, [snap, tab]);
 
   const load = async (force = false) => {
     const key = `${userId}:${courseId || "__auto__"}`;
@@ -285,7 +289,7 @@ function StudentDetail(props: {
       </p>
     );
   }
-  if (!snap) return <p class="muted">Loading…</p>;
+  if (!snap) return <p class="muted" role="status">Loading…</p>;
 
   const s = snap.student;
   const summary = module ? summarize(module.config, snap, props.now()) : null;
@@ -327,7 +331,7 @@ function StudentDetail(props: {
         </p>
       ) : null}
 
-      <div class="student-detail-tabs" role="tablist" onKeyDown={onTabListKeys}>
+      <div class="student-detail-tabs" role="tablist" aria-label="Student sections" onKeyDown={onTabListKeys}>
         {TABS.filter(([t]) => module || t === "notes" || t === "activity").map(([t, label]) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} class={`student-tab-btn${tab === t ? " active" : ""}`} onClick={() => {
               setOpenAttempt(null);
@@ -339,7 +343,7 @@ function StudentDetail(props: {
         ))}
       </div>
 
-      <div class="student-tab-panel">
+      <div ref={panel} class="student-tab-panel">
         {tab === "overview" && module && summary ? (
           <Overview
             key={snap.courseId}
@@ -366,11 +370,7 @@ function StudentDetail(props: {
 }
 
 function Status(props: { text: string }) {
-  return props.text ? (
-    <p class="muted student-inline-status" role="status">
-      {props.text}
-    </p>
-  ) : null;
+  return <div aria-live="polite">{props.text ? <p class="muted student-inline-status">{props.text}</p> : null}</div>;
 }
 
 // ---------------------------------------------------------------------------------------------- overview
@@ -383,7 +383,7 @@ function NeedsAttention(props: { api: StaffApi; snap: StudentSnapshot; module: C
   if (summary.failedChecks.length === 0 && !status) return null;
   return (
     <section class="student-progress-block" data-testid="needs-attention">
-      <h4>Needs attention</h4>
+      <h3>Needs attention</h3>
       {summary.failedChecks.map((c) => (
         <div key={c.assessmentId} class={`attention-row${c.stuck ? " is-stuck" : ""}`} data-check={c.assessmentId} data-stuck={c.stuck ? "true" : "false"}>
           <div>
@@ -443,7 +443,7 @@ function ExtraTime(props: { api: StaffApi; snap: StudentSnapshot; onSaved: () =>
   };
   return (
     <section class="student-progress-block" data-testid="extra-time">
-      <h4>Extra time on timed tests</h4>
+      <h3>Extra time on timed tests</h3>
       <div class="row-wrap" role="group" aria-label="Extra time on timed tests">
         {TIME_MULTIPLIERS.map((m) => (
           <button key={m} type="button" class={`btn btn-sm ${m === current ? "btn-primary" : "btn-secondary"}`} aria-pressed={m === current} disabled={busy} onClick={() => void choose(m)}>
@@ -513,7 +513,7 @@ function Overview(props: {
       <NeedsAttention api={api} snap={snap} module={module} summary={summary} onSaved={props.onSaved} onSeeTest={props.onSeeTest} />
 
       <section class="student-progress-block" data-testid="weekly-goal">
-        <h4>Weekly Goal</h4>
+        <h3>Weekly Goal</h3>
         {savedGoal && !editing ? (
           <div class="row-between">
             <div>
@@ -568,13 +568,13 @@ function Overview(props: {
 
       {activeNote ? (
         <section class="student-progress-block">
-          <h4>Active Monday Morning Note</h4>
+          <h3>Active Monday Morning Note</h3>
           <div class="usage-status success">{activeNote.note_text}</div>
         </section>
       ) : null}
 
       <section class="student-progress-block">
-        <h4>Last 7 UTC days</h4>
+        <h3>Last 7 UTC days</h3>
         <div class="activity-7d-grid">
           {summary.days.map((d) => (
             <div key={d.date} class={`activity-7d-cell${d.active ? " is-active" : ""}`} title={`${d.date}: ${d.reps} reps, ${d.lessons} lessons`}>
@@ -621,7 +621,7 @@ function TestPrepMentorPanels(props: { tp: NonNullable<MentorSummary["testPrep"]
   const { tp } = props;
   return (
     <section class="student-progress-block stack-md" data-testid="mentor-testprep-panels">
-      <h4>Test-Prep Pacing, Ladder &amp; Frontier</h4>
+      <h3>Test-Prep Pacing, Ladder &amp; Frontier</h3>
 
       <div class="card-subtle stack-xs" data-testid="mentor-attempt-plan">
         <strong>Attempt Plan vs. Actual</strong>
@@ -704,7 +704,7 @@ function UnitsTab(props: { api: StaffApi; snap: StudentSnapshot; module: CourseM
   return (
     <div class="stack-md">
       <section class="student-progress-block" data-testid="unit-access">
-        <h4>Units (what the student sees)</h4>
+        <h3>Units (what the student sees)</h3>
         {config.units.map((u) => {
           const a = access.find((x) => x.unitId === u.id);
           const override = snap.unitOverrides.find((o) => o.unitId === u.id);
@@ -727,11 +727,13 @@ function UnitsTab(props: { api: StaffApi; snap: StudentSnapshot; module: CourseM
                 {!a?.unlocked || override?.state === "locked" ? (
                   <button type="button" class="btn btn-secondary btn-sm" onClick={() => void act(`Unlock ${u.id}`, api.setOverride({ studentId, courseId: config.id, unitId: u.id, state: "unlocked", reason: "Unlocked from Mentor View" }))}>
                     Unlock
+                    <span class="sr-only">{` ${u.title}`}</span>
                   </button>
                 ) : null}
                 {a?.unlocked && override?.state !== "locked" ? (
                   <button type="button" class="btn btn-ghost btn-sm" onClick={() => void act(`Lock ${u.id}`, api.setOverride({ studentId, courseId: config.id, unitId: u.id, state: "locked", reason: "Locked from Mentor View" }))}>
                     Lock
+                    <span class="sr-only">{` ${u.title}`}</span>
                   </button>
                 ) : null}
                 {override ? (
@@ -755,20 +757,20 @@ function UnitsTab(props: { api: StaffApi; snap: StudentSnapshot; module: CourseM
       <TutorTests api={api} snap={snap} module={module} summary={summary} unitsPassed={access.filter((a) => a.gate.passed).length} onSaved={props.onSaved} />
 
       <section class="student-progress-block">
-        <h4>Skills</h4>
+        <h3>Skills</h3>
         {summary.skills.length === 0 ? (
           <p class="muted">No practiced skills yet.</p>
         ) : (
-          <div class="table-scroll">
+          <div class="table-scroll" tabIndex={0} role="group" aria-label="Table; scrolls sideways on a small screen">
             <table class="roster-table" data-testid="skill-table">
               <thead>
                 <tr>
-                  <th>Skill</th>
-                  <th>Stage</th>
-                  <th>Reps</th>
-                  <th>Accuracy</th>
-                  <th>Top watch-out</th>
-                  <th>Last seen</th>
+                  <th scope="col">Skill</th>
+                  <th scope="col">Stage</th>
+                  <th scope="col">Reps</th>
+                  <th scope="col">Accuracy</th>
+                  <th scope="col">Top watch-out</th>
+                  <th scope="col">Last seen</th>
                 </tr>
               </thead>
               <tbody>
@@ -819,7 +821,7 @@ function TutorTests(props: { api: StaffApi; snap: StudentSnapshot; module: Cours
 
   return (
     <section class="student-progress-block" data-testid="tutor-tests">
-      <h4>Midterm and final</h4>
+      <h3>Midterm and final</h3>
       <p class="muted">
         Unit checks passed: {props.unitsPassed} of {module.config.units.length}
       </p>
@@ -879,7 +881,7 @@ function ChecksTab(props: { api: StaffApi; snap: StudentSnapshot; module: Course
   return (
     <div class="stack-md">
       <section class="student-progress-block" data-testid="attempts">
-        <h4>Checks ({snap.attempts.length})</h4>
+        <h3>Checks ({snap.attempts.length})</h3>
         {snap.attempts.length === 0 ? <p class="muted">No checks taken yet.</p> : null}
         {snap.attempts.map((a) => (
           <div key={a.id} class="card-subtle stack-xs" data-attempt={a.id}>
@@ -895,6 +897,7 @@ function ChecksTab(props: { api: StaffApi; snap: StudentSnapshot; module: Course
                 </span>
                 <button type="button" class="btn btn-ghost btn-sm" aria-expanded={open === a.id} onClick={() => setOpen(open === a.id ? null : a.id)}>
                   {open === a.id ? "Hide" : "Details"}
+                  <span class="sr-only">{` for ${titles.get(a.assessmentId) ?? a.assessmentId}, ${fmtDate(a.createdAt)}`}</span>
                 </button>
               </span>
             </div>
@@ -936,9 +939,13 @@ function AttemptDetail(props: { attempt: SnapshotAttempt; courseId: string; modu
         {items.map((it, k) => {
           const label = (
             <>
-              Q{k + 1} · {it.s} · {Math.round(it.ms / 1000)}s{it.ok ? "" : ` · "${it.a || "blank"}"`}
-              {it.err ? ` · ${AUDIT_TEXT[it.err] ?? it.err}` : ""}
-              {it.fl ? " · marked" : ""}
+              <span aria-hidden="true">{it.ok ? "✓" : "✗"} </span>
+              <span class="sr-only">{it.ok ? "Correct: " : "Missed: "}</span>
+              <span>
+                Q{k + 1} · {it.s} · {Math.round(it.ms / 1000)}s{it.ok ? "" : ` · "${it.a || "blank"}"`}
+                {it.err ? ` · ${AUDIT_TEXT[it.err] ?? it.err}` : ""}
+                {it.fl ? " · marked" : ""}
+              </span>
             </>
           );
           return saved[k]?.exact && saved[k]?.problem ? (
@@ -1015,7 +1022,7 @@ function PinsTab(props: { api: StaffApi; snap: StudentSnapshot; summary: MentorS
   return (
     <div class="stack-md">
       <section class="student-progress-block" data-testid="pin-queue">
-        <h4>Pin Queue ({summary.pins.length})</h4>
+        <h3>Pin Queue ({summary.pins.length})</h3>
         {summary.pins.length === 0 ? <p class="muted">No open pins for this course.</p> : null}
         {summary.pins.map((p) => (
           <div key={p.id} class="row-between card-subtle" data-pin={p.source}>
@@ -1036,11 +1043,13 @@ function PinsTab(props: { api: StaffApi; snap: StudentSnapshot; summary: MentorS
               {p.assessmentId ? (
                 <button type="button" class="btn btn-ghost btn-sm" onClick={() => void clearAlert(api, snap, p.assessmentId!, setStatus, props.onSaved)}>
                   Clear alert
+                  <span class="sr-only">{` for ${p.unitId || "this check"}`}</span>
                 </button>
               ) : null}
               {p.resolvable ? (
                 <button type="button" class="btn btn-ghost btn-sm" onClick={() => void resolve(p.id)}>
                   Resolve
+                  <span class="sr-only">{` the pin on ${p.skillId}`}</span>
                 </button>
               ) : null}
             </div>
@@ -1049,7 +1058,7 @@ function PinsTab(props: { api: StaffApi; snap: StudentSnapshot; summary: MentorS
         <Status text={status} />
       </section>
       <section class="student-progress-block">
-        <h4>Tune-Up Radar ({summary.tuneUps.length})</h4>
+        <h3>Tune-Up Radar ({summary.tuneUps.length})</h3>
         {summary.tuneUps.length === 0 ? (
           <p class="muted">No Verified skills are due for review.</p>
         ) : (
@@ -1064,7 +1073,7 @@ function PinsTab(props: { api: StaffApi; snap: StudentSnapshot; summary: MentorS
       </section>
       {summary.resolvedPins.length ? (
         <section class="student-progress-block">
-          <h4>Resolved Pins ({summary.resolvedPins.length})</h4>
+          <h3>Resolved Pins ({summary.resolvedPins.length})</h3>
           {summary.resolvedPins.slice(0, 8).map((p) => (
             <div key={p.id} class="row-between card-subtle">
               <span class="muted">
@@ -1087,7 +1096,7 @@ function ActivityTab(props: { snap: StudentSnapshot }) {
   return (
     <section class="student-progress-block">
       <div class="row-between">
-        <h4>Recent Learning Events ({props.snap.events.length})</h4>
+        <h3>Recent Learning Events ({props.snap.events.length})</h3>
         <select value={type} onChange={(e) => setType((e.currentTarget as HTMLSelectElement).value)} aria-label="Filter event type">
           {["ALL", "Lesson", "Practice", "Drill", "Pin", "Test"].map((t) => (
             <option key={t} value={t}>
@@ -1099,16 +1108,16 @@ function ActivityTab(props: { snap: StudentSnapshot }) {
       {events.length === 0 ? (
         <p class="muted">No learning events for this filter.</p>
       ) : (
-        <div class="table-scroll">
+        <div class="table-scroll" tabIndex={0} role="group" aria-label="Table; scrolls sideways on a small screen">
           <table class="roster-table">
             <thead>
               <tr>
-                <th>When</th>
-                <th>Type</th>
-                <th>Skill</th>
-                <th>Device</th>
-                <th>Reps / Acc</th>
-                <th>Watch-out</th>
+                <th scope="col">When</th>
+                <th scope="col">Type</th>
+                <th scope="col">Skill</th>
+                <th scope="col">Device</th>
+                <th scope="col">Reps / Acc</th>
+                <th scope="col">Watch-out</th>
               </tr>
             </thead>
             <tbody>
@@ -1160,7 +1169,7 @@ function NotesTab(props: { api: StaffApi; snap: StudentSnapshot; onSaved: () => 
   return (
     <div class="stack-md">
       <section class="student-progress-block">
-        <h4>Monday Morning Note</h4>
+        <h3>Monday Morning Note</h3>
         <p class="muted">Shown as a focus banner at the top of the student's Study Desk until they dismiss it or you replace it.</p>
         <textarea rows={3} maxLength={600} value={text} placeholder="A short, encouraging focus note…" onInput={(e) => setText((e.currentTarget as HTMLTextAreaElement).value)} aria-label="Note text" />
         <div class="row-wrap student-note-actions">
@@ -1175,7 +1184,7 @@ function NotesTab(props: { api: StaffApi; snap: StudentSnapshot; onSaved: () => 
         <Status text={status} />
       </section>
       <section class="student-progress-block" data-testid="note-history">
-        <h4>Recent Notes</h4>
+        <h3>Recent Notes</h3>
         {snap.notes.length === 0 ? <p class="muted">No notes sent yet.</p> : null}
         {snap.notes.map((n) => {
           const active = Number(n.active) === 1 && !n.dismissed_at;
@@ -1208,6 +1217,8 @@ const SURFACE_TEXT: Record<string, string> = { study: "Practice", drill: "Drill"
 function Reports(props: { api: StaffApi }) {
   const [status, setStatus] = useState<ReportStatus>("open");
   const [reports, setReports] = useState<StaffReport[] | null>(null);
+  const root = useRef<HTMLElement>(null);
+  useKeepPlace(root, [reports]);
   const [error, setError] = useState("");
   const load = async () => {
     const res = await safeCall(props.api.reports(status));
@@ -1226,7 +1237,7 @@ function Reports(props: { api: StaffApi }) {
     else setError(errorText(res, "Could not update the report."));
   };
   return (
-    <section class="card stack-md" data-testid="reports">
+    <section ref={root} class="card stack-md" data-testid="reports">
       <div class="row-between">
         <div class="desk-nav-tabs" role="tablist" onKeyDown={onTabListKeys} aria-label="Report status">
           {(["open", "reviewed", "resolved"] as const).map((s) => (

@@ -158,7 +158,7 @@ export function AdminApp() {
           <h2>Worker requests · last 7 UTC days</h2>
           <small>{live && m?.fetchedAt ? `Last checked ${new Date(m.fetchedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} · 10-minute server cache` : "Not loaded"}</small>
         </div>
-        <div class="usage-chart" role="img" aria-label="Daily Worker requests over the last seven days">
+        <div class="usage-chart" role="img" aria-label={`Daily Worker requests over the last seven days. ${live ? history.map((d) => `${d.date}: ${n(d.requests)}`).join("; ") : ""}`}>
           {live && history.length ? (
             history.map((d) => (
               <div key={d.date} class={`usage-bar-wrap${d.date === m?.todayUtc ? " today" : ""}`}>

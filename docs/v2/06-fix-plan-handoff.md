@@ -8,9 +8,9 @@
 
 **Start here in a new session.** Rounds 1 to 4 are finished. All finished work is combined and committed on the local branch `fix-plan`. Nothing is pushed, `main` is unchanged, and the live site does not have any of this yet.
 
-- **Checks on the combined version:** `npm run typecheck` and `npm run build` pass, and 2,520 tests pass with 1 skipped (2026-12-24, after merging items 21 and 26). At phone width, a made-up offline student also finished the readiness check and saw the ACT 5.5 lesson picture. Before that merge, a made-up student, working offline on the development version, also tried the ACT placement test, SAT and ACT start pages with 1.5× time, ACT hints and mistake notes, a look back after three misses, an ACT Quick Check and a long formula at phone width. The combined tutor page was not opened in a browser; its own session did that before the merge. None of this is the same as the signed-in app.
+- **Checks on the combined version:** `npm run typecheck` and `npm run build` pass, and 2,576 tests pass with 1 skipped (2026-12-24, after item 33). At phone width, a made-up offline student also finished the readiness check and saw the ACT 5.5 lesson picture. Before that merge, a made-up student, working offline on the development version, also tried the ACT placement test, SAT and ACT start pages with 1.5× time, ACT hints and mistake notes, a look back after three misses, an ACT Quick Check and a long formula at phone width. The combined tutor page was not opened in a browser; its own session did that before the merge. None of this is the same as the signed-in app.
 - **Old branches:** every `claude/…` branch so far, including `lesson-pictures-e8a001` and `readiness-check-565211`, and `lab-predictions`, is fully merged into `fix-plan`. Do not continue work on them. Cut new branches from `fix-plan`.
-- **Next tasks:** item 33 (accessibility) is the only numbered item left. The audit and the strict quality test also show smaller work that never got a number: see "Still open beyond the numbered items". Show a short plan and samples, and get approval first.
+- **Next tasks:** every numbered item is done. What remains is smaller work that never got a number (see "Still open beyond the numbered items") and the checks under "Before this goes live". Show a short plan and samples, and get approval before starting any of it.
 - **Sessions:** ask the owner before starting any new session. At most 3 may run on the computer at once, counting other projects.
 
 ### Status of every item
@@ -45,7 +45,7 @@
 | 28. One Quick Check per lesson | Done | Test: `tests/ui/one-quick-check.test.tsx` |
 | 30. Placement | Done | Approved rule in section 7. Test: `tests/exam/placement.test.ts` |
 | 32. Tutor page | Done | Failed checks, weekly goals, stuck alerts and extra time. Test: `tests/exam/extra-time.test.ts` |
-| 33. Accessibility | **Open** | |
+| 33. Accessibility | Done | Approved plan: `audit/accessibility-plan.html`. Tests: `tests/ui/spoken-math.test.tsx`, `tests/ui/keyboard.test.tsx` |
 | 34. Desmos degrees or radians | Done | Course and spec both say to check the setting every time |
 
 The SAT spec gaps (Module 1 levels, typed answers, hard-module, placement and Gauntlet mixes) and SAT mock scoring by question level are also done.
@@ -56,8 +56,17 @@ I simulated 750 students at each of ten true levels, on 30 mocks. The average sc
 
 ### Suggested order for what is left
 
-1. The list below, as the owner chooses.
-2. Item 33: accessibility. Do it last, because it touches most screens.
+1. The checks under "Before this goes live".
+2. The list below, as the owner chooses.
+
+### Accessibility (done 2026-12-24)
+
+- **Reading aloud:** every formula now carries hidden math for screen readers, and answer buttons carry it in words. Algebra 1 graphs, dot plots and scatter plots describe themselves without giving away the answer. Printed pages look the same.
+- **Keyboard:** the student keeps their place after Start, Check, Next, a hint and Submit. The arrow keys move between choices everywhere, including tests. Practice and drills also have A to D, Enter, H (practice only) and ?. Students can turn the letter and ? keys off on their device. Each page has its own title and a "Skip to main content" link.
+- **Sight and touch:** buttons are at least 44 pixels tall on phones and touch screens. Choices say "✓ Correct answer" or "✗ Your answer" beside the color.
+- **Tutor pages:** the same fixes, plus the "Students" and "Problem Reports" tabs, which were hard to read.
+- **Cloudflare:** all of this runs in the browser and adds no requests.
+- **Not checked:** nobody has listened to it with a real screen reader. Desmos is not part of this.
 
 ### Test rules fixed (2026-12-24)
 
@@ -105,7 +114,6 @@ All 52 Algebra 1 activities were then rewritten the same way, because their titl
 - **Placement credit:** one correct placement answer marks a skill Proficient. The platform rules call for a lower, provisional level.
 - **ACT backup questions:** seven ACT question types (in 3.2, 3.4, 4.2, 4.5, 7.1, 8.1 and 8.2) have a backup set of numbers that would not load. The chance of needing one is tiny.
 - **Phones 320 px wide:** the two-way table in SAT 7.4 and one ACT 6.2 cross-out button run slightly past the edge.
-- **Tutor page tabs:** "Students" and "Problem Reports" show dark text on dark grey in the development version. Fix with item 33.
 - **Weekly goals:** students see theirs only on the printed call sheet.
 - **ACT size limit:** the largest ACT file is about 357 KB, against a limit of 380 KB.
 - **Size limit:** the SAT question file is about 103 KB compressed, against a limit of 110 KB. Large additions will need another split in `vite.config.ts`.
@@ -115,6 +123,7 @@ All 52 Algebra 1 activities were then rewritten the same way, because their titl
 - Look at the new work in the signed-in app, on a computer and a phone: SAT 9.4 and the SAT figures, ACT 8.2 and the ACT figures, the SAT hints and solutions, the 38 labs, the "spot the mistake" activities, the Back button, drills and skill progress (including the Recovery and Unit Check "next" buttons), and the new Prealgebra and Algebra 1 questions. These have passed tests but have not been seen there.
 - Look at the lesson pictures there, and start the readiness check online, then try it offline.
 - Also look at the round 4 work there: the placement result, the tutor page and extra time, look-back links, the Quick Checks, and the ACT, Prealgebra and Algebra 1 solutions. On a real iPhone, open ACT 5.5, Prealgebra 6.2, Algebra 1 3.3 and SAT 7.1 to check long math.
+- With iPhone VoiceOver on, listen to one lesson and one practice question that have formulas.
 - The SAT level changes and scoring by question level must go live together. On `fix-plan`, they are together.
 - Pushing to `main` updates the live site. Do it only when the owner explicitly asks.
 

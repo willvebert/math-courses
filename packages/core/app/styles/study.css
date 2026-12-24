@@ -124,7 +124,8 @@
   padding-bottom: 0.65rem;
 }
 
-.desk-tab {
+.desk-tab,
+.desk-nav-tab {
   padding: 0.45rem 0.85rem;
   border-radius: var(--radius-btn);
   border: 1px solid transparent;
@@ -135,7 +136,8 @@
   cursor: pointer;
 }
 
-.desk-tab.active {
+.desk-tab.active,
+.desk-nav-tab.active {
   background: var(--tint-teal);
   color: var(--accent-teal);
   border-color: var(--accent-teal);
