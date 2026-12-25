@@ -174,7 +174,13 @@ Done on a local copy with made-up accounts and its own database.
 - **Tested by code only, not looked at by hand:** most "spot the mistake" activities on a phone, and most new figures and solutions one by one.
 - **No database step is needed.** `migrations/` and `wrangler.toml` match the live version, and the format of saved student progress is unchanged. By the platform spec, one push to `main` rebuilds both the Worker and the Pages site; watch both.
 
-### Before this goes live
+### Live since 2026-12-25
+
+Pushed to `main` as `9f70022`, with the owner's approval. All 121 app files on the live site matched the tested build, the public pages loaded, and the site opened offline in Chrome. The version before it was `69ba0a3`; to go back, run `git revert -m 1 9f70022` on `main` and push, only with the owner's approval. The owner still has to check it signed in and on an iPhone (below).
+
+**Known, not fixed:** in SAT 0.5, the second choice is correct about 63% of the time, because most of the new wrong answers are larger than the right one.
+
+### Checks left for the owner, and rules for the next push
 
 - On a real iPhone, open ACT 5.5, Prealgebra 6.2, Algebra 1 3.3 and SAT 7.1 to check long math. Only the owner can do this.
 - With iPhone VoiceOver on, listen to one lesson and one practice question that have formulas.
