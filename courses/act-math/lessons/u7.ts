@@ -53,7 +53,7 @@ A **normal distribution** has a symmetric bell curve. About $68\%$ of the data l
       prompt: "Heights are normally distributed with mean 66 in and SD 3 in. Find the percent of heights above 69 in. Find the first line that goes wrong.",
       lines: [r`69 = 66 + 1(3) \text{ is } +1\sigma`, r`\text{Within } \pm 1\sigma \text{ is } 68\%`, r`\text{Above } 69 \text{ is } 100\% - 68\% = 32\%`],
       err: 2,
-      reasons: ["32% is the sum of both tails (below 63 and above 69); divide by 2 to get 16% above 69.", "Within ±1σ is 95%, not 68%.", "69 is 2 standard deviations above 66."],
+      reasons: ["32% counts both tails. Only the upper one is above 69.", "69 is 2 standard deviations above 66, so use 95%.", "The 68% is the part above 69, so nothing is subtracted."],
       counter: "By symmetry, 16% lies below 63 and 16% lies above 69 (16% + 68% + 16% = 100%), so above 69 is 16%, not 32%.",
       fixed: r`\text{Above } 69 = \frac{100\% - 68\%}{2} = 16\%`
     },
@@ -103,7 +103,7 @@ A **normal distribution** has a symmetric bell curve. About $68\%$ of the data l
       prompt: "For fitted line y-hat = 3x + 4 and observed point (5, 16), find the residual. Find the first line that goes wrong.",
       lines: [r`\hat{y} = 3(5) + 4 = 19`, r`\text{residual} = 19 - 16 = +3`, "~So the point sits 3 units above the line"],
       err: 1,
-      reasons: ["Residual is Actual minus Predicted (16 - 19 = -3), not Predicted minus Actual; the point sits 3 units BELOW the line.", "The predicted value at x = 5 is 12, not 19.", "Residuals are always positive numbers."],
+      reasons: ["A residual is actual minus predicted.", "The predicted value at x = 5 should be 12, not 19.", "The residual should use x, so it should be 19 - 5."],
       counter: "The observed y is 16 while the line is at 19, so the dot is physically below the line (negative residual, -3).",
       fixed: r`\text{residual} = 16 - 19 = -3\ (\text{3 units below the line})`
     },
@@ -150,8 +150,8 @@ A **normal distribution** has a symmetric bell curve. About $68\%$ of the data l
       prompt: "A gym surveys 500 members who enter on Monday morning and finds 88% exercise daily. A report concludes 88% of city adults exercise daily. Find the first line that goes wrong.",
       lines: ["~500 people is a large sample size", "~88% of surveyed gym members reported exercising daily", "~Therefore, about 88% of all adults in the city exercise daily"],
       err: 2,
-      reasons: ["Surveying only gym members introduces selection bias and cannot generalize to all adults in the city.", "500 people is too small a number to compute a percentage.", "You must divide 88% by 7 days of the week."],
-      counter: "Adults who never visit a gym had a 0% chance of being surveyed, so the sample vastly overstates the city-wide rate.",
+      reasons: ["Gym members do not represent all city adults.", "A sample of 500 people is too small to use.", "The 88% should be divided by the 7 days of the week."],
+      counter: "Adults who never visit a gym had a 0% chance of being surveyed, so 88% describes gym members, not the whole city.",
       fixed: r`\text{Conclusion applies only to Monday-morning gym members, not all city adults}`
     },
     contrast: [
@@ -214,7 +214,7 @@ Without replacement, the denominator drops by 1 on the second draw. The numerato
       prompt: "In a club of 50 members, 20 play chess, and 12 of those chess players also play guitar. Find P(Guitar | Chess). Find the first line that goes wrong.",
       lines: ["~12 members play both chess and guitar", r`P(\text{Guitar} \mid \text{Chess}) = \frac{12}{50}`, r`= 0.24`],
       err: 1,
-      reasons: ["'Given Chess' restricts the denominator to the 20 chess players, giving 12/20 = 0.60 instead of 12/50.", "You should divide 20 by 50 instead.", "You must multiply 12/50 by 20/50."],
+      reasons: ["Only the 20 chess players count here.", "Only the 30 other members count here.", "The 12 should be divided by 12 + 20 = 32."],
       counter: "Out of the 20 chess players, more than half (12 of 20 = 60%) play guitar, so 24% is far too low.",
       fixed: r`P(\text{Guitar} \mid \text{Chess}) = \frac{12}{20} = 0.60`
     },
@@ -267,9 +267,9 @@ Picking a 2-person committee makes them the same group. Use a **combination**, $
     ],
     dbg: {
       prompt: "How many different 3-person committees can be chosen from 6 volunteers? Find the first line that goes wrong.",
-      lines: ["~Pick 1st member (6 ways), 2nd (5 ways), 3rd (4 ways)", r`6 \cdot 5 \cdot 4 = 120 \text{ committees}`],
-      err: 1,
-      reasons: ["Committee seats are identical so order does not matter; divide 120 by 3! = 6 to get C(6, 3) = 20 committees.", "You should add 6 + 5 + 4 = 15 instead of multiplying.", "You must multiply by 3! to get 720."],
+      lines: ["~Pick the 1st member (6 ways), 2nd (5 ways), 3rd (4 ways)", r`6 \cdot 5 \cdot 4 = 120`, "~So there are 120 different committees"],
+      err: 2,
+      reasons: ["The same committee was counted more than once.", "The numbers should be added: 6 + 5 + 4 = 15.", "The 120 should be multiplied by 3! = 6."],
       counter: "The same three people {A, B, C} were counted 3! = 6 times (ABC, ACB, BAC, BCA, CAB, CBA), so 120 / 6 = 20 distinct committees.",
       fixed: r`C(6, 3) = \frac{6 \cdot 5 \cdot 4}{3 \cdot 2 \cdot 1} = 20`
     },

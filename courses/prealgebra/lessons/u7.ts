@@ -12,7 +12,7 @@ export const U7_LESSONS: Record<string, Lesson> = {
       "U1.S4"
     ],
     "whyItMatters": "When students memorize exponent rules as bare slogans (\"add or multiply?\"), the rules collide under pressure and produce classic mistakes like $x^2 \\cdot x^3 = x^6$ or $(3x^4)^2 = 3x^8$. Learning to \"stretch out\" an exponent into repeated multiplication makes every rule obvious—so you can always derive the right answer in 3 seconds.",
-    "intuition": "Stretch it out whenever you hesitate! Look at $x^2 \\cdot x^3$: that is literally $(x \\cdot x) \\cdot (x \\cdot x \\cdot x)$—count them up and you have $5$ copies of $x$, so $x^2 \\cdot x^3 = x^{2+3} = x^5$ (multiplying matching bases ADDS exponents, and the base stays $x$!). Now stretch out $(3x^4)^2$: the outer $2$ makes TWO full copies of everything inside: $(3x^4)(3x^4) = (3 \\cdot 3)(x^4 \\cdot x^4) = 9x^8$. Notice how the front number $3$ gets **squared** ($3^2 = 9$, NOT $3$ and NOT $6$) while the variable exponent multiplies ($4 \\cdot 2 = 8$). And for quotients like $\\frac{x^5}{x^2}$, canceling two $x$s top-and-bottom leaves $x^{5-2} = x^3$.",
+    "intuition": "Stretch it out whenever you hesitate. Look at $x^2 \\cdot x^3$: that is literally $(x \\cdot x) \\cdot (x \\cdot x \\cdot x)$—count them up and you have $5$ copies of $x$, so $x^2 \\cdot x^3 = x^{2+3} = x^5$ (multiplying matching bases ADDS exponents, and the base stays $x$). Now stretch out $(3x^4)^2$: the outer $2$ makes TWO full copies of everything inside: $(3x^4)(3x^4) = (3 \\cdot 3)(x^4 \\cdot x^4) = 9x^8$. Notice how the front number $3$ gets **squared** ($3^2 = 9$, NOT $3$ and NOT $6$) while the variable exponent multiplies ($4 \\cdot 2 = 8$). And for quotients like $\\frac{x^5}{x^2}$, canceling two $x$s top-and-bottom leaves $x^{5-2} = x^3$.",
     "keyRule": {
       "label": "The Three Core Exponent Laws",
       "latex": "x^a \\cdot x^b = x^{a+b}, \\qquad \\frac{x^a}{x^b} = x^{a-b}, \\qquad (cx^a)^b = c^b x^{ab}",
@@ -21,7 +21,7 @@ export const U7_LESSONS: Record<string, Lesson> = {
     "steps": [
       {
         "title": "Keep matching numeric bases unchanged (2³ · 2⁴ = 2⁷, NOT 4⁷)",
-        "body": "When multiplying $2^3 \\cdot 2^4$, you are counting seven copies of $2$—do NOT multiply $2 \\times 2$ to get $4^7$!"
+        "body": "When multiplying $2^3 \\cdot 2^4$, you are counting seven copies of $2$—do NOT multiply $2 \\times 2$ to get $4^7$."
       },
       {
         "title": "Multiply front coefficients normally, ADD matching variable exponents",
@@ -95,13 +95,13 @@ export const U7_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Skipping the front coefficient in power-of-a-product",
-        "text": "The outer exponent $2$ squares BOTH $3$ and $x^4$—leaving $3$ untouched forgets half the product. Test $x = 1$: $(3 \\cdot 1^4)^2 = 3^2 = 9$, whereas $3(1^8) = 3 \\neq 9$!",
+        "text": "The outer exponent $2$ squares BOTH $3$ and $x^4$—leaving $3$ untouched forgets half the product. Test $x = 1$: $(3 \\cdot 1^4)^2 = 3^2 = 9$, whereas $3(1^8) = 3 \\neq 9$.",
         "wrongLatex": "(3x^4)^2 = 3x^8",
         "rightLatex": "(3x^4)^2 = 3^2 x^8 = 9x^8"
       },
       {
         "title": "Multiplying exponents on the product rule",
-        "text": "Multiplying matching bases ADDS exponents ($2 + 3 = 5$); exponents only multiply on a power-of-a-power like $(x^2)^3 = x^6$. Test $x = 2$: $2^2 \\cdot 2^3 = 4 \\cdot 8 = 32 = 2^5$, whereas $2^6 = 64$ (mismatch!).",
+        "text": "Multiplying matching bases ADDS exponents ($2 + 3 = 5$); exponents only multiply on a power-of-a-power like $(x^2)^3 = x^6$. Test $x = 2$: $2^2 \\cdot 2^3 = 4 \\cdot 8 = 32 = 2^5$, whereas $2^6 = 64$ (mismatch).",
         "wrongLatex": "x^2 \\cdot x^3 = x^6",
         "rightLatex": "x^2 \\cdot x^3 = x^5"
       }
@@ -125,19 +125,19 @@ export const U7_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Applied the outer exponent 2 to x⁴ but forgot to square the coefficient 3 (3² = 9)",
+          "label": "The 3 must be squared too. 3² is 9.",
           "correct": true
         },
         {
-          "label": "Multiplied 4 · 2 instead of adding 4 + 2",
+          "label": "4 · 2 should be 4 + 2, so the power is 6.",
           "correct": false
         },
         {
-          "label": "Dropped the parentheses too late",
+          "label": "3 should be doubled, so the front number is 6.",
           "correct": false
         }
       ],
-      "counterexample": "At x = 1: (3 · 1⁴)² = 3² = 9, while 3(1⁸) = 3 (mismatch!).",
+      "counterexample": "At x = 1: (3 · 1⁴)² = 3² = 9, while 3(1⁸) = 3 (mismatch).",
       "fixedLatex": "3^2 \\cdot x^{4 \\cdot 2} = 9x^8"
     },
     "widgets": [],
@@ -264,15 +264,15 @@ export const U7_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Treated the negative exponent as multiplication by −3 instead of the reciprocal 1/2³",
+          "label": "A negative exponent means a reciprocal, not a product.",
           "correct": true
         },
         {
-          "label": "Multiplied −2 · 3 incorrectly",
+          "label": "The minus sign moves to the front, so this is −2³ = −8.",
           "correct": false
         },
         {
-          "label": "Forgot to keep the base 2 positive",
+          "label": "The exponent should be added, so this is 2 + (−3) = −1.",
           "correct": false
         }
       ],
@@ -716,15 +716,15 @@ export const U7_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 2,
       "reasons": [
         {
-          "label": "Shifted the exponent down ($5 \\to 4$) instead of up ($5 \\to 6$) when shrinking $24 \\to 2.4$",
+          "label": "A smaller front number needs a larger power of $10$.",
           "correct": true
         },
         {
-          "label": "Added exponents $2 + 3 = 5$ instead of multiplying $2 \\cdot 3 = 6$",
+          "label": "$10^2 \\cdot 10^3$ should be $10^6$, because $2$ times $3$ is $6$.",
           "correct": false
         },
         {
-          "label": "Multiplied $6 \\cdot 4 = 24$ incorrectly",
+          "label": "$24$ should become $0.24$, because $0.24$ is less than $10$.",
           "correct": false
         }
       ],

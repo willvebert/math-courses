@@ -52,7 +52,7 @@ When every length of a solid is multiplied by $k$, its surface area multiplies b
       prompt: "Find the volume of a cone with radius 4 cm and height 9 cm. Find the first line that goes wrong.",
       lines: [r`V = \pi r^2 h`, r`V = \pi (4)^2 (9)`, r`V = 144\pi\text{ cm}^3`],
       err: 0,
-      reasons: ["A cone holds one-third of the matching cylinder: V = (1/3)πr²h = 48π cm³.", "You should square the height 9 instead of the radius 4.", "The formula uses 2πr instead of πr²."],
+      reasons: ["A cone is one-third of a cylinder, so 1/3 is missing.", "The height should be squared, not the radius.", "The formula should start with 2πr, not πr²."],
       counter: "144π is the full cylinder of radius 4 and height 9; a cone inside that cylinder holds 144π / 3 = 48π cm³.",
       fixed: r`V = \frac{1}{3}\pi(4)^2(9) = 48\pi\text{ cm}^3`
     },
@@ -133,7 +133,7 @@ $\cos^2\theta + \sin^2\theta = 1$`,
       prompt: "In triangle ABC, a = 6, b = 8 and included angle C = 60°. Find c. Find the first line that goes wrong.",
       lines: [r`c^2 = 6^2 + 8^2 - 2(6)(8)\sin 60^\circ`, r`c^2 = 100 - 96(0.866) \approx 16.9`, r`c \approx 4.1`],
       err: 0,
-      reasons: ["The Law of Cosines uses cos C (cos 60° = 0.5), not sin C, giving c² = 100 - 48 = 52.", "The formula adds 2ab cos C instead of subtracting it.", "You must use Law of Sines whenever an angle is 60°."],
+      reasons: ["The formula uses cos C, not sin C.", "The last term should be added, not subtracted.", "The Law of Sines is needed for any 60° angle."],
       counter: "With cos 60° = 0.5, c² = 36 + 64 - 48 = 52, so c ≈ 7.21. A length of 4.1 would make c the shortest side, so C would be the smallest angle. With sides 6, 8 and 4.1, that angle would be less than 60°, so 4.1 cannot be right.",
       fixed: r`c^2 = 6^2 + 8^2 - 2(6)(8)\cos 60^\circ = 52 \Rightarrow c = \sqrt{52}`
     },
@@ -193,9 +193,9 @@ $|B|$ counts how many full cycles fit into $360^\circ$, or $2\pi$ radians. A lar
     ],
     dbg: {
       prompt: "Find the amplitude and period (in radians) of y = 5 cos(2x). Find the first line that goes wrong.",
-      lines: [r`\text{Amplitude} = |5| = 5`, r`\text{Period} = 2\pi \cdot 2 = 4\pi`],
-      err: 1,
-      reasons: ["Period divides 2π by |B|, giving 2π / 2 = π, not 2π times 2.", "Amplitude is 2 and B is 5.", "Cosine has base period π instead of 2π."],
+      lines: [r`y = A\cos(Bx),\quad A = 5,\quad B = 2`, r`\text{Amplitude} = |5| = 5`, r`\text{Period} = 2\pi \cdot 2`, r`\text{Period} = 4\pi`],
+      err: 2,
+      reasons: ["2π should be divided by 2, not multiplied.", "The period should start from π, giving π · 2.", "The period should use the 5, giving 2π · 5."],
       counter: "At x = π, 2x = 2π, so cos(2x) has already finished one full cycle by x = π (period = π, not 4π).",
       fixed: r`\text{Period} = \frac{2\pi}{2} = \pi`
     },
@@ -244,9 +244,9 @@ The dimensions of a **matrix** are always rows × columns. The **determinant** o
     ],
     dbg: {
       prompt: "Find the magnitude of the sum of u = <3, 1> and v = <-3, 4>. Find the first line that goes wrong.",
-      lines: [r`\|\vec{u}\| = \sqrt{10},\quad \|\vec{v}\| = 5`, r`\|\vec{u} + \vec{v}\| = \sqrt{10} + 5`],
-      err: 1,
-      reasons: ["You must add vector components first: u + v = <0, 5>, whose magnitude is √(0² + 5²) = 5.", "The magnitude of v is √(3 + 4) = √7.", "You must subtract the two magnitudes instead of adding."],
+      lines: [r`\|\vec{u}\| = \sqrt{3^2 + 1^2} = \sqrt{10}`, r`\|\vec{v}\| = \sqrt{(-3)^2 + 4^2} = 5`, r`\|\vec{u} + \vec{v}\| = \sqrt{10} + 5`, r`\|\vec{u} + \vec{v}\| \approx 8.16`],
+      err: 2,
+      reasons: ["The vectors should be added before finding a length.", "The magnitude of v should be √(3 + 4), which is √7.", "The two magnitudes should be subtracted, not added."],
       counter: "Adding components gives u + v = <3 + (-3), 1 + 4> = <0, 5>, which has exact magnitude 5, not √10 + 5 ≈ 8.16.",
       fixed: r`\vec{u} + \vec{v} = \langle 0,\ 5 \rangle \implies \|\vec{u} + \vec{v}\| = 5`
     },

@@ -42,18 +42,18 @@ export const U5_LESSONS: Record<string, Lesson> = {
       "title": "Open ○ vs. Closed ● and Variable-on-Right Reading",
       "left": {
         "title": "Strict (<, >) → Open ○",
-        "latex": "x > -2 \\;(\\text{Is } -2 \\text{ included? No!})",
+        "latex": "x > -2 \\;(\\text{Is } -2 \\text{ included? No})",
         "summary": "The circle at $-2$ is open. Test $x = 0$: $0 > -2$ is true, so shade the side with 0."
       },
       "right": {
         "title": "Variable on Right (5 ≥ x)",
-        "latex": "5 \\ge x \\;(\\text{Don't follow the tip!})",
+        "latex": "5 \\ge x \\;(\\text{Don't follow the tip})",
         "summary": "Rewrite it as $x \\le 5$. The circle at 5 is closed. Test $x = 0$: $5 \\ge 0$ is true, so shade the side with 0."
       },
       "steps": [
         {
-          "leftLatex": "x > -2 \\;(\\text{Is } -2 \\text{ included? No!})",
-          "rightLatex": "5 \\ge x \\;(\\text{Don't follow the tip!})",
+          "leftLatex": "x > -2 \\;(\\text{Is } -2 \\text{ included? No})",
+          "rightLatex": "5 \\ge x \\;(\\text{Don't follow the tip})",
           "note": "Left: no equals bar means open circle ○ at −2. Right: x is on the right side."
         },
         {
@@ -278,15 +278,15 @@ export const U5_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Flipped the inequality sign even though both sides were divided by positive +3",
+          "label": "Dividing by positive 3 does not flip the symbol.",
           "correct": true
         },
         {
-          "label": "Computed −12 ÷ 3 incorrectly",
+          "label": "3 should be subtracted, because 3 is positive.",
           "correct": false
         },
         {
-          "label": "Should have subtracted 3 instead of dividing by 3",
+          "label": "−12 ÷ 3 should be 4, because 12 ÷ 3 is 4.",
           "correct": false
         }
       ],
@@ -447,15 +447,15 @@ export const U5_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 3,
       "reasons": [
         {
-          "label": "Divided both sides by negative −2 without flipping < to >",
+          "label": "Dividing by −2 must flip the symbol to >.",
           "correct": true
         },
         {
-          "label": "Distributed −2 across (x + 1) incorrectly",
+          "label": "5 − 2 should be done first, giving 3(x + 1) < 11.",
           "correct": false
         },
         {
-          "label": "Subtracted 3 from 11 incorrectly",
+          "label": "8 ÷ (−2) should be 4, not −4.",
           "correct": false
         }
       ],
@@ -622,16 +622,16 @@ export const U5_LESSONS: Record<string, Lesson> = {
       "U5.S2"
     ],
     "whyItMatters": "Real-world budgets, elevator weight limits, and minimum test-score targets rarely demand an exact equals sign—they set a ceiling or a floor. Translating English boundary words like **\"at most\"** and **\"at least\"** into the exact right symbol ($\\le, <, \\ge, >$) is the key to modeling every inequality word problem accurately.",
-    "intuition": "Two English phrases trick students every year because they sound opposite to the symbol they represent! Look at **\"at most 1,200 lbs\"** on an elevator sign: $1,200$ is the MAXIMUM ceiling, so the load $w$ must be **less than or equal to** $1,200$ ($w \\le 1200$)! Now look at **\"at least 80%\"** to pass a test: $80$ is the MINIMUM floor, so your score $s$ must be **greater than or equal to** $80$ ($s \\ge 80$)! Whenever a boundary phrase feels fuzzy, test the boundary number itself: \"Is hitting the exact limit allowed?\" If yes, add the equals bar ($\\le$ or $\\ge$); if not (*fewer than, exceeds, under, over*), keep it strict ($<$ or $>$).",
+    "intuition": "Two English phrases trick students every year because they sound opposite to the symbol they represent. Look at **\"at most 1,200 lbs\"** on an elevator sign: $1,200$ is the MAXIMUM ceiling, so the load $w$ must be **less than or equal to** $1,200$ ($w \\le 1200$). Now look at **\"at least 80%\"** to pass a test: $80$ is the MINIMUM floor, so your score $s$ must be **greater than or equal to** $80$ ($s \\ge 80$). Whenever a boundary phrase feels fuzzy, test the boundary number itself: \"Is hitting the exact limit allowed?\" If yes, add the equals bar ($\\le$ or $\\ge$); if not (*fewer than, exceeds, under, over*), keep it strict ($<$ or $>$).",
     "keyRule": {
       "label": "Boundary Keyword Dictionary",
       "latex": "\\text{at most / no more than } (\\le) \\quad|\\quad \\text{at least / no fewer than } (\\ge) \\quad|\\quad \\text{fewer than } (<) \\quad|\\quad \\text{exceeds } (>)",
-      "summary": "'At most' sets a ceiling (≤); 'at least' sets a floor (≥). Always test whether the exact boundary number is allowed!"
+      "summary": "'At most' sets a ceiling (≤); 'at least' sets a floor (≥). Always test whether the exact boundary number is allowed."
     },
     "steps": [
       {
         "title": "Ask two questions: Ceiling or Floor? Boundary allowed?",
-        "body": "If the limit is a **ceiling** (cannot go over), use $<$ or $\\le$. If it is a **floor** (must reach or beat), use $>$ or $\\ge$. If hitting the exact limit is legal, include the equals bar!"
+        "body": "If the limit is a **ceiling** (cannot go over), use $<$ or $\\le$. If it is a **floor** (must reach or beat), use $>$ or $\\ge$. If hitting the exact limit is legal, include the equals bar."
       },
       {
         "title": "Build the expression using Unit 4's Start + Rate × x blueprint",
@@ -642,8 +642,8 @@ export const U5_LESSONS: Record<string, Lesson> = {
         "body": "Subtract $12$ ($8s \\le 48$) and divide by $8$ ($s \\le 6$)."
       },
       {
-        "title": "Interpret whole-number limits carefully!",
-        "body": "If you can buy $s \\le 6.75$ shirts, you CANNOT buy $7$ shirts without blowing the budget—round DOWN to at most $6$ whole shirts! If you need $x \\ge 4.2$ hours to hit a savings goal, round UP to at least $5$ whole hours."
+        "title": "Interpret whole-number limits carefully",
+        "body": "If you can buy $s \\le 6.75$ shirts, you CANNOT buy $7$ shirts without blowing the budget—round DOWN to at most $6$ whole shirts. If you need $x \\ge 4.2$ hours to hit a savings goal, round UP to at least $5$ whole hours."
       }
     ],
     "microLabId": null,
@@ -664,7 +664,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
         {
           "leftLatex": "\\text{\"Elevator holds at most 1,200 lbs\"}",
           "rightLatex": "\\text{\"Need at least 80 to pass\"}",
-          "note": "Ask: can you go ABOVE 1,200? No (ceiling)! Can you score ABOVE 80? Yes (floor)!"
+          "note": "Ask: can you go ABOVE 1,200? No (ceiling). Can you score ABOVE 80? Yes (floor)."
         },
         {
           "leftLatex": "w \\le 1200",
@@ -695,7 +695,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
           },
           {
             "latex": "\\text{At most } 8 \\text{ whole tubes}",
-            "annotation": "9 tubes would cost 13 + 54 = $67 (over budget!), while 8 tubes cost 13 + 48 = $61 ≤ $65 ✓."
+            "annotation": "9 tubes would cost 13 + 54 = $67 (over budget), while 8 tubes cost 13 + 48 = $61 ≤ $65 ✓."
           }
         ]
       },
@@ -719,13 +719,13 @@ export const U5_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Swapping 'at most' (≤) and 'at least' (≥)",
-        "text": "\"At most\" names the MAXIMUM ceiling—nothing over $1,200$ is allowed, so $w$ must be LESS than or equal to $1,200$. Test $w = 2000$: does a $2,000$-lb load obey \"at most $1,200$ lbs\"? Definitely NOT! Test $w = 900$: $900 \\le 1200\\;\\checkmark$.",
+        "text": "\"At most\" names the MAXIMUM ceiling—nothing over $1,200$ is allowed, so $w$ must be LESS than or equal to $1,200$. Test $w = 2000$: does a $2,000$-lb load obey \"at most $1,200$ lbs\"? Definitely NOT. Test $w = 900$: $900 \\le 1200\\;\\checkmark$.",
         "wrongLatex": "\\text{\"at most 1,200\"} \\to w \\ge 1200",
         "rightLatex": "\\text{\"at most 1,200\"} \\to w \\le 1200"
       },
       {
         "title": "Dropping the equals bar on 'at most' or 'no more than'",
-        "text": "Hitting $50$ is NOT \"more than $50$\"—so $50$ itself IS allowed and needs the equals bar ($\\le$). Test $x = 50$: is $50$ \"no more than $50$\"? Yes! So $50$ must satisfy the inequality ($50 \\le 50\\;\\checkmark$).",
+        "text": "Hitting $50$ is NOT \"more than $50$\"—so $50$ itself IS allowed and needs the equals bar ($\\le$). Test $x = 50$: is $50$ \"no more than $50$\"? Yes. So $50$ must satisfy the inequality ($50 \\le 50\\;\\checkmark$).",
         "wrongLatex": "\\text{\"no more than 50\"} \\to x < 50",
         "rightLatex": "\\text{\"no more than 50\"} \\to x \\le 50"
       }

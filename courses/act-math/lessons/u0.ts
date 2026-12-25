@@ -100,7 +100,7 @@ The plan finds the smallest number of questions you need to work on. Spend your 
       prompt: "A student checks whether (x + 1)² equals x² + 1 by plugging in a number. Find the first line that goes wrong.",
       lines: [r`x = 0`, r`(x+1)^2 = 1`, r`x^2 + 1 = 1`, "~They match, so the two expressions are equal"],
       err: 3,
-      reasons: ["One test value of 0 can make different expressions agree; a second value such as 2 is needed.", "The expression (x + 1)² should be evaluated before squaring.", "Plugging in numbers never works for checking equivalence."],
+      reasons: ["Values can match at x = 0 by chance. Try another number.", "Plugging in numbers can never show that two expressions differ.", "(x + 1)² at x = 0 is 0, so the two sides do not match."],
       counter: "At x = 2, (x + 1)² is 9 but x² + 1 is 5, so the two expressions are not equal even though they matched at x = 0.",
       fixed: r`x=2:\ (x+1)^2 = 9 \neq 5 = x^2 + 1`
     },
@@ -147,7 +147,7 @@ The plan finds the smallest number of questions you need to work on. Spend your 
       prompt: "A gym charges $30 to join plus $12 per month. After how many months does the total reach $150? Find the first line that goes wrong.",
       lines: [r`30 + 12m = 150`, r`12m = 180`, r`m = 15`],
       err: 1,
-      reasons: ["The 30 should be subtracted from 150, not added: 12m = 120.", "The equation should have been 12 + 30m = 150.", "The answer should be divided by 30."],
+      reasons: ["The 30 should be subtracted from 150, not added.", "The equation should be 12 + 30m = 150, not 30 + 12m.", "The 12 should be subtracted from 150, not the 30."],
       counter: "With m = 15 the cost is 30 + 12(15) = 210, which is more than 150, so the answer does not fit the story.",
       fixed: r`12m = 120 \Rightarrow m = 10`
     },
@@ -182,9 +182,9 @@ The plan finds the smallest number of questions you need to work on. Spend your 
     ],
     dbg: {
       prompt: "A student types sin(30) for sin 30° and reads the screen. Find the first line that goes wrong.",
-      lines: ["~Type sin(30) without checking the mode", r`\sin(30) = -0.988`, "~So the sine of 30 degrees is about -0.988"],
-      err: 0,
-      reasons: ["The mode was not checked; the calculator may be in radians, where sin(30) is -0.988.", "Sine of an angle can never be negative.", "The angle should be typed as 30π/180 on every calculator."],
+      lines: ["~Type sin(30) on the calculator", "~The screen shows -0.988", "~So the sine of 30 degrees is about -0.988"],
+      err: 2,
+      reasons: ["The calculator was in radian mode, not degree mode.", "The sine of an angle can never be a negative number.", "The angle should be typed as 30π/180 on every calculator."],
       counter: "In radian mode sin(30) is about -0.988, but sin 30° is 0.5, so the mode changes the answer.",
       fixed: r`\text{degrees mode: } \sin(30) = 0.5`
     },

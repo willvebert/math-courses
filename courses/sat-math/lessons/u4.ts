@@ -22,7 +22,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       ["The formula", r`What is the larger solution of $2x^2 - 3x - 4 = 0$, to the nearest hundredth?`, [["Identify $a = 2$, $b = -3$, $c = -4$."], ["Substitute.", r`x = \frac{3 \pm \sqrt{9 + 32}}{4} = \frac{3 \pm \sqrt{41}}{4}`], ["The larger value is $\\frac{3 + 6.403}{4} \\approx 2.35$."]]]
     ],
     traps: [["Reading the factor's sign backward", r`$(x-2)(x-3)=0$ gives $x=2$ and $x=3$, not $-2$ and $-3$.`, r`x=-2,\ x=-3`, r`x=2,\ x=3`]],
-    dbg: { prompt: "Find the first wrong line.", lines: [r`x^2-5x+6=0`, r`(x+2)(x+3)=0`, r`x=-2\ \text{or}\ x=-3`], err: 1, reasons: ["The factor signs must match the middle term: -2 and -3 multiply to 6 and add to -5", "The equation should be set to 1", "6 cannot be factored"], counter: "At x = -2 the original expression is 4 + 10 + 6 = 20, not 0.", fixed: r`(x-2)(x-3)=0` },
+    dbg: { prompt: "Find the first wrong line.", lines: [r`x^2-5x+6=0`, r`(x+2)(x+3)=0`, r`x=-2\ \text{or}\ x=-3`], err: 1, reasons: ["-2 and -3 are needed: their sum is -5", "-1 and 6 are needed: their sum is 5", "-6 and 1 are needed: their sum is -5"], counter: "At x = -2 the original expression is 4 + 10 + 6 = 20, not 0.", fixed: r`(x-2)(x-3)=0` },
     contrast: ["Three solving tools", "Factor", r`(x-2)(x-3)=0`, "Fast when two nice numbers exist.", "Formula or graph", r`x=\tfrac{-b\pm\sqrt{b^2-4ac}}{2a}`, "Always works; use when factoring is not obvious."]
   }),
 
@@ -43,7 +43,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       ["Reading the zeros", r`The function $g(x) = 2(x - 1)(x + 5)$ crosses the x-axis at which two points? What is its y-intercept?`, [["Zeros come from each factor: $x = 1$ and $x = -5$."], ["The y-intercept is $g(0) = 2(-1)(5) = -10$."]]]
     ],
     traps: [["Reading the wrong sign in vertex form", r`$(x+2)^2-3$ has vertex $(-2,-3)$, not $(2,-3)$.`, r`(x+2)^2-3:\ (2,-3)`, r`(x+2)^2-3:\ (-2,-3)`]],
-    dbg: { prompt: "Find the first wrong line.", lines: [r`x^2-6x+5`, r`x^2-6x+9+5`, r`(x-3)^2+5`], err: 1, reasons: ["Adding 9 without subtracting 9 changes the expression", "6 should be halved to 6", "5 should be removed"], counter: "At x = 0 the original is 5, but (0 - 3)^2 + 5 = 14.", fixed: r`(x-3)^2-4` },
+    dbg: { prompt: "Find the first wrong line.", lines: [r`x^2-6x+5`, r`x^2-6x+9+5`, r`(x-3)^2+5`], err: 1, reasons: ["9 was added but never subtracted", "Half of 6 is 3, so 3 should be added", "The 9 should replace the 5, not join it"], counter: "At x = 0 the original is 5, but (0 - 3)^2 + 5 = 14.", fixed: r`(x-3)^2-4` },
     contrast: ["Which form shows what", "Factored", r`a(x-p)(x-q)`, "Zeros at p and q.", "Vertex", r`a(x-h)^2+k`, "Turning point at (h, k)."]
   }),
 
@@ -63,7 +63,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       ["Finding a missing constant", r`The solutions of $x^2 - 8x + k = 0$ have product 15. What is $k$?`, [["The product is $c/a = k/1$, so $k = 15$."], ["Check: $x^2 - 8x + 15 = (x-3)(x-5)$, roots 3 and 5, with product 15."]]]
     ],
     traps: [["Dropping the negative", r`The sum of the roots is $-b/a$. For $x^2-8x+15$, the sum is $+8$.`, r`\text{sum}=b/a=-8`, r`\text{sum}=-b/a=8`]],
-    dbg: { prompt: "Find the first wrong line for the sum of the solutions of 3x^2 - 12x + 7 = 0.", lines: [r`a=3,\ b=-12`, r`\text{sum}=\tfrac{b}{a}=-4`], err: 1, reasons: ["The sum is -b/a, not b/a", "The sum should use c", "The sum is b times a"], counter: "The roots are (12 +- sqrt(144 - 84))/6, and they add to 24/6 = 4, not -4.", fixed: r`\text{sum}=-\tfrac{b}{a}=4` },
+    dbg: { prompt: "Find the first wrong line for the sum of the solutions of 3x^2 - 12x + 7 = 0.", lines: [r`a=3,\ b=-12,\ c=7`, r`\text{sum}=\tfrac{b}{a}`, r`\text{sum}=\tfrac{-12}{3}`, r`\text{sum}=-4`], err: 1, reasons: ["The sum is -b/a, not b/a", "The sum is c/a, so it should be 7/3", "The sum is b times a, so it should be -36"], counter: "The roots are (12 +- sqrt(144 - 84))/6, and they add to 24/6 = 4, not -4.", fixed: r`\text{sum}=-\tfrac{b}{a}=4` },
     contrast: ["Two readings of a quadratic", "Sum of roots", r`-\tfrac{b}{a}`, "Uses the x coefficient.", "Product of roots", r`\tfrac{c}{a}`, "Uses the constant."]
   }),
 
@@ -84,7 +84,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       ["One solution", r`For what positive value of $k$ does $x^2 + kx + 9 = 0$ have exactly one solution?`, [["$D = k^2 - 36 = 0$."], ["So $k = \\pm 6$, and the positive value is 6."], ["Check: $x^2 + 6x + 9 = (x + 3)^2$, a single root at $-3$."], ["Desmos path: add a slider for k and watch the parabola touch the axis."]]]
     ],
     traps: [["Forgetting the sign of b squared", r`$b^2$ is positive even when $b$ is negative.`, r`D=(-4)^2\to-16`, r`D=(-4)^2=16`]],
-    dbg: { prompt: "Find the first wrong line for x^2 + kx + 9 = 0 having one solution.", lines: [r`D=k^2-4(1)(9)`, r`k^2-36=0`, r`k=6`], err: 2, reasons: ["Squaring gives both 6 and -6; the sign requested must be read from the question", "k^2 - 36 should be k - 36", "D should be 1"], counter: "k = -6 also works: x^2 - 6x + 9 = (x - 3)^2 has exactly one solution.", fixed: r`k=\pm6` }
+    dbg: { prompt: "For which values of k does x^2 + kx + 9 = 0 have exactly one real solution? Find the first wrong line.", lines: [r`D=k^2-4(1)(9)`, r`k^2-36=0`, r`k=6`], err: 2, reasons: ["k = -6 also makes k^2 equal 36", "k^2 should equal 9, so k should be 3", "k should be 18, because half of 36 is 18"], counter: "k = -6 also works: x^2 - 6x + 9 = (x - 3)^2 has exactly one solution.", fixed: r`k=\pm6` }
   }),
 
   "U4.S5": lesson({
@@ -128,7 +128,7 @@ When the x-values are equally spaced, you can also find the pattern by hand, bec
       ["Regression", r`The points $(1, 4)$, $(2, 9)$, $(3, 16)$ lie on $y = ax^2 + bx + c$. What is $a + b + c$?`, [["Desmos path: table with those points, then `y1~a*x1^2+b*x1+c`. You get $a = 1$, $b = 2$, $c = 1$."], ["Check with $x = 2$: $4 + 4 + 1 = 9$."], ["Residual 0 confirms the fit. $a + b + c = 4$, which is also $f(1)$."]]]
     ],
     traps: [["Trusting a fit with nonzero residual", r`A perfect parabola through three points has zero residual. A nonzero value means a typo in the table.`, r`R^2\neq 1\ \text{accepted}`, r`\text{check the table}`]],
-    dbg: { prompt: "Find the first wrong line.", lines: [r`f(0)=3,\ f(1)=6,\ f(2)=13`, r`\text{differences: }3,\ 7`, r`\text{next difference }7+3=10`], err: 2, reasons: ["The second difference is 4, so the next difference is 7 + 4 = 11", "The differences should be 6 and 13", "The next value should be 13 times 2"], counter: "With f(x) = 2x^2 + x + 3, f(3) = 24, and 13 + 10 = 23 is not that.", fixed: r`13+11=24` }
+    dbg: { prompt: "A quadratic function has f(0) = 3, f(1) = 6 and f(2) = 13. What is f(3)? Find the first wrong line.", lines: [r`f(0)=3,\ f(1)=6,\ f(2)=13`, r`\text{differences: }3,\ 7`, r`\text{next difference: }7+3=10`, "f(3)=13+10=23"], err: 2, reasons: ["The differences go up by 4, so use 7 + 4", "The next difference should double, so use 7 + 7", "The next difference stays the same, so use 7"], counter: "With f(x) = 2x^2 + x + 3, f(3) = 24, and 13 + 10 = 23 is not that.", fixed: r`13+11=24` }
   }),
 
   "U4.S7": lesson({

@@ -25,7 +25,7 @@ The angles inside a triangle add to $180^\circ$. Inside a polygon with $n$ sides
       ["Polygon", r`What is the sum of the interior angles of a hexagon?`, [["A hexagon has $n = 6$ sides."], ["$180(6 - 2) = 720$."], ["The sum is $720^\\circ$. Each angle of a regular hexagon is $720/6 = 120^\\circ$."]]]
     ],
     traps: [["Using 360 for a triangle", r`A triangle's angles add to 180, not 360.`, r`50+60+x=360`, r`50+60+x=180`]],
-    dbg: { prompt: "Find the first wrong line for a triangle with angles 50 and 60.", lines: [r`50+60+x=360`, r`x=250`], err: 0, reasons: ["The angles in a triangle add to 180, not 360", "The angles should be multiplied", "x should equal 50"], counter: "A triangle cannot have an angle of 250 degrees.", fixed: r`50+60+x=180\Rightarrow x=70` },
+    dbg: { prompt: "A triangle has angles of 50, 60 and x degrees. Find the first wrong line.", lines: ["50+60+x=360", "110+x=360", "x=250"], err: 0, reasons: ["A triangle's angles add to 180, not 360", "The angles 50 and 60 should be multiplied", "x should equal 110, the sum of the other two"], counter: "A triangle cannot have an angle of 250 degrees.", fixed: r`50+60+x=180\Rightarrow x=70` },
     contrast: ["Two angle sums", "Triangle", r`180^\circ`, "Three angles on the inside.", "Polygon with n sides", r`180(n-2)^\circ`, "Split into n - 2 triangles."]
   }),
 
@@ -50,7 +50,7 @@ Match sides by position, such as shortest to shortest, so the proportion compare
       ["Altitude to the hypotenuse", r`In right triangle $ABC$, the altitude from the right angle divides the hypotenuse into pieces of length 4 and 9. How long is the altitude?`, [["The altitude makes two smaller right triangles. Both are similar to the large one, because each shares an acute angle with it. So they are similar to each other."], ["In one small triangle, the altitude $h$ is the long leg and 4 is the short leg. In the other, 9 is the long leg and $h$ is the short leg. Match long to short.", r`\frac{h}{4} = \frac{9}{h}`], ["Cross multiply: $h^2 = 36$, so $h = 6$. Check: $6/4$ and $9/6$ both equal 1.5."]]]
     ],
     traps: [["Scaling area by k", r`If lengths triple, the area is multiplied by 9, not 3.`, r`4\times3=12`, r`4\times9=36`]],
-    dbg: { prompt: "Find the first wrong line: lengths are tripled, original area 4.", lines: [r`k=3`, r`\text{new area}=4\times3`, r`=12`], err: 1, reasons: ["Area scales by k squared, so multiply by 9", "The area should be divided by 3", "k should be 4"], counter: "A triangle with tripled sides covers 9 copies of the original, which is 36.", fixed: r`4\times9=36` },
+    dbg: { prompt: "Find the first wrong line: lengths are tripled, original area 4.", lines: [r`k=3`, r`\text{new area}=4\times3`, r`=12`], err: 1, reasons: ["Area scales by 3 squared, which is 9", "Area scales by 2 times 3, which is 6", "Area stays at 4, because the shape is the same"], counter: "A triangle with tripled sides covers 9 copies of the original, which is 36.", fixed: r`4\times9=36` },
     contrast: ["Lengths versus areas", "Lengths", r`\times k`, "Every side multiplies by k.", "Areas", r`\times k^2`, "Area multiplies by k squared."]
   }),
 
@@ -97,7 +97,7 @@ A composite figure splits into pieces whose areas add.`,
       ["Cofunction", r`If $\sin 37^\circ \approx 0.6018$, what is $\cos 53^\circ$?`, [["The angles are complements: $37 + 53 = 90$."], ["So $\\cos 53^\\circ = \\sin 37^\\circ \\approx 0.6018$."], ["Desmos path: set the calculator to Degrees first, then type both (Hack Card H14A)."]]]
     ],
     traps: [["Swapping opposite and adjacent", r`The opposite side depends on the angle chosen. Re-label the sides when you change angles.`, r`\sin A=\tfrac{4}{5}`, r`\sin A=\tfrac{3}{5}`]],
-    dbg: { prompt: "Find the first wrong line: angle A is opposite the side of length 3 in a 3-4-5 triangle.", lines: [r`\sin A=\tfrac{\text{adjacent}}{\text{hypotenuse}}`, r`=\tfrac{4}{5}`], err: 0, reasons: ["Sine is opposite over hypotenuse", "Sine uses the two legs", "The hypotenuse should be 3"], counter: "Opposite over hypotenuse gives 3/5, which matches cos of the other acute angle.", fixed: r`\sin A=\tfrac{3}{5}` }
+    dbg: { prompt: "In a 3-4-5 right triangle, angle A is opposite the side of length 3. What is sin A? Find the first wrong line.", lines: ["~Opposite A is 3, next to A is 4, and the hypotenuse is 5", r`\sin A=\tfrac{\text{adjacent}}{\text{hypotenuse}}`, r`\sin A=\tfrac{4}{5}`], err: 1, reasons: ["Sine is opposite over hypotenuse", "Sine is opposite over adjacent", "Sine is hypotenuse over opposite"], counter: "Opposite over hypotenuse gives 3/5, which matches cos of the other acute angle.", fixed: r`\sin A=\tfrac{3}{5}` }
   }),
 
   "U8.S5": lesson({
@@ -136,7 +136,7 @@ A calculator has two **angle modes**, degrees and radians. The mode must match t
       ["The mode trap", r`What is $\sin 30$ when 30 is an angle in degrees?`, [["In Degrees mode, $\\sin 30^\\circ = 0.5$."], ["In Radians mode, the calculator reads 30 as 30 radians and shows about $-0.988$."], ["Check the mode first (this is the Desmos DEG/RAD trap)."]]]
     ],
     traps: [["Leaving the calculator in the wrong mode", r`$\sin 30$ is $0.5$ in degrees but about $-0.988$ in radians.`, r`\sin 30=-0.988\ (\text{radian mode})`, r`\sin 30^\circ=0.5`]],
-    dbg: { prompt: "Find the first wrong line: sin 30 degrees in a calculator.", lines: ["~Type sin(30)", "~The display shows -0.988", "~So sin 30 degrees is about -0.988"], err: 2, reasons: ["The calculator was in Radians mode, so it computed sin of 30 radians", "A sine cannot be 0.5", "30 should be typed as 0.30"], counter: "In a right triangle, a 30 degree angle opposite the short side has sine 1/2, which is positive.", fixed: r`\text{switch to Degrees: }0.5` },
+    dbg: { prompt: "Find the first wrong line: sin 30 degrees in a calculator.", lines: ["~Type sin(30)", "~The display shows -0.988", "~So sin 30 degrees is about -0.988"], err: 2, reasons: ["The calculator was in Radians mode", "The 30 should be typed as 0.30, a decimal", "The screen should be read as +0.988"], counter: "The sine of 30 degrees is 1/2, which is positive. In Radians mode, the calculator found the sine of 30 radians instead.", fixed: r`\text{switch to Degrees: }0.5` },
     contrast: ["Two units", "Degrees", r`30^\circ`, "Calculator in Degrees mode.", "Radians", r`\tfrac{\pi}{6}`, "Calculator in Radians mode."]
   })
 };

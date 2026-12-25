@@ -175,7 +175,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
     whyItMatters:
       "Medical test accuracy, survey analysis, and marketing conversion rates all live inside two-way frequency tables. Identifying the exact denominator—grand total vs. row total vs. column total—is the entire secret to conditional relative frequency.",
     intuition:
-      "A two-way table counts two categorical variables at once. Joint relative frequencies divide a cell by the GRAND TOTAL (all participants). Conditional relative frequencies zoom in on ONLY ONE subgroup—signaled by words like 'Given that...', 'Of the students who...', or 'Among those who...'. That condition immediately locks your denominator to that single ROW total or COLUMN total! Notice that $P(A \\mid B)$ and $P(B \\mid A)$ share the exact same intersection cell on top, yet divide by DIFFERENT totals on the bottom!",
+      "A two-way table counts two categorical variables at once. Joint relative frequencies divide a cell by the GRAND TOTAL (all participants). Conditional relative frequencies zoom in on ONLY ONE subgroup—signaled by words like 'Given that...', 'Of the students who...', or 'Among those who...'. That condition immediately locks your denominator to that single ROW total or COLUMN total. Notice that $P(A \\mid B)$ and $P(B \\mid A)$ share the exact same intersection cell on top, yet divide by DIFFERENT totals on the bottom.",
     keyRule: {
       label: "Conditional Relative Frequency Formula",
       latex: r`P(A \mid B) = \frac{\text{Count}(A \text{ and } B)}{\text{Total}(B)}`,
@@ -329,7 +329,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
     whyItMatters:
       "Numbers alone—even a high correlation $r = 0.92$—can fool you twice: a curved relationship can still yield a large $r$, and observational correlations can trick people into false cause-and-effect headlines. Residual plots and lurking-variable checks are your scientific lie detectors.",
     intuition:
-      "A residual plot zooms in on the errors $e = y - \\hat{y}$ across $x$. If a linear model truly fits the data, the errors should look like random static scattered evenly above and below $e = 0$ with NO visible pattern. If the residual plot forms a clean U-shape, arch, or curve, a straight line is the WRONG model (try quadratic or exponential instead!). Separately, the correlation coefficient $r \\in [-1, 1]$ measures ONLY the strength and direction of a LINEAR association—never causation! Always hunt for a lurking third variable (like hot weather driving both ice-cream sales and sunburns) before claiming cause and effect.",
+      "A residual plot zooms in on the errors $e = y - \\hat{y}$ across $x$. If a linear model truly fits the data, the errors should look like random static scattered evenly above and below $e = 0$ with NO visible pattern. If the residual plot forms a clean U-shape, arch, or curve, a straight line is the WRONG model (try quadratic or exponential instead). Separately, the correlation coefficient $r \\in [-1, 1]$ measures ONLY the strength and direction of a LINEAR association—never causation. Always hunt for a lurking third variable (like hot weather driving both ice-cream sales and sunburns) before claiming cause and effect.",
     keyRule: {
       label: "Residual Plot Test & Correlation Boundary",
       latex: r`\text{Random band around } 0 \Rightarrow \text{Linear OK}; \quad \text{Curved residuals} \Rightarrow \text{Nonlinear}; \quad -1 \le r \le 1`,

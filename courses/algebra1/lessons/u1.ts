@@ -256,7 +256,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
     whyItMatters:
       "Equations become genuinely useful when you can translate a real-world pricing plan, budget constraint, or travel rate into math and interpret what each number means. Mastering the distinction between slope-intercept models and standard-form models eliminates guessing on word problems.",
     intuition:
-      "Linear word problems fall into two clean structural families. Whenever a story gives a one-time starting value plus a repeated rate per unit (words like 'per hour', 'each month', 'flat deposit'), use slope-intercept form $y = mx + b$ where $m$ is the per-unit rate and $b$ is the fixed start. Whenever a story combines two different items with unit prices adding up to a fixed budget or total (no dependent output variable), use standard form $Ax + By = C$. Always check units: multiplying $(\\text{dollars/hour}) \\times (\\text{hours})$ yields dollars!",
+      "Linear word problems fall into two clean structural families. Whenever a story gives a one-time starting value plus a repeated rate per unit (words like 'per hour', 'each month', 'flat deposit'), use slope-intercept form $y = mx + b$ where $m$ is the per-unit rate and $b$ is the fixed start. Whenever a story combines two different items with unit prices adding up to a fixed budget or total (no dependent output variable), use standard form $Ax + By = C$. Always check units: multiplying $(\\text{dollars/hour}) \\times (\\text{hours})$ yields dollars.",
     keyRule: {
       label: "Two Linear Modeling Templates",
       latex: r`\text{Start + Rate: } y = mx + b \qquad \text{Two-Item Budget: } Ax + By = C`,

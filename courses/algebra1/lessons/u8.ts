@@ -332,7 +332,7 @@ export const U8_LESSONS: Record<string, Lesson> = {
     whyItMatters:
       "The Distance and Midpoint formulas connect radical algebra directly to the coordinate plane, laying a rock-solid bridge into Geometry and coordinate proofs. Radical physics formulas like free-fall time $t = \\sqrt{h/16}$ also show square roots modeling gravity and speed.",
     intuition:
-      "Do not memorize the Distance Formula as random symbols—it is literally the Pythagorean Theorem $a^2 + b^2 = c^2$ drawn on a grid! The horizontal leg is $\\Delta x = x_2 - x_1$, the vertical leg is $\\Delta y = y_2 - y_1$, and the diagonal distance is $d = \\sqrt{(\\Delta x)^2 + (\\Delta y)^2}$. Because you square both differences, distance is ALWAYS positive. Meanwhile, the Midpoint simply AVERAGES the two $x$-values and AVERAGES the two $y$-values—remember: Distance SUBTRACTS coordinates; Midpoint ADDS coordinates and divides by 2!",
+      "Do not memorize the Distance Formula as random symbols—it is literally the Pythagorean Theorem $a^2 + b^2 = c^2$ drawn on a grid. The horizontal leg is $\\Delta x = x_2 - x_1$, the vertical leg is $\\Delta y = y_2 - y_1$, and the diagonal distance is $d = \\sqrt{(\\Delta x)^2 + (\\Delta y)^2}$. Because you square both differences, distance is ALWAYS positive. Meanwhile, the Midpoint simply AVERAGES the two $x$-values and AVERAGES the two $y$-values—remember: Distance SUBTRACTS coordinates; Midpoint ADDS coordinates and divides by 2.",
     keyRule: {
       label: "Distance & Midpoint Formulas",
       latex: r`d = \sqrt{(x_2 - x_1)^2 + (y_2 - y_1)^2}, \qquad M = \left(\frac{x_1 + x_2}{2},\; \frac{y_1 + y_2}{2}\right)`,

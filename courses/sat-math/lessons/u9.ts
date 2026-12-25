@@ -22,7 +22,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
       ["Writing the equation", r`A circle has center $(-2, 5)$ and radius 3. Which equation describes it?`, [["Flip the signs of the center."], ["Square the radius.", r`(x + 2)^2 + (y - 5)^2 = 9`]]]
     ],
     traps: [["Reading the radius as the right side", r`If the right side is 16, the radius is 4, not 16.`, r`r=16`, r`r=\sqrt{16}=4`]],
-    dbg: { prompt: "Find the first wrong line.", lines: [r`x^2+y^2-6x+8y=-9`, r`(x-3)^2+(y+4)^2=-9`, r`\text{no real circle}`], err: 1, reasons: ["Completing the square added 9 and 16 to the left, so the right side must also grow", "The signs inside the brackets are wrong", "-9 should be 9"], counter: "Expanding (x - 3)^2 + (y + 4)^2 gives x^2 + y^2 - 6x + 8y + 25, which is 25 more than the original left side.", fixed: r`(x-3)^2+(y+4)^2=16` },
+    dbg: { prompt: "Find the first wrong line.", lines: [r`x^2+y^2-6x+8y=-9`, r`(x-3)^2+(y+4)^2=-9`, r`\text{no real circle}`], err: 1, reasons: ["9 and 16 must be added on the right too", "The signs inside both parentheses are reversed", "The right side should be 9, because a radius is positive"], counter: "Expanding (x - 3)^2 + (y + 4)^2 gives x^2 + y^2 - 6x + 8y + 25, which is 25 more than the original left side.", fixed: r`(x-3)^2+(y+4)^2=16` },
     refresher: "REF.QUAD_TOOLKIT"
   }),
 
@@ -47,7 +47,7 @@ A **tangent line** touches the circle at one point. It is perpendicular to the r
       ["Tangent line", r`A circle has center $O$ and radius 5. Line $PT$ is tangent to the circle at $T$, and $OP = 13$. How long is segment $PT$?`, [["The radius $OT$ is perpendicular to the tangent at $T$, so triangle $OTP$ has a right angle at $T$. The hypotenuse is $OP = 13$."], ["Use the Pythagorean theorem.", r`PT^2 = 13^2 - 5^2 = 169 - 25 = 144`], ["So $PT = 12$. This is a 5-12-13 triangle."]]]
     ],
     traps: [["Using the central angle for an inscribed angle", r`An inscribed angle is half the central angle on the same arc.`, r`100^\circ`, r`50^\circ`]],
-    dbg: { prompt: "Find the first wrong line for an arc of 60 degrees in a circle of radius 6.", lines: [r`\text{arc}=60\cdot2\pi\cdot6`, r`=720\pi`], err: 0, reasons: ["The angle must become the fraction 60/360 first", "The radius should be squared", "The circumference is pi r"], counter: "An arc cannot be longer than the whole circumference, 12 pi, and 720 pi is far larger.", fixed: r`\tfrac{60}{360}\cdot2\pi\cdot6=2\pi` },
+    dbg: { prompt: "Find the first wrong line for an arc of 60 degrees in a circle of radius 6.", lines: [r`\text{circumference}=2\pi\cdot6=12\pi`, r`\text{arc}=60\cdot12\pi`, r`\text{arc}=720\pi`], err: 1, reasons: ["The angle must become the fraction 60/360 first", "The radius should be squared first, giving 36", "The circumference should be 6 pi, not 12 pi"], counter: "An arc cannot be longer than the whole circumference, 12 pi, and 720 pi is far larger.", fixed: r`\tfrac{60}{360}\cdot2\pi\cdot6=2\pi` },
     contrast: ["Arc versus sector", "Arc length", r`\tfrac{\theta}{360}\cdot2\pi r`, "A piece of the circumference.", "Sector area", r`\tfrac{\theta}{360}\cdot\pi r^2`, "A piece of the area."]
   }),
 
@@ -86,7 +86,7 @@ Here the **scale factor** $k$ is 2, and $4 = 2^2$ and $8 = 2^3$. For any solid, 
       fiveStep("Scale model", r`A scale model of a building is 1/5 the height of the real building, and its volume is 200 cubic centimeters. What is the volume of the real building in cubic centimeters?`, "The target is the real building's volume.", "The scale from model to real is 5, and the model's volume is 200.", r`Try the length: the real building is 5 times as tall, and volume scales with the cube of the lengths.`, [r`Multiply by $5^3 = 125$.`, r`200 \times 125 = 25{,}000`], r`The real volume is 25,000 cubic centimeters. Multiplying by 5 would give only 1,000, which ignores that volume has three dimensions.`)
     ],
     traps: [["Using the diameter as the radius", r`A cylinder with diameter 8 has radius 4, so $r^2 = 16$, not 64.`, r`\pi(8)^2h`, r`\pi(4)^2h`]],
-    dbg: { prompt: "Find the first wrong line for a square pyramid with base side 6 and height 4: the slant height.", lines: [r`\text{slant}=\sqrt{6^2+4^2}`, r`=\sqrt{52}`], err: 0, reasons: ["The base of the right triangle is half the side, 3, not 6", "The height should be added to 6", "The slant height equals the height"], counter: "With half the base 3 and height 4, the slant height is 5, a clean 3-4-5 triangle.", fixed: r`\sqrt{3^2+4^2}=5` }
+    dbg: { prompt: "Find the first wrong line for a square pyramid with base side 6 and height 4: the slant height.", lines: [r`\text{slant}^2=6^2+4^2`, r`\text{slant}^2=36+16=52`, r`\text{slant}=\sqrt{52}`], err: 0, reasons: ["The leg should be half of 6, which is 3", "The 6 and 4 should be added before squaring", "The slant height is the same as the height, 4"], counter: "With half the base 3 and height 4, the slant height is 5, a clean 3-4-5 triangle.", fixed: r`\sqrt{3^2+4^2}=5` }
   }),
 
   "U9.S4": lesson({
@@ -123,6 +123,6 @@ Here the **scale factor** $k$ is 2, and $4 = 2^2$ and $8 = 2^3$. For any solid, 
       ]]
     ],
     traps: [["Trusting the first picture", r`A graph can hide a hole, an off-screen intersection, or a mode setting. Check the window, the mode and the restrictions before you answer.`, r`\text{trust the first dot}`, r`\text{check window, mode, holes}`]],
-    dbg: { prompt: "Find the first wrong line for the sum of the roots of 4x^2 - 20x + 9 = 0.", lines: ["~Graph y = 4x^2 - 20x + 9 and click both zeros", "~The zeros are about 0.5 and 4.5", "~The sum is 4"], err: 2, reasons: ["0.5 + 4.5 is 5, not 4, and Vieta gives the same sum without reading any dots", "The sum should be the product", "The zeros are never needed"], counter: "Vieta's sum is 20/4 = 5 exactly, and 0.5 + 4.5 = 5.", fixed: r`0.5+4.5=5` }
+    dbg: { prompt: "Find the first wrong line for the sum of the roots of 4x^2 - 20x + 9 = 0.", lines: ["~Graph y = 4x^2 - 20x + 9 and click both zeros", "~The zeros are about 0.5 and 4.5", "~The sum is 4"], err: 2, reasons: ["0.5 + 4.5 is 5, not 4", "The sum should be 0.5 times 4.5, or 2.25", "The sum should be -5, because b is -20"], counter: "Vieta's sum is 20/4 = 5 exactly, and 0.5 + 4.5 = 5.", fixed: r`0.5+4.5=5` }
   })
 };

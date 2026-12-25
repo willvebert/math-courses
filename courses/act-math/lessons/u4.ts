@@ -46,9 +46,9 @@ export const U4_LESSONS: Record<string, Lesson> = {
     ],
     dbg: {
       prompt: "Given f(x) = x + 3 and g(x) = 2x, find g(f(5)). Find the first line that goes wrong.",
-      lines: [r`g(5) = 2(5) = 10`, r`f(10) = 10 + 3 = 13`, r`\text{So } g(f(5)) = 13`],
+      lines: ["~g is written first, so apply g first", "g(5) = 2(5) = 10", "f(10) = 10 + 3 = 13", r`\text{So } g(f(5)) = 13`],
       err: 0,
-      reasons: ["In g(f(5)), f is the inner function and must be evaluated first: f(5) = 8, then g(8) = 16.", "2 times 5 is 7, not 10.", "You must multiply f(5) and g(5) together."],
+      reasons: ["The inside function goes first, so start with f(5).", "The two functions should be multiplied, giving f(5) · g(5).", "The 5 should go into both functions, and the results added."],
       counter: "Working inside-out gives f(5) = 5 + 3 = 8 and then g(8) = 2(8) = 16, whereas 13 is f(g(5)).",
       fixed: r`f(5) = 8 \implies g(f(5)) = g(8) = 16`
     },
@@ -116,7 +116,7 @@ To verify that $g$ is the inverse of $f$, check that $f(g(x)) = x$ and $g(f(x)) 
       prompt: "Find the inverse of f(x) = 2x + 6. Find the first line that goes wrong.",
       lines: [r`y = 2x + 6`, r`x = 2y + 6`, r`y = \frac{x}{2} + 6`],
       err: 2,
-      reasons: ["You must subtract 6 from x before dividing by 2, giving (x - 6)/2 = x/2 - 3.", "You should not swap x and y.", "The inverse of 2x + 6 is 1/(2x + 6)."],
+      reasons: ["6 must be subtracted before dividing by 2.", "The inverse should be the reciprocal, 1/(2x + 6).", "x and y should not be swapped when finding an inverse."],
       counter: "At x = 1, f(1) = 8; plugging 8 into x/2 + 6 gives 10 instead of 1, whereas (8 - 6)/2 = 1.",
       fixed: r`x - 6 = 2y \implies f^{-1}(x) = \frac{x - 6}{2}`
     },
@@ -176,7 +176,7 @@ For $f(x) = x^3$, $f(2) = 8$ and $f(-2) = -8$. Opposite inputs give opposite out
       prompt: "Describe how the graph of y = (x + 2)² - 4 shifts from y = x². Find the first line that goes wrong.",
       lines: ["~Compare y = (x + 2)² - 4 to y = x²", "~The +2 inside moves the graph 2 units to the right", "~The -4 outside moves the graph 4 units down"],
       err: 1,
-      reasons: ["Inside changes act opposite to their sign: (x + 2)² shifts the graph 2 units to the left, not right.", "The -4 outside moves the graph 4 units up.", "Squaring cancels the +2 shift completely."],
+      reasons: ["A change inside the parentheses moves the graph the opposite way.", "A change inside the parentheses moves the graph up or down.", "The +2 has no effect, because squaring removes the sign."],
       counter: "The vertex of y = (x + 2)² - 4 sits at (-2, -4), which is 2 units left of (0, 0), not 2 units right.",
       fixed: r`\text{Vertex }(-2, -4):\ \text{2 units left and 4 units down}`
     },
@@ -229,13 +229,13 @@ For $f(x) = x^3$, $f(2) = 8$ and $f(-2) = -8$. Opposite inputs give opposite out
     ],
     traps: [
       ["Reading factor 1.008 as 8% or 100.8% growth", r`Always subtract 1 first: $1.008 - 1 = 0.008 = 0.8\%$ growth, not $8\%$.`, r`1.008 \to 8\%\text{ growth}`, r`1.008 - 1 = 0.008 = 0.8\%\text{ growth}`],
-      ["Multiplying t by the period instead of dividing", r`Tripling every 4 years uses $3^{t/4}$, not $3^{4t}$ (which would triple 4 times per year!).`, r`500(3)^{4t}`, r`500(3)^{t/4}`]
+      ["Multiplying t by the period instead of dividing", r`Tripling every 4 years uses $3^{t/4}$, not $3^{4t}$ (which would triple 4 times per year).`, r`500(3)^{4t}`, r`500(3)^{t/4}`]
     ],
     dbg: {
       prompt: "A bacteria count starts at 200 and doubles every 3 hours. Find the formula after t hours. Find the first line that goes wrong.",
       lines: ["~Start is 200 and factor is 2", r`N(t) = 200(2)^{3t}`, r`\text{Check at } t = 3:\ N(3) = 200(2^9) = 102{,}400`],
       err: 1,
-      reasons: ["Doubling once every 3 hours requires exponent t/3 so t = 3 gives one doubling (400), not 3t.", "The factor should be 3 instead of 2.", "Doubling means adding 2t instead of multiplying."],
+      reasons: ["The count doubles t/3 times in t hours, not 3t times.", "The factor should be 3, because it takes 3 hours to double.", "The exponent should be t + 3, because each step adds 3 hours."],
       counter: "After 3 hours the count should double once from 200 to 400; 200(2)^(3/3) = 400, whereas 200(2)^(3·3) = 102,400.",
       fixed: r`N(t) = 200(2)^{t/3}`
     },
@@ -303,7 +303,7 @@ If the top has the higher degree, there is no horizontal asymptote.
       prompt: "Find all vertical asymptotes of f(x) = (x² - 4) / (x - 2). Find the first line that goes wrong.",
       lines: [r`\text{Denominator is } x - 2 = 0`, r`x = 2`, "~So f(x) has a vertical asymptote at x = 2"],
       err: 2,
-      reasons: ["Factoring gives (x - 2)(x + 2)/(x - 2), so (x - 2) cancels and x = 2 is a hole, not a vertical asymptote.", "The denominator equals zero at x = -2, not x = 2.", "Rational functions never have vertical asymptotes."],
+      reasons: ["x - 2 also cancels with the top, so x = 2 is a hole.", "The denominator is 0 at x = -2, so that is the asymptote.", "A rational function never has a vertical asymptote."],
       counter: "Near x = 2 (for instance x = 2.001), f(2.001) = 4.001 approaches 4 instead of shooting off, confirming a hole at (2, 4).",
       fixed: r`\frac{(x - 2)(x + 2)}{x - 2} = x + 2\ (x \neq 2) \implies \text{hole at } x = 2,\ \text{no VA}`
     },
@@ -359,7 +359,7 @@ If the top has the higher degree, there is no horizontal asymptote.
       prompt: "Evaluate log₂(8 + 8). Find the first line that goes wrong.",
       lines: [r`\log_2(8 + 8)`, r`= \log_2(8) + \log_2(8)`, r`= 3 + 3 = 6`],
       err: 1,
-      reasons: ["Logarithms do not split across addition: add inside first to get log₂(16) = 4.", "log₂(8) equals 4, not 3.", "You should multiply 3 by 3 instead of adding."],
+      reasons: ["A log cannot be split across addition.", "log₂(8) should be 4, because 8 ÷ 2 = 4.", "The two logs should be multiplied, giving 9."],
       counter: "8 + 8 = 16 = 2⁴, so log₂(16) = 4, whereas log₂(8) + log₂(8) = 6 (which is log₂(64)).",
       fixed: r`\log_2(8 + 8) = \log_2(16) = 4`
     },

@@ -169,7 +169,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
     whyItMatters:
       "Every bank account, car depreciation schedule, loan interest rate, and inflation calculation runs on exponential growth and decay multipliers. Knowing the difference between the percent rate $r$ and the base multiplier $1 \\pm r$ protects you from the #1 modeling trap.",
     intuition:
-      "Suppose a \\$1,000 laptop loses $15\\%$ of its value each year. After one year, how much value REMAINS? Not $15\\%$—$85\\%$ remains ($100\\% - 15\\% = 85\\%$, or $0.85$)! That is why exponential decay uses $b = 1 - r$ and exponential growth uses $b = 1 + r$. For compound interest paid $n$ times per year (annually $n=1$, quarterly $n=4$, monthly $n=12$), each compounding period adds $\\frac{r}{n}$ of interest over $nt$ total periods: $A = P(1 + \\frac{r}{n})^{nt}$.",
+      "Suppose a \\$1,000 laptop loses $15\\%$ of its value each year. After one year, how much value REMAINS? Not $15\\%$—$85\\%$ remains ($100\\% - 15\\% = 85\\%$, or $0.85$). That is why exponential decay uses $b = 1 - r$ and exponential growth uses $b = 1 + r$. For compound interest paid $n$ times per year (annually $n=1$, quarterly $n=4$, monthly $n=12$), each compounding period adds $\\frac{r}{n}$ of interest over $nt$ total periods: $A = P(1 + \\frac{r}{n})^{nt}$.",
     keyRule: {
       label: "Percent Multiplier & Compound Interest",
       latex: r`f(t) = a(1 \pm r)^t, \qquad A = P\left(1 + \frac{r}{n}\right)^{nt}`,
@@ -210,7 +210,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
     traps: [
       {
         title: "Using the decay rate r directly as the base b",
-        text: "Putting $0.12$ as the base models an $88\\%$ crash each year instead of a $12\\%$ decrease!",
+        text: "Putting $0.12$ as the base models an $88\\%$ crash each year instead of a $12\\%$ decrease.",
         wrongLatex: r`P(t) = 600(0.12)^t`,
         rightLatex: r`P(t) = 600(0.88)^t`
       }
@@ -249,7 +249,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
     whyItMatters:
       "Geometric sequences are the discrete cousins of exponential functions, advancing by multiplication instead of addition at every step. Mastering common ratios—including fractional decay ratios and alternating negative ratios—gives you instant fluency for geometric series, bouncing-ball models, and SAT or ACT sequence problems.",
     intuition:
-      "In an arithmetic sequence you ADD a constant $d$ each step; in a geometric sequence you MULTIPLY by a constant common ratio $r = \\frac{a_2}{a_1}$ each step. Just like arithmetic sequences, reaching term $n$ from term $a_1$ takes $(n - 1)$ multiplications of $r$, giving $a_n = a_1 \\cdot r^{n - 1}$. Watch for negative ratios like $r = -2$: the signs alternate $+, -, +, -$ because even powers of $r$ are positive and odd powers of $r$ are negative!",
+      "In an arithmetic sequence you ADD a constant $d$ each step; in a geometric sequence you MULTIPLY by a constant common ratio $r = \\frac{a_2}{a_1}$ each step. Just like arithmetic sequences, reaching term $n$ from term $a_1$ takes $(n - 1)$ multiplications of $r$, giving $a_n = a_1 \\cdot r^{n - 1}$. Watch for negative ratios like $r = -2$: the signs alternate $+, -, +, -$ because even powers of $r$ are positive and odd powers of $r$ are negative.",
     keyRule: {
       label: "Explicit Geometric Sequence Formula",
       latex: r`a_n = a_1 \cdot r^{n - 1}, \qquad r = \frac{a_2}{a_1}`,
