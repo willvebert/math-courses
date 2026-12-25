@@ -186,6 +186,7 @@ These use the live list, so problems would first appear on launch day. Run them 
 | `tests/learn/stuck-rule.test.ts` | Add the config; the server assumes this pass mark and retake count |
 | `tests/exam/no-repeats.test.ts` | Add the course to `COURSES` |
 | `tests/lessons/example-steps.test.ts` | Add the course and its number of lessons |
+| `tests/lessons/no-exclamation-marks.test.ts` | Make sure it reads the new course's lessons |
 | `tests/ui/breakdowns.test.ts` | Add each skill with word-problem help |
 | `tests/ui/cartridge-quality-gate.test.ts` | List question types with no story in `PLAIN_MATH`, only in skills labeled for word-problem help |
 | `tests/giveaways/giveaways.test.ts` | Add word-problem help checks, and one for each picture or choice that could show an answer |
