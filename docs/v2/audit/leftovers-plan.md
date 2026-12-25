@@ -69,10 +69,10 @@ The 1.4 budget problems would get five stories the same way. For example: Seed p
 ## Group 5: Bigger choices, each needing its own plan
 
 - **Study plan by test date**, with an SAT target score. This is a new feature.
-- **Placement credit:** one correct placement answer now marks a skill Proficient. The platform rules call for a lower, provisional level. Plan, not approved yet: `placement-credit-plan.md`.
+- **Placement credit:** one correct placement answer now marks a skill Proficient. The platform rules call for a lower, provisional level. Approved and done 2026-12-24: `placement-credit-plan.md`.
 - **Word-problem breakdowns:** in a sample of 20 questions per skill, 10 Prealgebra skills promise one and never show it. Algebra 1, SAT and ACT miss some. This is the main reason the strict quality test fails.
 - **Figures above the question text**, as the SAT spec wants. This is shared by all four courses.
 
 ## Suggested order
 
-Groups 1 to 4 are done. Next is Group 5, one at a time, starting with placement credit.
+Groups 1 to 4 are done. In Group 5, placement credit is done. The other three each need a plan.

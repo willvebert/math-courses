@@ -9,11 +9,12 @@
  * - A passed Test-Out marks the unit's skills Stage 2 Proficient with follow-up cold checks (never Stage 3).
  * - The Placement Diagnostic saves which units it opened (the course's placement rule; without one, a unit's own
  *   share correct at `diagnosticUnlockPct` opens what follows it) and, when
- *   `seedsMastery`, marks skills answered correctly as Proficient with cold checks.
+ *   `seedsMastery`, credits skills: "provisional" gives a head start toward Proficient on skills with no miss; `true`
+ *   marks skills answered correctly as Proficient with cold checks.
  */
 import type { ConceptDelta, CourseModule, LearningEventInput, SyncStateV2 } from "@vdm/contracts";
-import { buildRecoveryChecklist, placementOpens, scheduleTestOutColdChecks } from "@vdm/math-kernel";
-import { applyRep } from "../learn/progress.ts";
+import { applyPlacementCredit, buildRecoveryChecklist, placementOpens, scheduleTestOutColdChecks } from "@vdm/math-kernel";
+import { applyRep, fsrsFor } from "../learn/progress.ts";
 import type { ExamResult, ExamSpec } from "./machine.ts";
 import { keepNewest, type TestRecord } from "./records.ts";
 
@@ -95,6 +96,9 @@ export function applyExamResult(input: {
     } else if (spec.mode === "challenge" && result.passed && spec.unitId) {
       const unit = config.units.find((u) => u.id === spec.unitId);
       state = { ...state, skills: scheduleTestOutColdChecks(state.skills, unit?.skills.map((s) => s.id) ?? [], now, config.unitGating.testOutColdCheckSessions) };
+    } else if (spec.mode === "diagnostic" && config.diagnostic?.seedsMastery === "provisional") {
+      const answers = result.items.map((i) => ({ skillId: i.s, ok: i.ok }));
+      state = { ...state, skills: applyPlacementCredit(state.skills, answers, now, { fsrs: fsrsFor(config), reviewRepsToClear: config.unitGating.recoveryRepsPerMissedSkill }) };
     } else if (spec.mode === "diagnostic" && config.diagnostic?.seedsMastery !== false) {
       const correct = [...new Set(result.items.filter((i) => i.ok).map((i) => i.s))];
       state = { ...state, skills: scheduleTestOutColdChecks(state.skills, correct, now, config.unitGating.testOutColdCheckSessions) };

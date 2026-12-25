@@ -8,7 +8,7 @@
 
 **Start here in a new session.** Rounds 1 to 4 are finished. All finished work is combined and committed on the local branch `fix-plan`. Nothing is pushed, `main` is unchanged, and the live site does not have any of this yet.
 
-- **Checks on the combined version:** `npm run typecheck` and `npm run build` pass, and 2,594 tests pass with 1 skipped, plus 21 build tests (2026-12-24, after leftover groups 1 to 4). At phone width, a made-up offline student also finished the readiness check and saw the ACT 5.5 lesson picture. Before that merge, a made-up student, working offline on the development version, also tried the ACT placement test, SAT and ACT start pages with 1.5× time, ACT hints and mistake notes, a look back after three misses, an ACT Quick Check and a long formula at phone width. The combined tutor page was not opened in a browser; its own session did that before the merge. None of this is the same as the signed-in app.
+- **Checks on the combined version:** `npm run typecheck` and `npm run build` pass, and 2,598 tests pass with 1 skipped, plus 21 build tests (2026-12-24, after leftover groups 1 to 4). At phone width, a made-up offline student also finished the readiness check and saw the ACT 5.5 lesson picture. Before that merge, a made-up student, working offline on the development version, also tried the ACT placement test, SAT and ACT start pages with 1.5× time, ACT hints and mistake notes, a look back after three misses, an ACT Quick Check and a long formula at phone width. The combined tutor page was not opened in a browser; its own session did that before the merge. None of this is the same as the signed-in app.
 - **Old branches:** every `claude/…` branch so far, including `lesson-pictures-e8a001` and `readiness-check-565211`, and `lab-predictions`, is fully merged into `fix-plan`. Do not continue work on them. Cut new branches from `fix-plan`.
 - **Next tasks:** every numbered item is done. What remains is smaller work that never got a number (see "Still open beyond the numbered items") and the checks under "Before this goes live". Show a short plan and samples, and get approval before starting any of it.
 - **Sessions:** ask the owner before starting any new session. At most 3 may run on the computer at once, counting other projects.
@@ -95,6 +95,12 @@ Checked in the code on 2026-12-24. These came from `audit/student-audit.md` or t
 - **Word-problem help:** opening step 2 or 4 of the breakdown counts like Hint 2: in practice when opened before the first answer, and in lesson Quick Checks on retries too, because retries count there. Steps 1, 3 and 5 and the phone version are free. Step 3 of the Algebra 1 1.4 budget problems now asks what x and y stand for; it used to list the equation.
 - **Phones 320 px wide:** all practice screens fit. "Open Lesson" now looks like a button.
 
+### Placement credit (done 2026-12-24)
+
+- **SAT and ACT placement:** each right answer counts as one of the 5 in a row, and the skill is Learning, not Proficient. A miss on a skill means no head start for it. The skill is due for review the next day. Code: `applyPlacementCredit` in `packages/math-kernel/src/learning/spiral.ts`.
+- **Test-Out reviews, all four courses:** skills the student never practiced now come back in Warm-Ups 24 hours after a passed Test-Out. Before, they never did. Skills an earlier placement marked Proficient come back too.
+- Plan and samples: `audit/placement-credit-plan.md`.
+
 ### Changes in round 4 that students or tutors will notice
 
 - **"Proficient Today" on the SAT and ACT:** the duplicate Quick Check gave students up to four correct answers toward the five in a row. It now gives two, as in the other courses.
@@ -112,7 +118,6 @@ All 52 Algebra 1 activities were then rewritten the same way, because their titl
 ### Found along the way, not fixed
 
 - **Figure position:** figures appear below the question text in every course. The SAT spec wants them above. This is shared code in `packages/core/`.
-- **Placement credit:** one correct placement answer marks a skill Proficient. The platform rules call for a lower, provisional level. The plan is `audit/placement-credit-plan.md`; it is not approved yet. It also covers a bug: skills from a placement or a passed Test-Out never come back in Warm-Ups unless the student had practiced them.
 - **ACT size limit:** the largest ACT file is about 357 KB, against a limit of 380 KB.
 - **Size limit:** the SAT question file is about 103 KB compressed, against a limit of 110 KB. Large additions will need another split in `vite.config.ts`.
 

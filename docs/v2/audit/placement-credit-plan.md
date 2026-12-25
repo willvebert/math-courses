@@ -1,6 +1,6 @@
 # Placement credit: plan with samples
 
-**Drafted 2026-12-24. Nothing here is built. It waits for the owner's approval.**
+**The owner approved all four parts on 2026-12-24, and they are built.** "Today" below means before the change.
 
 This covers the SAT and ACT placement tests. Prealgebra and Algebra 1 have none, and the Algebra 1 readiness check gives no credit.
 

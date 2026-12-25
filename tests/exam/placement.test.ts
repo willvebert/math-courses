@@ -64,6 +64,19 @@ describe("SAT placement", () => {
   });
 });
 
+describe("placement credit", () => {
+  it.each([["SAT", satCourse, HARD, { [ALG]: 8, [ADV]: 8, [DATA]: 6, [GEO]: 6 }], ["ACT", actCourse, [], { U1: 8 }]] as const)("%s gives a head start, never Proficient, and nothing on a skill with a miss", (_n, course, served, right) => {
+    const state = take(course as Course, [...served], right as Record<string, number>);
+    const items = (Object.values(state.tests)[0] as unknown as TestRecord).items as Array<{ s: string; ok: boolean }>;
+    for (const id of new Set(items.map((i) => i.s))) {
+      const mine = items.filter((i) => i.s === id);
+      if (mine.every((i) => i.ok)) expect(state.skills[id], id).toMatchObject({ stage: 1, streak: mine.length });
+      else expect(state.skills[id], id).toBeUndefined();
+    }
+    expect(Object.keys(state.skills).length).toBeGreaterThan(0);
+  });
+});
+
 describe("ACT placement", () => {
   it("Unit 1 opens Units 2 and 7 at 8 of 10", () => {
     expect(act({ U1: 8 })).toEqual(["U2", "U7"]);
