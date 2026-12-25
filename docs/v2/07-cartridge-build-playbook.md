@@ -266,15 +266,15 @@ Three parts: how the course is built (9.1), how well it is written (9.2), and wh
 
 ### 9.1 Build targets
 
-Measured on 2026-12-25 on the branch `build-gaps`, which is `1655d99` plus the work in `audit/build-gaps-plan.md`. A one-time script checked 200 questions per skill (100 practice, 100 phone drill), and 1,600 per skill for variety. "Tests" means the named tests pass, not that a person checked. Targets come from spec 05 and Section 3.
+Measured on 2026-12-25 on the branch `build-gaps`, which is `1655d99` plus the work in `audit/build-gaps-plan.md`. Rows 2, 3, 5, 17 and 18 were updated later that day, after the gaps they listed were closed; their tests now enforce them. A one-time script checked 200 questions per skill (100 practice, 100 phone drill), and 1,600 per skill for variety. "Tests" means the named tests pass, not that a person checked. Targets come from spec 05 and Section 3.
 
 | # | Target | How it is checked | Prealgebra | Algebra 1 | SAT | ACT |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | At least 40 different questions per skill, on practice and on drill | Script; `variety.test.ts` covers 17 skills, `sat-variety.test.ts` covers SAT 3.5 and 8.5 | Met | Met (a) | Met (b) | Met |
-| 2 | At least 2 hints on every question | Strict quality test (practice only); script | Met | **5 of 52 skills short, on phone drill only** (g) | Met | Met |
-| 3 | At least 2 solution steps on every question | Script | **1 skill short** (2.2) | Met | Met | Met |
+| 2 | At least 2 hints on every question | Strict quality test (practice and drill) (g) | Met | Met | Met | Met |
+| 3 | At least 2 solution steps on every question | Script; `prealgebra-engine.test.ts` for 2.2 | Met | Met | Met | Met |
 | 4 | Every wrong choice has its own sentence | Strict quality test | Met | Met | Met | Met |
-| 5 | Every wrong choice has a mistake tag | Script | Met | Met | **28 of 56 skills short** | Met |
+| 5 | Every wrong choice has a mistake tag | Script; `sat-generators.test.ts` for SAT | Met | Met | Met | Met |
 | 6 | No two choices alike on one question | Quality test | Met | Met | Met | Met |
 | 7 | Word-problem help on every question of a skill that promises it | Quality test, 150 questions per skill (f) | Met | Met | Met | Met |
 | 8 | Faded steps on every question of a skill that promises them | Quality test, 150 questions per skill | None promised | Met | Met | Met |
@@ -286,8 +286,8 @@ Measured on 2026-12-25 on the branch `build-gaps`, which is `1655d99` plus the w
 | 14 | No hint gives the answer | `giveaways.test.ts`, SAT and ACT hint tests | Tests, some skills | Tests, some skills | Tests | Tests |
 | 15 | At least 5 settings for word problems | By hand | Not measured | 1.4 and 2.6 have 5 each; others not measured | Not measured | Not measured |
 | 16 | Every lesson example has 2 or more steps | `example-steps.test.ts` | Met | Met | Met | Met |
-| 17 | "Spot the mistake" has 3 or more lines and 3 reasons | Script | **1 lesson short** (6.5) | Met | **9 lessons short** | **5 lessons short** |
-| 18 | No exclamation marks in lesson text | Script | **25 lessons** | **14 lessons** | Met | **3 lessons** (3.5, 3.6, 4.4) |
+| 17 | "Spot the mistake" has 3 or more lines and 3 reasons | `spot-the-mistake.test.tsx` | Met | Met | Met | Met |
+| 18 | No exclamation marks in lesson text | `no-exclamation-marks.test.ts` | Met | Met | Met | Met |
 | 19 | One Quick Check per lesson | `one-quick-check.test.tsx` | Met | Met | Met | Met |
 | 20 | A picture in every lesson about something visual | By hand; lessons with one today | 23 of 51 | 32 of 52 | 28 of 56 | 25 of 46 |
 | 21 | Links to earlier skills, except on starting skills | `earlier-skills.test.tsx` | Met | Met | Met | Met |
@@ -307,7 +307,7 @@ Notes:
 - (d) The SAT and ACT tests confirm that each mission has a correct finish. Only the Prealgebra and Algebra 1 test searches for it using the on-screen buttons.
 - (e) Some ACT unit checks used to repeat a question, because each question was compared only with the one before it. Compare each new question with every question already on the test.
 - (f) **Rule:** in a skill labeled `hasWordScaffold`, every question that tells a story must have a breakdown. A question type with no story goes in `PLAIN_MATH` in `tests/ui/cartridge-quality-gate.test.ts`. A skill with no stories must not have the label. `tests/ui/breakdowns.test.ts` checks that the free steps never show the answer.
-- (g) Algebra 1 1.4, 1.5, 1.7, 2.6 and 3.2 give one hint on the phone and two in Practice. The strict quality test reads hints in Practice only, so it does not catch this.
+- (g) Check hints on drill as well as Practice. Five Algebra 1 skills once gave one hint on the phone and two in Practice, and a test that read only Practice missed it. (The drill screen does not show hints today; it shows worked steps after a miss.)
 
 "Met" means no failure in the sample. Rare question types can still hide (Section 6). When you re-measure, replace the numbers, the date and the commit together.
 

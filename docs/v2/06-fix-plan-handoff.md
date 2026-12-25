@@ -8,7 +8,7 @@
 
 **Start here in a new session.** Rounds 1 to 4 are finished. All finished work is combined and committed on the local branch `fix-plan`. Nothing is pushed, `main` is unchanged, and the live site does not have any of this yet.
 
-- **Checks on the combined version:** `npm run typecheck` and `npm run build` pass, and 2,692 tests pass with 1 skipped, plus 21 build tests (2026-12-25, after the study plan and the build gaps were combined on `fix-plan`). At phone width, a made-up offline student also finished the readiness check and saw the ACT 5.5 lesson picture. Before that merge, a made-up student, working offline on the development version, also tried the ACT placement test, SAT and ACT start pages with 1.5× time, ACT hints and mistake notes, a look back after three misses, an ACT Quick Check and a long formula at phone width. The combined tutor page was not opened in a browser; its own session did that before the merge. None of this is the same as the signed-in app.
+- **Checks on the combined version:** `npm run typecheck` and `npm run build` pass, and 2,765 tests pass with 1 skipped, plus 21 build tests (2026-12-25, after the last small gaps were combined on `fix-plan`). At phone width, a made-up offline student also finished the readiness check and saw the ACT 5.5 lesson picture. Before that merge, a made-up student, working offline on the development version, also tried the ACT placement test, SAT and ACT start pages with 1.5× time, ACT hints and mistake notes, a look back after three misses, an ACT Quick Check and a long formula at phone width. The combined tutor page was not opened in a browser; its own session did that before the merge. None of this is the same as the signed-in app.
 - **Old branches:** every `claude/…` branch so far, including `lesson-pictures-e8a001` and `readiness-check-565211`, and `lab-predictions`, is fully merged into `fix-plan`. Do not continue work on them. Cut new branches from `fix-plan`.
 - **Next tasks:** every numbered item is done. What remains is smaller work that never got a number (see "Still open beyond the numbered items") and the checks under "Before this goes live". Show a short plan and samples, and get approval before starting any of it.
 - **Sessions:** ask the owner before starting any new session. At most 3 may run on the computer at once, counting other projects.
@@ -124,7 +124,17 @@ Approved plan and samples: `audit/build-gaps-plan.md`.
 - **ACT unit checks:** no question comes up twice on a check. Versions that had no repeat are unchanged. Test: `tests/exam/no-repeats.test.ts`, 40 versions of every test in every course.
 - **SAT 3.5 and 8.5:** 56 and 59 possible questions, up from 24 and 35. Each wrong choice in 3.5 has its own explanation. Test: `tests/sat/sat-variety.test.ts`.
 - **Lesson examples:** the 57 one-step examples now show two to four steps, with the same problems and answers. Test: `tests/lessons/example-steps.test.ts`.
-- **Scorecard:** `07-cartridge-build-playbook.md`, Section 9, was measured again. The bold cells are the known gaps. None has been approved for work.
+- **Scorecard:** `07-cartridge-build-playbook.md`, Section 9, was measured again. The bold cells are the known gaps. Five of them were closed on 2026-12-25 (next section).
+
+### Last small gaps (done 2026-12-25)
+
+Done in three sub-sessions at the owner's request and combined on `fix-plan`.
+
+- **"Spot the mistake":** all 205 activities were read and 112 changed. Some marked a true line as the mistake, and in 107 the correct reason stood out by its length. Every activity now has at least 3 lines and 3 reasons. **Rule:** the correct reason must not stand out by length. Exclamation marks are gone from lesson text. Tests: `tests/ui/spot-the-mistake.test.tsx`, `tests/lessons/no-exclamation-marks.test.ts`.
+- **Hints:** Algebra 1 1.4, 1.5, 1.7, 2.6 and 3.2 give two hints on phone-drill questions. The drill screen itself shows worked steps after a miss and never shows hints, so students do not see these today.
+- **SAT mistake tags:** every wrong choice names its mistake (42 new tags, 106 in all; old names unchanged). A `+` before a tag in a generator marks a secondary mistake; it is removed before the student sees the question.
+- **Prealgebra 2.2:** every question has at least two solution steps.
+- **Look-back links:** all 356 were judged and 40 skills changed. SAT 7.5 offers its own lesson, because no earlier skill teaches sampling or margin of error. All 355 were opened at phone width.
 
 ### Changes in round 4 that students or tutors will notice
 
@@ -161,7 +171,7 @@ Done on a local copy with made-up accounts and its own database.
 - **All 205 lessons and practice screens** at phone size, and all 205 lessons at computer size: no broken math or pictures, nothing cut off.
 - **All 87 labs** at computer size: 30 clicks in each, with no errors. This finds crashes; it does not judge the teaching.
 - **Passing a Unit Check:** a made-up student passed ACT Unit 5, the score was saved and Unit 6 opened. Extra time showed on the test.
-- **Tested by code only, not looked at by hand:** each look-back link, each "spot the mistake" activity, and most new figures and solutions one by one.
+- **Tested by code only, not looked at by hand:** most "spot the mistake" activities on a phone, and most new figures and solutions one by one.
 - **No database step is needed.** `migrations/` and `wrangler.toml` match the live version, and the format of saved student progress is unchanged. By the platform spec, one push to `main` rebuilds both the Worker and the Pages site; watch both.
 
 ### Before this goes live

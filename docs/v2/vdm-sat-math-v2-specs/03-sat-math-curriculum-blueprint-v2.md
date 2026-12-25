@@ -162,6 +162,8 @@
 
 ## 2. Authoritative `WATCHOUT_LABELS` Dictionary (64 Synced Tags)
 
+> **Updated 2026-12-25:** 42 more tags were added so that every wrong choice names its mistake, which makes 106. The full list is `courses/sat-math/watchouts.ts`. The 64 below keep their names.
+
 Every `misconceptionTag` returned by `engine.ts` and every `units[u].defaultWatchOuts` entry MUST match one of these 64 canonical keys in `courses/sat-math/watchouts.ts`:
 
 1. `sat_spr_no_mixed_number`: "Never type a mixed number like $1\ 1/2$ in a Bluebook SPR box — enter it as an improper fraction ($3/2$) or decimal ($1.5$)."
@@ -222,7 +224,7 @@ Every `misconceptionTag` returned by `engine.ts` and every `units[u].defaultWatc
 56. `divided_by_variable_lost_root`: "Never divide both sides of an equation by an expression containing $x$ — move terms to one side and factor so you don't lose a root."
 57. `structure_sub_expanded_slow`: "Look for a repeated chunk like $(2x-5)$ or $(x+3)$ before expanding — substitute $u$ to solve in half the time."
 58. `non_consecutive_table_step`: "Check $\Delta x$ between rows in a table — when $x$ jumps by 3 instead of 1, divide $\Delta y$ by $\Delta x$ (linear) or take the $\Delta x$-th root (exponential)."
-59. `combined_dataset_median_bound`: "When combining two data sets, track total counts and position indices — you cannot simply average the two medians."
+59. `combined_dataset_median_bound`: "When combining two data sets, track total counts and position indices — you cannot simply average the two means or medians."
 60. `histogram_bin_median_trap`: "In a binned histogram, locate the bar containing the middle item's rank, remembering the exact median can be anywhere inside that bin's interval."
 61. `pyramid_height_vs_slant`: "Pyramid volume uses perpendicular height $h$, while triangular face surface area requires the slant height $\ell = \sqrt{h^2 + (s/2)^2}$."
 62. `desmos_time_sink_m1`: "If you don't know what to type and what to read in 2 seconds, stop — on Module 1, direct algebra or Vieta often beats graphing by 45+ seconds."

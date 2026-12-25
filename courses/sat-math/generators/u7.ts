@@ -100,7 +100,7 @@ export const u7s1: SkillGen = {
             steps,
             fadedSteps: faded(steps),
             hints: ["Find the total from the mean first.", `All ${n} values must add to $${n}\\cdot ${m}$. What do the ${n - 1} known values add to?`],
-            traps: [{ tag: "median_unsorted_or_freq_ignored", match: String(m), feedback: "The mean is the average of all values; the missing value must make up the total." }].filter((t) => Number(t.match) !== x),
+            traps: [{ tag: "mean_total_missed", match: String(m), feedback: "The mean is the average of all values; the missing value must make up the total." }].filter((t) => Number(t.match) !== x),
             wordScaffold: ws({ target: "the missing value", clues: [[`mean ${m}`, "average", String(m)], [`${n} values`, "count", String(n)]], good: "$x$ = the missing value", bad: "$x$ = the mean", anchorQ: "What must all values add to?", anchorA: String(n * m), trans: [["total", `${m}*${n}`], ["missing", `${n * m}-${sum(known)}`]], canon: `${n * m}-${sum(known)}`, latex: `${n * m} - ${sum(known)}` }),
             params: { variant, n, m, known }
           };
