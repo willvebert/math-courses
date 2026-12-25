@@ -34,7 +34,8 @@ The plan finds the smallest number of questions you need to work on. Spend your 
     steps: [
       ["Pick a raw target", "Use the score table to find the raw score that gives your target scale score. The scale score is the 1 to 36 score that the ACT reports."],
       ["Estimate your accuracy", "Use your accuracy on the questions you attempt, not on the whole test. Take it from timed practice sets, and use 0.6 if you have no data yet."],
-      ["Compute k and the time per question", "Apply the formula and round up. Then divide 50 minutes by the number of questions you will really work on. That is your time per question."],
+      ["Compute k", "Apply the formula and round up. This is the smallest number of questions that reaches your target on average."],
+      ["Add a cushion and find your time", "The formula lands on the target only on average, so about half the time you would fall short. Work on 3 more questions than $k$, and guess on 3 fewer. Then divide 50 minutes by the number of questions you will really work on. That is your time per question."],
       ["Choose what to guess", "Guess on the late questions in the topics where your accuracy is lowest. Mark them and answer the rest. Fill in a bubble for every blank before time runs out."]
     ],
     ex: [

@@ -182,6 +182,8 @@ function interleave(plan: readonly string[]): string[] {
 /** Per-module domain mix and SPR count; M1 + M2 together give 15 ALG / 15 ADV / 7 PSDA / 7 GEO and 33 MCQ / 11 SPR. */
 const MOCK_M1 = { ALG: 8, ADV: 7, PSDA: 4, GEO: 3, spr: 6 } as const;
 const MOCK_M2 = { ALG: 7, ADV: 8, PSDA: 3, GEO: 4, spr: 5 } as const;
+/** The Module 1 sprint: this many of its 22 questions are typed. */
+const MOD1A_TYPED = 6;
 /** Module 1: 10 places at levels 1–3, 8 at levels 4–5, and 4 at level 6 (one per area). */
 const M1_LOW = 10;
 /** Hard module: 12 of 22 places hold level 6–7, at least 3 of them level 7; the other 10 stay at level 5. */
@@ -366,14 +368,23 @@ export function assemble(assessment: AssessmentConfig, form: string, seed: numbe
 
   const dist = assessment.type === "unit" ? UNIT_CHECK_DIST[assessment.id] : undefined;
   let plan: string[] = [];
+  const typed = (id: string): boolean => ROW.get(id)?.drill === "sat_spr";
   if (dist) for (const [skill, n] of dist) for (let i = 0; i < n; i++) plan.push(skill);
-  else {
+  else if (assessment.id === "MOD1A") {
+    // Like a real module: 16 multiple choice and 6 typed answers, each skill once before any repeats.
+    const cycle = (ids: readonly string[], n: number): string[] => {
+      const out: string[] = [];
+      while (out.length < n) out.push(...rng.shuffle([...ids]));
+      return out.slice(0, n);
+    };
+    plan = rng.shuffle([...cycle(pool.filter((id) => !typed(id)), assessment.itemCount - MOD1A_TYPED), ...cycle(pool.filter(typed), MOD1A_TYPED)]);
+  } else {
     // Cumulative sprints: every skill at least once before any repeats, in a seeded order.
     while (plan.length < assessment.itemCount) plan = [...plan, ...rng.shuffle([...pool])];
     plan = plan.slice(0, assessment.itemCount);
   }
   const window: readonly [number, number] | undefined = assessment.id === "MOD1A" ? [1, 3] : undefined;
-  const slots: Slot[] = interleave(plan).map((skillId) => ({ skillId, ...(window ? { window } : {}) }));
+  const slots: Slot[] = interleave(plan).map((skillId) => ({ skillId, ...(window ? { window, spr: typed(skillId) } : {}) }));
   const drawWith: Draw = assessment.type === "unit" ? drawOwnUnit : draw;
   const kinds = new Set<string>();
   let capstones = 0;
@@ -400,7 +411,7 @@ function realizeFixed(slot: Slot, rng: Rng, seed: number, surface: Surface, kind
   let gapBest = Infinity;
   const w = slot.window;
   for (let i = 0; i < 100; i++) {
-    const p = drawWith(i < 60 ? (slot.skillId as string) : (rng.pick(candidates({ window: w }, pool)) as string), deriveSeed(seed, i), surface);
+    const p = drawWith(i < 60 ? (slot.skillId as string) : (rng.pick(candidates({ window: w, spr: slot.spr }, pool)) as string), deriveSeed(seed, i), surface);
     if (i < 98 && repeats(p)) continue;
     const gap = bd(p) < w[0] ? w[0] - bd(p) : bd(p) > w[1] ? bd(p) - w[1] : 0;
     if (gap === 0) return keep(p);

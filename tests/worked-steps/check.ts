@@ -204,10 +204,10 @@ function readFacts(p: ProblemObject, course: string): Facts {
   }
   if (id === "algebra1 U1.S4") {
     const hours = /(\d+)-hour/.exec(p.promptText);
-    const bought = /buy (\d+) notebooks/.exec(p.promptText);
+    const bought = /buy (\d+) (?:notebooks|seed packets|paintbrushes|muffins|bus tickets)\./.exec(p.promptText);
     facts.solutions = [{ x: Number((hours ?? bought)![1]), y: answerValue! }];
   }
-  if (id === "algebra1 U2.S6") facts.solutions = [{ x: answerValue!, y: Number(/sold (\d+)/.exec(p.promptText)![1]) - answerValue! }];
+  if (id === "algebra1 U2.S6") facts.solutions = [{ x: answerValue!, y: Number(/(?:sold|cleaned|rented) (\d+)/.exec(p.promptText)![1]) - answerValue! }];
   if (id === "algebra1 U3.S1" && /such that/.test(p.promptText)) facts.solutions = [{ x: answerValue! }];
   if (id === "algebra1 U7.S5") {
     // The question asks for a method, so the solutions come from the printed equation itself.

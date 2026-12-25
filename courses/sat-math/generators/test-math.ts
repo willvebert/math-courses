@@ -5,6 +5,7 @@
 import { Rational, type Rng } from "@vdm/math-kernel";
 import { R, choiceIntegrity, co, gcd, metaOf, numeric, par, polyLatex, rs, sample, tex, type Cand, type Draft, type SkillGen } from "./kit.ts";
 import { chain, div, fracEq, pairAt, plus, sg, st, undo } from "./kit2.ts";
+import { spread } from "./hard.ts";
 import { eliminate } from "./u2.ts";
 
 type Wrong = Array<[Rational | number, string | null, string]>;
@@ -15,6 +16,11 @@ const sys = (l1: string, r1: string | number, l2: string, r2: string | number) =
 const mix = (rng: Rng, key: Rational, wrong: Wrong): Wrong => {
   const whole = wrong.filter(([v]) => !(v instanceof Rational) || v.d === 1n);
   return rng.shuffle(key.d === 1n && distinct(key, whole) ? whole : wrong);
+};
+/** The wrong answers that differ from the key and from each other. */
+const apart = (key: Rational, wrong: Wrong): Wrong => {
+  const seen = new Set([rs(key)]);
+  return wrong.filter(([v]) => { const t = rs(v instanceof Rational ? v : R(v)); return !seen.has(t) && seen.add(t); });
 };
 const times = (n: number, inner: string) => (n === 1 ? inner : `${n}(${inner})`);
 /** Numeric choices written with a trailing factor such as `c` or `\pi`, still sorted by value. */
@@ -315,9 +321,11 @@ export const u9s4Math: SkillGen = {
         const V = m ** 3 * u;
         const key = R(n ** 3 * u);
         const solid = rng.pick(["cylinders", "cones", "square pyramids"]);
-        const wrong: Wrong = [[R(V * n * n, m * m), "scale_vol_forgot_cube", "This scales the volume by the ratio of the surface areas; volume scales by the cube of the length ratio."], [R(V * n, m), "scale_vol_forgot_cube", "This scales the volume by the ratio of the lengths; cube that ratio."], [R(V * n ** 4, m ** 4), "scale_area_forgot_square", "This squares the area ratio; take its square root first, then cube."], [V + t * (n * n - m * m), null, "Similar solids are related by multiplying, not by adding the same amount."]];
+        const wrong: Wrong = [[R(V * n * n, m * m), "scale_vol_forgot_cube", "This scales the volume by the ratio of the surface areas; volume scales by the cube of the length ratio."], [R(V * n, m), "scale_vol_forgot_cube", "This scales the volume by the ratio of the lengths; cube that ratio."], [R(V * n ** 4, m ** 4), "scale_area_forgot_square", "This squares the area ratio; take its square root first, then cube."], [V + t * (n * n - m * m), null, "Similar solids are related by multiplying, not by adding the same amount."],
+          [key.add(R(V)), "wrong_target_quantity", "This is the two volumes added together. The question asks for the larger solid only."],
+          m === 1 ? [R(V * n ** 5), "scale_vol_forgot_cube", "This multiplies by the area ratio and by the volume ratio. Use only the volume ratio."] : [R(V * n * n), "scale_vol_forgot_cube", `This multiplies by ${n}² and never divides. Volume scales by the cube of the length ratio.`]];
         if (!distinct(key, wrong) || V < 8 || n ** 3 * u > 3000) return null;
-        return { stem: `Two right ${solid} are similar. The surface area of the smaller solid is $${t * m * m}$ square centimeters, and the surface area of the larger solid is $${t * n * n}$ square centimeters. The volume of the smaller solid is $${V}$ cubic centimeters. What is the volume, in cubic centimeters, of the larger solid?`, variant: `math-${kind}`, band: 6, answer: rs(key), choices: numeric(key, mix(rng, key, wrong)), steps: [
+        return { stem: `Two right ${solid} are similar. The surface area of the smaller solid is $${t * m * m}$ square centimeters, and the surface area of the larger solid is $${t * n * n}$ square centimeters. The volume of the smaller solid is $${V}$ cubic centimeters. What is the volume, in cubic centimeters, of the larger solid?`, variant: `math-${kind}`, band: 6, answer: rs(key), choices: numeric(key, spread(rng, key, apart(key, wrong))), steps: [
           st("Find the ratio of the surface areas.", fracEq(t * n * n, t * m * m)),
           st("Areas scale by the square of the length ratio, so take the square root.", `\\sqrt{${tex(R(n * n, m * m))}} = ${tex(R(n, m))}`),
           st("Volumes scale by the cube of the length ratio.", m === 1 ? `${n}^3 = ${n ** 3}` : `\\left(${tex(R(n, m))}\\right)^3 = ${tex(R(n ** 3, m ** 3))}`),

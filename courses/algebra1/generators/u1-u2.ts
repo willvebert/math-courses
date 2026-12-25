@@ -319,6 +319,16 @@ function genU1S3(rng: Rng): RawDraft {
   };
 }
 
+/** What a 1.4 budget question buys: the first item (one, many) and the second item (one, many). */
+const BUDGET_ITEMS = [
+  ["notebook", "notebooks", "folder", "folders"],
+  ["seed packet", "seed packets", "plant pot", "plant pots"],
+  ["paintbrush", "paintbrushes", "canvas", "canvases"],
+  ["muffin", "muffins", "smoothie", "smoothies"],
+  ["bus ticket", "bus tickets", "museum pass", "museum passes"]
+] as const;
+const capital = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
+
 function genU1S4(rng: Rng, surface: Surface): RawDraft {
   // Linear Modeling & Word Problems (mix y = mx + b and Ax + By = C; drill = choice; study = wordScaffold + choice/FR)
   const isStandard = (rng.int(0, 1) === 1);
@@ -397,14 +407,15 @@ function genU1S4(rng: Rng, surface: Surface): RawDraft {
   const qB = rng.int(2, 6);
   const budget = pA * qA + pB * qB;
   const eqLat = `${pA}x + ${pB}y = ${budget}`;
+  const [one, many, other, others] = rng.pick(BUDGET_ITEMS);
   const scaffold: WordScaffold = {
-    targetPrompt: `Model the \\$${budget} budget with $x$ notebooks and $y$ folders.`,
-    targetQuantity: "number of folders $y$",
-    targetUnits: "folders",
+    targetPrompt: `Model the \\$${budget} budget with $x$ ${many} and $y$ ${others}.`,
+    targetQuantity: `number of ${others} $y$`,
+    targetUnits: others,
     noisePhrases: [],
     cluePhrases: [
-      { text: `\\$${pA} per notebook`, role: "cost of $x$ notebooks", mathPiece: `${pA}x` },
-      { text: `\\$${pB} per folder`, role: "cost of $y$ folders", mathPiece: `${pB}y` },
+      { text: `\\$${pA} per ${one}`, role: `cost of $x$ ${many}`, mathPiece: `${pA}x` },
+      { text: `\\$${pB} per ${other}`, role: `cost of $y$ ${others}`, mathPiece: `${pB}y` },
       { text: `total budget \\$${budget}`, role: "constant total $C$", mathPiece: String(budget) }
     ],
     varPrompt: "Which equation models spending the exact budget?",
@@ -413,14 +424,14 @@ function genU1S4(rng: Rng, surface: Surface): RawDraft {
       { label: `${pB}x + ${pA}y = ${budget}`, correct: false },
       { label: `x + y = ${budget}`, correct: false }
     ],
-    concreteCheck: { prompt: `If you buy ${qA} notebooks, how much money is spent on notebooks?`, answer: String(pA * qA) },
-    translationSteps: [{ english: "Notebook spend + folder spend = total budget", mathLatex: eqLat }],
+    concreteCheck: { prompt: `If you buy ${qA} ${many}, how much money is spent on ${many}?`, answer: String(pA * qA) },
+    translationSteps: [{ english: `Money for ${many} + money for ${others} = total budget`, mathLatex: eqLat }],
     modelCanonical: `${pA}x + ${pB}y = ${budget}`,
     modelLatex: eqLat,
-    unitLabel: "folders",
+    unitLabel: others,
     sanityQuestion: `Put $x = ${qA}$ and your value of $y$ into $${pA}x + ${pB}y$. Do you get ${budget}?`,
     sanityAnswer: "If you do, your answer is right. If not, check your steps.",
-    unitTrapCheck: "Keep $x$ paired with notebooks and $y$ paired with folders."
+    unitTrapCheck: `Keep $x$ paired with ${many} and $y$ paired with ${others}.`
   };
 
   if (surface === "drill") {
@@ -434,11 +445,11 @@ function genU1S4(rng: Rng, surface: Surface): RawDraft {
       answerType: "choice",
       canonical: choices.find((c) => c.isCorrect)!.id,
       choices,
-      promptText: `Notebooks cost \\$${pA} each ($x$) and folders cost \\$${pB} each ($y$). Which equation represents spending exactly \\$${budget}?`,
-      hints: [`Add (price of notebooks)$\\cdot x$ and (price of folders)$\\cdot y$.`],
+      promptText: `${capital(many)} cost \\$${pA} each ($x$) and ${others} cost \\$${pB} each ($y$). Which equation represents spending exactly \\$${budget}?`,
+      hints: [`Add (price of ${many})$\\cdot x$ and (price of ${others})$\\cdot y$.`],
       steps: [
-        { latex: `${pA}x`, annotation: `Each notebook costs \\$${pA}, so $x$ notebooks cost $${pA}x$ dollars.` },
-        { latex: `${pB}y`, annotation: `Each folder costs \\$${pB}, so $y$ folders cost $${pB}y$ dollars.` },
+        { latex: `${pA}x`, annotation: `Each ${one} costs \\$${pA}, so $x$ ${many} cost $${pA}x$ dollars.` },
+        { latex: `${pB}y`, annotation: `Each ${other} costs \\$${pB}, so $y$ ${others} cost $${pB}y$ dollars.` },
         { latex: eqLat, annotation: `Set the sum of both item costs equal to the total budget, \\$${budget}.` }
       ]
     };
@@ -448,15 +459,15 @@ function genU1S4(rng: Rng, surface: Surface): RawDraft {
     answerType: "integer",
     canonical: String(qB),
     answerLatex: String(qB),
-    promptText: `Notebooks cost \\$${pA} each and folders cost \\$${pB} each. You have a budget of \\$${budget} and buy ${qA} notebooks. How many folders can you buy?`,
+    promptText: `${capital(many)} cost \\$${pA} each and ${others} cost \\$${pB} each. You have a budget of \\$${budget} and buy ${qA} ${many}. How many ${others} can you buy?`,
     hints: [
       `Write the standard-form budget equation $${eqLat}$.`,
       `Substitute $x = ${qA}$ and solve for $y$.`
     ],
     steps: [
       { latex: eqLat, annotation: "Model total spending with standard form." },
-      { latex: `${pA}(${qA}) + ${pB}y = ${budget}`, annotation: `Substitute $x = ${qA}$ for the notebooks. They cost $${pA} \\cdot ${qA} = ${pA * qA}$ dollars.` },
-      { latex: `${pB}y = ${budget} - ${pA * qA} = ${budget - pA * qA}`, annotation: `Subtract ${pA * qA} from both sides. This money is left for folders.` },
+      { latex: `${pA}(${qA}) + ${pB}y = ${budget}`, annotation: `Substitute $x = ${qA}$ for the ${many}. They cost $${pA} \\cdot ${qA} = ${pA * qA}$ dollars.` },
+      { latex: `${pB}y = ${budget} - ${pA * qA} = ${budget - pA * qA}`, annotation: `Subtract ${pA * qA} from both sides. This money is left for ${others}.` },
       { latex: `y = \\frac{${budget - pA * qA}}{${pB}} = ${qB}`, annotation: `Divide both sides by ${pB}.` }
     ],
     wordScaffold: scaffold
@@ -840,7 +851,8 @@ function genU2S1(rng: Rng): RawDraft {
         ],
         regions: []
       },
-      hints: [`Rewrite the second equation in slope-intercept form to compare slopes.`],
+      hints: [`Rewrite the second equation in slope-intercept form to compare slopes.`,
+        `${m > 0 ? "Add" : "Subtract"} $${fmtCoeffVar(Math.abs(m), "x", true)}$ ${m > 0 ? "to" : "from"} both sides of the second equation. What is the slope of each line, and where does each one cross the $y$-axis?`],
       steps: [
         { latex: `y = ${fmtLinearLatex(m, 1, b2)}`, annotation: `Solve the second equation for $y$. ${m > 0 ? "Add" : "Subtract"} $${fmtCoeffVar(Math.abs(m), "x", true)}$ ${m > 0 ? "to" : "from"} both sides.` },
         { annotation: `Compare the two lines. Both have slope $${m}$. The first crosses the $y$-axis at $${b1}$, and the second crosses at $${b2}$.` },
@@ -958,7 +970,8 @@ function genU2S3(rng: Rng): RawDraft {
       answerLatex: r`\text{No solution}`,
       promptText: `Solve the system by elimination (enter $(x, y)$, \`NO_SOLUTION\`, or \`INFINITE\`):`,
       promptLatex: `\\begin{cases} ${a}x ${fmtCoeffVar(b, "y")} = ${c1} \\\\ ${a * mult}x ${fmtCoeffVar(b * mult, "y")} = ${c2} \\end{cases}`,
-      hints: [`Multiply equation 1 by $-${mult}$ and add to equation 2.`],
+      hints: [`Multiply equation 1 by $-${mult}$ and add to equation 2.`,
+        `Equation 1 becomes $${-a * mult}x ${fmtCoeffVar(-b * mult, "y")} = ${-c1 * mult}$. Add it to equation 2. What is left on each side, and can that statement be true?`],
       steps: [
         { latex: `${-a * mult}x ${fmtCoeffVar(-b * mult, "y")} = ${-c1 * mult}`, annotation: `Multiply every term of equation 1 by $-${mult}$.` },
         { latex: `0 = ${c2} - ${c1 * mult}`, annotation: `Add this to equation 2. The $x$-terms $${a * mult}x$ and $-${a * mult}x$ cancel, and the $y$-terms cancel too.` },
@@ -979,7 +992,8 @@ function genU2S3(rng: Rng): RawDraft {
       answerLatex: r`\text{Infinitely many solutions}`,
       promptText: `Solve the system by elimination (enter $(x, y)$, \`NO_SOLUTION\`, or \`INFINITE\`):`,
       promptLatex: `\\begin{cases} ${a}x ${fmtCoeffVar(b, "y")} = ${c1} \\\\ ${a * mult}x ${fmtCoeffVar(b * mult, "y")} = ${c1 * mult} \\end{cases}`,
-      hints: [`Check whether equation 2 is an exact multiple of equation 1.`],
+      hints: [`Check whether equation 2 is an exact multiple of equation 1.`,
+        `Multiply $${a}x$, $${fmtCoeffVar(b, "y", true)}$ and $${c1}$ by $${mult}$. Compare each result with the matching part of equation 2.`],
       steps: [
         { latex: `${-a * mult}x ${fmtCoeffVar(-b * mult, "y")} = ${-c1 * mult}`, annotation: `Multiply every term of equation 1 by $${-mult}$.` },
         { latex: `0 = ${c1 * mult} ${fmtSigned(-c1 * mult)}`, annotation: "Add this to equation 2. Every $x$-term and $y$-term cancels." },
@@ -1161,7 +1175,8 @@ function genU2S4(rng: Rng): RawDraft {
     choices,
     promptText: `Which method is the smartest first move to solve this system?`,
     promptLatex: picked.sys,
-    hints: ["Inspect whether a variable is isolated, whether coefficients already match/cancel, or if both lines are in $y = mx + b$."],
+    hints: ["Inspect whether a variable is isolated, whether coefficients already match/cancel, or if both lines are in $y = mx + b$.",
+        "Ask these in order. Are both equations written as $y = \\ldots$? Is a letter alone on one side of just one equation? Does one letter have the same number, or opposite numbers, in front of it in both equations? If every answer is no, you must multiply first."],
     steps: methodSteps(picked)
   };
 }
@@ -1241,6 +1256,43 @@ function genU2S5(rng: Rng): RawDraft {
   };
 }
 
+/** The 2.6 stories. Each one counts two kinds of thing and gives the total number and the total money. */
+interface CountStory {
+  big: string;
+  small: string;
+  all: string;
+  /** What happened to the things, as in "the number of trucks washed". */
+  done: string;
+  /** Who did it, as it appears in the question. */
+  place: string;
+  /** How the short phone version starts. */
+  short: string;
+  money: string;
+  ask: (count: number, bigPrice: number, smallPrice: number, total: number) => string;
+}
+const COUNT_STORIES: readonly CountStory[] = [
+  {
+    big: "adult tickets", small: "child tickets", all: "tickets", done: "sold", place: "community theater", short: "A theater sold", money: "sales",
+    ask: (n, a, b, t) => `A community theater sold ${n} tickets in total. Adult tickets cost \\$${a} and child tickets cost \\$${b}. If total ticket revenue was \\$${t}, how many adult tickets were sold?`
+  },
+  {
+    big: "trucks", small: "cars", all: "vehicles", done: "washed", place: "car wash", short: "A car wash cleaned", money: "sales",
+    ask: (n, a, b, t) => `A car wash cleaned ${n} vehicles in total. Trucks cost \\$${a} and cars cost \\$${b}. If the car wash collected \\$${t}, how many trucks were washed?`
+  },
+  {
+    big: "large pizzas", small: "small pizzas", all: "pizzas", done: "sold", place: "pizza fundraiser", short: "A fundraiser sold", money: "sales",
+    ask: (n, a, b, t) => `A pizza fundraiser sold ${n} pizzas in total. Large pizzas cost \\$${a} and small pizzas cost \\$${b}. If total sales were \\$${t}, how many large pizzas were sold?`
+  },
+  {
+    big: "sweatshirts", small: "T-shirts", all: "items", done: "sold", place: "school store", short: "A school store sold", money: "sales",
+    ask: (n, a, b, t) => `A school store sold ${n} items in total. Sweatshirts cost \\$${a} and T-shirts cost \\$${b}. If total sales were \\$${t}, how many sweatshirts were sold?`
+  },
+  {
+    big: "adult bikes", small: "child bikes", all: "bikes", done: "rented", place: "shop", short: "A shop rented", money: "rentals",
+    ask: (n, a, b, t) => `A shop rented ${n} bikes in total. Adult bikes cost \\$${a} and child bikes cost \\$${b}. If the shop collected \\$${t}, how many adult bikes were rented?`
+  }
+];
+
 function genU2S6(rng: Rng, surface: Surface): RawDraft {
   // Systems Modeling & Constraint Word Problems (ticket/coin mixtures & break-even plans)
   const pAdult = rng.pick([10, 12, 14, 15]);
@@ -1250,53 +1302,55 @@ function genU2S6(rng: Rng, surface: Surface): RawDraft {
   const totalCount = adults + children;
   const totalSales = pAdult * adults + pChild * children;
 
+  const story = rng.pick(COUNT_STORIES);
+  const { big, small, all } = story;
   const sysLat = r`\begin{cases} x + y = ${totalCount} \\ ${pAdult}x + ${pChild}y = ${totalSales} \end{cases}`;
   const scaffold: WordScaffold = {
-    targetPrompt: `Find the number of adult tickets ($x$) sold.`,
-    targetQuantity: "adult tickets $x$",
-    targetUnits: "tickets",
-    noisePhrases: ["community theater"],
+    targetPrompt: `Find the number of ${big} ($x$) ${story.done}.`,
+    targetQuantity: `${big} $x$`,
+    targetUnits: all,
+    noisePhrases: [story.place],
     cluePhrases: [
-      { text: `${totalCount} total tickets`, role: "count equation", mathPiece: `x + y = ${totalCount}` },
-      { text: `\\$${pAdult} adult, \\$${pChild} child, \\$${totalSales} total`, role: "value equation", mathPiece: `${pAdult}x + ${pChild}y = ${totalSales}` }
+      { text: `${totalCount} total ${all}`, role: "count equation", mathPiece: `x + y = ${totalCount}` },
+      { text: `${capital(big)} \\$${pAdult}, ${small} \\$${pChild}, \\$${totalSales} total`, role: "value equation", mathPiece: `${pAdult}x + ${pChild}y = ${totalSales}` }
     ],
     varPrompt: "What do $x$ and $y$ stand for?",
     varOptions: [
-      { label: "$x$ = adult tickets, $y$ = child tickets", correct: true },
-      { label: "$x$ = total dollars, $y$ = total tickets", correct: false }
+      { label: `$x$ = ${big}, $y$ = ${small}`, correct: true },
+      { label: `$x$ = total dollars, $y$ = total ${all}`, correct: false }
     ],
     concreteCheck: {
       prompt: `Try $x = 3$ and $y = ${totalCount - 3}$. Is $${pAdult}(3) + ${pChild}(${totalCount - 3})$ equal to ${totalSales}?`,
       answer: `No. $${pAdult * 3} + ${pChild * (totalCount - 3)} = ${pAdult * 3 + pChild * (totalCount - 3)}$, so $x$ is not 3.`
     },
     translationSteps: [
-      { english: "Count equation: adult + child = total tickets", mathLatex: `x + y = ${totalCount}` },
-      { english: "Value equation: revenue from each ticket type = total sales", mathLatex: `${pAdult}x + ${pChild}y = ${totalSales}` }
+      { english: `Count equation: ${big} + ${small} = total ${all}`, mathLatex: `x + y = ${totalCount}` },
+      { english: `Value equation: money from ${big} + money from ${small} = total money`, mathLatex: `${pAdult}x + ${pChild}y = ${totalSales}` }
     ],
     modelCanonical: `x + y = ${totalCount}`,
     modelLatex: sysLat,
-    unitLabel: "adult tickets",
-    sanityQuestion: `Do your two ticket counts add to ${totalCount}, and do they make $${pAdult}x + ${pChild}y$ equal ${totalSales}?`,
+    unitLabel: big,
+    sanityQuestion: `Do your two counts add to ${totalCount}, and do they make $${pAdult}x + ${pChild}y$ equal ${totalSales}?`,
     sanityAnswer: "If both are true, your answer is right. If not, check your steps.",
-    unitTrapCheck: "Check whether the prompt asks for adult tickets ($x$) or child tickets ($y$)."
+    unitTrapCheck: `Check whether the question asks for ${big} ($x$) or ${small} ($y$).`
   };
 
   if (surface === "drill") {
     const choices = buildChoices(rng, [
       { label: `$x + y = ${totalCount}$ and $${pAdult}x + ${pChild}y = ${totalSales}$`, latex: null, isCorrect: true },
       { label: `$x + y = ${totalSales}$ and $${pAdult}x + ${pChild}y = ${totalCount}$`, latex: null, isCorrect: false, misconceptionTag: "system_half_solution", feedback: "Keep total count with $x + y$ and total dollars with the price equation." },
-      { label: `$x + y = ${totalCount}$ and $${pChild}x + ${pAdult}y = ${totalSales}$`, latex: null, isCorrect: false, misconceptionTag: "sign_flip_point_slope", feedback: `Adult tickets ($x$) cost \\$${pAdult} and child tickets ($y$) cost \\$${pChild}.` },
-      { label: `$${pAdult}x - ${pChild}y = ${totalSales}$ and $x + y = ${totalCount}$`, latex: null, isCorrect: false, misconceptionTag: "sign_flip_point_slope", feedback: "Revenue from both ticket types adds together." }
+      { label: `$x + y = ${totalCount}$ and $${pChild}x + ${pAdult}y = ${totalSales}$`, latex: null, isCorrect: false, misconceptionTag: "sign_flip_point_slope", feedback: `${capital(big)} ($x$) cost \\$${pAdult} and ${small} ($y$) cost \\$${pChild}.` },
+      { label: `$${pAdult}x - ${pChild}y = ${totalSales}$ and $x + y = ${totalCount}$`, latex: null, isCorrect: false, misconceptionTag: "sign_flip_point_slope", feedback: `The money from ${big} and the money from ${small} add together.` }
     ]);
     return {
       answerType: "choice",
       canonical: choices.find((c) => c.isCorrect)!.id,
       choices,
-      promptText: `A theater sold ${totalCount} tickets total: adult tickets ($x$) for \\$${pAdult} and child tickets ($y$) for \\$${pChild}, collecting \\$${totalSales}. Which system models the sales?`,
+      promptText: `${story.short} ${totalCount} ${all} total: ${big} ($x$) for \\$${pAdult} and ${small} ($y$) for \\$${pChild}, collecting \\$${totalSales}. Which system models the ${story.money}?`,
       hints: ["Write one count equation and one value equation."],
       steps: [
-        { latex: `x + y = ${totalCount}`, annotation: `Count the tickets. Adult tickets plus child tickets make ${totalCount} tickets.` },
-        { latex: `${pAdult}x + ${pChild}y = ${totalSales}`, annotation: `Count the money. The $x$ adult tickets bring in $${pAdult}x$ dollars and the $y$ child tickets bring in $${pChild}y$ dollars, for \\$${totalSales} in total.` },
+        { latex: `x + y = ${totalCount}`, annotation: `Count the ${all}. ${capital(big)} plus ${small} make ${totalCount} ${all}.` },
+        { latex: `${pAdult}x + ${pChild}y = ${totalSales}`, annotation: `Count the money. The $x$ ${big} bring in $${pAdult}x$ dollars and the $y$ ${small} bring in $${pChild}y$ dollars, for \\$${totalSales} in total.` },
         { latex: sysLat, annotation: "Pair total count with $x+y$ and total money with the weighted prices." }
       ]
     };
@@ -1306,7 +1360,7 @@ function genU2S6(rng: Rng, surface: Surface): RawDraft {
     answerType: "integer",
     canonical: String(adults),
     answerLatex: String(adults),
-    promptText: `A community theater sold ${totalCount} tickets in total. Adult tickets cost \\$${pAdult} and child tickets cost \\$${pChild}. If total ticket revenue was \\$${totalSales}, how many adult tickets were sold?`,
+    promptText: story.ask(totalCount, pAdult, pChild, totalSales),
     hints: [
       `Set up $x + y = ${totalCount}$ and $${pAdult}x + ${pChild}y = ${totalSales}$.`,
       `Substitute $y = ${totalCount} - x$ into the value equation.`
@@ -1317,10 +1371,10 @@ function genU2S6(rng: Rng, surface: Surface): RawDraft {
       { latex: `${pAdult}x + ${pChild * totalCount} - ${pChild}x = ${totalSales}`, annotation: `Distribute ${pChild}: $${pChild} \\cdot ${totalCount} = ${pChild * totalCount}$.` },
       { latex: `${pAdult - pChild}x + ${pChild * totalCount} = ${totalSales}`, annotation: `Combine like terms: $${pAdult}x - ${pChild}x = ${pAdult - pChild}x$.` },
       ...solveLinear("x", pAdult - pChild, pChild * totalCount, totalSales),
-      { latex: `${pAdult}(${adults}) + ${pChild}(${children}) = ${pAdult * adults} + ${pChild * children} = ${totalSales}`, annotation: `Check: ${adults} adult tickets leave $${totalCount} - ${adults} = ${children}$ child tickets, and the money matches.` }
+      { latex: `${pAdult}(${adults}) + ${pChild}(${children}) = ${pAdult * adults} + ${pChild * children} = ${totalSales}`, annotation: `Check: ${adults} ${big} leave $${totalCount} - ${adults} = ${children}$ ${small}, and the money matches.` }
     ],
     misconceptions: [
-      { tag: "system_half_solution", match: String(children), feedback: `That's the number of child tickets ($y$). The question asked for adult tickets ($x = ${adults}$).` }
+      { tag: "system_half_solution", match: String(children), feedback: `That's the number of ${small} ($y$). The question asked for ${big} ($x = ${adults}$).` }
     ],
     wordScaffold: scaffold
   };

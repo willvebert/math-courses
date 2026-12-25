@@ -262,7 +262,8 @@ function genU5S2(rng: Rng): RawDraft {
       variables: ["x"],
       promptText: `Multiply and simplify:`,
       promptLatex: `(${a}x + ${b})(${a}x - ${b})`,
-      hints: ["The outer and inner products are exact opposites and cancel."],
+      hints: ["The outer and inner products are exact opposites and cancel.",
+        `The two middle products are $-${a * b}x$ and $+${a * b}x$. That leaves the first terms, $(${a}x)(${a}x)$, and the last terms, $(${b})(-${b})$.`],
       steps: [
         { latex: `${a * a}x^2 - ${a * b}x + ${a * b}x - ${b * b}`, annotation: `Expand the conjugate pair. ${foilNote(a, b, a, -b)}` },
         { latex: expanded, annotation: `Cancel the middle terms, because ${sumOfTerms(-a * b, a * b)}. This leaves a difference of squares.` }
@@ -283,7 +284,8 @@ function genU5S2(rng: Rng): RawDraft {
     variables: ["x"],
     promptText: `Multiply and write in standard form:`,
     promptLatex: `${fmtFactorLatex(a, b)}${fmtFactorLatex(c, d)}`,
-    hints: ["Multiply each term in the first binomial by every term in the second, then combine $x$-terms."],
+    hints: ["Multiply each term in the first binomial by every term in the second, then combine $x$-terms.",
+        `The four products are $(${fmtCoeffVar(a, "x", true)})(${fmtCoeffVar(c, "x", true)})$, $(${fmtCoeffVar(a, "x", true)})(${d})$, $(${b})(${fmtCoeffVar(c, "x", true)})$ and $(${b})(${d})$. The two in the middle both have $x$, so add them.`],
     steps: [
       { latex: `${fmtCoeffVar(a * c, "x^2", true)} ${fmtCoeffVar(a * d, "x")} ${fmtCoeffVar(b * c, "x")} ${fmtSigned(b * d)}`, annotation: `Multiply all four pairs. ${foilNote(a, b, c, d)}` },
       { latex: expanded, annotation: `Combine like middle terms: ${sumOfTerms(a * d, b * c)}.` }
@@ -492,7 +494,8 @@ function genU5S6(rng: Rng): RawDraft {
       answerMeta: { requiredForm: "factored_complete" },
       promptText: `Factor completely:`,
       promptLatex: polyLat,
-      hints: [`Spot the difference of squares: $(${a}x)^2 - ${b}^2$.`],
+      hints: [`Spot the difference of squares: $(${a}x)^2 - ${b}^2$.`,
+        `The pattern is $A^2 - B^2 = (A - B)(A + B)$. Here $A$ is $${a}x$. What is $B$?`],
       steps: [
         { latex: `(${a}x)^2 - (${b})^2`, annotation: `Both terms are perfect squares: $${a * a} = ${a} \\cdot ${a}$ and $${b * b} = ${b} \\cdot ${b}$. So $A = ${a}x$ and $B = ${b}$.` },
         { latex: ansLat, annotation: "Apply $(A - B)(A + B)$." },
@@ -514,7 +517,8 @@ function genU5S6(rng: Rng): RawDraft {
     answerMeta: { requiredForm: "factored_complete" },
     promptText: `Factor completely:`,
     promptLatex: polyLat,
-    hints: [`Check whether this is a perfect-square trinomial $(Ax \\pm B)^2$.`],
+    hints: [`Check whether this is a perfect-square trinomial $(Ax \\pm B)^2$.`,
+        `The first term is $(${a}x)^2$, and the last term is $${Math.abs(bSafe)}^2$. Is the middle term $2(${a}x)(${Math.abs(bSafe)})$, with a plus or a minus sign? That sign goes inside the parentheses.`],
     steps: [
       { latex: `${a * a}x^2 = (${a}x)^2, \\quad ${bSafe * bSafe} = (${bSafe})^2`, annotation: `The first and last terms are perfect squares.${bSafe < 0 ? " Use $" + bSafe + "$ because the middle term is negative." : ""}` },
       { latex: `(${a}x)^2 ${fmtSigned(2 * a * bSafe)}x + (${bSafe})^2`, annotation: `Verify the middle term equals $2(${a}x)(${bSafe}) = ${2 * a * bSafe}x$.` },
@@ -584,7 +588,8 @@ function genU5S7(rng: Rng): RawDraft {
     choices,
     promptText: `Which factoring strategy is the smartest FIRST move for this expression?`,
     promptLatex: picked.expr,
-    hints: ["Always check GCF first, then count terms (2 terms = difference of squares, 3 terms with $a=1$ = monic, $a>1$ = AC/grouping)."],
+    hints: ["Always check GCF first, then count terms (2 terms = difference of squares, 3 terms with $a=1$ = monic, $a>1$ = AC/grouping).",
+        `Look at $${picked.expr}$. Does one number bigger than 1 divide every term? If not, count the terms. With three terms, look at the number in front of $x^2$.`],
     steps: factoringSteps(picked)
   };
 }
@@ -653,7 +658,8 @@ function genU6S2(rng: Rng): RawDraft {
     canonical: String(yInt),
     answerLatex: String(yInt),
     promptText: `Find the $y$-intercept value $f(0)$ of the quadratic $f(x) = ${fLat}$:`,
-    hints: [`Plug $x = 0$ into $f(x)$ — do NOT just read $k = ${k}$!`],
+    hints: [`Plug $x = 0$ into $f(x)$ — do NOT just read $k = ${k}$!`,
+        `The parentheses become $(0 ${fmtSigned(-h)})^2$. Square first${a === 1 ? "" : a === -1 ? ", then put the negative sign in front" : `, then multiply by $${a}$`}${k === 0 ? "" : `, then ${k > 0 ? "add" : "subtract"} $${Math.abs(k)}$`}.`],
     steps: [
       { latex: `f(0) = ${aStr}(0 ${fmtSigned(-h)})^2 ${fmtSigned(k)}`, annotation: "Substitute $x = 0$, because every point on the $y$-axis has $x = 0$." },
       { latex: `(${-h})^2 = ${h * h}`, annotation: "Simplify inside the parentheses, and square first." },
@@ -766,7 +772,12 @@ function genU6S4(rng: Rng): RawDraft {
     canonical: choices.find((ch) => ch.isCorrect)!.id,
     choices,
     promptText: `All four choices describe the same parabola${which}. Which form displays **${ask}**?`,
-    hints: ["Standard $ax^2+bx+c$ reveals $y$-intercept $c$; Vertex $a(x-h)^2+k$ reveals $(h,k)$; Factored $a(x-r)(x-s)$ reveals zeros $r,s$."],
+    hints: ["Standard $ax^2+bx+c$ reveals $y$-intercept $c$; Vertex $a(x-h)^2+k$ reveals $(h,k)$; Factored $a(x-r)(x-s)$ reveals zeros $r,s$.",
+        {
+        vertex: "A vertex has two numbers. Which form shows one number inside a squared group and one number at the end?",
+        zeros: "A zero makes $f(x)$ equal 0. Which form is only factors multiplied together, so that each factor can be 0?",
+        yint: "Put 0 in for $x$. In which form does every term but one become 0?"
+      }[feature]],
     steps: [
       {
         annotation: {
@@ -1068,7 +1079,8 @@ function genU7S2(rng: Rng): RawDraft {
     promptLatex: eqLat,
     hints: [
       ...(scale2 ? ["First divide every term by $2$ so the leading coefficient is $1$."] : []),
-      `Take half of $${evenB}$ (which is $${half}$), square it ($${halfSq}$), and add $${halfSq}$ to BOTH sides.`
+      `Take half of $${evenB}$ (which is $${half}$), square it ($${halfSq}$), and add $${halfSq}$ to BOTH sides.`,
+      ...(scale2 ? [] : [`The left side is now $(x ${fmtSigned(half)})^2$. Find $${rhs} + ${halfSq}$ on the right. Then take the square root of both sides, and remember that there are two square roots.`])
     ],
     steps: [
       ...(scale2 ? [{ latex: `x^2 ${fmtCoeffVar(evenB, "x")} = ${rhs}`, annotation: "Divide every term by 2, so the leading coefficient is 1." }] : []),
@@ -1232,7 +1244,8 @@ function genU7S4(rng: Rng): RawDraft {
     canonical: choices.find((c) => c.isCorrect)!.id,
     choices,
     promptText: `Use the discriminant $\\Delta = b^2 - 4ac$ to classify the real solutions of $${eqLat}$:`,
-    hints: [`Evaluate $(${b})^2 - 4(${a})(${c})$ carefully, keeping negative signs in parentheses.`],
+    hints: [`Evaluate $(${b})^2 - 4(${a})(${c})$ carefully, keeping negative signs in parentheses.`,
+        `$(${b})^2$ is $${b * b}$, and $-4(${a})(${c})$ is $${-4 * a * c > 0 ? "+" : ""}${-4 * a * c}$. Add them. Positive means two real solutions, zero means one, and negative means none.`],
     steps: [
       { latex: `\\Delta = (${b})^2 - 4(${a})(${c})`, annotation: `Read $a = ${a}$, $b = ${b}$ and $c = ${c}$ from the equation, and substitute.` },
       { latex: `\\Delta = ${b * b} ${fmtSigned(-4 * a * c)} = ${disc}`, annotation: `Compute the discriminant: $(${b})^2 = ${b * b}$ and $-4(${a})(${c}) = ${-4 * a * c}$.` },
@@ -1300,7 +1313,8 @@ function genU7S5(rng: Rng): RawDraft {
     choices,
     promptText: `Which method is the smartest first move to solve this quadratic equation?`,
     promptLatex: picked.expr,
-    hints: ["Check in order: isolated square -> quick factoring -> $a=1$ even $b$ completing the square -> Quadratic Formula."],
+    hints: ["Check in order: isolated square -> quick factoring -> $a=1$ even $b$ completing the square -> Quadratic Formula.",
+        `Look at $${picked.expr}$. Is the only $x$ inside a squared group? If not, move everything to one side. Can you find two whole numbers that multiply to the last number and add to the number in front of $x$? If not, look at whether $x^2$ stands alone and the number in front of $x$ is even.`],
     steps: quadraticSteps(picked)
   };
 }
@@ -1318,7 +1332,8 @@ function genU7S6(rng: Rng): RawDraft {
       answerLatex: r`\text{No real solution}`,
       promptText: `Find the $x$-coordinate(s) where the parabola and line intersect (enter \`NO_SOLUTION\` if they do not intersect):`,
       promptLatex: `\\begin{cases} y = x^2 + ${c} \\\\ y = ${k} \\end{cases}`,
-      hints: [`Set $x^2 + ${c} = ${k}$ and solve for $x^2$.`],
+      hints: [`Set $x^2 + ${c} = ${k}$ and solve for $x^2$.`,
+        `Subtract $${c}$ from both sides. Can the square of a real number equal what is left?`],
       steps: [
         { latex: `x^2 + ${c} = ${k}`, annotation: "Set the two $y$-expressions equal." },
         { latex: `x^2 = ${k} - ${c} = ${k - c}`, annotation: `Subtract ${c} from both sides to isolate $x^2$.` },
@@ -1363,7 +1378,8 @@ function genU7S6(rng: Rng): RawDraft {
         ],
         regions: []
       },
-      hints: ["Set both $y$-expressions equal, move all terms to one side ($= 0$), and factor."],
+      hints: ["Set both $y$-expressions equal, move all terms to one side ($= 0$), and factor.",
+        `You get $${fmtQuadLatex(1, -(r1 + r2), r1 * r2)} = 0$, which is a perfect square. Find $x$, and then put it into $y = ${lineLat}$.`],
       steps: [
         { latex: `${parabLat} = ${lineLat}`, annotation: "Substitute the linear expression for $y$." },
         { latex: `${fmtQuadLatex(1, -(r1 + r2), r1 * r2)} = 0`, annotation: moveNote(b, c, m, k) },
@@ -1380,7 +1396,8 @@ function genU7S6(rng: Rng): RawDraft {
     answerLatex: `${Math.min(r1, r2)}, ${Math.max(r1, r2)}`,
     promptText: `Find both $x$-coordinates where the parabola and line intersect (separated by a comma):`,
     promptLatex: `\\begin{cases} y = ${parabLat} \\\\ y = ${lineLat} \\end{cases}`,
-    hints: ["Set both equations equal, move everything to one side ($= 0$), and factor."],
+    hints: ["Set both equations equal, move everything to one side ($= 0$), and factor.",
+        `You get $${fmtQuadLatex(1, -(r1 + r2), r1 * r2)} = 0$. Which two numbers multiply to $${r1 * r2}$ and add to $${-(r1 + r2)}$?`],
     steps: [
       { latex: `${parabLat} = ${lineLat}`, annotation: "Equate both expressions for $y$." },
       { latex: `${fmtQuadLatex(1, -(r1 + r2), r1 * r2)} = 0`, annotation: moveNote(b, c, m, k) },

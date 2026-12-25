@@ -68,3 +68,11 @@ button { color: inherit; font: inherit; }
   summary { padding-block: 0.6rem; }
   .desk-tab, .desk-nav-tab, .student-tab-btn, .attempt-item { display: inline-flex; align-items: center; gap: 0.3rem; }
 }
+
+/* The narrowest phones: slimmer table cells, so a five-column table still fits. */
+@media screen and (max-width: 360px) {
+  .visual-table { font-size: 0.85rem; }
+  .visual-table th, .visual-table td { padding: 0.4rem 0.25rem; }
+  /* Long formula choices: every point of width goes to the formula. */
+  .choice-btn { padding-inline: 0.4rem; gap: 0.35rem; font-size: 0.85rem; }
+}

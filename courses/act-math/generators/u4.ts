@@ -185,7 +185,7 @@ export const u4s2: SkillGen = {
             ],
           hints: ["Find the $x$ with $f(x) = k$.", `Set $${lin(q.a, q.b)}$ equal to ${q.k}. ${undo(q.b)} What comes next?`]
         });
-      }, { a: 3, b: 2, x0: 4 });
+      }, { a: 4, b: 8, x0: 5 });
     }
     if (which === 1) {
       return attempt(() => ({ f: derangement(rng, 5), x0: rng.int(1, 5) }), (q) => {
@@ -602,7 +602,7 @@ export const u4s5: SkillGen = {
             ],
           hints: ["Check which inequality includes the boundary value.", `The rule changes at $x = ${q.a}$. Is ${x1} ${q.strict ? 'less than' : 'less than or equal to'} ${q.a}? Is ${x1 + 1}? Pick a rule for each input.`]
         });
-      }, { a: 2, m1: 1, c1: 3, m2: 4, c2: -1, strict: true });
+      }, { a: 4, m1: 3, c1: 6, m2: -2, c2: 7, strict: false });
     }
     return attempt(() => ({ base: rng.int(2, 6), extra: rng.int(1, 4), min: 0 }), (q0) => {
       const hrs = rng.int(2, 6);

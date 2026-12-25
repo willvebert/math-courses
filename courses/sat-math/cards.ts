@@ -403,7 +403,7 @@ const RAW: Raw[] = [
     title: "Percent sentences",
     whenToUse: "A percent of a number, or a missing percent or whole, with no manual decimals.",
     keys: [
-      "Type the sentence: `162% of 405`.",
+      "Type the sentence: `162% of 405`. Desmos types \"of\" for you after the % sign.",
       "For a missing percent: `p% of 80 ~ 52`.",
       "Read the result, then check it against the story (is the answer bigger or smaller than the start?).",
       "For percent increase, add 100% to the percent first."

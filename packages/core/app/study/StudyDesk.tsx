@@ -408,6 +408,11 @@ function TodayTab(
 
       <div class="card stack-md">
         <h2 style={{ margin: 0 }}>Today's Session</h2>
+        {data.meta.weeklyGoal.trim() ? (
+          <p style={{ margin: 0 }} data-testid="weekly-goal">
+            <strong>Weekly goal:</strong> {data.meta.weeklyGoal}
+          </p>
+        ) : null}
         {diag && !diagDone ? (
           <div class="alert alert-info row-between">
             <div class="stack-xs">
@@ -551,6 +556,9 @@ function TodayTab(
   );
 }
 
+/** The formula's plan lands on the target only on average, so the saved plan works on this many more. */
+const ATTEMPT_CUSHION = 3;
+
 function computeAttemptPlan(config: CourseConfig, targetScale: number, accuracy: number) {
   const sc = config.scoring;
   const n = sc?.questionsScored ?? 41;
@@ -568,11 +576,12 @@ function computeAttemptPlan(config: CourseConfig, targetScale: number, accuracy:
   }
   if (!(accuracy > g)) {
     const attempt = Math.min(10, n);
-    return { targetRaw, attempt, guess: n - attempt, secondsEach: Math.floor((minutes * 60) / ((attempt * total) / n)), buildFirst: true };
+    return { targetRaw, attempt, guess: n - attempt, secondsEach: Math.floor((minutes * 60) / ((attempt * total) / n)), buildFirst: true, cushion: 0 };
   }
-  const attempt = Math.min(n, Math.max(0, Math.ceil((targetRaw - g * n) / (accuracy - g) - 1e-9)));
+  const least = Math.min(n, Math.max(0, Math.ceil((targetRaw - g * n) / (accuracy - g) - 1e-9)));
+  const attempt = Math.min(n, least + ATTEMPT_CUSHION);
   const secondsEach = attempt > 0 ? Math.floor((minutes * 60) / ((attempt * total) / n)) : 0;
-  return { targetRaw, attempt, guess: n - attempt, secondsEach, buildFirst: false };
+  return { targetRaw, attempt, guess: n - attempt, secondsEach, buildFirst: false, cushion: attempt - least };
 }
 
 function StudyPreferencesCard(props: {
@@ -705,7 +714,7 @@ function StudyPreferencesCard(props: {
           <span class="muted" style={{ fontSize: "0.9rem" }}>
             {plan.buildFirst
               ? `Raw needed: ${plan.targetRaw}. Build accuracy first — answer ${plan.attempt} easy questions and guess ${plan.guess}.`
-              : `Raw needed: ${plan.targetRaw} · Attempt ${plan.attempt}, guess ${plan.guess} (~${plan.secondsEach}s per attempted question).`}
+              : `Raw needed: ${plan.targetRaw} · Attempt ${plan.attempt}, guess ${plan.guess} (~${plan.secondsEach}s per attempted question).${plan.cushion > 0 ? ` This includes a cushion of ${plan.cushion}.` : ""}`}
             {savedPlan ? ` (Saved: target ${savedPlan.targetScale}, attempt ${savedPlan.attempt} / guess ${savedPlan.guess})` : ""}
           </span>
         </div>

@@ -96,7 +96,28 @@ function auditProblemQuality(prob: ProblemObject, where: string, errors: string[
   }
 }
 
+const ALGEBRA1_SKILLS_FOR_HINTS = config.units.flatMap((u) => u.skills.map((k) => k.id));
+
 describe("Algebra 1 v2 config & curriculum", () => {
+  it("gives every practice question a second hint, and never the same hint twice", () => {
+    for (const skill of ALGEBRA1_SKILLS_FOR_HINTS) for (let seed = 1; seed <= 200; seed++) {
+      const { hints } = engine.generate(skill, seed, { surface: "study" });
+      expect(new Set(hints).size, `${skill} seed ${seed}`).toBe(hints.length);
+      expect(hints.length, `${skill} seed ${seed}`).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it("tells 1.4 and 2.6 through five stories each, the same way on both surfaces", () => {
+    const stories = (skill: string, words: readonly string[]) => {
+      for (const surface of ["study", "drill"] as const) {
+        const texts = Array.from({ length: 200 }, (_, i) => engine.generate(skill, i + 1, { surface }).promptText);
+        for (const w of words) expect(texts.some((t) => t.toLowerCase().includes(w)), `${skill} ${surface} ${w}`).toBe(true);
+      }
+    };
+    stories("U1.S4", ["notebooks", "seed packets", "paintbrushes", "muffins", "bus tickets"]);
+    stories("U2.S6", ["adult tickets", "trucks", "large pizzas", "sweatshirts", "adult bikes"]);
+  });
+
   it("validates strictly as a linear math course (9 units, 52 skills, 14 assessments, no prereqUnits)", () => {
     const parsed = CourseConfigSchema.parse(config);
     expect(parsed.id).toBe("algebra1");

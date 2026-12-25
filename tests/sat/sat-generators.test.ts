@@ -170,6 +170,25 @@ describe("all 18 assessments", () => {
     }
   });
 
+  it("MOD1A has a real module's mix: 16 multiple choice and 6 typed", () => {
+    for (const form of FORMS) for (const seed of [3, 11, 29, 57]) {
+      const items = engine.generateAssessment(byId.MOD1A!, form, seed, "exam").items;
+      expect(items.filter((i) => i.problem.itemType === "sat_spr")).toHaveLength(6);
+      expect(items.filter((i) => i.problem.itemType === "choice")).toHaveLength(16);
+    }
+  });
+
+  it("puts the similar-solids answer in every place about equally often", () => {
+    const places = [0, 0, 0, 0];
+    for (let seed = 1; seed <= 6000; seed++) {
+      const p = generateSkill("U9.S4", seed, { surface: "study" });
+      if (p.variant === "math-similar") places[p.choices!.findIndex((c) => c.isCorrect)]!++;
+    }
+    const total = places.reduce((a, b) => a + b, 0);
+    expect(total).toBeGreaterThan(100);
+    for (const n of places) expect(n / total).toBeGreaterThan(0.15);
+  });
+
   for (const id of ["MOCK1", "MOCK2"]) {
     it(`${id}: 3 pools of 22 (M1, M2E, M2H) with the 15/15/7/7 domain mix and 33 MCQ / 11 SPR on every route`, () => {
       const g = engine.generateAssessment(byId[id]!, "A", 5, "exam");

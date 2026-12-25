@@ -8,6 +8,7 @@ import type { CourseModule, ErrorAuditTag } from "@vdm/contracts";
 import { humanizeTag } from "../../learn/progress.ts";
 import { reviewQuestion } from "../../exam/questions.ts";
 import { earlierScoringNote, pacingSummary, setAudit, testRecord, type TestRecord } from "../../exam/records.ts";
+import { bandPace } from "../../exam/pace.ts";
 import type { CourseSync } from "../../sync/client.ts";
 import { useCourseData } from "../course-data.ts";
 import { navigate, onLinkClick, routePath } from "../router.ts";
@@ -62,6 +63,9 @@ function ReviewBody(props: { module: CourseModule; sync: CourseSync; record: Tes
   const cur = visible[at];
   const pacing = pacingSummary(record.items);
   const missed = missedSkills(record);
+  const isMock = config.assessments.some((a) => a.id === record.assessmentId && a.type === "mock-exam");
+  // The ACT's pace goals go by question number, so only its full mocks can use them.
+  const radar = config.features?.attemptPlan && isMock ? bandPace(record.items, record.timeMult).filter((b) => b.items > 0) : [];
   const scoringNote = earlierScoringNote(record, module.scorer);
   const skillTitle = (id: string) => config.units.flatMap((u) => u.skills).find((s) => s.id === id)?.title ?? id;
   const label = (tag: string) => module.watchoutLabels?.[tag] ?? humanizeTag(tag);
@@ -124,6 +128,34 @@ function ReviewBody(props: { module: CourseModule; sync: CourseSync; record: Tes
           <span>
             Accurate but slow: {pacing.slowCorrect.map((r) => `Q${record.indices[r.pos]! + 1}`).join(", ")}. These are worth a faster method.
           </span>
+        ) : null}
+        {radar.length > 0 ? (
+          <table class="visual-table" data-testid="pace-radar">
+            <caption>
+              <strong>Pace Radar</strong>
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Part of the test</th>
+                <th scope="col">Your typical time</th>
+                <th scope="col">Goal</th>
+              </tr>
+            </thead>
+            <tbody>
+              {radar.map((b) => (
+                <tr key={b.band}>
+                  <th scope="row">
+                    Questions <span style={{ whiteSpace: "nowrap" }}>{b.from}–{b.to}</span>
+                  </th>
+                  <td>
+                    {Math.round(b.medianSeconds!)} seconds
+                    {b.medianSeconds! > b.budgetSeconds ? <div class="muted">over the goal</div> : null}
+                  </td>
+                  <td>{b.budgetSeconds} seconds</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         ) : null}
         <div class="pacing-bars" aria-hidden="true">
           {record.items.map((it, k) => (

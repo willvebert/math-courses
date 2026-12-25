@@ -1,17 +1,10 @@
 # Plan for the smaller leftovers
 
-Written 2026-12-24. **Nothing here has been changed. It waits for the owner's approval.** None of it makes the math easier, and none of it adds Cloudflare requests.
+Written 2026-12-24. **The owner approved Groups 1 to 4 on 2026-12-24, and they are done, except the word-problem help rule at the end of Group 4. Group 5 is not approved.** None of it makes the math easier, and none of it adds Cloudflare requests.
 
 ## Group 1: Repairs
 
-**1. SAT percent tip that fails in Desmos.** I typed it into the College Board version of Desmos. Typing `162% of 405` gives an error, because Desmos writes "of" itself after the % sign. Typing `162%405` shows "162% of 405" and gives 656.1.
-
-| | The card says |
-| --- | --- |
-| Now | Type the sentence: `162% of 405`. |
-| New | Type `162%405`. Desmos adds the word "of" for you, so do not type it. |
-
-The card's missing-percent tip, its example and its quick question get the same correction.
+**1. SAT percent tip.** The owner cut this to one short note on the card: "Desmos types 'of' for you after the % sign." Students see the word appear as they type.
 
 **2. ACT pacing plan with no cushion.** Example: a student needs 24 right and gets 80% of worked questions right.
 
@@ -66,7 +59,12 @@ The 1.4 budget problems would get five stories the same way. For example: Seed p
 | Questions 15–28 | 71 seconds | 65 |
 | Questions 29–45 | 96 seconds | 80 |
 
-- **Word-problem help:** record when a student opens it, as hints are recorded. I would bring the exact rule first, because it could affect "Proficient Today."
+- **Word-problem help (rule proposed, not approved):** "Break Down This Word Problem" has five steps. Steps 2 and 4 show the equation or parts of it. Steps 1, 3 and 5 do not.
+  - Opening step 2 or step 4 before the first answer would count the same as opening Hint 2: the answer still counts as practice, but not toward the 5 in a row for "Proficient Today" or toward recovery questions.
+  - Steps 1, 3 and 5 stay free, like Hint 1. So does opening it after the first answer.
+  - The short phone version stays free, because it never shows the equation.
+  - A line under steps 2 and 4 would tell the student before they open them.
+  - Nothing already earned would change.
 
 ## Group 5: Bigger choices, each needing its own plan
 
@@ -77,4 +75,4 @@ The 1.4 budget problems would get five stories the same way. For example: Seed p
 
 ## Suggested order
 
-Groups 1 to 4 now, then Group 5 one at a time, starting with placement credit.
+Groups 1 to 4 are done. Next is Group 5, one at a time, starting with placement credit.

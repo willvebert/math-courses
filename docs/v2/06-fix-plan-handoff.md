@@ -8,7 +8,7 @@
 
 **Start here in a new session.** Rounds 1 to 4 are finished. All finished work is combined and committed on the local branch `fix-plan`. Nothing is pushed, `main` is unchanged, and the live site does not have any of this yet.
 
-- **Checks on the combined version:** `npm run typecheck` and `npm run build` pass, and 2,576 tests pass with 1 skipped (2026-12-24, after item 33). At phone width, a made-up offline student also finished the readiness check and saw the ACT 5.5 lesson picture. Before that merge, a made-up student, working offline on the development version, also tried the ACT placement test, SAT and ACT start pages with 1.5× time, ACT hints and mistake notes, a look back after three misses, an ACT Quick Check and a long formula at phone width. The combined tutor page was not opened in a browser; its own session did that before the merge. None of this is the same as the signed-in app.
+- **Checks on the combined version:** `npm run typecheck` and `npm run build` pass, and 2,592 tests pass with 1 skipped, plus 21 build tests (2026-12-24, after leftover groups 1 to 4). At phone width, a made-up offline student also finished the readiness check and saw the ACT 5.5 lesson picture. Before that merge, a made-up student, working offline on the development version, also tried the ACT placement test, SAT and ACT start pages with 1.5× time, ACT hints and mistake notes, a look back after three misses, an ACT Quick Check and a long formula at phone width. The combined tutor page was not opened in a browser; its own session did that before the merge. None of this is the same as the signed-in app.
 - **Old branches:** every `claude/…` branch so far, including `lesson-pictures-e8a001` and `readiness-check-565211`, and `lab-predictions`, is fully merged into `fix-plan`. Do not continue work on them. Cut new branches from `fix-plan`.
 - **Next tasks:** every numbered item is done. What remains is smaller work that never got a number (see "Still open beyond the numbered items") and the checks under "Before this goes live". Show a short plan and samples, and get approval before starting any of it.
 - **Sessions:** ask the owner before starting any new session. At most 3 may run on the computer at once, counting other projects.
@@ -40,7 +40,7 @@
 | 23. Predictions in Prealgebra and Algebra 1 labs | Done | All 38 labs. `audit/lab-prediction-samples.md` |
 | 24. Lab repairs | Done | Prealgebra, Algebra 1, SAT and ACT |
 | 25. Long math on phones | Done | It wraps, or scrolls in a labeled box. Test: `tests/ui/wide-math.test.tsx` |
-| 26. Algebra 1 readiness check | Done | 10 Prealgebra skills, 10 to 20 questions, advice only. Tutors cannot see the result yet. Test: `tests/ui/readiness.test.tsx` |
+| 26. Algebra 1 readiness check | Done | 10 Prealgebra skills, 10 to 20 questions, advice only. Tutors see the result on the student's page. Test: `tests/ui/readiness.test.tsx` |
 | 27, 29, 31. Next step, Back button, drills | Done | Tests: `tests/ui/next-step.test.ts`, `tests/ui/study-drill.test.tsx` |
 | 28. One Quick Check per lesson | Done | Test: `tests/ui/one-quick-check.test.tsx` |
 | 30. Placement | Done | Approved rule in section 7. Test: `tests/exam/placement.test.ts` |
@@ -57,7 +57,7 @@ I simulated 750 students at each of ten true levels, on 30 mocks. The average sc
 ### Suggested order for what is left
 
 1. The checks under "Before this goes live".
-2. The list below, as the owner chooses. The proposed plan, with samples, is `audit/leftovers-plan.md`. It is not approved yet.
+2. The list below, as the owner chooses. Groups 1 to 4 of `audit/leftovers-plan.md` are approved and done, except the word-problem help rule, which waits for the owner. Each part of Group 5 needs its own plan and approval.
 
 ### Accessibility (done 2026-12-24)
 
@@ -82,14 +82,17 @@ I simulated 750 students at each of ten true levels, on 30 mocks. The average sc
 
 Checked in the code on 2026-12-24. These came from `audit/student-audit.md` or the strict quality test. The smaller audit repairs were spot-checked, not all retested.
 
-- **Strict quality test:** all four courses fail it, mostly because some skills promise a word-problem breakdown or faded steps that some questions lack. In Algebra 1, some questions also have only one hint.
+- **Strict quality test:** all four courses fail it, mostly because some skills promise a word-problem breakdown or faded steps that some questions lack.
 - **No study plan by test date,** and no place to enter an SAT target score.
-- **ACT pacing plan** has no cushion: it lands exactly on the target score.
-- **SAT percent card** still teaches typing `162% of 405`, which the audit found fails in Desmos because it adds "of" itself. Recheck in Desmos first.
-- **ACT 8.2** sends students to "Pace Radar", which has no screen of its own for students.
-- **Algebra 1 ticket problems** still mostly use a theater. The audit asks for at least five settings per skill.
-- **"Open Lesson"** still looks like plain text beside the solid practice button.
-- **Readiness check result** is not shown to tutors. The server already sends it to the tutor page, so only the page needs to change.
+
+### Leftover groups 1 to 4 (done 2026-12-24)
+
+- **ACT pacing:** the Study Desk plan works on 3 more questions than the formula gives. Lesson 0.1 teaches the cushion as its own step after the formula, and the lab mentions it.
+- **SAT:** the Module 1 Accuracy Sprint has 16 multiple-choice and 6 typed questions. The 9.4 similar-solids answer lands in every place about equally often. The percent card notes that Desmos types "of" itself.
+- **ACT backup questions:** every backup set of numbers builds. Test: `tests/act/backups.test.ts`.
+- **Algebra 1:** every practice question has at least two hints. The 1.4 budget problems and the 2.6 systems problems each have five stories. Tests: `tests/algebra1/algebra1-engine.test.ts`.
+- **New on screen:** the weekly goal in Today's Session, "Pace Radar" in the review of an ACT mock, and the readiness result on the tutor's page. Pace Radar uses the extra time the mock was taken under; mocks saved before this change show standard goals.
+- **Phones 320 px wide:** all practice screens fit. "Open Lesson" now looks like a button.
 
 ### Changes in round 4 that students or tutors will notice
 
@@ -108,13 +111,8 @@ All 52 Algebra 1 activities were then rewritten the same way, because their titl
 ### Found along the way, not fixed
 
 - **Figure position:** figures appear below the question text in every course. The SAT spec wants them above. This is shared code in `packages/core/`.
-- **Word-problem help:** opening it is not recorded as using help.
-- **SAT Module 1 Accuracy Sprint (`MOD1A`):** about 12 typed answers; the spec says 6.
-- **SAT 9.4, similar solids:** the answer is C about 3 times in 4.
+- **Word-problem help:** opening it is not recorded as using help. A rule is proposed in `audit/leftovers-plan.md`, Group 4, and waits for the owner.
 - **Placement credit:** one correct placement answer marks a skill Proficient. The platform rules call for a lower, provisional level.
-- **ACT backup questions:** seven ACT question types (in 3.2, 3.4, 4.2, 4.5, 7.1, 8.1 and 8.2) have a backup set of numbers that would not load. The chance of needing one is tiny.
-- **Phones 320 px wide:** the two-way table in SAT 7.4 and one ACT 6.2 cross-out button run slightly past the edge.
-- **Weekly goals:** students see theirs only on the printed call sheet.
 - **ACT size limit:** the largest ACT file is about 357 KB, against a limit of 380 KB.
 - **Size limit:** the SAT question file is about 103 KB compressed, against a limit of 110 KB. Large additions will need another split in `vite.config.ts`.
 

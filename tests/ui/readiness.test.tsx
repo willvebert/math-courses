@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { emptySyncStateV2, type AttemptSummary, type SyncStateV2 } from "@vdm/contracts";
 import { listCourses, type CourseEntry } from "../../courses/registry.ts";
 import { DEFAULT_SITE, ServicesProvider } from "../../packages/core/app/services.tsx";
+import { ReadinessResult } from "../../packages/core/app/mentor/MentorApp.tsx";
 import { StudyDesk } from "../../packages/core/app/study/StudyDesk.tsx";
 import { testRecords } from "../../packages/core/exam/records.ts";
 import { gradeItem } from "../../packages/core/items/grade.ts";
@@ -99,6 +100,27 @@ describe("Readiness rule", () => {
     const r = finish(emptySyncStateV2(), { "U1.S2": 1, "U7.S1": 2, "U4.S2": 2 });
     expect(r.asked).toBe(13);
     expect(readinessReview(plan, readinessRecord(r.state)).map((s) => s.id)).toEqual(["U4.S2", "U7.S1"]);
+  });
+
+  it("shows the tutor the result and the skills to review", () => {
+    const store = createMemoryStorage();
+    const api = createApi(new FakeServer().fetch);
+    const show = (state: SyncStateV2, module = algebra1) => {
+      cleanup();
+      render(
+        <ServicesProvider value={{ api, store, session: new Session(api, store), courses: live, site: DEFAULT_SITE, dev: false }}>
+          <ReadinessResult module={module} summary={{ state }} />
+        </ServicesProvider>
+      );
+      return screen.queryByTestId("readiness-summary")?.textContent ?? null;
+    };
+    expect(show(emptySyncStateV2())).toContain("Not taken yet.");
+    expect(show(startReadiness(emptySyncStateV2(), now()))).toContain("Started, not finished yet.");
+    const text = show(finish(emptySyncStateV2(), { "U7.S1": 2, "U4.S2": 2 }).state)!;
+    expect(text).toContain("Showed 8 of 10 Prealgebra skills");
+    expect(text.indexOf("Multi-step linear equations")).toBeLessThan(text.indexOf("Product, quotient"));
+    expect(show(finish(emptySyncStateV2(), {}).state)).toContain("Showed 10 of 10 Prealgebra skills");
+    expect(show(emptySyncStateV2(), prealgebra)).toBeNull();
   });
 
   it("changes nothing but its own record, and is not listed as a test", () => {

@@ -190,7 +190,7 @@ function ExamRunner(props: ExamAppProps & { spec: ExamSpec; openedAt: number | n
     const priorStandardAttempts = sync.boot().recentAttempts.filter((a) => a.assessmentId === spec.assessmentId && a.mode === "standard").length;
     let out: ReturnType<ReturnType<typeof applyExamResult>> | null = null;
     sync.update((s) => {
-      out = applyExamResult({ module, spec, result, served: st.served, attemptId, priorStandardAttempts, now: now() })(s);
+      out = applyExamResult({ module, spec, result, served: st.served, attemptId, priorStandardAttempts, timeMult: st.timeMult, now: now() })(s);
       return out.state;
     });
     const done = out as ReturnType<ReturnType<typeof applyExamResult>> | null;

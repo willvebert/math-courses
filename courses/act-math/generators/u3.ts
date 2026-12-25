@@ -217,7 +217,7 @@ export const u3s2: SkillGen = {
             ],
           hints: ["Compare the equation with $a(x - r)(x - s) = 0$.", `Here $a = ${q.a}$ and $b = ${-q.a * (q.r + q.s)}$. The sum of the solutions is $-\\frac{b}{a}$. Watch the sign of $b$.`]
         });
-      }, { a: 1, r: 3, s: 5 });
+      }, { a: 2, r: 6, s: 2 });
     }
     if (which === 1) {
       return attempt(() => ({ r: nonzero(-8, 8, rng), s: nonzero(-8, 8, rng) }), (q) => {

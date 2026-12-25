@@ -239,3 +239,9 @@ code.inline-code {
 .alert-warn { background: var(--tint-amber); color: var(--accent-amber); border-color: var(--border-subtle); }
 .alert-error { background: var(--tint-crimson); color: var(--accent-crimson); border-color: var(--border-subtle); }
 
+
+/* Inside a tinted card the button's own tint disappears, so give it a plain background and an outline. */
+.card-subtle .btn-secondary {
+  background: var(--bg-card);
+  border-color: var(--accent-indigo);
+}

@@ -643,7 +643,7 @@ export const u5s4: SkillGen = {
     }
     if (which === 3) {
       return attempt(() => ({ kind: rng.int(0, 2), g: 0 }), (z) => {
-        const g = z.kind === 0 ? rng.int(8, 17) * 10 : z.kind === 1 ? rng.int(2, 8) * 10 : rng.int(2, 8) * 10 + rng.pick([0, 5]);
+        const g = z.g || (z.kind === 0 ? rng.int(8, 17) * 10 : z.kind === 1 ? rng.int(2, 8) * 10 : rng.int(2, 8) * 10 + rng.pick([0, 5]));
         const q = { kind: z.kind, g };
         const key = inscKey(q);
         return numDraft({

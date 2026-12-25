@@ -25,6 +25,8 @@ export interface TestRecord {
   scorerVersion?: number;
   elapsedMs: number;
   createdAt: number;
+  /** Extra time the test was taken under (1.5 or 2). Missing for standard time. */
+  timeMult?: number;
   /** Section ids served, in order (adaptive forms skip some). */
   served: string[];
   items: AttemptItem[];

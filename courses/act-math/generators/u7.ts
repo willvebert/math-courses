@@ -42,7 +42,7 @@ export const u7s1: SkillGen = {
     const which = rng.int(0, 3);
     if (which === 0) {
       return attempt(() => ({ n: rng.int(3, 6), m: rng.int(68, 88), t: 0 }), (q0) => {
-        const q = { ...q0, t: q0.m + rng.int(2, 6) };
+        const q = { ...q0, t: q0.t || q0.m + rng.int(2, 6) };
         const key = (q.n + 1) * q.t - q.n * q.m;
         if (key > 100) return null;
         return numDraft({

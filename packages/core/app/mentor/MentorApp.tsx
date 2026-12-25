@@ -7,6 +7,7 @@ import { Suspense, lazy } from "preact/compat";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { TIME_MULTIPLIERS, type CourseModule, type ReportStatus, type StaffReport, type TimeMultiplier, type UnitAccess } from "@vdm/contracts";
 import { reviewLink, humanizeTag } from "../../learn/progress.ts";
+import { readinessPlan, readinessRecord, readinessReview } from "../../learn/readiness.ts";
 import { reviewQuestion } from "../../exam/questions.ts";
 import { tutorTests, tutorTestStatus } from "../../exam/openings.ts";
 import { pacingSummary, testRecord } from "../../exam/records.ts";
@@ -457,6 +458,45 @@ function ExtraTime(props: { api: StaffApi; snap: StudentSnapshot; onSaved: () =>
   );
 }
 
+/** The student's own readiness check, for courses that offer one. */
+export function ReadinessResult({ module, summary }: { module: CourseModule; summary: Pick<MentorSummary, "state"> }) {
+  const { courses } = useServices();
+  const plan = readinessPlan(module.config.id, courses);
+  if (!plan) return null;
+  const record = readinessRecord(summary.state);
+  const review = readinessReview(plan, record);
+  const total = plan.skills.length;
+  return (
+    <section class="student-progress-block" data-testid="readiness-summary">
+      <h3>Readiness Check</h3>
+      {record?.result ? (
+        <>
+          <p style={{ margin: 0 }}>
+            <strong>
+              Showed {total - review.length} of {total} {plan.sourceTitle} skills
+            </strong>{" "}
+            <span class="muted">· {fmtDate(record.result.at)}</span>
+          </p>
+          {review.length > 0 ? (
+            <>
+              <p style={{ margin: 0 }}>Skills to review, needed soonest first:</p>
+              <ul style={{ margin: 0 }}>
+                {review.map((s) => (
+                  <li key={s.id}>
+                    {plan.sourceTitle} {s.id} <RichText text={s.title} /> <span class="muted">· needed for Unit {s.before}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </>
+      ) : (
+        <p class="muted" style={{ margin: 0 }}>{record?.run != null ? "Started, not finished yet." : "Not taken yet."}</p>
+      )}
+    </section>
+  );
+}
+
 function Overview(props: {
   api: StaffApi;
   snap: StudentSnapshot;
@@ -557,6 +597,8 @@ function Overview(props: {
       </section>
 
       <ExtraTime api={api} snap={snap} onSaved={props.onSaved} />
+
+      <ReadinessResult module={module} summary={summary} />
 
       <div class="kpi-strip" data-testid="kpis">
         <Kpi label="7-day active days" value={`${summary.activeDays7} / 7`} note="Days with practice or lessons" />

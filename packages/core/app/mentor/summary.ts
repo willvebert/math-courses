@@ -3,6 +3,7 @@
  * (Stage 2) apart from Verified Mastered (Stage 3), the student's exact unit access, and the pin queue
  * (student pins plus "stuck" alerts worked out from the unit checks, so an alert ends when the check is passed).
  */
+import { bandPace, median, type BandPaceRow } from "../../exam/pace.ts";
 import { migrateSyncState, type AttemptSummary, type CourseConfig, type SyncStateV2 } from "@vdm/contracts";
 import { emptyBootstrapCache, type BootstrapCache } from "../../sync/client.ts";
 import { computeAccess, topMisconception } from "../../learn/progress.ts";
@@ -48,14 +49,6 @@ export interface QueuePin {
   unitId: string;
   /** Set on stuck alerts: the check to clear. */
   assessmentId?: string;
-}
-
-export interface BandPaceRow {
-  band: "early" | "middle" | "late";
-  label: string;
-  items: number;
-  medianSeconds: number | null;
-  budgetSeconds: number;
 }
 
 export interface FrontierSkillRow {
@@ -219,13 +212,6 @@ export function summarize(config: CourseConfig, snap: StudentSnapshot, now: numb
   // Stuck alerts first: their date is the last failed try, which can be older than a student's pins.
   const pins = [...stuckPins(config, failed), ...student.sort((a, b) => b.createdAt - a.createdAt)];
 
-function medianVal(xs: readonly number[]): number | null {
-  if (xs.length === 0) return null;
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
-}
-
 function summarizeTestPrep(config: CourseConfig, snap: StudentSnapshot, state: SyncStateV2): TestPrepSummary | null {
   const f = config.features;
   const hasSkillGraph = config.units.some((u) => u.skills.some((s) => (s.prereqSkills?.length ?? 0) > 0));
@@ -239,21 +225,6 @@ function summarizeTestPrep(config: CourseConfig, snap: StudentSnapshot, state: S
   const timeMult = latestMockAttempt?.timeMult ?? 1;
 
   let latestMock: TestPrepSummary["latestMock"] = null;
-  const bands = [
-    { band: "early" as const, label: "Early (Q1–14)", lo: 1, hi: 14, budgetSeconds: 50 },
-    { band: "middle" as const, label: "Middle (Q15–28)", lo: 15, hi: 28, budgetSeconds: 65 },
-    { band: "late" as const, label: "Late (Q29+)", lo: 29, hi: 99, budgetSeconds: 80 }
-  ];
-  const bandPace: BandPaceRow[] = bands.map((b) => {
-    const secs = latestMockAttempt
-      ? latestMockAttempt.items
-          .map((it, idx) => ({ pos: idx + 1, ms: it.ms }))
-          .filter((r) => r.pos >= b.lo && r.pos <= b.hi && r.ms > 0)
-          .map((r) => r.ms / 1000)
-      : [];
-    return { band: b.band, label: b.label, items: secs.length, medianSeconds: medianVal(secs), budgetSeconds: Math.round(b.budgetSeconds * timeMult) };
-  });
-
   if (latestMockAttempt) {
     const quickOrBlankGuesses = latestMockAttempt.items.filter((it) => !it.a.trim() || it.ms < 10_000).length;
     const answered = latestMockAttempt.items.length - quickOrBlankGuesses;
@@ -289,14 +260,14 @@ function summarizeTestPrep(config: CourseConfig, snap: StudentSnapshot, state: S
   for (const [skillId, entry] of Object.entries(state.timingLadder)) {
     const st = Math.max(0, Math.min(3, Math.trunc(entry.stage))) as 0 | 1 | 2 | 3;
     ladderCounts[st] += 1;
-    ladderTracked.push({ skillId, stage: st, medianSeconds: medianVal(entry.recentSeconds) });
+    ladderTracked.push({ skillId, stage: st, medianSeconds: median(entry.recentSeconds) });
   }
   ladderTracked.sort((a, b) => a.skillId.localeCompare(b.skillId));
 
   return {
     attemptPlan: state.attemptPlan,
     latestMock,
-    bandPace,
+    bandPace: bandPace(latestMockAttempt?.items ?? [], timeMult),
     frontier,
     ladderCounts,
     ladderTracked,

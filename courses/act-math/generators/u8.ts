@@ -47,7 +47,7 @@ export const u8s1: SkillGen = {
             model: { canonical: `t+u=${q.s}`, latex: `t + u = ${q.s}` }, sanity: { q: "Can the tens digit be 0?", a: "no" }
           }
         });
-      }, { s: 9 });
+      }, { s: 10 });
     }
     if (which === 1) {
       return attempt(() => ({ x: rng.int(2, 9), y: rng.int(3, 14) }), (q) => {
@@ -262,7 +262,7 @@ export const u8s2: SkillGen = {
             ],
           hints: ["Check the size of the answer first: is the percent more or less than half?", `${q.p}% is close to $${FRIENDLY[q.p]}$. About how much is that fraction of ${q.N}?`]
         });
-      }, { p: 24, N: 800 });
+      }, { p: 12, N: 1200 });
     }
     if (which === 1) {
       return attempt(() => ({ qn: rng.int(36, 44), mins: rng.int(2, 6) }), (q) => textDraft({

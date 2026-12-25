@@ -135,7 +135,8 @@ function genU8S2(rng: Rng): RawDraft {
     answerMeta: { requiredForm: "simplified_radical" },
     promptText: `Simplify completely (leave unlike radicals separate):`,
     promptLatex: exprLat,
-    hints: ["Simplify each radical first, then combine only terms with the same radicand."],
+    hints: ["Simplify each radical first, then combine only terms with the same radicand.",
+        `Start with $\\sqrt{${a1 * a1 * like}}$. The largest perfect square that divides ${a1 * a1 * like} is ${a1 * a1}, so this is $${a1}\\sqrt{${like}}$. Do the same for the other two.`],
     steps: [
       { latex: `\\sqrt{${a1 * a1 * like}} = \\sqrt{${a1 * a1} \\cdot ${like}} = ${a1}\\sqrt{${like}}`, annotation: "Pull the perfect square factor out of the first radical." },
       { latex: `\\sqrt{${b1 * b1 * other}} = \\sqrt{${b1 * b1} \\cdot ${other}} = ${b1}\\sqrt{${other}}`, annotation: "Do the same for the second radical." },
@@ -163,7 +164,8 @@ function genU8S3(rng: Rng): RawDraft {
       answerMeta: { requiredForm: "simplified_radical" },
       promptText: `Rationalize the denominator and simplify completely:`,
       promptLatex: `\\frac{${num}}{\\sqrt{${d}}}`,
-      hints: [`Multiply top and bottom by $\\sqrt{${d}}$, then reduce the fraction $\\frac{${num}}{${d}}$.`],
+      hints: [`Multiply top and bottom by $\\sqrt{${d}}$, then reduce the fraction $\\frac{${num}}{${d}}$.`,
+        `The bottom becomes $\\sqrt{${d}} \\cdot \\sqrt{${d}} = ${d}$, and the top becomes $${num}\\sqrt{${d}}$. What is $${num} \\div ${d}$?`],
       steps: [
         { latex: `\\frac{${num}}{\\sqrt{${d}}} \\cdot \\frac{\\sqrt{${d}}}{\\sqrt{${d}}} = \\frac{${num}\\sqrt{${d}}}{${d}}`, annotation: `Multiply by $\\frac{\\sqrt{${d}}}{\\sqrt{${d}}}$ to clear the radical from the denominator. It works because $\\sqrt{${d}} \\cdot \\sqrt{${d}} = ${d}$.` },
         { latex: ansLat, annotation: `Divide to finish: $${num} \\div ${d} = ${mult}$.` }
@@ -181,7 +183,8 @@ function genU8S3(rng: Rng): RawDraft {
       answerLatex: String(ans),
       promptText: `Multiply and simplify the conjugate pair:`,
       promptLatex: `(${a} + \\sqrt{${b}})(${a} - \\sqrt{${b}})`,
-      hints: [`Use $(A + B)(A - B) = A^2 - B^2$, remembering $(\\sqrt{${b}})^2 = ${b}$.`],
+      hints: [`Use $(A + B)(A - B) = A^2 - B^2$, remembering $(\\sqrt{${b}})^2 = ${b}$.`,
+        `Here $A$ is $${a}$. Square it, and then subtract $${b}$. No square root is left.`],
       steps: [
         { latex: `${a}^2 - (\\sqrt{${b}})^2`, annotation: `The factors are conjugates, so the middle terms $-${a}\\sqrt{${b}}$ and $+${a}\\sqrt{${b}}$ cancel.` },
         { latex: `${a}^2 - (\\sqrt{${b}})^2 = ${a * a} - ${b}`, annotation: "Square the first term and subtract the square of the radical." },
@@ -205,7 +208,8 @@ function genU8S3(rng: Rng): RawDraft {
     answerMeta: { requiredForm: "simplified_radical" },
     promptText: `Multiply and simplify:`,
     promptLatex: `(${a} + \\sqrt{${d}})(${b} - \\sqrt{${d}})`,
-    hints: [`FOIL all four products, simplify $(\\sqrt{${d}})^2 = ${d}$, and combine integers and $\\sqrt{${d}}$ terms separately.`],
+    hints: [`FOIL all four products, simplify $(\\sqrt{${d}})^2 = ${d}$, and combine integers and $\\sqrt{${d}}$ terms separately.`,
+        `The four products are $${a} \\cdot ${b}$, $-${a}\\sqrt{${d}}$, $+${b}\\sqrt{${d}}$ and $-${d}$. Combine the two whole numbers, and then combine the two $\\sqrt{${d}}$ terms.`],
     steps: [
       { latex: `${a * b} - ${a}\\sqrt{${d}} + ${b}\\sqrt{${d}} - ${d}`, annotation: `Multiply all four pairs. First, $${a} \\cdot ${b} = ${a * b}$. Last, $(\\sqrt{${d}})^2 = ${d}$, with a minus sign.` },
       { latex: `(${a * b} - ${d}) + (${b} - ${a})\\sqrt{${d}}`, annotation: "Group the integer terms and the like radical terms." },
@@ -356,7 +360,8 @@ function genU8S5(rng: Rng, surface: Surface): RawDraft {
       answerLatex: `(${mx}, ${my})`,
       studyTools: [],
       promptText: `Find the midpoint of the segment joining $(${x1}, ${y1})$ and $(${x2}, ${y2})$:`,
-      hints: [r`Average the $x$-coordinates and average the $y$-coordinates: $\left(\frac{x_1+x_2}{2}, \frac{y_1+y_2}{2}\right)$.`],
+      hints: [r`Average the $x$-coordinates and average the $y$-coordinates: $\left(\frac{x_1+x_2}{2}, \frac{y_1+y_2}{2}\right)$.`,
+        `For $x$, find $(${x1} + ${paren(x2)}) \\div 2$. For $y$, find $(${y1} + ${paren(y2)}) \\div 2$.${Math.min(x1, x2, y1, y2) < 0 ? " Keep the negative sign when you add." : ""}`],
       steps: [
         { latex: `\\frac{${x1} + ${paren(x2)}}{2} = \\frac{${x1 + x2}}{2} = ${mx}`, annotation: "Average the two $x$-coordinates." },
         { latex: `\\frac{${y1} + ${paren(y2)}}{2} = \\frac{${y1 + y2}}{2} = ${my}`, annotation: "Average the two $y$-coordinates." },
@@ -397,7 +402,8 @@ function genU8S5(rng: Rng, surface: Surface): RawDraft {
     tolerance: 0.02,
     studyTools: ["scientific", "reference-sheet"],
     promptText: `The time $t$ (in seconds) for a dropped object to fall $h$ feet is $t = \\sqrt{\\frac{h}{16}}$. How many seconds does it take an object to fall ${h} feet? Round to the nearest hundredth.`,
-    hints: [`Substitute $h = ${h}$, divide by $16$, then take the square root.`],
+    hints: [`Substitute $h = ${h}$, divide by $16$, then take the square root.`,
+        `Find $${h} \\div 16$ first. Then take the square root of that number, and round to two decimal places.`],
     steps: [
       { latex: `t = \\sqrt{\\frac{${h}}{16}} = \\sqrt{${h / 16}}`, annotation: `Divide ${h} by 16 inside the radical.` },
       { latex: `t \\approx ${rounded.toFixed(2)}`, annotation: "Take the square root and round to two decimal places." }
@@ -536,7 +542,8 @@ function genU9S2(rng: Rng): RawDraft {
       studyTools: ["scientific"],
       promptText: `${setting} the same mean ($${center}$). Which statement about their standard deviations is true?`,
       visual: { type: "algebra-dot-plot", data: { seriesA, seriesB, labelA: "Set A", labelB: "Set B" } },
-      hints: ["Standard deviation measures the typical distance of data points from the mean."],
+      hints: ["Standard deviation measures the typical distance of data points from the mean.",
+        `Both means are $${center}$. In which set do the dots sit farther from $${center}$?`],
       steps: [
         { annotation: `Find how far each dot is from the mean, $${center}$. ${distanceNote("Set A", seriesA, center)}` },
         { annotation: distanceNote("Set B", seriesB, center) },
@@ -561,7 +568,8 @@ function genU9S2(rng: Rng): RawDraft {
     choices,
     studyTools: ["scientific"],
     promptText: `${setting} Which pair best summarizes ${/ is /.test(setting) ? "its" : "their"} center and spread?`,
-    hints: ["Symmetric with no outliers $\\to$ Mean & SD; skewed or outliers $\\to$ Median & IQR."],
+    hints: ["Symmetric with no outliers $\\to$ Mean & SD; skewed or outliers $\\to$ Median & IQR.",
+        "Read the description again. Is the shape even on both sides, or does it stretch out one way? Does it mention an outlier?"],
     steps: skewed
       ? [
           { annotation: `Look at the shape. This one is strongly ${setting.includes("left") ? "left" : "right"}-skewed, and it has ${setting.includes("an outlier") ? "an outlier" : "outliers"}.` },
@@ -853,7 +861,8 @@ function genU9S5(rng: Rng): RawDraft {
         type: "algebra-scatter-residual",
         data: { mode: "residual", points: pts, caption: "Residual Plot (e vs. x)" }
       },
-      hints: ["Random horizontal scatter around $0$ supports a linear fit; a curved U-shape or arch signals a nonlinear model is needed."],
+      hints: ["Random horizontal scatter around $0$ supports a linear fit; a curved U-shape or arch signals a nonlinear model is needed.",
+        "Follow the dots from left to right. Do they jump above and below $0$ in no order, or do they bend in one smooth shape?"],
       steps: [
         { annotation: `Read the residuals from left to right: ${pts.map((p) => `$${p.y}$`).join(", ")}.` },
         { annotation: curved ? `Look for a pattern. The signs come in long runs: ${pts[0]!.y > 0 ? "positive, then negative, then positive" : "negative, then positive, then negative"} again. The points follow a ${shape} curve.` : `Look for a pattern. The sign changes ${signChanges(pts.map((p) => p.y))} times between neighboring points, and the points do not follow a curve.` },
@@ -899,7 +908,8 @@ function genU9S5(rng: Rng): RawDraft {
     choices,
     studyTools: ["scientific", "desmos"],
     promptText: `An observational study finds a correlation of $r = ${sc.r}$ between ${sc.a} and ${sc.b}. Which conclusion is scientifically valid?`,
-    hints: ["Check whether a third lurking variable could explain why both quantities rise together."],
+    hints: ["Check whether a third lurking variable could explain why both quantities rise together.",
+        `What else could change both ${sc.a} and ${sc.b} at the same time? Did anyone control either one, or did they only watch?`],
     steps: [
       { annotation: `Read the correlation. $r = ${sc.r}$ is positive and close to 1, so ${sc.a} and ${sc.b} tend to rise together.` },
       { annotation: "Check the kind of study. It is observational. Nobody controlled either quantity, so the study cannot show that one causes the other." },

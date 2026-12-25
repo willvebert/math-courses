@@ -34,6 +34,8 @@ export function applyExamResult(input: {
   attemptId: string;
   /** Standard attempts on this assessment before this one. */
   priorStandardAttempts: number;
+  /** The student's extra time on this test. */
+  timeMult?: number | undefined;
   now: number;
 }): (state: SyncStateV2) => AppliedExam {
   return (state0) => {
@@ -118,6 +120,7 @@ export function applyExamResult(input: {
       ...(result.scorerVersion !== undefined ? { scorerVersion: result.scorerVersion } : {}),
       elapsedMs: result.elapsedMs,
       createdAt: now,
+      ...(input.timeMult && input.timeMult !== 1 ? { timeMult: input.timeMult } : {}),
       served: [...input.served],
       items: result.items,
       indices: result.indices,

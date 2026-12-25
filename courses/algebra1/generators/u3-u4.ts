@@ -103,7 +103,8 @@ function genU3S1(rng: Rng): RawDraft {
     answerLatex: ansLat,
     variables: ["x"],
     promptText: `Given $f(x) = ${fLat}$, simplify the expression $f(x ${fmtSigned(h)})$.`,
-    hints: [`Replace $x$ with $(x ${fmtSigned(h)})$ and distribute $${m}$.`],
+    hints: [`Replace $x$ with $(x ${fmtSigned(h)})$ and distribute $${m}$.`,
+        `Multiply $${m}$ by $x$, and multiply $${m}$ by $${h}$. The second product is a plain number, so combine it with $${b}$.`],
     steps: [
       { latex: `f(x ${fmtSigned(h)}) = ${m}(x ${fmtSigned(h)}) ${fmtSigned(b)}`, annotation: `Substitute $(x ${fmtSigned(h)})$ everywhere $x$ appears.` },
       { latex: `${m}x ${fmtSigned(m * h)} ${fmtSigned(b)}`, annotation: `Distribute $${m}$: $${m} \\cdot ${paren(h)} = ${m * h}$.` },
@@ -505,7 +506,10 @@ function genU4S2(rng: Rng): RawDraft {
         ]
       },
       hints: [
-        dx === 1 ? `Divide consecutive outputs: $b = \\frac{f(1)}{f(0)}$.` : `Because $x$ jumps by ${dx}, the output ratio equals $b^${dx}$ — take the square root to get $b$!`
+        dx === 1 ? `Divide consecutive outputs: $b = \\frac{f(1)}{f(0)}$.` : `Because $x$ jumps by ${dx}, the output ratio equals $b^${dx}$ — take the square root to get $b$!`,
+        dx === 1
+          ? `Find $${fmtVal(y1)} \\div ${y0}$. Use the next row to check that the same number takes you from $${fmtVal(y1)}$ to $${fmtVal(y2)}$.`
+          : `Find $${fmtVal(y1)} \\div ${y0}$. That number is $b \\cdot b$. What positive number times itself makes it?`
       ],
       steps: [
         { latex: `\\frac{f(${dx})}{f(0)} = ${fmtVal(y1)} \\div ${y0} = ${dx === 1 ? bLat : fracLatex(bNum * bNum, bDen * bDen)}`, annotation: `Divide the output at $x = ${dx}$ by the starting output at $x = 0$.` },
@@ -528,7 +532,8 @@ function genU4S2(rng: Rng): RawDraft {
     answerLatex: eLat,
     ...(eDen > 1 ? { answerMeta: { requiredForm: "simplified_fraction" } } : {}),
     promptText: `Evaluate $f(${xEval})$ for the exponential function $f(x) = ${a}\\left(${bLat}\\right)^x$:`,
-    hints: [`Apply the exponent to $${bLat}$ BEFORE multiplying by $${a}$.`],
+    hints: [`Apply the exponent to $${bLat}$ BEFORE multiplying by $${a}$.`,
+        `The exponent ${xEval} means $${Array(xEval).fill(bLat).join(" \\cdot ")}$. Work that out first, and then multiply the result by $${a}$.`],
     steps: [
       { latex: `f(${xEval}) = ${a} \\cdot \\left(${bLat}\\right)^{${xEval}}`, annotation: `Substitute $x = ${xEval}$.` },
       { latex: `\\left(${bLat}\\right)^{${xEval}} = ${Array(xEval).fill(bLat).join(" \\cdot ")} = ${fracLatex(Math.pow(bNum, xEval), Math.pow(bDen, xEval))}`, annotation: `Evaluate the power first. Use ${xEval} factors of $${bLat}$.` },

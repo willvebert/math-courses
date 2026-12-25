@@ -18,6 +18,7 @@ import { createApi } from "../../packages/core/sync/api.ts";
 import { CourseSync } from "../../packages/core/sync/client.ts";
 import { Session } from "../../packages/core/sync/session.ts";
 import { createMemoryStorage } from "../../packages/core/sync/storage.ts";
+import { ReviewApp } from "../../packages/core/app/review/ReviewApp.tsx";
 import { ToolsProvider } from "../../packages/core/tools/Tools.tsx";
 import { computeAccess } from "../../packages/core/learn/progress.ts";
 import { stubEngine } from "../../packages/core/dev/fixtures.ts";
@@ -115,7 +116,7 @@ describe("ACT Phase F: Formula Deck, Preferences, Test-Day Playbook & LessonView
     fireEvent.input(screen.getByLabelText("Target score"), { target: { value: "25" } });
     fireEvent.input(screen.getByLabelText("Attempted accuracy (%)"), { target: { value: "85" } });
     fireEvent.click(screen.getByText("Save Attempt Plan"));
-    expect(sync.state().attemptPlan).toMatchObject({ targetScale: 25, targetRaw: 25, attempt: 25, guess: 16 });
+    expect(sync.state().attemptPlan).toMatchObject({ targetScale: 25, targetRaw: 25, attempt: 28, guess: 13 });
   });
 });
 
@@ -183,6 +184,57 @@ describe("ACT Phase F: Timer-Off & Hide-Timer enforcement", () => {
     expect(summary).toContain("Untimed Set Complete!");
     expect(summary).toContain("1 / 2 correct");
     expect(summary).not.toContain("60s");
+  });
+});
+
+describe("Pace Radar after an ACT mock", () => {
+  const saveTest = (sync: CourseSync, assessmentId: string, timeMult?: number) =>
+    sync.update((s) => ({
+      ...s,
+      tests: {
+        ...s.tests,
+        t1: {
+          v: 2, id: "t1", assessmentId, title: "ACT Math Mock", mode: "standard", form: "A", seed: 5, unitId: null, score: 45, total: 45, pct: 1, passed: null, scaledScore: 36,
+          elapsedMs: 3_000_000, createdAt: NOW, served: ["main"], indices: Array.from({ length: 45 }, (_, i) => i), frq: {}, ...(timeMult ? { timeMult } : {}),
+          items: Array.from({ length: 45 }, (_, i) => ({ s: "U1.S1", sd: i + 1, a: "A", ok: true, ms: i < 14 ? 48_000 : i < 28 ? 71_000 : 96_000 }))
+        }
+      }
+    }));
+  const rows = () => [...screen.getByTestId("pace-radar").querySelectorAll("tbody tr")].map((r) => [...r.children].map((c) => c.textContent));
+
+  it("shows each part's typical time beside its goal", async () => {
+    const { sync, wrap } = await makeHarness();
+    saveTest(sync, "MOCK1");
+    render(wrap(<ReviewApp module={actCourse} sync={sync} attemptId="t1" mathLoader={noMathLive} />));
+    expect(rows()).toEqual([
+      ["Questions 1–14", "48 seconds", "50 seconds"],
+      ["Questions 15–28", "71 secondsover the goal", "65 seconds"],
+      ["Questions 29–45", "96 secondsover the goal", "80 seconds"]
+    ]);
+  });
+
+  it("gives longer goals for a mock taken with extra time, and stays off unit checks", async () => {
+    const { sync, wrap } = await makeHarness();
+    saveTest(sync, "MOCK1", 1.5);
+    render(wrap(<ReviewApp module={actCourse} sync={sync} attemptId="t1" mathLoader={noMathLive} />));
+    expect(rows().map((r) => r[2])).toEqual(["75 seconds", "98 seconds", "120 seconds"]);
+    cleanup();
+    saveTest(sync, "U1");
+    render(wrap(<ReviewApp module={actCourse} sync={sync} attemptId="t1" mathLoader={noMathLive} />));
+    expect(screen.getByTestId("pacing")).toBeTruthy();
+    expect(screen.queryByTestId("pace-radar")).toBeNull();
+  });
+});
+
+describe("Weekly goal", () => {
+  it("shows at the top of Today's Session as plain text, and only when one is set", async () => {
+    const { sync, wrap } = await makeHarness();
+    render(wrap(<StudyDesk module={actCourse} sync={sync} mathLoader={noMathLive} now={now} />));
+    expect(screen.queryByTestId("weekly-goal")).toBeNull();
+    cleanup();
+    sync.updateMeta({ weeklyGoal: "Finish <b>Unit 2</b>" });
+    render(wrap(<StudyDesk module={actCourse} sync={sync} mathLoader={noMathLive} now={now} />));
+    expect(screen.getByTestId("weekly-goal").textContent).toBe("Weekly goal: Finish <b>Unit 2</b>");
   });
 });
 

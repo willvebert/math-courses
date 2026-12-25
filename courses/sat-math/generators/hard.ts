@@ -27,7 +27,7 @@ const distinct = (key: Rational, wrong: Wrong): Wrong | null => {
   return use.length >= 3 ? use : null;
 };
 /** Three wrong answers chosen so the key is equally likely in any place it can take; always keeps a tagged trap. */
-const spread = (rng: Rng, key: Rational, wrong: Wrong): Wrong => {
+export const spread = (rng: Rng, key: Rational, wrong: Wrong): Wrong => {
   const byPlace = new Map<number, Wrong[]>();
   for (let i = 0; i < wrong.length; i++) for (let j = i + 1; j < wrong.length; j++) for (let k = j + 1; k < wrong.length; k++) {
     const set = [wrong[i]!, wrong[j]!, wrong[k]!];

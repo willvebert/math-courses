@@ -1,5 +1,5 @@
 /** Unit 0 Micro-Labs: the attempt-plan calculator, the back-solve walker and the word-problem dissector. */
-import { attemptPlan, GUESS_RATE, SCORED_QUESTIONS } from "../attempt-plan.ts";
+import { attemptPlan, CUSHION, GUESS_RATE, SCORED_QUESTIONS } from "../attempt-plan.ts";
 import { rawForScale } from "../scoring.ts";
 import { Btn, Try, Txt, TONE, defineLab, fmt, type DefinedLab } from "./kit.tsx";
 
@@ -22,6 +22,8 @@ const planFor = (m: number) => {
   const raw = rawForScale(sc.scale);
   return { ...sc, raw, plan: attemptPlan(raw, sc.acc) };
 };
+/** The formula gives the smallest plan; the Study Desk adds a cushion on top of it. */
+const cushionNote = (k: number): string => (k + CUSHION <= SCORED_QUESTIONS ? ` With a cushion of ${CUSHION}, attempt ${k + CUSHION}.` : "");
 const planInit: Plan = { pred: 20, revealed: false };
 
 export const u0m1 = defineLab<Plan>({
@@ -34,7 +36,7 @@ export const u0m1 = defineLab<Plan>({
       fn={(scale, acc) => {
         const raw = rawForScale(scale);
         const p = attemptPlan(raw, acc / 100);
-        return p.kind === "build-first" ? p.message : `Raw needed ${raw}. Attempt ${p.attempt}, guess ${p.guess}, about ${p.secondsEach} seconds per attempted question.`;
+        return p.kind === "build-first" ? p.message : `Raw needed ${raw}. Attempt ${p.attempt}, guess ${p.guess}, about ${p.secondsEach} seconds per attempted question.${cushionNote(p.attempt)}`;
       }}
     />
   ),
@@ -78,8 +80,8 @@ export const u0m1 = defineLab<Plan>({
       takeaway: !s.revealed
         ? "Raise or lower your prediction, then reveal the plan. Guessing already earns about a quarter of a point per question."
         : Math.abs(s.pred - sc.plan.attempt) <= 1
-          ? `You predicted ${s.pred}; the plan says ${sc.plan.attempt}. Your accuracy beats a blind guess by ${fmt(sc.acc - GUESS_RATE)}, and that edge is what you divide by.`
-          : `The plan says ${sc.plan.attempt}, not ${s.pred}. Divide what you still need after guesses by your edge over a guess, ${fmt(sc.acc - GUESS_RATE)}.`
+          ? `You predicted ${s.pred}; the plan says ${sc.plan.attempt}. Your accuracy beats a blind guess by ${fmt(sc.acc - GUESS_RATE)}, and that edge is what you divide by.${cushionNote(sc.plan.attempt)}`
+          : `The plan says ${sc.plan.attempt}, not ${s.pred}. Divide what you still need after guesses by your edge over a guess, ${fmt(sc.acc - GUESS_RATE)}.${cushionNote(sc.plan.attempt)}`
     };
   }
 });
