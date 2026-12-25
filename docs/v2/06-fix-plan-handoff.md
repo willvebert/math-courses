@@ -112,7 +112,7 @@ All 52 Algebra 1 activities were then rewritten the same way, because their titl
 ### Found along the way, not fixed
 
 - **Figure position:** figures appear below the question text in every course. The SAT spec wants them above. This is shared code in `packages/core/`.
-- **Placement credit:** one correct placement answer marks a skill Proficient. The platform rules call for a lower, provisional level.
+- **Placement credit:** one correct placement answer marks a skill Proficient. The platform rules call for a lower, provisional level. The plan is `audit/placement-credit-plan.md`; it is not approved yet. It also covers a bug: skills from a placement or a passed Test-Out never come back in Warm-Ups unless the student had practiced them.
 - **ACT size limit:** the largest ACT file is about 357 KB, against a limit of 380 KB.
 - **Size limit:** the SAT question file is about 103 KB compressed, against a limit of 110 KB. Large additions will need another split in `vite.config.ts`.
 
