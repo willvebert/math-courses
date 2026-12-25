@@ -82,7 +82,7 @@ I simulated 750 students at each of ten true levels, on 30 mocks. The average sc
 
 Checked in the code on 2026-12-24. These came from `audit/student-audit.md` or the strict quality test. The smaller audit repairs were spot-checked, not all retested.
 
-- **Strict quality test:** all four courses fail it, mostly because some skills promise a word-problem breakdown or faded steps that some questions lack.
+- **Strict quality test:** all four courses fail it, mostly because some skills promise a word-problem breakdown or faded steps that some questions lack. The plan is `audit/breakdown-plan.md`; it is not approved yet.
 - **No study plan by test date,** and no place to enter an SAT target score.
 
 ### Leftover groups 1 to 4 (done 2026-12-24)
