@@ -139,15 +139,15 @@ export const U9_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 0,
       "reasons": [
         {
-          "label": "Set vertical angles to sum to $180^\\circ$ instead of setting them equal ($4x - 10 = 2x + 30$)",
+          "label": "Vertical angles are equal. They do not add to $180^\\circ$.",
           "correct": true
         },
         {
-          "label": "Combined $4x + 2x$ as $6x$ incorrectly",
+          "label": "The two angles should add to $90^\\circ$, because they meet at a corner.",
           "correct": false
         },
         {
-          "label": "Combined $-10 + 30$ as $+20$ incorrectly",
+          "label": "The two angles should add to $360^\\circ$, like a full turn.",
           "correct": false
         }
       ],
@@ -282,15 +282,15 @@ export const U9_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Plugged the full diameter $d = 10$ directly into $r$ instead of halving first ($r = 5$)",
+          "label": "$10$ is the diameter, so $r$ should be $5$.",
           "correct": true
         },
         {
-          "label": "Used the circumference formula instead of the area formula",
+          "label": "The formula should be $A = 2\\pi r$, not $A = \\pi r^2$.",
           "correct": false
         },
         {
-          "label": "Squared $10$ incorrectly",
+          "label": "$10$ should be doubled, so $r$ should be $20$.",
           "correct": false
         }
       ],
@@ -312,7 +312,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
       "U9.S2"
     ],
     "whyItMatters": "Every prism and cylinder follows one universal idea: take the flat area of the base ($B$) and stack it up to height ($h$), so $V = B \\cdot h$. Watching for diameters ($r = d \\div 2$), keeping cylinder volumes exact in terms of $\\pi$, and solving backward for a missing height $h$ brings together Unit 4 and Unit 9 cleanly.",
-    "intuition": "Picture stacking identical coins on top of a flat circular base: one coin has area $B = \\pi r^2$, and stacking them $h$ units high gives total volume $V = \\pi r^2 h$. For a rectangular box (prism), the base is a rectangle ($B = l \\cdot w$), so stacking it $h$ high gives $V = lwh$. Just like circles in `U9.S2`, watch two traps on cylinders: first, ALWAYS halve the diameter $d$ to get radius $r$ BEFORE squaring; second, remember $r^2$ means $r \\times r$, NOT $2 \\times r$! And if a question gives you the volume (like $V = 45\\pi$ with $r = 3$) and asks for the missing height $h$, plug in and cancel $\\pi$ from both sides: $45\\pi = 9\\pi h \\implies h = 5$!",
+    "intuition": "Picture stacking identical coins on top of a flat circular base: one coin has area $B = \\pi r^2$, and stacking them $h$ units high gives total volume $V = \\pi r^2 h$. For a rectangular box (prism), the base is a rectangle ($B = l \\cdot w$), so stacking it $h$ high gives $V = lwh$. Just like circles in `U9.S2`, watch two traps on cylinders: first, ALWAYS halve the diameter $d$ to get radius $r$ BEFORE squaring; second, remember $r^2$ means $r \\times r$, NOT $2 \\times r$. And if a question gives you the volume (like $V = 45\\pi$ with $r = 3$) and asks for the missing height $h$, plug in and cancel $\\pi$ from both sides: $45\\pi = 9\\pi h \\implies h = 5$.",
     "keyRule": {
       "label": "Universal Stacking Volume Formula",
       "latex": "V = B \\cdot h \\qquad | \\qquad V_{\\text{prism}} = lwh \\qquad | \\qquad V_{\\text{cyl}} = \\pi r^2 h \\;(\\text{exact in } \\pi)",
@@ -328,7 +328,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
         "body": "For $d = 6\\text{ in}$ and $h = 5\\text{ in}$, write $r = 6 \\div 2 = 3\\text{ in}$ before touching the formula."
       },
       {
-        "title": "Square r first (GEMS!), then multiply by h and keep π exact",
+        "title": "Square r first (GEMS), then multiply by h and keep π exact",
         "body": "$V = \\pi(3)^2(5) = \\pi(9)(5) = 45\\pi\\text{ in}^3$ (cubic units for 3D volume)."
       },
       {
@@ -375,13 +375,13 @@ export const U9_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Using diameter d instead of radius r in cylinder volume",
-        "text": "Just like circle area, plugging diameter into $r^2$ makes the volume $4\\times$ too big! $180\\pi$ is $4\\times$ larger than the true cylinder volume $45\\pi$.",
+        "text": "Just like circle area, plugging diameter into $r^2$ makes the volume $4\\times$ too big. $180\\pi$ is $4\\times$ larger than the true cylinder volume $45\\pi$.",
         "wrongLatex": "d = 6,\\; h = 5 \\implies V = \\pi(6)^2(5) = 180\\pi",
         "rightLatex": "d = 6 \\implies r = 3 \\implies V = \\pi(3)^2(5) = 45\\pi"
       },
       {
         "title": "Computing r² as 2r instead of r · r",
-        "text": "$4^2$ means $4 \\times 4 = 16$, NOT $4 \\times 2 = 8$! Check: a $4\\text{-unit}$ square base holds $16$ unit tiles, not $8$.",
+        "text": "$4^2$ means $4 \\times 4 = 16$, NOT $4 \\times 2 = 8$. Check: a $4\\text{-unit}$ square base holds $16$ unit tiles, not $8$.",
         "wrongLatex": "r = 4,\\; h = 5 \\implies \\pi(4)^2(5) = \\pi(8)(5) = 40\\pi",
         "rightLatex": "r = 4,\\; h = 5 \\implies \\pi(4)^2(5) = \\pi(16)(5) = 80\\pi"
       }
@@ -556,15 +556,15 @@ export const U9_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 0,
       "reasons": [
         {
-          "label": "Plugged hypotenuse 13 into leg slot b instead of locking c = 13 on the right side",
+          "label": "13 is the hypotenuse, so it must be c.",
           "correct": true
         },
         {
-          "label": "Squared 12 or 13 incorrectly",
+          "label": "12 and 13 should be added before they are squared.",
           "correct": false
         },
         {
-          "label": "Added 144 + 169 incorrectly",
+          "label": "The equation should be 12 + 13 = x, without squares.",
           "correct": false
         }
       ],

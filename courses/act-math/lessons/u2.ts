@@ -114,7 +114,7 @@ export const U2_LESSONS: Record<string, Lesson> = {
       prompt: "Find the slope of a line perpendicular to 2x - 5y = 10. Find the first line that goes wrong.",
       lines: [r`2x - 5y = 10`, r`-5y = -2x + 10 \Rightarrow y = \frac{2}{5}x - 2`, r`m_\perp = \frac{5}{2}`],
       err: 2,
-      reasons: ["A perpendicular slope must be both flipped and negated: -5/2, not +5/2.", "Solving for y should give y = -2/5 x + 2.", "Perpendicular lines have the same slope, 2/5."],
+      reasons: ["The slope was flipped but not negated.", "The slope should stay 2/5, the same as the given line.", "The slope should be -2/5. Only the sign changes."],
       counter: "The product of perpendicular slopes must equal -1, but (2/5)(5/2) = +1 instead of -1.",
       fixed: r`m_\perp = -\frac{5}{2}`
     },
@@ -180,7 +180,7 @@ export const U2_LESSONS: Record<string, Lesson> = {
       prompt: "A bike rental charges 12 dollars up front plus 5 dollars per hour. How many hours can you rent for 47 dollars? Find the first line that goes wrong.",
       lines: [r`12h + 5 = 47`, r`12h = 42`, r`h = 3.5`],
       err: 0,
-      reasons: ["The 5 dollars per hour multiplies h and the 12-dollar flat fee is the constant: 12 + 5h = 47.", "Subtracting 5 from 47 gives 52, not 42.", "Hours cannot be solved with a linear equation."],
+      reasons: ["The 5 is the hourly rate, so it should multiply h.", "The 12 and 5 should be added first, giving 17h = 47.", "The 5 should be subtracted from 12, giving 7h = 47."],
       counter: "With 12 + 5h = 47, 5h = 35 gives h = 7 hours (12 + 5(7) = 47), whereas 3.5 hours only costs 12 + 17.50 = 29.50.",
       fixed: r`12 + 5h = 47 \Rightarrow 5h = 35 \Rightarrow h = 7`
     },
@@ -258,7 +258,7 @@ You can also tell the cases apart by comparing the ratios of coefficients $a_1/a
       prompt: "For what value of k does the system 2x + 3y = 6 and 4x + ky = 12 have no solution? Find the first line that goes wrong.",
       lines: [r`\frac{4}{2} = \frac{k}{3} \Rightarrow k = 6`, r`\text{With } k=6,\ \text{both lines have slope } -\frac{2}{3}`, "~So k = 6 gives no solution"],
       err: 2,
-      reasons: ["With k = 6, the constant ratio 12/6 also equals 2, making both equations the exact same line (infinitely many solutions, not no solution).", "The ratio should be 2/4 = k/3, giving k = 1.5.", "Two lines with slope -2/3 always intersect once."],
+      reasons: ["The constants have the same ratio, so these are the same line.", "The lines have different slopes, so they meet at one point.", "The ratio should be 2/4 = k/3, which gives k = 1.5."],
       counter: "At k = 6, 4x + 6y = 12 is 2 times (2x + 3y = 6), so (3, 0) and (0, 2) both satisfy both equations.",
       fixed: r`\frac{4}{2}=\frac{6}{3}=\frac{12}{6} \implies \text{infinitely many solutions (no value of }k\text{ gives 0)}`
     },

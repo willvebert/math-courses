@@ -13,7 +13,7 @@ export const U8_LESSONS: Record<string, Lesson> = {
       "U3.S1"
     ],
     "whyItMatters": "Every graph in Algebra I is simply a visual picture of all $(x, y)$ pairs that make an equation true. Getting $(x, y)$ order automatic—moving horizontally FIRST, then vertically—and knowing how to test whether a point actually lies on a line prevents swapped-coordinate errors across all of Unit 8.",
-    "intuition": "Remember the elevator rule for an ordered pair $(x, y)$: walk across the lobby first ($x$ left or right), THEN ride the elevator ($y$ up or down). So $(-3, 4)$ walks $3$ steps LEFT, then rides $4$ floors UP into Quadrant II. What if one coordinate is $0$, like $(0, -5)$ or $(4, 0)$? That point sits ON an axis, NOT inside any quadrant! And what does it mean to ask whether $(-2, 5)$ is a solution to $2x + y = 1$? Plug $x = -2$ and $y = 5$ into the equation in parentheses: $2(-2) + (5) = -4 + 5 = 1\\;\\checkmark$. Because both sides match, $(-2, 5)$ IS a point on the line!",
+    "intuition": "Remember the elevator rule for an ordered pair $(x, y)$: walk across the lobby first ($x$ left or right), THEN ride the elevator ($y$ up or down). So $(-3, 4)$ walks $3$ steps LEFT, then rides $4$ floors UP into Quadrant II. What if one coordinate is $0$, like $(0, -5)$ or $(4, 0)$? That point sits ON an axis, NOT inside any quadrant. And what does it mean to ask whether $(-2, 5)$ is a solution to $2x + y = 1$? Plug $x = -2$ and $y = 5$ into the equation in parentheses: $2(-2) + (5) = -4 + 5 = 1\\;\\checkmark$. Because both sides match, $(-2, 5)$ IS a point on the line.",
     "keyRule": {
       "label": "Ordered Pair Movement & Solution Test",
       "latex": "(x, y) = (\\text{left/right},\\; \\text{up/down}) \\qquad | \\qquad (x, y) \\text{ is a solution} \\iff \\text{LHS} = \\text{RHS}",
@@ -63,8 +63,8 @@ export const U8_LESSONS: Record<string, Lesson> = {
           "note": "Left: y = −4 moves along the y-axis. Right: plug in x = −2 and y = 5."
         },
         {
-          "leftLatex": "\\text{Neither point is inside a quadrant!}",
-          "rightLatex": "1 = 1 \\;\\checkmark \\implies \\text{Yes, it's on the line!}",
+          "leftLatex": "\\text{Neither point is inside a quadrant}",
+          "rightLatex": "1 = 1 \\;\\checkmark \\implies \\text{Yes, it's on the line}",
           "note": "A true statement proves (−2, 5) lies on the graph of 2x + y = 1."
         }
       ]
@@ -78,7 +78,7 @@ export const U8_LESSONS: Record<string, Lesson> = {
         "steps": [
           {
             "latex": "(-4) \\stackrel{?}{=} 2(-3) + 2",
-            "annotation": "Substitute x = −3 and y = −4 carefully in parentheses (don't swap x and y!)."
+            "annotation": "Substitute x = −3 and y = −4 carefully in parentheses (don't swap x and y)."
           },
           {
             "latex": "-4 \\stackrel{?}{=} -6 + 2 \\implies -4 = -4\\;\\checkmark",
@@ -106,7 +106,7 @@ export const U8_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Swapping x and y when plotting or testing a point",
-        "text": "The first number is ALWAYS horizontal ($x$) and the second number is ALWAYS vertical ($y$)—alphabetical order! In $y = 2x + 9$: $(-2, 5)$ gives $5 = 2(-2) + 9 = 5\\;\\checkmark$, while swapped $(5, -2)$ gives $-2 \\neq 19$!",
+        "text": "The first number is ALWAYS horizontal ($x$) and the second number is ALWAYS vertical ($y$)—alphabetical order. In $y = 2x + 9$: $(-2, 5)$ gives $5 = 2(-2) + 9 = 5\\;\\checkmark$, while swapped $(5, -2)$ gives $-2 \\neq 19$.",
         "wrongLatex": "\\text{Plot } (-2, 5) \\text{ as } 2 \\text{ down, } 5 \\text{ right}",
         "rightLatex": "\\text{Plot } (-2, 5) \\text{ as } 2 \\text{ LEFT, } 5 \\text{ UP (Quadrant II)}"
       },
@@ -283,15 +283,15 @@ export const U8_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 0,
       "reasons": [
         {
-          "label": "Inverted the formula as Run over Rise (Δx/Δy) instead of Rise over Run (Δy/Δx)",
+          "label": "The formula is upside down. Slope is rise over run.",
           "correct": true
         },
         {
-          "label": "Simplified 2 − (−1) incorrectly",
+          "label": "The x-values should be added, because one is negative.",
           "correct": false
         },
         {
-          "label": "Reduced 3/(−6) incorrectly",
+          "label": "The top should be x₁ − x₂, because x₁ comes first.",
           "correct": false
         }
       ],
@@ -756,15 +756,15 @@ export const U8_LESSONS: Record<string, Lesson> = {
       "U8.S5"
     ],
     "whyItMatters": "Every real-world linear formula—like a draining water tank $V = 500 - 15t$ or a phone battery $B = 100 - 8h$—tells a complete story if you know which number is the starting value ($b$) and which is the signed rate of change ($m$). Interpreting both accurately (including the $x$-intercept when the tank hits $0$) is one of the highest-frequency skills on Algebra I readiness exams.",
-    "intuition": "Look at $V = 500 - 15t$, where $V$ is gallons of water in a tank after $t$ minutes. Plug in $t = 0$ (the very start): $V = 500 - 15(0) = 500$ gallons—so $b = 500$ is always the **starting amount** at $t = 0$! Now look at the coefficient glued to $t$: $m = -15$. Notice TWO pieces of information inside $-15$: the size ($15$) means $15$ gallons per minute, and the minus sign ($-$) means the water is **draining (decreasing)** by $15$ gallons every minute! Watch out for term order too: even though $500$ was written first, $m$ is ALWAYS the number multiplied by the variable ($-15$), NEVER just whichever number sits first.",
+    "intuition": "Look at $V = 500 - 15t$, where $V$ is gallons of water in a tank after $t$ minutes. Plug in $t = 0$ (the very start): $V = 500 - 15(0) = 500$ gallons—so $b = 500$ is always the **starting amount** at $t = 0$. Now look at the coefficient glued to $t$: $m = -15$. Notice TWO pieces of information inside $-15$: the size ($15$) means $15$ gallons per minute, and the minus sign ($-$) means the water is **draining (decreasing)** by $15$ gallons every minute. Watch out for term order too: even though $500$ was written first, $m$ is ALWAYS the number multiplied by the variable ($-15$), NEVER just whichever number sits first.",
     "keyRule": {
       "label": "Real-World Meaning of m, b, and the x-Intercept",
       "latex": "y = b + mx \\quad|\\quad b = \\text{start at } x = 0,\\quad m = \\text{signed rate per 1 } x,\\quad x\\text{-int} = \\text{when } y = 0",
-      "summary": "b (the standalone constant) is the starting value at x = 0; m (the coefficient attached to x, WITH its sign!) is the rate of change per unit of x; the x-intercept tells when the quantity hits 0."
+      "summary": "b (the standalone constant) is the starting value at x = 0; m (the coefficient attached to x, WITH its sign) is the rate of change per unit of x; the x-intercept tells when the quantity hits 0."
     },
     "steps": [
       {
-        "title": "Match m to the variable's coefficient (don't just grab the first number!)",
+        "title": "Match m to the variable's coefficient (don't just grab the first number)",
         "body": "In $V = 500 - 15t$, $-15$ is attached to $t$ (so $m = -15$), and $500$ stands alone (so $b = 500$)."
       },
       {
@@ -791,13 +791,13 @@ export const U8_LESSONS: Record<string, Lesson> = {
       },
       "right": {
         "title": "Slope m = −15",
-        "latex": "\\text{Coefficient glued to } t \\text{ (keep the } -\\text{!)}",
+        "latex": "\\text{Coefficient glued to } t \\text{ (keep the } -\\text{)}",
         "summary": "The slope is $-15$. The tank drains 15 gallons per minute."
       },
       "steps": [
         {
           "leftLatex": "\\text{Standalone constant (no } t\\text{)}",
-          "rightLatex": "\\text{Coefficient glued to } t \\text{ (keep the } -\\text{!)}",
+          "rightLatex": "\\text{Coefficient glued to } t \\text{ (keep the } -\\text{)}",
           "note": "Spot each role by whether it multiplies t—NOT by which number comes first."
         },
         {
@@ -808,7 +808,7 @@ export const U8_LESSONS: Record<string, Lesson> = {
         {
           "leftLatex": "\\text{\"Starts with 500 gallons\"}",
           "rightLatex": "\\text{\"Drains 15 gallons per minute\"}",
-          "note": "Bonus: setting V = 0 gives the x-intercept (when the tank empties)!"
+          "note": "Bonus: setting V = 0 gives the x-intercept (when the tank empties)."
         }
       ]
     },
@@ -835,7 +835,7 @@ export const U8_LESSONS: Record<string, Lesson> = {
       },
       {
         "type": "worked-example",
-        "title": "Example 2 — Don't Swap m and b When Written as b + mx!",
+        "title": "Example 2 — Don't Swap m and b When Written as b + mx",
         "prompt": "A rideshare fare is $F = 3.50 + 2.25d$, where $d$ is miles driven. What does $3.50$ represent?",
         "promptLatex": "F = 3.50 + 2.25d",
         "steps": [
@@ -853,13 +853,13 @@ export const U8_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Grabbing the first number as slope m in y = b − mx",
-        "text": "Slope $m$ is ALWAYS the coefficient multiplied by the variable ($-15$), regardless of whether $b$ is written first! At $t = 0$, $V = 500$ (starting value $b$). At $t = 1$, $V = 485$ (dropped by $-15$, so $m = -15$).",
+        "text": "Slope $m$ is ALWAYS the coefficient multiplied by the variable ($-15$), regardless of whether $b$ is written first. At $t = 0$, $V = 500$ (starting value $b$). At $t = 1$, $V = 485$ (dropped by $-15$, so $m = -15$).",
         "wrongLatex": "V = 500 - 15t \\implies m = 500,\\; b = -15",
         "rightLatex": "V = 500 - 15t \\implies m = -15,\\; b = 500"
       },
       {
         "title": "Dropping the negative sign when interpreting a decreasing rate",
-        "text": "The minus sign on $-15$ tells you the direction of change—ignoring it reverses draining into filling! At $t = 10$ min: $V = 500 - 150 = 350$ gal—clearly going DOWN, not up.",
+        "text": "The minus sign on $-15$ tells you the direction of change—ignoring it reverses draining into filling. At $t = 10$ min: $V = 500 - 150 = 350$ gal—clearly going DOWN, not up.",
         "wrongLatex": "V = 500 - 15t \\implies \\text{\"fills by 15 gallons per minute\"}",
         "rightLatex": "V = 500 - 15t \\implies \\text{\"drains (decreases) by 15 gallons per minute\"}"
       }

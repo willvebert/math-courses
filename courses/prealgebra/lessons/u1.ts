@@ -140,8 +140,8 @@ export const U1_LESSONS: Record<string, Lesson> = {
     "prereqs": [
       "U1.S1"
     ],
-    "whyItMatters": "Signed addition and subtraction show up in literally every algebra problem from Unit 3 onward—combining like terms like $-5x - 3x$, solving equations, and finding slope $y_2 - y_1$. The single biggest trap in Prealgebra is misapplying \"two negatives make a positive\" (a multiplication rule!) to subtraction like $-6 - 4$.",
-    "intuition": "Picture a bank account or a number line where $+$ moves right (gain) and $-$ moves left (loss). For $-6 - 4$, you start $6$ below zero and drop $4$ more—you are now deeper in debt at $-10$, NOT $+10$! Where does a plus sign actually appear? Only when you **subtract a negative**, like $5 - (-3)$: taking away a 3-dollar debt is the exact same as gaining 3 dollars, so $5 - (-3) = 5 + 3 = 8$. Whenever you see a string of signed terms, rewrite every $-(-b)$ as $+b$, then combine moves in the same direction (add their sizes, keep the sign) and pit opposite moves against each other (subtract their sizes, keep the bigger sign).",
+    "whyItMatters": "Signed addition and subtraction show up in literally every algebra problem from Unit 3 onward—combining like terms like $-5x - 3x$, solving equations, and finding slope $y_2 - y_1$. The single biggest trap in Prealgebra is misapplying \"two negatives make a positive\" (a multiplication rule) to subtraction like $-6 - 4$.",
+    "intuition": "Picture a bank account or a number line where $+$ moves right (gain) and $-$ moves left (loss). For $-6 - 4$, you start $6$ below zero and drop $4$ more—you are now deeper in debt at $-10$, NOT $+10$. Where does a plus sign actually appear? Only when you **subtract a negative**, like $5 - (-3)$: taking away a 3-dollar debt is the exact same as gaining 3 dollars, so $5 - (-3) = 5 + 3 = 8$. Whenever you see a string of signed terms, rewrite every $-(-b)$ as $+b$, then combine moves in the same direction (add their sizes, keep the sign) and pit opposite moves against each other (subtract their sizes, keep the bigger sign).",
     "keyRule": {
       "label": "Same-Direction vs. Opposite-Direction & Double-Minus Rewrite",
       "latex": "-a - b = -(a + b) \\qquad \\text{and} \\qquad a - (-b) = a + b",
@@ -224,7 +224,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Applying 'two negatives make a positive' to subtraction",
-        "text": "\"Two negatives make a positive\" only applies to multiplication $(-6)(-4) = +24$ or division—never to moving left twice on a number line. If the temperature is $-6^\\circ$ and drops $4^\\circ$ colder, it is $-10^\\circ$, definitely not $+10^\\circ$!",
+        "text": "\"Two negatives make a positive\" only applies to multiplication $(-6)(-4) = +24$ or division—never to moving left twice on a number line. If the temperature is $-6^\\circ$ and drops $4^\\circ$ colder, it is $-10^\\circ$, definitely not $+10^\\circ$.",
         "wrongLatex": "-6 - 4 = +10",
         "rightLatex": "-6 - 4 = -10"
       },
@@ -254,15 +254,15 @@ export const U1_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Turned −8 − 5 into +13 by misusing the multiplication sign rule",
+          "label": "−8 − 5 is −13. Both moves go left.",
           "correct": true
         },
         {
-          "label": "Added 13 + 3 incorrectly",
+          "label": "5 + 3 should be added first, giving −8 − 8.",
           "correct": false
         },
         {
-          "label": "Should have added 5 + 3 before subtracting from −8",
+          "label": "−8 − 5 is −3, because 8 − 5 is 3.",
           "correct": false
         }
       ],
@@ -284,7 +284,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       "U1.S2"
     ],
     "whyItMatters": "Multiplying and dividing signed numbers is actually simpler than adding them—the sign rule never depends on which number is bigger. Mastering both the sign rule and the difference between $0 \\div a$ and $a \\div 0$ prepares you directly for negative distribution (Unit 3), negative division in inequalities (Unit 5), and zero vs. undefined slope (Unit 8).",
-    "intuition": "When multiplying or dividing, every negative sign simply flips the sign of your answer once. One negative flips positive to negative: $(-4)(5) = -20$. Two negatives flip it twice—back to positive: $(-4)(-5) = +20$. Now check zero division with multiplication in reverse! For $0 \\div (-7) = \\text{?}$, ask $(-7) \\times \\text{?} = 0$: the answer is cleanly $0$. Flip it to $(-7) \\div 0 = \\text{?}$, and you are asking $0 \\times \\text{?} = -7$: NO number times $0$ can ever equal $-7$, so dividing by zero is always **Undefined**.",
+    "intuition": "When multiplying or dividing, every negative sign simply flips the sign of your answer once. One negative flips positive to negative: $(-4)(5) = -20$. Two negatives flip it twice—back to positive: $(-4)(-5) = +20$. Now check zero division with multiplication in reverse. For $0 \\div (-7) = \\text{?}$, ask $(-7) \\times \\text{?} = 0$: the answer is cleanly $0$. Flip it to $(-7) \\div 0 = \\text{?}$, and you are asking $0 \\times \\text{?} = -7$: NO number times $0$ can ever equal $-7$, so dividing by zero is always **Undefined**.",
     "keyRule": {
       "label": "Signed Product/Quotient & Zero-Division Rule",
       "latex": "(+)(+) = +,\\; (-)(-) = +,\\; (+)(-) = - \\qquad | \\qquad \\frac{0}{a} = 0,\\quad \\frac{a}{0} = \\text{Undefined } (a \\neq 0)",
@@ -305,7 +305,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       },
       {
         "title": "Check zero position carefully",
-        "body": "Remember **OK** vs. **NO**: $\\frac{0}{k} = 0$ (Zero on top is OK → 0), while $\\frac{n}{0}$ is Undefined (Zero on bottom → NO!)."
+        "body": "Remember **OK** vs. **NO**: $\\frac{0}{k} = 0$ (Zero on top is OK → 0), while $\\frac{n}{0}$ is Undefined (Zero on bottom → NO)."
       }
     ],
     "microLabId": null,
@@ -335,7 +335,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
         },
         {
           "leftLatex": "\\text{Answer: } 0 \\;(\\text{since } -7 \\cdot 0 = 0)",
-          "rightLatex": "\\text{Answer: Undefined (impossible!)}",
+          "rightLatex": "\\text{Answer: Undefined (impossible)}",
           "note": "Zero in the numerator is 0; zero in the denominator is Undefined."
         }
       ]
@@ -439,7 +439,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       "U1.S3"
     ],
     "whyItMatters": "Putting parentheses around a negative number—or leaving them off—completely changes the sign of your answer. This single notation trap causes more lost points in Algebra I (especially when plugging negative numbers into $x^2$) than almost any other arithmetic rule. Once you see what an exponent is actually attached to, you will spot the difference instantly.",
-    "intuition": "An exponent is lazy: it ONLY repeats the exact piece sitting directly to its left. In $(-3)^2$, the parentheses wrap the minus sign and the $3$ together, so the exponent repeats the entire package: $(-3)(-3) = +9$. In $-3^2$, there are no parentheses, so the exponent ONLY sees the $3$, while the minus sign waits out front as \"take the opposite of\": $-(3 \\cdot 3) = -9$. Even if the number is odd-powered like $(-2)^3$ vs. $-2^3$, both happen to land on $-8$, which tricks students into thinking parentheses do not matter—until an even exponent appears!",
+    "intuition": "An exponent is lazy: it ONLY repeats the exact piece sitting directly to its left. In $(-3)^2$, the parentheses wrap the minus sign and the $3$ together, so the exponent repeats the entire package: $(-3)(-3) = +9$. In $-3^2$, there are no parentheses, so the exponent ONLY sees the $3$, while the minus sign waits out front as \"take the opposite of\": $-(3 \\cdot 3) = -9$. Even if the number is odd-powered like $(-2)^3$ vs. $-2^3$, both happen to land on $-8$, which tricks students into thinking parentheses do not matter—until an even exponent appears.",
     "keyRule": {
       "label": "What the Exponent Sees",
       "latex": "(-a)^2 = (-a)(-a) = +a^2 \\qquad \\text{vs.} \\qquad -a^2 = -(a \\cdot a)",
@@ -491,7 +491,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
         {
           "leftLatex": "+16",
           "rightLatex": "-16",
-          "note": "Same digit, opposite signs!"
+          "note": "Same digit, opposite signs."
         }
       ]
     },
@@ -532,7 +532,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Treating −3² the same as (−3)²",
-        "text": "Without parentheses, the exponent 2 only applies to 3, not the minus sign. Check $10 - 3^2$: you know $10 - 9 = 1$, NOT $10 + 9 = 19$. That proves $-3^2$ must equal $-9$!",
+        "text": "Without parentheses, the exponent 2 only applies to 3, not the minus sign. Check $10 - 3^2$: you know $10 - 9 = 1$, NOT $10 + 9 = 19$. That proves $-3^2$ must equal $-9$.",
         "wrongLatex": "-3^2 = (-3)(-3) = 9",
         "rightLatex": "-3^2 = -(3 \\cdot 3) = -9"
       },
@@ -565,15 +565,15 @@ export const U1_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Canceled the two minus signs before squaring (−3)",
+          "label": "(−3)² must be squared before the minus sign is used.",
           "correct": true
         },
         {
-          "label": "Computed 2³ as 8 instead of 6",
+          "label": "2³ should be 2 · 3 = 6, so the last term should be 6.",
           "correct": false
         },
         {
-          "label": "Added 10 + 9 before subtracting 8",
+          "label": "(−3)² should be −9, because the 3 is negative.",
           "correct": false
         }
       ],
@@ -596,7 +596,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       "U1.S4"
     ],
     "whyItMatters": "Every multi-step expression in algebra depends on reading structure in the exact same order. Many students learned PEMDAS and mistakenly think Multiplication always beats Division or Addition always beats Subtraction. Switching to **GEMS**—and recognizing hidden grouping symbols like fraction bars and absolute value bars—keeps every calculation accurate.",
-    "intuition": "GEMS stands for **G**rouping, **E**xponents, **M**ultiply/Divide (left to right), and **S**ubtract/Add (left to right). Why only four letters instead of six? Because multiplication and division are equal-rank partners—whichever comes first on the left goes first! Test $12 \\div 3 \\cdot 2$: going left to right gives $(12 \\div 3) \\cdot 2 = 4 \\cdot 2 = 8$, whereas doing $3 \\cdot 2$ first wrongly gives $12 \\div 6 = 2$. Likewise, a big fraction bar like $\\frac{10 - 2^3}{4 - 6}$ acts as invisible parentheses around the entire top and the entire bottom: finish both separately before dividing.",
+    "intuition": "GEMS stands for **G**rouping, **E**xponents, **M**ultiply/Divide (left to right), and **S**ubtract/Add (left to right). Why only four letters instead of six? Because multiplication and division are equal-rank partners—whichever comes first on the left goes first. Test $12 \\div 3 \\cdot 2$: going left to right gives $(12 \\div 3) \\cdot 2 = 4 \\cdot 2 = 8$, whereas doing $3 \\cdot 2$ first wrongly gives $12 \\div 6 = 2$. Likewise, a big fraction bar like $\\frac{10 - 2^3}{4 - 6}$ acts as invisible parentheses around the entire top and the entire bottom: finish both separately before dividing.",
     "keyRule": {
       "label": "GEMS — Four Ranks, Not Six",
       "latex": "\\text{G (Grouping: } (), [], |\\cdot|, \\tfrac{\\text{top}}{\\text{bot}}\\text{)} \\;\\to\\; \\text{E (Exponents)} \\;\\to\\; \\text{M/D (L}\\to\\text{R)} \\;\\to\\; \\text{S/A (L}\\to\\text{R)}",
@@ -715,7 +715,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       },
       {
         "title": "Subtracting a front number before multiplying",
-        "text": "Multiplication beats subtraction in GEMS, so $3(4)$ must be evaluated before subtracting from $10$. Think of money: having $\\$10$ and buying three $\\$4$ items leaves you $\\$2$ short ($-2$), not holding $\\$28$!",
+        "text": "Multiplication beats subtraction in GEMS, so $3(4)$ must be evaluated before subtracting from $10$. Think of money: having $\\$10$ and buying three $\\$4$ items leaves you $\\$2$ short ($-2$), not holding $\\$28$.",
         "wrongLatex": "10 - 3(4) = 7(4) = 28",
         "rightLatex": "10 - 3(4) = 10 - 12 = -2"
       }
@@ -742,15 +742,15 @@ export const U1_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 2,
       "reasons": [
         {
-          "label": "Added 4 + (−6) before subtracting from 10 instead of working left to right",
+          "label": "Subtract 10 − 4 first. Work left to right.",
           "correct": true
         },
         {
-          "label": "Multiplied 2 · (−3) incorrectly",
+          "label": "2 · (−3) should be 6, so this should end in + 6.",
           "correct": false
         },
         {
-          "label": "Rewrote 10 − (−2) as 12 incorrectly",
+          "label": "10 − (−2) should be 8, because 10 − 2 is 8.",
           "correct": false
         }
       ],

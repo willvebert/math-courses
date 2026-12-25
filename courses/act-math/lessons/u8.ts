@@ -50,7 +50,7 @@ export const U8_LESSONS: Record<string, Lesson> = {
       prompt: "A square has perimeter 24 cm. Each side is then increased by 50%. Find the new area. Find the first line that goes wrong.",
       lines: [r`\text{Side } s = \frac{24}{4} = 6\text{ cm}`, r`\text{Original area } = 6^2 = 36\text{ cm}^2`, r`\text{Increase area by } 50\%:\ 36(1.5) = 54\text{ cm}^2`],
       err: 2,
-      reasons: ["Increasing EACH side by 50% (k = 1.5) multiplies area by k² = 1.5² = 2.25, giving 9² = 81 cm², not 54 cm².", "The original side length is 24 / 2 = 12 cm.", "Increasing 6 by 50% gives 7.5 cm."],
+      reasons: ["Each side grows by 1.5, so the area grows by 1.5².", "The original side should be 24 ÷ 2 = 12 cm, not 6 cm.", "The area should grow by 3, because two sides grow 1.5 each."],
       counter: "The new side length is 6(1.5) = 9 cm, and a 9×9 square has area 81 cm², not 54 cm².",
       fixed: r`s_{\text{new}} = 6(1.5) = 9\text{ cm} \implies A_{\text{new}} = 9^2 = 81\text{ cm}^2`
     },
@@ -119,7 +119,7 @@ After every mock, check your Pace Radar to see where you lost time.`,
       prompt: "With 5 minutes left and Q37–Q45 untouched, a student spends 4 minutes grinding Q37 by hand, gets it wrong, and leaves Q40–Q45 blank. Find the first line that goes wrong.",
       lines: ["~Notice Q37 is an unfamiliar 4-step problem and commit to finishing it first", "~Spend 4 minutes testing algebra on Q37", "~Run out of time and leave Q40–Q45 blank"],
       err: 0,
-      reasons: ["Spending 4 minutes on one unfamiliar problem instead of marking it and harvesting easier items violates triage and destroys expected score.", "You should always solve every question strictly in numerical order 1 through 45.", "Leaving blanks earns partial credit on the ACT."],
+      reasons: ["A long, unfamiliar problem should be marked and saved for last.", "Questions should always be solved in order, from 1 to 45.", "Blank answers earn partial credit, so leaving them is safe."],
       counter: "Guessing Q37 in 15 seconds leaves 4:45 to solve 3 easier items (+3 points) and bubble the other 5 (+1.25 expected points) = +4.25 points vs. 0 points.",
       fixed: r`\text{Mark/guess Q37 in 15 s} \implies \text{solve easier items and bubble every blank}`
     },

@@ -22,7 +22,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
       fiveStep("A proportion", r`A recipe uses 2 cups of flour for every 3 cups of milk. How many cups of flour go with 12 cups of milk?`, "The target is cups of flour.", "2 flour per 3 milk is the rate, and 12 milk is the known amount.", r`Try 6 milk: it is double 3, so the flour is double 2, which is 4.`, [r`Flour over milk is the same on both sides.`, r`\frac{2}{3}=\frac{f}{12}`], r`$f = 8$. Check: $8/12 = 2/3$.`)
     ],
     traps: [["Using a part as the whole", r`In a 3 to 5 ratio, blue is 3 of 8 pieces, not 3 of 5.`, r`\tfrac{3}{5}\text{ of the total}`, r`\tfrac{3}{8}\text{ of the total}`]],
-    dbg: { prompt: "Find the first wrong line for blue in a 3:5 mixture of 40 liters.", lines: [r`\text{blue}=\tfrac{3}{5}(40)`, r`=24`], err: 0, reasons: ["The whole has 3 + 5 = 8 pieces, so blue is 3/8 of the total", "The ratio should be 5 to 3", "40 should be divided by 3"], counter: "24 liters of blue would leave only 16 for white, which breaks the 3 to 5 ratio.", fixed: r`\tfrac{3}{8}(40)=15` },
+    dbg: { prompt: "Blue and white paint are mixed 3:5 to make 40 liters. How many liters are blue? Find the first wrong line.", lines: ["~Blue is 3 parts and white is 5 parts", r`\text{blue}=\tfrac{3}{5}(40)`, r`\text{blue}=24`], err: 1, reasons: ["Blue is 3 parts out of 8, not 3 out of 5", "Blue is 5 parts, so the fraction should be 5/3", "40 should be divided by 3, the number of blue parts"], counter: "24 liters of blue would leave only 16 for white, which breaks the 3 to 5 ratio.", fixed: r`\tfrac{3}{8}(40)=15` },
     contrast: ["Two kinds of ratio", "Part to part", r`3:5`, "Compares two pieces. The whole is 8 pieces.", "Part to whole", r`3:8`, "Compares one piece to the whole."]
   }),
 
@@ -47,7 +47,7 @@ For area, square the factor, because both dimensions change: 1 yard is 3 feet, b
       fiveStep("Area", r`A rug has an area of 18 square feet. What is its area in square yards?`, "The target is square yards.", "18 square feet is the amount, and 3 feet per yard is the length factor.", r`Try 1 square yard: it is a 3 by 3 square, so it holds 9 square feet.`, [r`Divide by 9, not by 3.`, r`\frac{18}{9}`], r`The area is 2 square yards. Dividing by 3 would give 6, which is too large.`)
     ],
     traps: [["Using the length factor for area", r`Square the factor for area: 3 feet per yard becomes 9 square feet per square yard.`, r`18\div3=6`, r`18\div9=2`]],
-    dbg: { prompt: "Find the first wrong line converting 18 square feet to square yards.", lines: [r`1\ \text{yd}=3\ \text{ft}`, r`18\div3=6`, r`6\ \text{yd}^2`], err: 1, reasons: ["Area needs the factor squared: divide by 9", "18 should be multiplied by 3", "The unit should be cubic"], counter: "A rug 6 square yards in size would hold 54 square feet, not 18.", fixed: r`18\div9=2` },
+    dbg: { prompt: "Find the first wrong line converting 18 square feet to square yards.", lines: [r`1\ \text{yd}=3\ \text{ft}`, "~18 square feet is 18 ÷ 3 square yards", r`=6\ \text{yd}^2`], err: 1, reasons: ["One square yard is 9 square feet, not 3", "18 should be multiplied by 3, because yards are larger", "Square feet cannot be changed to square yards"], counter: "A rug 6 square yards in size would hold 54 square feet, not 18.", fixed: r`18\div9=2` },
     contrast: ["Length versus area factors", "Length", r`1\ \text{yd}=3\ \text{ft}`, "Multiply or divide by 3.", "Area", r`1\ \text{yd}^2=9\ \text{ft}^2`, "Multiply or divide by 9."]
   }),
 
@@ -68,7 +68,7 @@ For area, square the factor, because both dimensions change: 1 yard is 3 feet, b
       fiveStep("Percent change", r`The price of a ticket rose from $80 to $100. What is the percent increase?`, "The target is the percent increase.", "$80 is the old amount and $100 is the new amount.", r`Try the difference: $100 - 80 = 20$, so the change is 20 dollars.`, [r`Divide by the old amount.`, r`\frac{20}{80}\times100`], r`The increase is 25%. Dividing by 100 would give 20%, which is wrong.`)
     ],
     traps: [["Adding the percent back", r`To undo a 20% discount, divide by 0.80. Adding 20% gives the wrong amount.`, r`48(1.20)=57.60`, r`48\div0.80=60`]],
-    dbg: { prompt: "Find the first wrong line for the original price after a 20 percent discount to $48.", lines: [r`\text{sale}=48`, r`\text{original}=48(1.20)`, r`=57.60`], err: 1, reasons: ["The discount was 20% of the original, so divide by 0.80", "The factor should be 0.20", "48 should be subtracted"], counter: "A 20% discount on 57.60 is 46.08, not 48.", fixed: r`48\div0.80=60` },
+    dbg: { prompt: "Find the first wrong line for the original price after a 20 percent discount to $48.", lines: [r`\text{sale}=48`, r`\text{original}=48(1.20)`, r`=57.60`], err: 1, reasons: ["The 20% was taken from the original, not from 48", "48 should be multiplied by 0.20, the discount rate", "48 should be multiplied by 0.80, the part that is left"], counter: "A 20% discount on 57.60 is 46.08, not 48.", fixed: r`48\div0.80=60` },
     contrast: ["Of versus greater than", "p% of x", r`\tfrac{p}{100}x`, "200% of x is 2x.", "p% greater than x", r`\left(1+\tfrac{p}{100}\right)x`, "200% greater than x is 3x."]
   }),
 
@@ -93,7 +93,7 @@ For chains with several variables, apply the factors one at a time and keep trac
       fiveStep("Three steps", r`A population of 1,000 grows 10%, then 10%, then falls 10%. What is the final population, to the nearest whole number?`, "The target is the final population.", "Three changes in order: +10%, +10%, -10%.", r`Start at 1000: 1100 after the first, 1210 after the second, then 1089 after the decrease.`, [r`Multiply the factors.`, r`1000(1.1)(1.1)(0.9)`], r`The product is 1,089. It is above the start because the two increases outweigh the one decrease.`)
     ],
     traps: [["Adding percents", r`$+20\%$ and $-20\%$ do not add to zero because the second change applies to a new base.`, r`+20\%-20\%=0\%`, r`1.20(0.80)=0.96:\ -4\%`]],
-    dbg: { prompt: "Find the first wrong line for +20 percent then -20 percent.", lines: [r`100\to120`, r`120-20=100`, "~There is no net change"], err: 1, reasons: ["The 20 percent decrease applies to 120, so it is 24", "The increase should be 10", "The start should be 120"], counter: "20% of 120 is 24, so the price falls to 96, not 100.", fixed: r`120-24=96` }
+    dbg: { prompt: "Find the first wrong line for +20 percent then -20 percent.", lines: [r`100\to120`, r`120-20=100`, "~There is no net change"], err: 1, reasons: ["The 20% decrease applies to 120, not 100", "The 20% increase should give 100 + 10 = 110", "The decrease should be 20% of 20, which is 4"], counter: "20% of 120 is 24, so the price falls to 96, not 100.", fixed: r`120-24=96` }
   }),
 
   "U6.S5": lesson({
@@ -117,7 +117,7 @@ For chains with several variables, apply the factors one at a time and keep trac
       fiveStep("Average speed", r`A driver goes 40 mph on the way to a city and 60 mph back along the same road. What is the average speed for the round trip?`, "The target is the average speed for the whole trip.", "40 mph and 60 mph over equal distances. The distance is not given.", r`Try 120 miles each way: 3 hours out and 2 hours back, so 240 miles in 5 hours.`, [r`Total distance over total time.`, r`\frac{240}{5}`], r`The average is 48 mph, not 50. It is closer to 40 because more time is spent at the slower speed.`)
     ],
     traps: [["Averaging the two speeds", r`Equal distances at different speeds take different times, so the plain mean overstates the average.`, r`\tfrac{40+60}{2}=50`, r`\tfrac{240}{5}=48`]],
-    dbg: { prompt: "Find the first wrong line for the average of 40 mph and 60 mph over equal distances.", lines: [r`\bar v=\tfrac{40+60}{2}`, r`=50`], err: 0, reasons: ["Average speed is total distance over total time, not the mean of the speeds", "The speeds should be multiplied", "The answer should be 100"], counter: "Over 120 miles each way the trip takes 5 hours for 240 miles, which is 48 mph.", fixed: r`\tfrac{240}{5}=48` },
+    dbg: { prompt: "A car goes 120 miles at 40 mph and returns the same 120 miles at 60 mph. What is its average speed for the whole trip? Find the first wrong line.", lines: ["~Going takes 120 ÷ 40 = 3 hours", "~Returning takes 120 ÷ 60 = 2 hours", r`\text{average speed}=\tfrac{40+60}{2}`, r`=50\ \text{mph}`], err: 2, reasons: ["Average speed is total distance over total time", "The two speeds should be added, which gives 100 mph", "The slower speed took longer, so the average is 40 mph"], counter: "The whole trip is 240 miles in 5 hours, which is 48 mph, not 50.", fixed: r`\tfrac{240}{5}=48` },
     contrast: ["Two ways to average", "Mean of speeds", r`\tfrac{40+60}{2}=50`, "Correct only when the times are equal.", "Total over total", r`\tfrac{240}{5}=48`, "Correct when the distances are equal."]
   })
 };

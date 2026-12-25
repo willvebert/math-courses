@@ -13,7 +13,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       "U2.S3"
     ],
     "whyItMatters": "Mental guess-and-check works on simple equations like $2x + 3 = 11$, then collapses the moment a negative fraction or decimal enters the picture. Learning systematic inverse operations—doing the exact same move to both sides of the equals sign—gives you a calm, reliable method that works on every linear equation you will ever meet.",
-    "intuition": "Picture an equation as a balanced seesaw: the equals sign is the pivot, and both pans hold the exact same weight. To unwrap $x$ in $2x + 3 = 11$, reverse the order in which $x$ was wrapped up! First $x$ was multiplied by $2$, then $3$ was added—so to unwrap it, peel off the outer layer first by subtracting $3$ from BOTH sides ($2x = 8$), then undo multiplying by $2$ by dividing BOTH sides by $2$ ($x = 4$). When $x$ is multiplied by a fraction like $-\\frac{3}{4}x = 9$, multiplying both sides by its reciprocal $-\\frac{4}{3}$ clears both the negative and the fraction in one clean step!",
+    "intuition": "Picture an equation as a balanced seesaw: the equals sign is the pivot, and both pans hold the exact same weight. To unwrap $x$ in $2x + 3 = 11$, reverse the order in which $x$ was wrapped up. First $x$ was multiplied by $2$, then $3$ was added—so to unwrap it, peel off the outer layer first by subtracting $3$ from BOTH sides ($2x = 8$), then undo multiplying by $2$ by dividing BOTH sides by $2$ ($x = 4$). When $x$ is multiplied by a fraction like $-\\frac{3}{4}x = 9$, multiplying both sides by its reciprocal $-\\frac{4}{3}$ clears both the negative and the fraction in one clean step.",
     "keyRule": {
       "label": "Balance Principle & Unwrapping Order",
       "latex": "ax + b = c \\;\\xrightarrow{-b}\\; ax = c - b \\;\\xrightarrow{\\div a}\\; x = \\frac{c - b}{a}",
@@ -30,7 +30,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       },
       {
         "title": "Undo the coefficient (use the reciprocal for fractions)",
-        "body": "If $x$ has an integer coefficient, divide both sides by it. If $x$ has a fraction coefficient like $-\\frac{3}{4}$, multiply both sides by $-\\frac{4}{3}$. If a whole side sits over a fraction bar like $\\frac{x - 5}{3} = -4$, clear the denominator $3$ first!"
+        "body": "If $x$ has an integer coefficient, divide both sides by it. If $x$ has a fraction coefficient like $-\\frac{3}{4}$, multiply both sides by $-\\frac{4}{3}$. If a whole side sits over a fraction bar like $\\frac{x - 5}{3} = -4$, clear the denominator $3$ first."
       },
       {
         "title": "Plug your answer back into the ORIGINAL equation",
@@ -80,7 +80,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Doing the inverse operation twice on the SAME side",
-        "text": "Subtracting $3$ from only the left side tips the balance—you must subtract $3$ from the right side too. If $2x = 11$, then $x = 5.5$, and $2(5.5) + 3 = 14 \\neq 11$!",
+        "text": "Subtracting $3$ from only the left side tips the balance—you must subtract $3$ from the right side too. If $2x = 11$, then $x = 5.5$, and $2(5.5) + 3 = 14 \\neq 11$.",
         "wrongLatex": "2x + 3 = 11 \\implies 2x + 3 - 3 = 11",
         "rightLatex": "2x + 3 = 11 \\implies 2x = 11 - 3 = 8"
       },
@@ -144,7 +144,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       "U4.S1"
     ],
     "whyItMatters": "Real algebra equations rarely start out tidy—they often hide parentheses, negative distribution traps from Unit 3, and like terms scattered on the same side. Cleaning up each side independently BEFORE crossing the equals sign turns every messy multi-step equation into a calm 2-step equation.",
-    "intuition": "Think of the equals sign as a wall between two rooms. Before carrying anything across the wall, tidy up each room on its own! In $5 - 2(3x - 4) = 1$, stay on the left side first: distribute $-2$ across $(3x - 4)$ to get $5 - 6x + 8$, then combine $5 + 8 = 13$ to reach $-6x + 13 = 1$. Notice we did NOT touch the right side yet—we only rewrote the left side in simpler equivalent form! Now it is a plain 2-step equation: subtract $13$ from both sides ($-6x = -12$) and divide by $-6$ ($x = 2$). And remember: in Algebra I, reduced improper fractions like $x = -\\frac{7}{3}$ are completely normal answers!",
+    "intuition": "Think of the equals sign as a wall between two rooms. Before carrying anything across the wall, tidy up each room on its own. In $5 - 2(3x - 4) = 1$, stay on the left side first: distribute $-2$ across $(3x - 4)$ to get $5 - 6x + 8$, then combine $5 + 8 = 13$ to reach $-6x + 13 = 1$. Notice we did NOT touch the right side yet—we only rewrote the left side in simpler equivalent form. Now it is a plain 2-step equation: subtract $13$ from both sides ($-6x = -12$) and divide by $-6$ ($x = 2$). And remember: in Algebra I, reduced improper fractions like $x = -\\frac{7}{3}$ are completely normal answers.",
     "keyRule": {
       "label": "Clean Each Side First, Then Cross the Wall",
       "latex": "\\text{1. Distribute} \\;\\to\\; \\text{2. Combine Like Terms (same side)} \\;\\to\\; \\text{3. Undo } \\pm \\;\\to\\; \\text{4. Undo } \\times/\\div",
@@ -152,7 +152,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
     },
     "steps": [
       {
-        "title": "Distribute to clear all parentheses (watch STOP walls!)",
+        "title": "Distribute to clear all parentheses (watch STOP walls)",
         "body": "Multiply outside factors—including their leading minus signs—into every inside term. Never subtract $5 - 2$ before multiplying in $5 - 2(3x - 4)$."
       },
       {
@@ -183,7 +183,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
           },
           {
             "latex": "-6x + 13 = 1",
-            "annotation": "Combine same-side constants: 5 + 8 = 13 (no inverse needed on the same side!)."
+            "annotation": "Combine same-side constants: 5 + 8 = 13 (no inverse needed on the same side)."
           },
           {
             "latex": "-6x = -12 \\implies x = 2",
@@ -219,7 +219,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
           },
           {
             "latex": "x = \\frac{11}{6}",
-            "annotation": "Divide both sides by 6. Leave 11/6 as a reduced improper fraction—do not round to a decimal!"
+            "annotation": "Divide both sides by 6. Leave 11/6 as a reduced improper fraction—do not round to a decimal."
           }
         ]
       }
@@ -260,19 +260,19 @@ export const U4_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Subtracted 7 from the right side instead of ADDING 7 to undo −7",
+          "label": "7 should be added to both sides to undo −7.",
           "correct": true
         },
         {
-          "label": "Divided by 3 incorrectly at the end",
+          "label": "Both sides should be divided by 7 to undo −7.",
           "correct": false
         },
         {
-          "label": "Should have divided by 3 before touching −7",
+          "label": "3 should be subtracted from both sides, not 7.",
           "correct": false
         }
       ],
-      "counterexample": "Plugging x = 7/3 into 3x - 7 gives 7 - 7 = 0, NOT 14! Plugging x = 7 gives 21 - 7 = 14 ✓.",
+      "counterexample": "Plugging x = 7/3 into 3x - 7 gives 7 - 7 = 0, NOT 14. Plugging x = 7 gives 21 - 7 = 14 ✓.",
       "fixedLatex": "3x = 14 + 7 = 21 \\implies x = 7"
     },
     "widgets": [],
@@ -334,8 +334,8 @@ export const U4_LESSONS: Record<string, Lesson> = {
           "note": "Simplify both sides first."
         },
         {
-          "leftLatex": "6 = 6 \\;(\\text{Always True!})",
-          "rightLatex": "5 = 9 \\;(\\text{Never True!})",
+          "leftLatex": "6 = 6 \\;(\\text{Always True})",
+          "rightLatex": "5 = 9 \\;(\\text{Never True})",
           "note": "Subtract 2x from both sides—all x terms vanish."
         },
         {
@@ -419,15 +419,15 @@ export const U4_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 3,
       "reasons": [
         {
-          "label": "Confused $4x = 0$ with No Solution — $x$ is still there, and $0 \\div 4 = 0$ is a valid solution",
+          "label": "$4x = 0$ still has a solution: $x = 0$.",
           "correct": true
         },
         {
-          "label": "Subtracted $3x$ from $7x$ incorrectly",
+          "label": "$7x - 3x$ should be $10x$, not $4x$.",
           "correct": false
         },
         {
-          "label": "Should have divided by $4$ before subtracting $4$",
+          "label": "$4x = 0$ is true for every value of $x$.",
           "correct": false
         }
       ],
@@ -563,15 +563,15 @@ export const U4_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Multiplied the fractions by 6 but forgot to multiply the standalone constants +2 and −1 by 6",
+          "label": "The 2 and the −1 were not multiplied by 6.",
           "correct": true
         },
         {
-          "label": "Used the wrong LCD for 3 and 2",
+          "label": "The LCD should be 5, because 3 + 2 = 5.",
           "correct": false
         },
         {
-          "label": "Subtracted 2x from 3x incorrectly",
+          "label": "6 times 1/3 should be 3, and 6 times 1/2 should be 2.",
           "correct": false
         }
       ],
@@ -593,7 +593,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       "U4.S2"
     ],
     "whyItMatters": "A literal equation is just a formula with more than one letter—like $d = rt$, $P = 2l + 2w$, or $Ax + By = C$. Rearranging a formula for a target letter lets you solve for slope-intercept form ($y = mx + b$) in Unit 8 and find missing heights or bases in Unit 9 geometry formulas without memorizing ten separate versions of the same rule.",
-    "intuition": "Students freeze on literal equations because you cannot combine letters like $12 - 2x$ into a single number—you just leave the operation written down! Whenever a formula feels abstract, write a **number twin** right beside it. Compare $2x + 3y = 12$ (solve for $y$) with $Ax + By = C$ (solve for $y$). On the left, you subtract $2x$ ($3y = 12 - 2x$) and divide by $3$ ($y = \\frac{12 - 2x}{3}$). On the right, you do the EXACT same two moves: subtract $Ax$ ($By = C - Ax$) and divide by $B$ ($y = \\frac{C - Ax}{B}$). Treat every non-target letter as if it were an ordinary number!",
+    "intuition": "Students freeze on literal equations because you cannot combine letters like $12 - 2x$ into a single number—you just leave the operation written down. Whenever a formula feels abstract, write a **number twin** right beside it. Compare $2x + 3y = 12$ (solve for $y$) with $Ax + By = C$ (solve for $y$). On the left, you subtract $2x$ ($3y = 12 - 2x$) and divide by $3$ ($y = \\frac{12 - 2x}{3}$). On the right, you do the EXACT same two moves: subtract $Ax$ ($By = C - Ax$) and divide by $B$ ($y = \\frac{C - Ax}{B}$). Treat every non-target letter as if it were an ordinary number.",
     "keyRule": {
       "label": "Same Inverse Moves, Treat Other Letters as Numbers",
       "latex": "Ax + By = C \\;\\xrightarrow{-Ax}\\; By = C - Ax \\;\\xrightarrow{\\div B}\\; y = \\frac{C - Ax}{B}",
@@ -614,7 +614,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       },
       {
         "title": "Divide the ENTIRE other side by the target's multiplier",
-        "body": "Dividing $P - 2l = 2w$ by $2$ gives $w = \\frac{P - 2l}{2}$ (or $\\frac{P}{2} - l$). Make sure EVERY term on the other side gets divided!"
+        "body": "Dividing $P - 2l = 2w$ by $2$ gives $w = \\frac{P - 2l}{2}$ (or $\\frac{P}{2} - l$). Make sure EVERY term on the other side gets divided."
       }
     ],
     "microLabId": "U4.M2",
@@ -694,7 +694,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
           },
           {
             "latex": "F = \\frac{9}{5}C + 32",
-            "annotation": "Add 32 to both sides. Check C = 0° → F = 32° ✓!"
+            "annotation": "Add 32 to both sides. Check C = 0° → F = 32° ✓."
           }
         ]
       }
@@ -702,7 +702,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Dividing only ONE term on the other side",
-        "text": "Dividing the right side by $3$ means BOTH $12$ and $-2x$ get divided by $3$, not just $12$. Test $x = 3$: Original gives $3y = 12 - 6 = 6 \\implies y = 2$. Wrong gives $4 - 6 = -2 \\neq 2$!",
+        "text": "Dividing the right side by $3$ means BOTH $12$ and $-2x$ get divided by $3$, not just $12$. Test $x = 3$: Original gives $3y = 12 - 6 = 6 \\implies y = 2$. Wrong gives $4 - 6 = -2 \\neq 2$.",
         "wrongLatex": "3y = 12 - 2x \\implies y = 4 - 2x",
         "rightLatex": "3y = 12 - 2x \\implies y = \\frac{12 - 2x}{3} = 4 - \\frac{2}{3}x"
       },

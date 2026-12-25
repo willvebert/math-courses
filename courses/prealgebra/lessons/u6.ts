@@ -166,7 +166,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
       "U6.S1"
     ],
     "whyItMatters": "A proportion says two ratios are equal ($\\frac{a}{b} = \\frac{c}{d}$)—the tool behind map scaling, similar triangles, and recipe conversions. When a numerator or denominator holds a binomial like $\\frac{x + 3}{4} = \\frac{5}{2}$, wrapping that binomial in parentheses BEFORE cross-multiplying protects you from the #1 proportion error.",
-    "intuition": "Why does cross-multiplying work at all? It is not magic—it is just Unit 4 fraction-clearing in disguise! Multiply both sides of $\\frac{x + 3}{4} = \\frac{5}{2}$ by $4 \\cdot 2$: the $4$ cancels on the left and the $2$ cancels on the right, leaving $2(x + 3) = 4(5)$. Notice those parentheses around $(x + 3)$! Remember from GEMS that a fraction bar groups the entire numerator together, so when $2$ multiplies across, it MUST distribute to BOTH $x$ AND $+3$ ($2x + 6 = 20 \\implies x = 7$). Dropping the parentheses to write $2x + 3 = 20$ leaves the $+3$ unmultiplied and wrecks the equation.",
+    "intuition": "Why does cross-multiplying work at all? It is not magic—it is just Unit 4 fraction-clearing in disguise. Multiply both sides of $\\frac{x + 3}{4} = \\frac{5}{2}$ by $4 \\cdot 2$: the $4$ cancels on the left and the $2$ cancels on the right, leaving $2(x + 3) = 4(5)$. Notice those parentheses around $(x + 3)$. Remember from GEMS that a fraction bar groups the entire numerator together, so when $2$ multiplies across, it MUST distribute to BOTH $x$ AND $+3$ ($2x + 6 = 20 \\implies x = 7$). Dropping the parentheses to write $2x + 3 = 20$ leaves the $+3$ unmultiplied and wrecks the equation.",
     "keyRule": {
       "label": "Protected Cross-Multiplication",
       "latex": "\\frac{x + a}{b} = \\frac{c}{d} \\implies d(x + a) = b \\cdot c",
@@ -187,7 +187,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
       },
       {
         "title": "Check that both original fractions reduce to the same ratio",
-        "body": "Plug $x = 7$ back into the left fraction: $\\frac{7 + 3}{4} = \\frac{10}{4} = \\frac{5}{2}\\;\\checkmark$!"
+        "body": "Plug $x = 7$ back into the left fraction: $\\frac{7 + 3}{4} = \\frac{10}{4} = \\frac{5}{2}\\;\\checkmark$."
       }
     ],
     "microLabId": null,
@@ -200,7 +200,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
         "summary": "Cross-multiply to get $4x = 30$, so $x = \\frac{15}{2}$. Check: $\\frac{15}{2} \\div 6 = \\frac{5}{4}$ ✓."
       },
       "right": {
-        "title": "Binomial Proportion (Wrap First!)",
+        "title": "Binomial Proportion (Wrap First)",
         "latex": "\\frac{(x + 3)}{4} = \\frac{5}{2}",
         "summary": "Distribute 2 to both $x$ and 3 to get $x = 7$. Check: $\\frac{7 + 3}{4} = \\frac{10}{4} = \\frac{5}{2}$ ✓."
       },
@@ -213,7 +213,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
         {
           "leftLatex": "4x = 30",
           "rightLatex": "2(x + 3) = 20 \\implies 2x + 6 = 20",
-          "note": "Distribute 2 into BOTH x and +3 (NOT 2x + 3 = 20!)."
+          "note": "Distribute 2 into BOTH x and +3 (NOT 2x + 3 = 20)."
         },
         {
           "leftLatex": "x = \\frac{30}{4} = \\frac{15}{2}",
@@ -245,7 +245,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
       },
       {
         "type": "worked-example",
-        "title": "Example 2 — Don't Drop Parentheses on the Binomial!",
+        "title": "Example 2 — Don't Drop Parentheses on the Binomial",
         "prompt": "Solve for $x$:",
         "promptLatex": "\\frac{x + 3}{4} = \\frac{5}{2}",
         "steps": [
@@ -269,7 +269,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
       },
       {
         "title": "Cross-multiplying when there is a + sign instead of =",
-        "text": "Cross-multiplying is a shortcut for clearing denominators across `=`—for adding fractions, use LCD instead! $\\frac{2}{3} + \\frac{1}{4} = \\frac{8}{12} + \\frac{3}{12} = \\frac{11}{12}$, which is a single number, not an equation.",
+        "text": "Cross-multiplying is a shortcut for clearing denominators across `=`—for adding fractions, use LCD instead. $\\frac{2}{3} + \\frac{1}{4} = \\frac{8}{12} + \\frac{3}{12} = \\frac{11}{12}$, which is a single number, not an equation.",
         "wrongLatex": "\\frac{2}{3} + \\frac{1}{4} \\implies 2(4) = 3(1)",
         "rightLatex": "\\text{Cross-multiplying ONLY works across an EQUALS SIGN } (=)"
       }
@@ -296,19 +296,19 @@ export const U6_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Forgot parentheses around (x + 2) when cross-multiplying, leaving +2 unmultiplied by 4",
+          "label": "The 4 must multiply both x and 2.",
           "correct": true
         },
         {
-          "label": "Multiplied 5 · 3 incorrectly",
+          "label": "5 · 3 should be 5 + 3, so the right side is 8.",
           "correct": false
         },
         {
-          "label": "Subtracted 2 from 15 incorrectly",
+          "label": "The 2 should be subtracted before cross-multiplying.",
           "correct": false
         }
       ],
-      "counterexample": "At x = 13/4: Left = 21/20 = 1.05, NOT 3/4 = 0.75! With 4(x + 2) = 15 → 4x + 8 = 15 → x = 7/4, Left = (15/4)/5 = 3/4 ✓.",
+      "counterexample": "At x = 13/4: Left = 21/20 = 1.05, NOT 3/4 = 0.75. With 4(x + 2) = 15 → 4x + 8 = 15 → x = 7/4, Left = (15/4)/5 = 3/4 ✓.",
       "fixedLatex": "4(x + 2) = 15 \\implies 4x + 8 = 15 \\implies x = \\frac{7}{4}"
     },
     "widgets": [],
@@ -602,7 +602,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
       "U4.S1"
     ],
     "whyItMatters": "Sales discounts, tax markups, and pay raises all change a starting value by a percentage. Almost everyone gets tripped up when a problem works backward—giving you the sale price and asking for the original price—because adding the discount percent back to the sale price always gives the wrong answer. Using a single percent multiplier makes both forward and reverse problems effortless.",
-    "intuition": "When a jacket is $25\\%$ off, you don't have to find $25\\%$ and subtract in two steps—you are simply paying the remaining $75\\%$ of the original price ($0.75p$). That multiplier ($0.75$) works in both directions! Suppose the sale price is 60 dollars: that means $0.75p = 60$. Notice why adding $25\\%$ of 60 dollars fails: $25\\%$ of the smaller sale price (15 dollars) is LESS than $25\\%$ of the larger original price (20 dollars). Instead, divide by the multiplier ($60 \\div 0.75 = 80$ dollars)—or split 60 dollars into three $25\\%$ chunks of 20 dollars and add the missing fourth chunk.",
+    "intuition": "When a jacket is $25\\%$ off, you don't have to find $25\\%$ and subtract in two steps—you are simply paying the remaining $75\\%$ of the original price ($0.75p$). That multiplier ($0.75$) works in both directions. Suppose the sale price is 60 dollars: that means $0.75p = 60$. Notice why adding $25\\%$ of 60 dollars fails: $25\\%$ of the smaller sale price (15 dollars) is LESS than $25\\%$ of the larger original price (20 dollars). Instead, divide by the multiplier ($60 \\div 0.75 = 80$ dollars)—or split 60 dollars into three $25\\%$ chunks of 20 dollars and add the missing fourth chunk.",
     "keyRule": {
       "label": "The Percent Multiplier Equation",
       "latex": "\\text{New Value} = (1 \\pm r) \\cdot \\text{Original}",
@@ -619,7 +619,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
       },
       {
         "title": "Plug into New = Multiplier × Original",
-        "body": "If you know Original, multiply. If you know New (reverse percent), divide New by the multiplier—converting the multiplier to a clean fraction makes mental math easy!"
+        "body": "If you know Original, multiply. If you know New (reverse percent), divide New by the multiplier—converting the multiplier to a clean fraction makes mental math easy."
       },
       {
         "title": "Run a 5-second forward sanity check",
@@ -669,7 +669,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Adding the discount percentage back to the sale price",
-        "text": "The $25\\%$ discount was taken off the larger original price, not off the $\\$60$ sale price. Check $\\$75$ with $25\\%$ off: $75 - 18.75 = \\$56.25 \\neq \\$60$ (mismatch!).",
+        "text": "The $25\\%$ discount was taken off the larger original price, not off the $\\$60$ sale price. Check $\\$75$ with $25\\%$ off: $75 - 18.75 = \\$56.25 \\neq \\$60$ (mismatch).",
         "wrongLatex": "\\$60 + 25\\%(\\$60) = \\$60 + \\$15 = \\$75",
         "rightLatex": "0.75p = 60 \\implies p = 60 \\div \\frac{3}{4} = \\$80"
       },
@@ -687,24 +687,30 @@ export const U6_LESSONS: Record<string, Lesson> = {
       "promptLatex": "\\text{Sale price is } \\$60 \\text{ after } 25\\% \\text{ off. Find original price } p.",
       "lines": [
         {
-          "latex": "25\\% \\text{ of } 60 = 15"
+          "text": "Let $p$ be the original price in dollars."
         },
         {
-          "latex": "p = 60 + 15 = 75"
+          "latex": "\\text{Discount} = 0.25(60) = 15"
+        },
+        {
+          "latex": "p = 60 + 15"
+        },
+        {
+          "latex": "p = 75"
         }
       ],
-      "errorLineIndex": 0,
+      "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Took 25% of the sale price ($60) instead of dividing $60 by 0.75",
+          "label": "The $25\\%$ comes off the original price, not $60$.",
           "correct": true
         },
         {
-          "label": "Multiplied 0.25 × 60 incorrectly",
+          "label": "$25\\%$ should be written as $2.5$, so the discount is $150$ dollars.",
           "correct": false
         },
         {
-          "label": "Should have subtracted 15 instead of adding 15",
+          "label": "The $15$ should be subtracted from $60$, not added to it.",
           "correct": false
         }
       ],

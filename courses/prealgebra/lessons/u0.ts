@@ -72,7 +72,7 @@ export const U0_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Adding instead of multiplying the leftover piece",
-        "text": "Both parts of $12 = 10 + 2$ must be multiplied by $7$, not just the $10$. Check $12 \\times 2 = 24$, whereas $(10 \\times 2) + 2 = 22$ (mismatch!).",
+        "text": "Both parts of $12 = 10 + 2$ must be multiplied by $7$, not just the $10$. Check $12 \\times 2 = 24$, whereas $(10 \\times 2) + 2 = 22$ (mismatch).",
         "wrongLatex": "12 \\times 7 = (10 \\times 7) + 2 = 72",
         "rightLatex": "12 \\times 7 = (10 \\times 7) + (2 \\times 7) = 70 + 14 = 84"
       },
@@ -131,7 +131,7 @@ export const U0_LESSONS: Record<string, Lesson> = {
       "U0.S1"
     ],
     "whyItMatters": "Before you can reduce a fraction like $\\frac{51}{87}$ or split a number into prime factors, you need to spot what divides into it in two seconds flat. Knowing the divisibility tests for $2, 3, 5, 9$, and $10$—and recognizing \"sneaky composites\" like $51, 57, 87$, and $91$—saves you from guessing blindly or leaving fractions unreduced.",
-    "intuition": "You do not need long division to test small divisors. Because our number system is built on tens, the last digit alone tells you about $2, 5$, and $10$: even numbers divide by $2$, numbers ending in $0$ or $5$ divide by $5$, and numbers ending in $0$ divide by $10$. For $3$ and $9$, every $10$ leaves a remainder of $1$ when divided by $3$ or $9$, so you simply add the digits! Take $87$: it looks odd and prime at first glance, yet its digit sum is $8 + 7 = 15$, which divides evenly by $3$—revealing $87 = 3 \\times 29$.",
+    "intuition": "You do not need long division to test small divisors. Because our number system is built on tens, the last digit alone tells you about $2, 5$, and $10$: even numbers divide by $2$, numbers ending in $0$ or $5$ divide by $5$, and numbers ending in $0$ divide by $10$. For $3$ and $9$, every $10$ leaves a remainder of $1$ when divided by $3$ or $9$, so you simply add the digits. Take $87$: it looks odd and prime at first glance, yet its digit sum is $8 + 7 = 15$, which divides evenly by $3$—revealing $87 = 3 \\times 29$.",
     "keyRule": {
       "label": "The Five Instant Divisibility Tests",
       "latex": "2: \\text{even} \\quad|\\quad 3 \\text{ or } 9: \\text{digit sum} \\quad|\\quad 5: \\text{ends in } 0,5 \\quad|\\quad 10: \\text{ends in } 0",
@@ -235,7 +235,7 @@ export const U0_LESSONS: Record<string, Lesson> = {
           "correct": false
         },
         {
-          "label": "An odd number can still have $2$ as a factor.",
+          "label": "An odd number can still have $2$ as a factor, so $2$ was ruled out too early.",
           "correct": false
         }
       ],
@@ -354,15 +354,15 @@ export const U0_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 2,
       "reasons": [
         {
-          "label": "Stopped while 6 was still composite instead of splitting 6 = 2 · 3",
+          "label": "6 is not prime, so it still has to be split.",
           "correct": true
         },
         {
-          "label": "Split 10 into 2 · 5 incorrectly",
+          "label": "10 should be split into 5 · 5, not 2 · 5.",
           "correct": false
         },
         {
-          "label": "Should have started with 60 = 2 · 30 instead of 6 · 10",
+          "label": "60 must be split into 2 · 30 first, not 6 · 10.",
           "correct": false
         }
       ],
@@ -384,7 +384,7 @@ export const U0_LESSONS: Record<string, Lesson> = {
       "U0.S3"
     ],
     "whyItMatters": "Greatest Common Factor (GCF) and Least Common Multiple (LCM) are the two engines behind almost all fraction and factoring work in Prealgebra. You will use GCF to reduce fractions in one step (Unit 2) and factor expressions like $12x + 18$ (Unit 3), and you will use LCM to find the Least Common Denominator when adding fractions or clearing fractions from equations (Unit 4).",
-    "intuition": "Students mix up GCF and LCM because the words \"Greatest\" and \"Least\" sound backward compared to the size of the answers! Ignore the words for a second and ask the real question. **GCF** asks: *\"What is the biggest number that divides into BOTH?\"*—so a factor is always **smaller than or equal to** the smaller number. **LCM** asks: *\"What is the smallest number that BOTH divide into?\"*—so a multiple is always **larger than or equal to** the larger number. Test $12$ and $18$: their GCF is $6$ (smaller than $12$, and divides both $12$ and $18$), while their LCM is $36$ (larger than $18$, and both $12$ and $18$ divide evenly into $36$).",
+    "intuition": "Students mix up GCF and LCM because the words \"Greatest\" and \"Least\" sound backward compared to the size of the answers. Ignore the words for a second and ask the real question. **GCF** asks: *\"What is the biggest number that divides into BOTH?\"*—so a factor is always **smaller than or equal to** the smaller number. **LCM** asks: *\"What is the smallest number that BOTH divide into?\"*—so a multiple is always **larger than or equal to** the larger number. Test $12$ and $18$: their GCF is $6$ (smaller than $12$, and divides both $12$ and $18$), while their LCM is $36$ (larger than $18$, and both $12$ and $18$ divide evenly into $36$).",
     "keyRule": {
       "label": "GCF vs. LCM Size & Prime-Power Rule",
       "latex": "\\text{GCF}(a,b) \\le \\min(a,b) \\qquad \\text{and} \\qquad \\text{LCM}(a,b) \\ge \\max(a,b)",
@@ -436,7 +436,7 @@ export const U0_LESSONS: Record<string, Lesson> = {
         {
           "leftLatex": "\\text{GCF} = 6 \\;(\\text{divides } 12 \\text{ and } 18)",
           "rightLatex": "\\text{LCM} = 36 \\;(\\text{both } 12 \\text{ and } 18 \\text{ divide } 36)",
-          "note": "Notice GCF (6) ≤ 12 and LCM (36) ≥ 18!"
+          "note": "Notice GCF (6) ≤ 12 and LCM (36) ≥ 18."
         }
       ]
     },
@@ -481,7 +481,7 @@ export const U0_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Swapping GCF and LCM because of the words 'Greatest' and 'Least'",
-        "text": "Factors divide INTO a number (so GCF is small); multiples are built BY multiplying a number (so LCM is large). Can $36$ divide evenly into $12$? No! Can $18$ divide evenly into $6$? No! That immediately catches a swap.",
+        "text": "Factors divide INTO a number (so GCF is small); multiples are built BY multiplying a number (so LCM is large). Can $36$ divide evenly into $12$? No. Can $18$ divide evenly into $6$? No. That immediately catches a swap.",
         "wrongLatex": "\\text{GCF}(12, 18) = 36 \\quad \\text{or} \\quad \\text{LCM}(12, 18) = 6",
         "rightLatex": "\\text{GCF}(12, 18) = 6 \\quad \\text{and} \\quad \\text{LCM}(12, 18) = 36"
       },
@@ -511,15 +511,15 @@ export const U0_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Used the LCM rule (highest powers) instead of the GCF rule (lowest shared powers)",
+          "label": "This is the LCM rule. The GCF uses the lowest powers.",
           "correct": true
         },
         {
-          "label": "Factored 24 incorrectly",
+          "label": "24 was factored incorrectly. It should be 2² · 3, not 2³ · 3.",
           "correct": false
         },
         {
-          "label": "Multiplied 8 · 9 incorrectly",
+          "label": "The powers should be added, which gives 2⁴ · 3³.",
           "correct": false
         }
       ],

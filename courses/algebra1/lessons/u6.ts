@@ -202,7 +202,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
       },
       {
         type: "worked-example",
-        title: "Example 2 — Leading Coefficient a != 1",
+        title: "Example 2 — Leading Coefficient a ≠ 1",
         prompt: "Find the $y$-intercept and vertex of $f(x) = -2(x + 4)(x - 2)$.",
         steps: [
           { latex: r`h = \frac{-4 + 2}{2} = -1,\quad k = -2(3)(-3) = 18`, annotation: "Vertex is $(-1, 18)$." },
@@ -253,7 +253,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
     whyItMatters:
       "Every parabola can be written in three equivalent algebraic dresses—Standard, Vertex, and Factored. Knowing immediately which form hands you the exact feature a question asks for without extra algebra is a superpower in Algebra 1 and on the SAT.",
     intuition:
-      "The exact same parabola—say $2x^2 - 12x + 10$—looks completely different depending on which lens you put on it. Standard form $2x^2 - 12x + 10$ shines a spotlight on the $y$-intercept $(0, 10)$. Vertex form $2(x - 3)^2 - 8$ shines a spotlight on the minimum vertex $(3, -8)$. Factored form $2(x - 1)(x - 5)$ shines a spotlight on the zeros $(1, 0)$ and $(5, 0)$. Notice that the leading stretch factor $a = 2$ stays IDENTICAL in all three forms!",
+      "The exact same parabola—say $2x^2 - 12x + 10$—looks completely different depending on which lens you put on it. Standard form $2x^2 - 12x + 10$ shines a spotlight on the $y$-intercept $(0, 10)$. Vertex form $2(x - 3)^2 - 8$ shines a spotlight on the minimum vertex $(3, -8)$. Factored form $2(x - 1)(x - 5)$ shines a spotlight on the zeros $(1, 0)$ and $(5, 0)$. Notice that the leading stretch factor $a = 2$ stays IDENTICAL in all three forms.",
     keyRule: {
       label: "Three Lenses on One Parabola",
       latex: r`\text{Standard } (y\text{-int } c) \;\equiv\; \text{Vertex } (h, k) \;\equiv\; \text{Factored } (\text{zeros } r, s)`,

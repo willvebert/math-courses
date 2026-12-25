@@ -114,7 +114,7 @@ export const U2_LESSONS: Record<string, Lesson> = {
         prompt: "Solve $y = 2x - 5$ and $3x - 2y = 8$.",
         steps: [
           { latex: r`3x - 2(2x - 5) = 8`, annotation: "Wrap $2x - 5$ in parentheses." },
-          { latex: r`3x - 4x + 10 = 8 \Rightarrow -x = -2 \Rightarrow x = 2`, annotation: "Distribute $-2$ to both terms ($+10$!) and solve." },
+          { latex: r`3x - 4x + 10 = 8 \Rightarrow -x = -2 \Rightarrow x = 2`, annotation: "Distribute $-2$ to both terms ($+10$) and solve." },
           { latex: r`y = 2(2) - 5 = -1 \Rightarrow (2, -1)`, annotation: "Back-substitute $x = 2$ to get $y = -1$." }
         ]
       },

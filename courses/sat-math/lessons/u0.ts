@@ -21,7 +21,7 @@ export const U0_LESSONS: Record<string, Lesson> = {
       ["Eliminate by size", r`A rectangle has area $48$ and length $8$. What is its width? Choices: A) 6  B) 40  C) 56  D) 384.`, [["Area is length times width, so width is smaller than the area when the length is above 1."], ["Choices C and D are bigger than 48: eliminate them."], ["Check the survivors: $8 \\times 6 = 48$, but $8 \\times 40 = 320$. The answer is 6."]]]
     ],
     traps: [["Sinking three minutes into one question", r`A single hard Module 1 question is worth the same as an easy one. Flag it after about 20 seconds without a plan.`, r`3\ \text{min on one question}`, r`3\ \text{easy questions in 3 min}`]],
-    dbg: { prompt: "Find the first wrong line in this pacing calculation.", lines: [r`35\ \text{minutes},\ 22\ \text{questions}`, r`22 \div 35 \approx 0.63`, "~So about 0.63 minutes, or roughly 38 seconds, per question"], err: 1, reasons: ["Questions divided by minutes gives questions per minute, not minutes per question", "Minutes should be converted to hours first", "It should be 22 times 35"], counter: "At 38 seconds each, 22 questions would take only about 14 minutes, not 35.", fixed: r`35 \div 22 \approx 1.6\ \text{min} \approx 95\ \text{s}` },
+    dbg: { prompt: "Find the first wrong line in this pacing calculation.", lines: [r`35\ \text{minutes},\ 22\ \text{questions}`, "~22 ÷ 35 ≈ 0.63 minutes per question", "~0.63 × 60 ≈ 38, so about 38 seconds per question"], err: 1, reasons: ["This division gives questions per minute", "35 minutes should be changed to hours first", "22 and 35 should be multiplied instead"], counter: "At 38 seconds each, 22 questions would take only about 14 minutes, not 35.", fixed: r`35 \div 22 \approx 1.6\ \text{min} \approx 95\ \text{s}` },
     contrast: ["Two ways to spend a module", "Rush", "", "Fast on everything, careless on the easy points.", "Bank", "", "Quick on easy items, flag the slow ones, return with saved time."],
     refresher: "REF.SAT_REF_SHEET"
   }),
@@ -43,7 +43,7 @@ export const U0_LESSONS: Record<string, Lesson> = {
       ["A repeating decimal", r`The answer is $\tfrac{2}{3}$. Which entries are accepted?`, [["The decimal does not end, so the box must be filled.", r`\tfrac{2}{3} = 0.6666\ldots`], ["Accepted: 2/3, .6666 and .6667. Rejected: .67, which leaves the box unfilled."]]]
     ],
     traps: [["Typing a mixed number", r`A space and a whole number before a fraction changes the value: $1\ 3/4$ is read as $13/4$.`, r`1\ 3/4 \to 13/4 = 3.25`, r`7/4\ \text{or}\ 1.75`]],
-    dbg: { prompt: "A student's answer is 7/4. Find the first line that goes wrong.", lines: [r`\text{answer}=\tfrac{7}{4}`, r`\tfrac{7}{4}=1\tfrac{3}{4}`, "~Type 1 3/4 in the box"], err: 2, reasons: ["A mixed number is read as 13/4, which is a different value", "The fraction is not reduced", "The box needs a percent sign"], counter: "13/4 = 3.25, but the answer is 7/4 = 1.75.", fixed: r`7/4\ \text{or}\ 1.75` },
+    dbg: { prompt: "A student's answer is 7/4. Find the first line that goes wrong.", lines: [r`\text{answer}=\tfrac{7}{4}`, r`\tfrac{7}{4}=1\tfrac{3}{4}`, "~Type 1 3/4 in the box"], err: 2, reasons: ["A typed 1 3/4 is read as 13/4", "The box takes only decimals, so 7/4 cannot be typed", "7/4 was not reduced to lowest terms"], counter: "13/4 = 3.25, but the answer is 7/4 = 1.75.", fixed: r`7/4\ \text{or}\ 1.75` },
     refresher: "REF.SPR_RULES"
   }),
 
@@ -64,7 +64,7 @@ export const U0_LESSONS: Record<string, Lesson> = {
       ["Plug in", r`If $a > 0$, which expression equals $\dfrac{a^2+2a}{a}$? A) $a+2$  B) $2a$  C) $a^2+2$  D) $a$`, [["Let $a = 3$. The stem is $(9+6)/3 = 5$."], ["Test choices: A gives $5$, B gives $6$, C gives $11$, D gives $3$."], ["Only A matches: $a + 2$. Check with a second value, $a = 1$: stem $3$, A $3$."]]]
     ],
     traps: [["Answering with the wrong quantity", r`Backsolving finds $x$. If the question asks for $x+1$, add 1 before you choose.`, r`x=6 \to 6`, r`x+1 = 7`]],
-    dbg: { prompt: "The question asks for the value of x + 1. Find the first wrong line.", lines: [r`2x+3=15`, r`2x = 12`, r`x = 6`, "~Answer: 6"], err: 3, reasons: ["The question asks for x + 1, which is 7", "2x should equal 18", "x should be 12"], counter: "With x = 6, x + 1 = 7, and 7 is the value asked for.", fixed: r`x+1=7` },
+    dbg: { prompt: "The question asks for the value of x + 1. Find the first wrong line.", lines: [r`2x+3=15`, r`2x = 12`, r`x = 6`, "~Answer: 6"], err: 3, reasons: ["The question asks for x + 1, not x", "2x should equal 18, because 15 + 3 = 18", "x should equal 12, because 2x = 12"], counter: "With x = 6, x + 1 = 7, and 7 is the value asked for.", fixed: r`x+1=7` },
     contrast: ["Two ways to a numeric answer", "Solve", r`2x+3=15`, "Derive an expression, then compute.", "Backsolve", r`2(6)+3=15\ \checkmark`, "Test a choice and adjust."]
   }),
 
@@ -85,7 +85,7 @@ export const U0_LESSONS: Record<string, Lesson> = {
       ["Two curves meeting", r`The lines $y = x + 1$ and $y = -2x + 7$ intersect at $(x, y)$. What is $xy$?`, [["Algebra: $x + 1 = -2x + 7$ gives $3x = 6$, so $x = 2$ and $y = 3$."], ["Desmos path: type both lines and click the gray dot: (2, 3)."], ["The question asks for the product, so the answer is 6."]]]
     ],
     traps: [["The non-x variable", r`Typing a letter other than x, like $3p+7=19$, gives an error ("We only support implicit equations of x and y") and no graph. Renaming p to x gives the vertical line you can read.`, r`3p+7=19\ \text{(no graph)}`, r`3x+7=19\ \to\ x=4`]],
-    dbg: { prompt: "A student used Desmos on 3p + 7 = 19. Find the first wrong line.", lines: ["~Type 3p + 7 = 19", "~Desmos shows an error and draws nothing", "~Guess p = 1 and move on"], err: 2, reasons: ["With no graph to read, the guess is unsupported: rename p to x and click the gray dot", "Desmos cannot solve equations", "The answer should be 19"], counter: "3(1) + 7 = 10, not 19, so p = 1 does not satisfy the equation.", fixed: r`x = 4` }
+    dbg: { prompt: "A student used Desmos on 3p + 7 = 19. Find the first wrong line.", lines: ["~Type 3p + 7 = 19", "~Desmos shows an error and draws nothing", "~Guess p = 1 and move on"], err: 2, reasons: ["A guess was used instead of renaming p to x", "Desmos cannot solve equations with a variable", "p should be 19, the number alone on the right"], counter: "3(1) + 7 = 10, not 19, so p = 1 does not satisfy the equation. Typing 3x + 7 = 19 gives a graph to read, at x = 4.", fixed: r`x = 4` }
   }),
 
   "U0.S5": lesson({
@@ -106,7 +106,7 @@ export const U0_LESSONS: Record<string, Lesson> = {
       fiveStep("Setup plus per-person", r`A caterer charges a $75 setup fee and $12 per guest. The total bill was $255. How many guests attended?`, "The target is the number of guests.", "$75 is the fixed amount, $12 is the rate per guest, $255 is the total.", r`Try 10 guests: $75 + 12(10) = 195$, so total = setup plus 12 times guests.`, [r`The bill equals 255.`, r`75 + 12g = 255`], r`$g = 15$. Check: $75 + 180 = 255$. A whole number of guests, as the story needs.`)
     ],
     traps: [["Reversing 'less than'", r`'5 less than twice a number' subtracts 5 from twice the number, not the other way round.`, r`5 - 2x`, r`2x - 5`]],
-    dbg: { prompt: "Translate 'five less than twice a number'. Find the first wrong line.", lines: ["~Five less than twice a number", r`5 - 2x`, r`\text{Test } x=4:\ 5-8=-3`], err: 1, reasons: ["English order flips: 'less than' subtracts from the second quantity", "Twice a number is 2 + x", "Five should be multiplied"], counter: "Twice 4 is 8, and 5 less than 8 is 3, not -3.", fixed: r`2x - 5` },
+    dbg: { prompt: "Translate 'five less than twice a number'. Find the first wrong line.", lines: ["~Five less than twice a number", r`5 - 2x`, r`\text{Test } x=4:\ 5-8=-3`], err: 1, reasons: ["'Less than' flips the order: 2x comes first", "'Twice a number' should be 2 + x, not 2x", "Five should multiply the number, not 2"], counter: "Twice 4 is 8, and 5 less than 8 is 3, not -3.", fixed: r`2x - 5` },
     refresher: "REF.WORD_TRANSLATOR"
   })
 };

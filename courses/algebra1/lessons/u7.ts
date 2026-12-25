@@ -94,7 +94,7 @@ export const U7_LESSONS: Record<string, Lesson> = {
     whyItMatters:
       "Completing the square works on EVERY quadratic equation—even non-factorable ones—and simultaneously converts standard form into vertex form. It is also the exact geometric trick that derives the Quadratic Formula and puts circle equations into standard form in Geometry and SAT Math.",
     intuition:
-      "Picture $x^2 + 6x$ as a square tile ($x \\times x$) plus a $6 \\times x$ rectangle. Slice that $6 \\times x$ rectangle cleanly in HALF into two $3 \\times x$ strips and wrap them along two sides of the $x \\times x$ square. Your shape is now almost a bigger $(x + 3) \\times (x + 3)$ square—it is just missing one tiny $3 \\times 3 = 9$ corner tile! Drop that missing corner $(b/2)^2$ onto BOTH sides of the equation to keep balance, collapse the left side into $(x + b/2)^2$, and finish with the Square-Root Property.",
+      "Picture $x^2 + 6x$ as a square tile ($x \\times x$) plus a $6 \\times x$ rectangle. Slice that $6 \\times x$ rectangle cleanly in HALF into two $3 \\times x$ strips and wrap them along two sides of the $x \\times x$ square. Your shape is now almost a bigger $(x + 3) \\times (x + 3)$ square—it is just missing one tiny $3 \\times 3 = 9$ corner tile. Drop that missing corner $(b/2)^2$ onto BOTH sides of the equation to keep balance, collapse the left side into $(x + b/2)^2$, and finish with the Square-Root Property.",
     keyRule: {
       label: "The Missing Corner Constant",
       latex: r`x^2 + bx + \left(\frac{b}{2}\right)^2 = \left(x + \frac{b}{2}\right)^2`,

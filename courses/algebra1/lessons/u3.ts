@@ -14,7 +14,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
     whyItMatters:
       "Function notation $f(x)$ is the universal language of Algebra 1, Algebra 2, Precalculus, Calculus, and computer science. Clearly separating the input inside the parentheses from the output value prevents the single most common error in function problems.",
     intuition:
-      "A function is a predictable machine: every valid input $x$ produces exactly ONE output $f(x)$ (visually, no vertical line hits its graph twice). Read $f(x)$ as 'f of x', NEVER as '$f$ times $x$'. That unlocks two opposite questions: $f(-3)$ hands you the input $x = -3$ and asks you to plug it in (with parentheses around negative inputs!), whereas $f(x) = -3$ hands you the OUTPUT and asks you to set the formula equal to $-3$ and solve backwards for $x$.",
+      "A function is a predictable machine: every valid input $x$ produces exactly ONE output $f(x)$ (visually, no vertical line hits its graph twice). Read $f(x)$ as 'f of x', NEVER as '$f$ times $x$'. That unlocks two opposite questions: $f(-3)$ hands you the input $x = -3$ and asks you to plug it in (with parentheses around negative inputs), whereas $f(x) = -3$ hands you the OUTPUT and asks you to set the formula equal to $-3$ and solve backwards for $x$.",
     keyRule: {
       label: "Evaluate vs. Solve Backwards",
       latex: r`f(a) \to \text{plug in } x = a \qquad \text{vs.} \qquad f(x) = a \to \text{solve formula} = a \text{ for } x`,
@@ -401,7 +401,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
     whyItMatters:
       "Arithmetic sequences are simply linear functions restricted to positive integer inputs $n = 1, 2, 3, \\dots$ Recognizing the constant step $d$ lets you leap straight to the 25th or 100th term in one calculation instead of listing terms one by one.",
     intuition:
-      "An arithmetic sequence adds the exact same common difference $d$ at every step: $a_1, a_1 + d, a_1 + 2d, \\dots$ Notice the off-by-one pattern: term 1 takes $0$ steps of $d$, term 2 takes $1$ step, term 3 takes $2$ steps, and term $n$ takes $(n - 1)$ steps! That explains why the explicit formula is $a_n = a_1 + (n - 1)d$. If you distribute and simplify, it becomes $a_n = dn + (a_1 - d)$, which is literally $y = mx + b$ with slope $d$.",
+      "An arithmetic sequence adds the exact same common difference $d$ at every step: $a_1, a_1 + d, a_1 + 2d, \\dots$ Notice the off-by-one pattern: term 1 takes $0$ steps of $d$, term 2 takes $1$ step, term 3 takes $2$ steps, and term $n$ takes $(n - 1)$ steps. That explains why the explicit formula is $a_n = a_1 + (n - 1)d$. If you distribute and simplify, it becomes $a_n = dn + (a_1 - d)$, which is literally $y = mx + b$ with slope $d$.",
     keyRule: {
       label: "Explicit & Recursive Arithmetic Formulas",
       latex: r`a_n = a_1 + (n - 1)d, \qquad a_n = a_{n-1} + d`,

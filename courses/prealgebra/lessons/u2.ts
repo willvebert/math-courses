@@ -167,7 +167,7 @@ export const U2_LESSONS: Record<string, Lesson> = {
       "U2.S1"
     ],
     "whyItMatters": "You can only add or subtract things measured in the exact same size of slice. Adding across denominators ($\\frac{1}{2} + \\frac{1}{3} = \\frac{2}{5}$) is one of the most common fraction reflexes in math—and fixing it permanently makes combining fractional like terms in Unit 3 and solving fraction equations in Unit 4 straightforward.",
-    "intuition": "Imagine adding half a pizza ($\\frac{1}{2}$) and a third of a pizza ($\\frac{1}{3}$). You already know the total is almost a whole pizza—more than $\\frac{1}{2}$! If you added tops and bottoms straight across, you would get $\\frac{2}{5}$, which is LESS than half a pizza! Why did that fail? Because halves and thirds are different-sized slices. To combine them honestly, split both into matching sixths (the Least Common Denominator, $\\text{LCM}(2,3) = 6$): $\\frac{1}{2} = \\frac{3}{6}$ and $\\frac{1}{3} = \\frac{2}{6}$. Now add ONLY the slice counts on top while keeping the slice size ($6$) untouched: $\\frac{3 + 2}{6} = \\frac{5}{6}$.",
+    "intuition": "Imagine adding half a pizza ($\\frac{1}{2}$) and a third of a pizza ($\\frac{1}{3}$). You already know the total is almost a whole pizza—more than $\\frac{1}{2}$. If you added tops and bottoms straight across, you would get $\\frac{2}{5}$, which is LESS than half a pizza. Why did that fail? Because halves and thirds are different-sized slices. To combine them honestly, split both into matching sixths (the Least Common Denominator, $\\text{LCM}(2,3) = 6$): $\\frac{1}{2} = \\frac{3}{6}$ and $\\frac{1}{3} = \\frac{2}{6}$. Now add ONLY the slice counts on top while keeping the slice size ($6$) untouched: $\\frac{3 + 2}{6} = \\frac{5}{6}$.",
     "keyRule": {
       "label": "Common Denominator Addition & Subtraction",
       "latex": "\\frac{a}{d} \\pm \\frac{b}{d} = \\frac{a \\pm b}{d}",
@@ -250,7 +250,7 @@ export const U2_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Adding denominators straight across",
-        "text": "Adding denominators shrinks the slice size—your result $\\frac{3}{8}$ is LESS than $\\frac{2}{3}$ even though you added a positive fraction! Compare with $\\frac{1}{2}$: $\\frac{2}{3} > 0.5$, yet $\\frac{3}{8} = 0.375 < 0.5$—adding a positive number cannot make the total smaller!",
+        "text": "Adding denominators shrinks the slice size—your result $\\frac{3}{8}$ is LESS than $\\frac{2}{3}$ even though you added a positive fraction. Compare with $\\frac{1}{2}$: $\\frac{2}{3} > 0.5$, yet $\\frac{3}{8} = 0.375 < 0.5$—adding a positive number cannot make the total smaller.",
         "wrongLatex": "\\frac{2}{3} + \\frac{1}{5} = \\frac{2 + 1}{3 + 5} = \\frac{3}{8}",
         "rightLatex": "\\frac{2}{3} + \\frac{1}{5} = \\frac{10}{15} + \\frac{3}{15} = \\frac{13}{15}"
       },
@@ -280,19 +280,19 @@ export const U2_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Added the denominators straight across instead of finding LCD = 15",
+          "label": "The fractions need a common denominator, 15, first.",
           "correct": true
         },
         {
-          "label": "Added 2 + 1 incorrectly",
+          "label": "The numerators should be multiplied, so the top is 2.",
           "correct": false
         },
         {
-          "label": "Forgot to reduce 3/8",
+          "label": "The answer is not reduced. 3/8 can still be simplified.",
           "correct": false
         }
       ],
-      "counterexample": "2/3 alone is already 0.67, so adding 1/5 cannot drop the total down to 0.375!",
+      "counterexample": "2/3 alone is already 0.67, so adding 1/5 cannot drop the total down to 0.375.",
       "fixedLatex": "\\frac{10}{15} + \\frac{3}{15} = \\frac{13}{15}"
     },
     "widgets": [],
@@ -424,19 +424,19 @@ export const U2_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Canceled diagonally across a + sign (pre-cancellation is only legal for multiplication)",
+          "label": "Canceling like this works only when multiplying.",
           "correct": true
         },
         {
-          "label": "Forgot to flip 3/5 to its reciprocal",
+          "label": "The second fraction, 3/5, should be flipped first.",
           "correct": false
         },
         {
-          "label": "Reduced 2/5 incorrectly",
+          "label": "The 2 and the 5 should be canceled, not the 3s.",
           "correct": false
         }
       ],
-      "counterexample": "Adding two fractions that are each larger than 1/2 must give more than 1 (19/15), never 2/5!",
+      "counterexample": "Adding two fractions that are each larger than 1/2 must give more than 1 (19/15), never 2/5.",
       "fixedLatex": "\\frac{10}{15} + \\frac{9}{15} = \\frac{19}{15}"
     },
     "widgets": [],
@@ -502,7 +502,7 @@ export const U2_LESSONS: Record<string, Lesson> = {
         {
           "leftLatex": "-\\frac{3}{4} \\div \\frac{9}{10} = -\\frac{3}{4} \\cdot \\frac{10}{9}",
           "rightLatex": "\\dfrac{3/6 + 2/6}{5/6} = \\dfrac{5/6}{5/6}",
-          "note": "Left: flip bottom right away; Right: combine 1/2 + 1/3 = 5/6 first!"
+          "note": "Left: flip bottom right away; Right: combine 1/2 + 1/3 = 5/6 first."
         },
         {
           "leftLatex": "-\\frac{1}{2} \\cdot \\frac{5}{3} = -\\frac{5}{6}",
@@ -548,13 +548,13 @@ export const U2_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Flipping the TOP fraction instead of the BOTTOM fraction",
-        "text": "The bottom fraction is the divisor—only the bottom flips to its reciprocal. $\\frac{2}{3} \\approx 0.67$ is SMALLER than $\\frac{5}{6} \\approx 0.83$, so their quotient must be $< 1$ ($\\frac{4}{5} = 0.80$), not $> 1$!",
+        "text": "The bottom fraction is the divisor—only the bottom flips to its reciprocal. $\\frac{2}{3} \\approx 0.67$ is SMALLER than $\\frac{5}{6} \\approx 0.83$, so their quotient must be $< 1$ ($\\frac{4}{5} = 0.80$), not $> 1$.",
         "wrongLatex": "\\dfrac{2/3}{5/6} = \\frac{3}{2} \\cdot \\frac{5}{6} = \\frac{5}{4}",
         "rightLatex": "\\dfrac{2/3}{5/6} = \\frac{2}{3} \\cdot \\frac{6}{5} = \\frac{4}{5}"
       },
       {
         "title": "Flipping pieces individually across a + sign",
-        "text": "The reciprocal of a sum is NOT the sum of reciprocals—always combine the sum into one single fraction first. In the denominator, $\\frac{1}{3} + \\frac{1}{6} = \\frac{1}{2}$, so $\\frac{1/2}{1/2} = 1$, definitely not $4.5$!",
+        "text": "The reciprocal of a sum is NOT the sum of reciprocals—always combine the sum into one single fraction first. In the denominator, $\\frac{1}{3} + \\frac{1}{6} = \\frac{1}{2}$, so $\\frac{1/2}{1/2} = 1$, definitely not $4.5$.",
         "wrongLatex": "\\dfrac{1/2}{1/3 + 1/6} = \\frac{1}{2} \\cdot (3 + 6) = \\frac{9}{2}",
         "rightLatex": "\\dfrac{1/2}{1/3 + 1/6} = \\dfrac{1/2}{3/6} = \\dfrac{1/2}{1/2} = 1"
       }

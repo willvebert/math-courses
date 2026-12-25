@@ -14,7 +14,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
     whyItMatters:
       "Polynomials are the building blocks of quadratics, geometry area models, and revenue-minus-cost profit functions. Distributing subtraction cleanly across parentheses and writing terms in descending degree order prevents sign errors across the entire second half of Algebra 1.",
     intuition:
-      "Like terms are terms with the exact same variable raised to the exact same exponent ($3x^2$ and $-5x^2$ combine to $-2x^2$, keeping $x^2$ unchanged—just like 3 apples minus 5 apples is $-2$ apples, not $-2$ apples squared!). The only major danger in polynomial arithmetic is subtracting a parenthesized polynomial: that leading minus sign acts like multiplying by $-1$, flipping the sign of EVERY single term inside the second parentheses.",
+      "Like terms are terms with the exact same variable raised to the exact same exponent ($3x^2$ and $-5x^2$ combine to $-2x^2$, keeping $x^2$ unchanged—just like 3 apples minus 5 apples is $-2$ apples, not $-2$ apples squared). The only major danger in polynomial arithmetic is subtracting a parenthesized polynomial: that leading minus sign acts like multiplying by $-1$, flipping the sign of EVERY single term inside the second parentheses.",
     keyRule: {
       label: "Distribute Subtraction First, Keep Exponents Fixed",
       latex: r`(ax^2 + bx + c) - (dx^2 - ex - f) = (a - d)x^2 + (b + e)x + (c + f)`,
@@ -30,7 +30,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
       type: "contrast-card",
       title: "Adding vs. Subtracting Negatives Inside Parentheses",
       left: { title: "Addition", latex: r`(2x^2 + 3x) + (x^2 - 4x) = 3x^2 - x`, summary: "Signs in the second polynomial stay as-is." },
-      right: { title: "Subtraction", latex: r`(2x^2 + 3x) - (x^2 - 4x) = x^2 + 7x`, summary: "$-(-4x)$ flips to $+4x$!" }
+      right: { title: "Subtraction", latex: r`(2x^2 + 3x) - (x^2 - 4x) = x^2 + 7x`, summary: "$-(-4x)$ flips to $+4x$." }
     },
     examples: [
       {
@@ -94,7 +94,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
     whyItMatters:
       "Expanding polynomial products—especially squared binomials and conjugate pairs—lays the direct reverse blueprint for factoring quadratics and completing the square. Banishing the 'Freshman's Dream' error $(a+b)^2 = a^2+b^2$ forever pays dividends in every future math course.",
     intuition:
-      "Multiplying $(a + b)(c + d)$ is just finding the area of a $2 \\times 2$ rectangle split into four rooms: $ac + ad + bc + bd$. When you square a binomial $(ax + b)^2 = (ax + b)(ax + b)$, the two off-diagonal rooms are IDENTICAL ($abx + abx = 2abx$)—they DO NOT vanish! By contrast, when you multiply a conjugate pair $(ax + b)(ax - b)$, the two off-diagonal rooms are exact OPPOSITES ($-abx + abx = 0$) and cancel, leaving the clean difference of squares $a^2x^2 - b^2$.",
+      "Multiplying $(a + b)(c + d)$ is just finding the area of a $2 \\times 2$ rectangle split into four rooms: $ac + ad + bc + bd$. When you square a binomial $(ax + b)^2 = (ax + b)(ax + b)$, the two off-diagonal rooms are IDENTICAL ($abx + abx = 2abx$)—they DO NOT vanish. By contrast, when you multiply a conjugate pair $(ax + b)(ax - b)$, the two off-diagonal rooms are exact OPPOSITES ($-abx + abx = 0$) and cancel, leaving the clean difference of squares $a^2x^2 - b^2$.",
     keyRule: {
       label: "Two Special Product Identities",
       latex: r`(A \pm B)^2 = A^2 \pm 2AB + B^2, \qquad (A + B)(A - B) = A^2 - B^2`,
@@ -109,8 +109,8 @@ export const U5_LESSONS: Record<string, Lesson> = {
     contrastCard: {
       type: "contrast-card",
       title: "Square of a Binomial vs. Conjugate Pair",
-      left: { title: "Squared Binomial (3 terms!)", latex: r`(2x - 3)^2 = 4x^2 - 12x + 9`, summary: "Middle term $-12x$ doubles $-6x$." },
-      right: { title: "Conjugate Pair (2 terms!)", latex: r`(2x - 3)(2x + 3) = 4x^2 - 9`, summary: "Outer $+6x$ and inner $-6x$ cancel." }
+      left: { title: "Squared Binomial (3 terms)", latex: r`(2x - 3)^2 = 4x^2 - 12x + 9`, summary: "Middle term $-12x$ doubles $-6x$." },
+      right: { title: "Conjugate Pair (2 terms)", latex: r`(2x - 3)(2x + 3) = 4x^2 - 9`, summary: "Outer $+6x$ and inner $-6x$ cancel." }
     },
     examples: [
       {
@@ -135,7 +135,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
     traps: [
       {
         title: "Freshman's Dream: distributing an exponent over addition or subtraction",
-        text: "Test $x = 2$: $(2 + 3)^2 = 25$, whereas $2^2 + 3^2 = 13$! Never drop the $2AB$ middle term.",
+        text: "Test $x = 2$: $(2 + 3)^2 = 25$, whereas $2^2 + 3^2 = 13$. Never drop the $2AB$ middle term.",
         wrongLatex: r`(x + 3)^2 = x^2 + 9`,
         rightLatex: r`(x + 3)^2 = x^2 + 6x + 9`
       }
@@ -255,7 +255,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
     whyItMatters:
       "Monic trinomials $x^2 + bx + c$ appear everywhere in quadratic equations, parabola zeros, rational expressions, and SAT/ACT algebra. Being able to read the sign pattern of $b$ and $c$ instantly eliminates trial-and-error sign mistakes.",
     intuition:
-      "Expanding $(x + p)(x + q)$ always produces $x^2 + (p + q)x + pq$. So factoring $x^2 + bx + c$ is simply a two-clue number puzzle: find two integers $p$ and $q$ whose PRODUCT is $c$ and whose SUM is $b$. Let the sign of $c$ guide you immediately: if $c > 0$, both numbers share the SAME sign as $b$ (so look at $x^2 - 5x + 6 = (x - 2)(x - 3)$); if $c < 0$, the two numbers have OPPOSITE signs with the larger magnitude matching $b$ (so $x^2 - 5x - 6 = (x - 6)(x + 1)$)!",
+      "Expanding $(x + p)(x + q)$ always produces $x^2 + (p + q)x + pq$. So factoring $x^2 + bx + c$ is simply a two-clue number puzzle: find two integers $p$ and $q$ whose PRODUCT is $c$ and whose SUM is $b$. Let the sign of $c$ guide you immediately: if $c > 0$, both numbers share the SAME sign as $b$ (so look at $x^2 - 5x + 6 = (x - 2)(x - 3)$); if $c < 0$, the two numbers have OPPOSITE signs with the larger magnitude matching $b$ (so $x^2 - 5x - 6 = (x - 6)(x + 1)$).",
     keyRule: {
       label: "Sum-Product Rule for Monic Quadratics",
       latex: r`x^2 + bx + c = (x + p)(x + q) \iff p \cdot q = c \text{ and } p + q = b`,
@@ -291,7 +291,7 @@ export const U5_LESSONS: Record<string, Lesson> = {
     traps: [
       {
         title: "Confusing x^2 - 5x + 6 with x^2 - 5x - 6",
-        text: "Both use factors of 6 and sum to $-5$, yet $(x - 2)(x - 3)$ gives $+6$ while $(x - 6)(x + 1)$ gives $-6$. Always check the sign of $c$!",
+        text: "Both use factors of 6 and sum to $-5$, yet $(x - 2)(x - 3)$ gives $+6$ while $(x - 6)(x + 1)$ gives $-6$. Always check the sign of $c$.",
         wrongLatex: r`x^2 - 5x - 6 = (x - 2)(x - 3)`,
         rightLatex: r`x^2 - 5x - 6 = (x - 6)(x + 1)`
       }
