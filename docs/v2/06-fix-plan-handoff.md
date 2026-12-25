@@ -8,7 +8,7 @@
 
 **Start here in a new session.** Rounds 1 to 4 are finished. All finished work is combined and committed on the local branch `fix-plan`. Nothing is pushed, `main` is unchanged, and the live site does not have any of this yet.
 
-- **Checks on the combined version:** `npm run typecheck` and `npm run build` pass, and 2,618 tests pass with 1 skipped, plus 21 build tests (2026-12-25, after the study plan). At phone width, a made-up offline student also finished the readiness check and saw the ACT 5.5 lesson picture. Before that merge, a made-up student, working offline on the development version, also tried the ACT placement test, SAT and ACT start pages with 1.5× time, ACT hints and mistake notes, a look back after three misses, an ACT Quick Check and a long formula at phone width. The combined tutor page was not opened in a browser; its own session did that before the merge. None of this is the same as the signed-in app.
+- **Checks on the combined version:** `npm run typecheck` and `npm run build` pass, and 2,692 tests pass with 1 skipped, plus 21 build tests (2026-12-25, after the study plan and the build gaps were combined on `fix-plan`). At phone width, a made-up offline student also finished the readiness check and saw the ACT 5.5 lesson picture. Before that merge, a made-up student, working offline on the development version, also tried the ACT placement test, SAT and ACT start pages with 1.5× time, ACT hints and mistake notes, a look back after three misses, an ACT Quick Check and a long formula at phone width. The combined tutor page was not opened in a browser; its own session did that before the merge. None of this is the same as the signed-in app.
 - **Old branches:** every `claude/…` branch so far, including `lesson-pictures-e8a001` and `readiness-check-565211`, and `lab-predictions`, is fully merged into `fix-plan`. Do not continue work on them. Cut new branches from `fix-plan`.
 - **Next tasks:** every numbered item is done. What remains is smaller work that never got a number (see "Still open beyond the numbered items") and the checks under "Before this goes live". Show a short plan and samples, and get approval before starting any of it.
 - **Sessions:** ask the owner before starting any new session. At most 3 may run on the computer at once, counting other projects.
@@ -156,12 +156,17 @@ Done on a local copy with made-up accounts and its own database.
 - **Tutor changes missing after sign-in, fixed:** an unlock or note could stay hidden until the student reloaded.
 - **Not covered there:** each lab, activity and look-back link by hand, passing a Unit Check, and a real iPhone.
 
+### Checked on the combined version (2026-12-25)
+
+- **All 205 lessons and practice screens** at phone size, and all 205 lessons at computer size: no broken math or pictures, nothing cut off.
+- **All 87 labs** at computer size: 30 clicks in each, with no errors. This finds crashes; it does not judge the teaching.
+- **Passing a Unit Check:** a made-up student passed ACT Unit 5, the score was saved and Unit 6 opened. Extra time showed on the test.
+- **Tested by code only, not looked at by hand:** each look-back link, each "spot the mistake" activity, and most new figures and solutions one by one.
+- **No database step is needed.** `migrations/` and `wrangler.toml` match the live version, and the format of saved student progress is unchanged. By the platform spec, one push to `main` rebuilds both the Worker and the Pages site; watch both.
+
 ### Before this goes live
 
-- Look at the new work in the signed-in app, on a computer and a phone: SAT 9.4 and the SAT figures, ACT 8.2 and the ACT figures, the SAT hints and solutions, the 38 labs, the "spot the mistake" activities, the Back button, drills and skill progress (including the Recovery and Unit Check "next" buttons), and the new Prealgebra and Algebra 1 questions. These have passed tests but have not been seen there.
-- Look at the lesson pictures there, and start the readiness check online, then try it offline.
-- Also look at the round 4 work there: the placement result, the tutor page and extra time, look-back links, the Quick Checks, and the ACT, Prealgebra and Algebra 1 solutions. On a real iPhone, open ACT 5.5, Prealgebra 6.2, Algebra 1 3.3 and SAT 7.1 to check long math.
-- Look at a few of the new lesson examples on a phone, such as Prealgebra 8.2 and Algebra 1 9.2, and a SAT 3.5 question.
+- On a real iPhone, open ACT 5.5, Prealgebra 6.2, Algebra 1 3.3 and SAT 7.1 to check long math. Only the owner can do this.
 - With iPhone VoiceOver on, listen to one lesson and one practice question that have formulas.
 - The SAT level changes and scoring by question level must go live together. On `fix-plan`, they are together.
 - Pushing to `main` updates the live site. Do it only when the owner explicitly asks.
