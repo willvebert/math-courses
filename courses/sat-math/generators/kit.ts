@@ -4,7 +4,7 @@
  * Zero `Math.random()`: every draw comes from the item's seeded `Rng`; retries are bounded (100).
  */
 import { ProblemObjectSchema, type FadedSteps, type ProblemObject, type Surface, type VisualSpec, type WordScaffold } from "@vdm/contracts";
-import { Rational, type Rng } from "@vdm/math-kernel";
+import { Rational, hideAnswerInFaded, type Rng } from "@vdm/math-kernel";
 import { SAT_SKILLS } from "../curriculum.ts";
 import { SATGridVal } from "../sat-grid-val.ts";
 
@@ -127,7 +127,7 @@ export function finish(skillId: string, seed: number, surface: Surface, rng: Rng
     visual: d.visual ?? null,
     hints: d.hints,
     steps: d.steps,
-    fadedSteps: surface === "drill" ? null : (d.fadedSteps ?? (row.faded ? faded(d.steps) : null)),
+    fadedSteps: surface === "drill" ? null : hideAnswerInFaded(d.fadedSteps ?? (row.faded ? faded(d.steps) : null), [d.choices ? (d.choices.key.label ?? d.choices.key.latex ?? "") : d.answer]),
     wordScaffold: surface === "drill" ? null : (d.wordScaffold ?? null),
     refresherId: d.refresherId ?? null,
     tolerance: null

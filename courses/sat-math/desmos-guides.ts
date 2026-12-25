@@ -37,7 +37,7 @@ export const SAT_DESMOS_GUIDES: DesmosGuide[] = [
     "category": "Hack Pack 3 · Regression (~)",
     "title": "Direct Solve, Curve Fitting & Matching Constants",
     "trigger": "Off-screen solutions, tables of points, \"true for all $x$\" constant problems, or quick 2-equation systems.",
-    "syntax": "Solve without zooming: (left side with x1) ~ (right side with x1) {x1 > 0}\nFit a line to a table: y1 ~ m*x1 + b\nFit a parabola to a table: y1 ~ a(x1 - h)^2 + k\nFit an exponential: y1 ~ a*b^{x1} + c\n\"True for all x\" constants: x1 = [1...10], then (left side with x1) ~ (right side with x1)\nSolve 2 equations at once: [2x1 + 3y1, x1 - y1] ~ [12, 4]\nTest all 4 choices at once: L = [A, B, C, D], then f(L)",
+    "syntax": "Solve without zooming: (left side with x1) ~ (right side with x1) {x1 > 0}\nFit a line to a table: y1 ~ m*x1 + b\nFit a parabola to a table: y1 ~ a(x1 - h)^2 + k\nFit an exponential: y1 ~ a*b^(x1) + c\n\"True for all x\" constants: x1 = [1...10], then (left side with x1) ~ (right side with x1)\nSolve 2 equations at once: [2x1 + 3y1, x1 - y1] ~ [12, 4]\nTest all 4 choices at once: L = [A, B, C, D], then f(L)",
     "verify": "For \"true for all $x$\" problems, check that $R^2 = 1$ (or subtract `left side - right side` and confirm every value is $0$).",
     "trap": "Never use plain $x$ or $y$ with `~` — always add a number like `x1`, `y1` (or a letter like `p`), and check that residuals are $0$ so you don't trust a fake fit."
   },
@@ -46,7 +46,7 @@ export const SAT_DESMOS_GUIDES: DesmosGuide[] = [
     "category": "Hack Pack 4 · Utilities & Shortcuts",
     "title": "Circles, Frequency Tables, Percents & When to Skip Desmos",
     "trigger": "Expanded circle equations, frequency tables (mean/median/SD), percent word problems, or 3-second mental shortcuts.",
-    "syntax": "Circle center & radius: type x^2 + y^2 + Dx + Ey = F, click top A & bottom B, then midpoint(A,B) and distance(A,B)/2\nFrequency table stats: D = repeat(Values, Freqs), then mean(D), median(D), stdev(D)\nFind a missing value: mean([12, 15, 19, x1]) ~ 16\nPercent sentences: 162% of 405  or  p% of 80 ~ 52",
+    "syntax": "Click a circle's top and bottom: x^2 + y^2 - 6x + 4y = 12\nCenter from those points: midpoint((3,3),(3,-7))\nRadius from those points: distance((3,3),(3,-7))/2\nValues and how many of each: D = repeat([1,2,3],[4,7,2])\nFrequency table stats: mean(D), median(D) or stdev(D)\nFind a missing value: mean([12, 15, 19, x1]) ~ 16\nPercent sentences: 162% of 405  or  p% of 80 ~ 52",
     "verify": "Skip Desmos for 3-second hand shortcuts: sum/product of roots ($-b/a$, $c/a$), parallel ratio ($a_1/a_2 = b_1/b_2$), \"in terms of\" rearranging, $\\sin x = \\cos(90^\\circ - x)$, and survey/experiment scope.",
     "trap": "`stdev(L)` is sample SD and `stdevp(L)` is population SD — when comparing two datasets on the SAT, use the same one on both."
   }

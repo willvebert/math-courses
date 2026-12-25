@@ -72,7 +72,7 @@ export const u8s1: SkillGen = {
             target: "the larger of the two integers", units: "",
             clues: [{ text: `sum is ${S}`, role: "constraint 1", math: `a + b = ${S}` }, { text: `product is ${P}`, role: "constraint 2", math: `ab = ${P}` }],
             variable: { good: "$a$ and $b$ = the two integers", bad: `$a$ = ${S}` },
-            anchor: { prompt: `What is one pair of positive integers whose product is ${P}?`, answer: `${q.x} and ${q.y}` },
+            anchor: { prompt: `Try 1 as one of the integers. The other must be ${S - 1} to make the sum ${S}. Is the product ${P}?`, answer: `No. $1 \\times ${S - 1} = ${S - 1}$.` },
             translation: [{ english: "sum", math: "a+b" }, { english: "product", math: "ab" }],
             model: { canonical: `a*b=${P}`, latex: `ab = ${P},\\ a + b = ${S}` }, sanity: { q: "Does the pair you found satisfy both facts?", a: "yes" }
           }

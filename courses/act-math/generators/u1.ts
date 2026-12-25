@@ -343,6 +343,8 @@ export const u1s4: SkillGen = {
       const d = t;
       const q = { m, L, d, ask };
       const key = ask === "drawing" ? t : L;
+      // The example length in the breakdown never comes out to the answer.
+      const trial = 2 * m === key ? 3 : 2;
       const choices = { key: numKey(key), wrong: wrongsOf(q, s4Scale, [
         { why: "inv", tag: "unit_conversion_inverted", trace: `${ask === 'drawing' ? `This multiplies ${L} by ${m}. The drawing is smaller than the hallway, so divide.` : `This divides ${d} by ${m}. The hallway is larger than the drawing, so multiply.`}` },
         { why: "add", tag: "unit_mismatch_in_setup", trace: `This adds ${m} to the length. A scale multiplies or divides; it does not add.`, recipe: "wrong-operation" },
@@ -364,9 +366,9 @@ export const u1s4: SkillGen = {
           target: ask === "drawing" ? "the length on the drawing" : "the actual length", units: ask === "drawing" ? "inches" : "feet",
           clues: [{ text: `1 inch represents ${m} feet`, role: "rate", math: `1\\text{ in}=${m}\\text{ ft}` }, { text: ask === "drawing" ? `${L} feet long` : `${d} inches long on the drawing`, role: "given", math: String(ask === "drawing" ? L : d) }],
           variable: { good: ask === "drawing" ? "$x$ = inches on the drawing" : "$x$ = feet in real life", bad: "$x$ = the scale" },
-          anchor: { prompt: "How many feet do 2 inches represent?", answer: String(2 * m) },
+          anchor: { prompt: `How many feet do ${trial} inches represent?`, answer: String(trial * m) },
           translation: [{ english: "scale", math: `\\frac{1}{${m}}` }, { english: "set equal", math: ask === "drawing" ? `\\frac{x}{${L}}` : `\\frac{${d}}{x}` }],
-          model: { canonical: `${key}`, latex: String(key) }, sanity: { q: "Is the drawing smaller than the real object?", a: "yes" }
+          model: ask === "drawing" ? { canonical: `1/${m}=x/${L}`, latex: `\\frac{1}{${m}} = \\frac{x}{${L}}` } : { canonical: `1/${m}=${d}/x`, latex: `\\frac{1}{${m}} = \\frac{${d}}{x}` }, sanity: { q: "Is the drawing smaller than the real object?", a: "yes" }
         }),
         params: { variant: "scale", ...q }
       };

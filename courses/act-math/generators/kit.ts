@@ -6,7 +6,7 @@
  * traces so `verify()` can re-run each flawed procedure and the fidelity checks can read the item's shape.
  */
 import { ProblemObjectSchema, type FadedSteps, type ProblemObject, type Surface, type VisualSpec, type WordScaffold } from "@vdm/contracts";
-import { Rational, createRng, type Rng } from "@vdm/math-kernel";
+import { Rational, createRng, hideAnswerInFaded, type Rng } from "@vdm/math-kernel";
 import { FADED_STEPS } from "../config.ts";
 import { ACT_SKILLS } from "../curriculum.ts";
 
@@ -253,7 +253,7 @@ export function finish(skillId: string, seed: number, surface: Surface, rng: Rng
     visual: d.visual ?? null,
     hints: d.hints,
     steps: d.solution,
-    fadedSteps: surface === "drill" ? null : (d.fadedSteps ?? (FADED_STEPS.has(skillId) ? faded(d.solution) : null)),
+    fadedSteps: surface === "drill" ? null : hideAnswerInFaded(d.fadedSteps ?? (FADED_STEPS.has(skillId) ? faded(d.solution) : null), [d.choices.key.label ?? d.choices.key.latex ?? ""]),
     wordScaffold: surface === "drill" ? null : (d.wordScaffold ?? null),
     refresherId: d.refresherId ?? null,
     tolerance: null,

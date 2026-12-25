@@ -7,3 +7,4 @@ export * from "./tutor-alert.ts";
 export * from "./gate-score.ts";
 export * from "./skill-access.ts";
 export * from "./cards.ts";
+export * from "./faded.ts";

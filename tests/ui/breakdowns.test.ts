@@ -1,6 +1,7 @@
 /** The breakdowns approved on 2026-12-24 (docs/v2/audit/breakdown-plan.md): what each free step may show, and the approved samples. */
 import { describe, expect, it } from "vitest";
-import type { ProblemObject } from "@vdm/contracts";
+import type { FadedSteps, ProblemObject } from "@vdm/contracts";
+import { answerForms, hideAnswerInFaded, showsAnswer } from "@vdm/math-kernel";
 import { listCourses } from "../../courses/registry.ts";
 
 const SKILLS: ReadonlyArray<readonly [course: string, skill: string]> = [
@@ -83,6 +84,52 @@ describe("partly worked steps for reading the center of a circle", () => {
     for (const p of (await questions("sat-math", "U9.S1")).filter((q) => q.variant === "center")) {
       const f = p.fadedSteps!;
       expect(f.steps.slice(0, f.shownStepCounts[0]).some((s) => s.latex!.includes(`= ${p.answer.canonical}`)), p.id).toBe(false);
+    }
+  });
+});
+
+describe("finished steps never show the answer", () => {
+  const steps: FadedSteps["steps"] = [{ latex: "3y = 2x + 6", annotation: "Multiply by 3." }, { latex: "2x - 3y = -6", annotation: "Move the variables." }, { annotation: "Check the signs." }];
+  it("stops before the step that does", () => {
+    expect(hideAnswerInFaded({ steps, shownStepCounts: [2, 1, 0] }, ["2x - 3y = -6"])!.shownStepCounts).toEqual([1, 1, 0]);
+    expect(hideAnswerInFaded({ steps, shownStepCounts: [2, 1, 0] }, ["9"])!.shownStepCounts).toEqual([2, 1, 0]);
+  });
+  it("splits a first step that does, so the method still shows", () => {
+    const f = hideAnswerInFaded({ steps, shownStepCounts: [2, 1, 0] }, ["3y = 2x + 6"])!;
+    expect(f.steps[0]).toEqual({ annotation: "Multiply by 3." });
+    expect(f.steps.length).toBe(4);
+    expect(f.shownStepCounts).toEqual([1, 1, 0]);
+  });
+  it("tells an answer from a number that only looks like it", () => {
+    for (const t of ["x = 8", "1 + 7 = 8, \\quad 3 = 3", "Check $x = 8$ first."]) expect(showsAnswer(t, ["8"]), t).toBe(true);
+    for (const t of ["x = 8.5", "x = 80", "y = 8x", "8 + 1 = 9", "x = 8,000"]) expect(showsAnswer(t, ["8"]), t).toBe(false);
+    expect(showsAnswer("Check $(0, -3)$ in the first inequality.", ["(0, -3)"])).toBe(true);
+    expect(showsAnswer("9x^2 - 9x + 9x - 9", ["9x^2 - 9"])).toBe(false);
+  });
+  it.each(["algebra1", "sat-math", "act-math"])("holds for every labeled skill in %s", async (course) => {
+    const mod = await listCourses({ dev: false }).find((c) => c.id === course)!.load();
+    for (const s of mod.config.units.flatMap((u) => u.skills).filter((k) => k.hasFadedSteps)) for (let i = 1; i <= 150; i++) {
+      const p = mod.engine.generate(s.id, i * 7919, { surface: "study" }), f = p.fadedSteps;
+      for (const step of f?.steps.slice(0, f.shownStepCounts[0]) ?? []) expect(showsAnswer(step.latex ?? "", answerForms(p)) || showsAnswer(step.annotation, answerForms(p)), `${p.id} ${JSON.stringify(step)}`).toBe(false);
+    }
+  });
+});
+
+describe("two ACT breakdowns that gave the answer away", () => {
+  it("8.1: the free step tries a pair that is never the answer", async () => {
+    for (const p of (await questions("act-math", "U8.S1")).filter((q) => q.variant === "pair")) {
+      const [sum, product] = numbers(p.promptText) as [number, number], w = p.wordScaffold!;
+      expect(sum - 1, p.id).not.toBe(product);
+      expect(numbers(w.concreteCheck.answer)).toEqual([1, sum - 1, sum - 1]);
+      expect(sum - 1).not.toBe(Number(answerOf(p)));
+    }
+  });
+  it("1.4: step 4 sets up the proportion and leaves the solving", async () => {
+    for (const p of (await questions("act-math", "U1.S4")).filter((q) => q.variant === "scale")) {
+      const w = p.wordScaffold!;
+      expect(w.modelLatex, p.id).toContain("x");
+      expect(showsAnswer(w.modelLatex, answerForms(p)), p.id).toBe(false);
+      expect(numbers(w.concreteCheck.answer)).not.toEqual([Number(answerOf(p))]);
     }
   });
 });

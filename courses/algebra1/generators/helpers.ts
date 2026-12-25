@@ -14,7 +14,7 @@ import {
   type VisualSpec,
   type WordScaffold
 } from "@vdm/contracts";
-import { createRng, deriveSeed, type Rng } from "@vdm/math-kernel";
+import { createRng, deriveSeed, hideAnswerInFaded, type Rng } from "@vdm/math-kernel";
 import { ALG1_SKILL_BY_ID } from "../curriculum.ts";
 
 export interface StepSpec {
@@ -314,7 +314,7 @@ export function finalizeProblem(skillId: string, seed: number, surface: Surface,
   const latex = choices ? (correctChoice?.latex ?? draft.answerLatex) : draft.answerLatex;
 
   const allowedTools = resolveAllowedTools(skillId, surface, draft.studyTools);
-  const fadedSteps = !choices && skill.hasFadedSteps && surface === "study" ? buildFaded(draft.steps) : null;
+  const fadedSteps = !choices && skill.hasFadedSteps && surface === "study" ? hideAnswerInFaded(buildFaded(draft.steps), [draft.answerLatex ?? "", draft.canonical]) : null;
 
   return ProblemObjectSchema.parse({
     id: `${skillId}:${seed}`,

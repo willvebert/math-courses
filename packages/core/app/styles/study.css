@@ -85,6 +85,10 @@
   .topbar-inner {
     padding: 0.55rem 0.75rem;
   }
+  /* When a long course title pushes the menu to its own row, it stays on the right, so it opens on screen. */
+  .topbar .account-cluster {
+    margin-left: auto;
+  }
   .topbar .btn-ghost,
   .topbar .workspace-account-menu > summary {
     min-height: 44px;
