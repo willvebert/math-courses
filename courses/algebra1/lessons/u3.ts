@@ -201,7 +201,8 @@ export const U3_LESSONS: Record<string, Lesson> = {
         title: "Example 2 — Positive Interval",
         prompt: "An upward parabola crosses the $x$-axis at $(-2, 0)$ and $(4, 0)$. Where is $f(x) < 0$?",
         steps: [
-          { latex: r`(-2, 4)`, annotation: "Between the two zeros, the U-shaped curve dips below the $x$-axis." }
+          { latex: r`x = -2 \text{ and } x = 4`, annotation: "These are the zeros, where $f(x) = 0$. The curve can change sign only there." },
+          { latex: r`(-2, 4)`, annotation: "The parabola opens upward, so between the two zeros the U-shaped curve dips below the $x$-axis. The zeros themselves are left out." }
         ]
       }
     ],

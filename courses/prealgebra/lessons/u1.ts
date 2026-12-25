@@ -195,8 +195,12 @@ export const U1_LESSONS: Record<string, Lesson> = {
         "promptLatex": "-9 - 6",
         "steps": [
           {
+            "latex": "-9 - 6 = -9 + (-6)",
+            "annotation": "Subtracting 6 means adding −6, so both moves go left."
+          },
+          {
             "latex": "-(9 + 6) = -15",
-            "annotation": "Same-direction negative moves combine to a deeper negative."
+            "annotation": "Same-direction negative moves combine to a deeper negative: 9 + 6 = 15, so the answer is −15."
           }
         ]
       },
@@ -360,8 +364,12 @@ export const U1_LESSONS: Record<string, Lesson> = {
         "promptLatex": "0 \\div (-9) \\quad \\text{and} \\quad (-9) \\div 0",
         "steps": [
           {
-            "latex": "\\frac{0}{-9} = 0, \\qquad \\frac{-9}{0} = \\text{Undefined}",
-            "annotation": "Zero on top (OK) = 0; zero on bottom (NO) = Undefined."
+            "latex": "\\frac{0}{-9} = 0",
+            "annotation": "Zero on top (OK): 0 ÷ (−9) = 0, because 0 · (−9) = 0."
+          },
+          {
+            "latex": "\\frac{-9}{0} = \\text{Undefined}",
+            "annotation": "Zero on the bottom (NO): no number times 0 makes −9, so the quotient is undefined."
           }
         ]
       }

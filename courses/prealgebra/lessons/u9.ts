@@ -96,8 +96,12 @@ export const U9_LESSONS: Record<string, Lesson> = {
         "promptLatex": "\\text{Linear pair: } (2x + 10)^\\circ \\text{ and } (3x - 20)^\\circ",
         "steps": [
           {
+            "latex": "(2x + 10) + (3x - 20) = 180",
+            "annotation": "A linear pair is supplementary, so the angles add to 180°. Only vertical angles are set equal to each other."
+          },
+          {
             "latex": "5x - 10 = 180 \\implies 5x = 190 \\implies x = 38",
-            "annotation": "Check degrees: 2(38) + 10 = 86° and 3(38) − 20 = 94°, and 86° + 94° = 180° ✓."
+            "annotation": "Combine like terms, add 10, then divide by 5. Check degrees: 2(38) + 10 = 86° and 3(38) − 20 = 94°, and 86° + 94° = 180° ✓."
           }
         ]
       }
@@ -219,8 +223,12 @@ export const U9_LESSONS: Record<string, Lesson> = {
         "promptLatex": "d = 14\\text{ in} \\implies A = \\pi r^2",
         "steps": [
           {
-            "latex": "r = 7 \\implies A = \\pi(7)^2 = 49\\pi\\text{ in}^2",
-            "annotation": "Always halve d first: r = 7, then r² = 49."
+            "latex": "r = \\frac{14}{2} = 7\\text{ in}",
+            "annotation": "Always halve d first. The formula uses the radius, not the diameter."
+          },
+          {
+            "latex": "A = \\pi(7)^2 = 49\\pi\\text{ in}^2",
+            "annotation": "Square the radius: 7² = 49. Leave π in the exact area."
           }
         ]
       },
@@ -231,8 +239,12 @@ export const U9_LESSONS: Record<string, Lesson> = {
         "promptLatex": "36 = \\frac{1}{2}(8)h",
         "steps": [
           {
-            "latex": "36 = 4h \\implies h = 9\\text{ cm}",
-            "annotation": "Check: (1/2)(8)(9) = 36 ✓."
+            "latex": "36 = 4h",
+            "annotation": "Multiply the numbers on the right: half of 8 is 4."
+          },
+          {
+            "latex": "h = \\frac{36}{4} = 9\\text{ cm}",
+            "annotation": "Divide both sides by 4. Check: (1/2)(8)(9) = 36 ✓."
           }
         ]
       }
@@ -350,8 +362,12 @@ export const U9_LESSONS: Record<string, Lesson> = {
         "promptLatex": "80\\pi = \\pi(4)^2 h",
         "steps": [
           {
-            "latex": "80\\pi = 16\\pi h \\implies h = \\frac{80\\pi}{16\\pi} = 5\\text{ in}",
-            "annotation": "Divide both sides by 16π (both 16 and π cancel!). Check: π(4)²(5) = 80π ✓."
+            "latex": "80\\pi = 16\\pi h",
+            "annotation": "Square the radius: 4² = 16."
+          },
+          {
+            "latex": "h = \\frac{80\\pi}{16\\pi} = 5\\text{ in}",
+            "annotation": "Divide both sides by 16π. The π cancels, and 80 ÷ 16 = 5. Check: π(4)²(5) = 80π ✓."
           }
         ]
       }
@@ -473,8 +489,16 @@ export const U9_LESSONS: Record<string, Lesson> = {
         "promptLatex": "\\text{Ladder (slanted)} = 13,\\; \\text{Wall height} = 12",
         "steps": [
           {
-            "latex": "x^2 + 144 = 169 \\implies x^2 = 25 \\implies x = 5\\text{ ft}",
-            "annotation": "Notice the (5, 12, 13) triple: the leg 5 ft is shorter than the 13-ft hypotenuse ✓."
+            "latex": "x^2 + 12^2 = 13^2",
+            "annotation": "The slanted ladder is the hypotenuse, so 13² goes alone on one side."
+          },
+          {
+            "latex": "x^2 + 144 = 169 \\implies x^2 = 25",
+            "annotation": "Square the numbers, then subtract 144 from both sides."
+          },
+          {
+            "latex": "x = 5\\text{ ft}",
+            "annotation": "Take the square root. Notice the (5, 12, 13) triple: the leg 5 ft is shorter than the 13-ft hypotenuse ✓."
           }
         ]
       },
@@ -485,8 +509,16 @@ export const U9_LESSONS: Record<string, Lesson> = {
         "promptLatex": "3^2 + 6^2 = c^2",
         "steps": [
           {
-            "latex": "c = \\sqrt{45} = \\sqrt{9 \\cdot 5} = 3\\sqrt{5}",
-            "annotation": "Extract the largest square factor 9 to leave √5 exact (between 6 and 7)."
+            "latex": "c^2 = 9 + 36 = 45",
+            "annotation": "Square each leg, then add."
+          },
+          {
+            "latex": "c = \\sqrt{45} = \\sqrt{9 \\cdot 5}",
+            "annotation": "Take the square root. The largest perfect square that divides 45 is 9."
+          },
+          {
+            "latex": "c = 3\\sqrt{5}",
+            "annotation": "Extract √9 = 3 and leave √5 exact. The length is between 6 and 7."
           }
         ]
       }
@@ -623,8 +655,12 @@ export const U9_LESSONS: Record<string, Lesson> = {
         "promptLatex": "\\{12,\\; 16,\\; 20,\\; 24,\\; 30,\\; 42\\}",
         "steps": [
           {
+            "latex": "\\{12,\\; 16,\\; \\mathbf{20},\\; \\mathbf{24},\\; 30,\\; 42\\}",
+            "annotation": "Six values is an even count, so there are two middle values: 20 and 24."
+          },
+          {
             "latex": "\\text{Median} = \\frac{20 + 24}{2} = 22",
-            "annotation": "Using the two middle values, 20 and 24, the median is 22. The largest value, 42, does not affect it."
+            "annotation": "Average the two middle values. The largest value, 42, does not affect the median."
           }
         ]
       }

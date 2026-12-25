@@ -249,7 +249,8 @@ Picking a 2-person committee makes them the same group. Use a **combination**, $
         "Expected value from a probability table",
         r`A carnival spinner pays 20 dollars with probability $0.25$, 4 dollars with probability $0.50$, and 0 dollars with probability $0.25$. What is the expected payout per spin, in dollars?`,
         [
-          ["Multiply each payout by its probability and sum.", r`E = 20(0.25) + 4(0.50) + 0(0.25) = 5 + 2 + 0 = 7\text{ dollars}`]
+          [r`Multiply each payout by its probability.`, r`20(0.25) = 5, \quad 4(0.50) = 2, \quad 0(0.25) = 0`],
+          [r`Add the results. The expected payout is 7 dollars per spin, on average.`, r`E = 5 + 2 + 0 = 7\text{ dollars}`]
         ]
       ],
       [

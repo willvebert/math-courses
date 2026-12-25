@@ -93,8 +93,12 @@ export const U8_LESSONS: Record<string, Lesson> = {
         "promptLatex": "(0, -6)",
         "steps": [
           {
+            "latex": "x = 0",
+            "annotation": "The x-coordinate is 0, so there is no move left or right. The point stays on the y-axis."
+          },
+          {
             "latex": "(0, -6) \\in \\text{negative } y\\text{-axis}",
-            "annotation": "Any point (0, b) with b ≠ 0 lies directly on the y-axis."
+            "annotation": "The y-coordinate is −6, so move down 6. Any point (0, b) with b ≠ 0 lies directly on the y-axis, not in a quadrant."
           }
         ]
       }
@@ -216,8 +220,16 @@ export const U8_LESSONS: Record<string, Lesson> = {
         "promptLatex": "(1, 4) \\quad \\text{and} \\quad (4, -2)",
         "steps": [
           {
-            "latex": "m = \\frac{-2 - 4}{4 - 1} = \\frac{-6}{3} = -2",
-            "annotation": "Rise = −6 (drops 6), Run = +3 (right 3) → downhill slope m = −2."
+            "latex": "\\text{Rise} = -2 - 4 = -6",
+            "annotation": "Subtract the y-values for the rise (drops 6)."
+          },
+          {
+            "latex": "\\text{Run} = 4 - 1 = 3",
+            "annotation": "Subtract the x-values in the same order for the run (right 3)."
+          },
+          {
+            "latex": "m = \\frac{-6}{3} = -2",
+            "annotation": "Divide rise by run. The slope is negative, so the line goes downhill from left to right."
           }
         ]
       },
@@ -228,7 +240,11 @@ export const U8_LESSONS: Record<string, Lesson> = {
         "promptLatex": "(4, -2) \\quad \\text{and} \\quad (4, 5)",
         "steps": [
           {
-            "latex": "m = \\frac{5 - (-2)}{4 - 4} = \\frac{7}{0} = \\text{Undefined}",
+            "latex": "\\text{Rise} = 5 - (-2) = 7, \\qquad \\text{Run} = 4 - 4 = 0",
+            "annotation": "Subtract the y-values, then the x-values in the same order."
+          },
+          {
+            "latex": "m = \\frac{7}{0} = \\text{Undefined}",
             "annotation": "Zero in the denominator always means a vertical line with Undefined slope."
           }
         ]
@@ -377,8 +393,16 @@ export const U8_LESSONS: Record<string, Lesson> = {
         "promptLatex": "4x - 3y = 12",
         "steps": [
           {
-            "latex": "4(0) - 3y = 12 \\implies -3y = 12 \\implies y = -4 \\implies (0, -4)",
-            "annotation": "Check: 4(0) − 3(−4) = +12 ✓."
+            "latex": "4(0) - 3y = 12 \\implies -3y = 12",
+            "annotation": "Every point on the y-axis has x = 0, so put in x = 0."
+          },
+          {
+            "latex": "y = -4",
+            "annotation": "Divide both sides by −3."
+          },
+          {
+            "latex": "(0, -4)",
+            "annotation": "Write the x-coordinate first: (0, −4), not (−4, 0). Check: 4(0) − 3(−4) = +12 ✓."
           }
         ]
       }
@@ -499,8 +523,12 @@ export const U8_LESSONS: Record<string, Lesson> = {
         "promptLatex": "y = -\\frac{2}{3}x + 4",
         "steps": [
           {
+            "latex": "m = \\frac{-2}{3} = \\frac{\\text{rise}}{\\text{run}}",
+            "annotation": "Give the negative sign to the rise: down 2, right 3."
+          },
+          {
             "latex": "(0, 4) \\xrightarrow{\\text{down } 2,\\; \\text{right } 3} (3, 2)",
-            "annotation": "Check (3, 2): y = −(2/3)(3) + 4 = −2 + 4 = 2 ✓."
+            "annotation": "From (0, 4): 0 + 3 = 3 and 4 − 2 = 2. Check (3, 2): y = −(2/3)(3) + 4 = −2 + 4 = 2 ✓."
           }
         ]
       },
@@ -511,8 +539,12 @@ export const U8_LESSONS: Record<string, Lesson> = {
         "promptLatex": "x = -3",
         "steps": [
           {
-            "latex": "\\begin{gathered}x = -3 \\\\ \\implies \\text{vertical line through } (-3, 0), \\\\ m = \\text{Undefined}\\end{gathered}",
-            "annotation": "x = c crosses the x-axis vertically; y = c crosses the y-axis horizontally."
+            "latex": "(-3, 0), \\quad (-3, 1), \\quad (-3, 2)",
+            "annotation": "Every point has x = −3, whatever y is. The points stack into a vertical line through (−3, 0)."
+          },
+          {
+            "latex": "m = \\frac{1 - 0}{-3 - (-3)} = \\frac{1}{0} = \\text{Undefined}",
+            "annotation": "The run is 0, so the slope is undefined. x = c crosses the x-axis vertically; y = c crosses the y-axis horizontally."
           }
         ]
       }
@@ -647,8 +679,16 @@ export const U8_LESSONS: Record<string, Lesson> = {
         "promptLatex": "(0, -2) \\quad \\text{and} \\quad (4, 1)",
         "steps": [
           {
-            "latex": "m = \\frac{1 - (-2)}{4 - 0} = \\frac{3}{4}, \\quad b = -2 \\implies y = \\frac{3}{4}x - 2",
-            "annotation": "Verify (4, 1): (3/4)(4) − 2 = 3 − 2 = 1 ✓."
+            "latex": "b = -2",
+            "annotation": "The line crosses the y-axis at (0, −2)."
+          },
+          {
+            "latex": "m = \\frac{1 - (-2)}{4 - 0} = \\frac{3}{4}",
+            "annotation": "Find the slope from the two points."
+          },
+          {
+            "latex": "y = \\frac{3}{4}x - 2",
+            "annotation": "Put m and b into y = mx + b. Verify (4, 1): (3/4)(4) − 2 = 3 − 2 = 1 ✓."
           }
         ]
       }
@@ -800,8 +840,12 @@ export const U8_LESSONS: Record<string, Lesson> = {
         "promptLatex": "F = 3.50 + 2.25d",
         "steps": [
           {
-            "latex": "b = 3.50 \\;(\\text{base fee}), \\qquad m = 2.25 \\;(\\$2.25\\text{ per mile})",
-            "annotation": "Check at d = 0: F = $3.50 (flat fee before moving 1 mile)."
+            "latex": "m = 2.25 \\;(\\$2.25\\text{ per mile})",
+            "annotation": "The number multiplied by d is the slope, the cost of each mile."
+          },
+          {
+            "latex": "b = 3.50 \\;(\\text{base fee})",
+            "annotation": "The number by itself is the y-intercept. Check at d = 0: F = $3.50 (flat fee before moving 1 mile)."
           }
         ]
       }

@@ -124,7 +124,9 @@ export const U6_LESSONS: Record<string, Lesson> = {
         title: "Example 2 — Finding the True y-Intercept",
         prompt: "Find the $y$-intercept of $f(x) = 2(x - 3)^2 - 5$.",
         steps: [
-          { latex: r`f(0) = 2(0 - 3)^2 - 5 = 2(9) - 5 = 13`, annotation: "Put in $x = 0$. The answer is $f(0) = 13$, not $-5$." }
+          { latex: r`f(0) = 2(0 - 3)^2 - 5`, annotation: "The $y$-intercept is where $x = 0$, so put in $x = 0$." },
+          { latex: r`2(-3)^2 - 5 = 2(9) - 5`, annotation: "Square first: $(-3)^2 = 9$." },
+          { latex: r`18 - 5 = 13`, annotation: "Multiply, then subtract. The $y$-intercept is $(0, 13)$. The $-5$ is the $y$-value of the vertex." }
         ]
       }
     ],
@@ -275,6 +277,8 @@ export const U6_LESSONS: Record<string, Lesson> = {
         title: "Example 1 — Matching the Question to the Form",
         prompt: "Which equivalent form displays the minimum value of $f(x) = x^2 - 4x - 5$ as a constant?",
         steps: [
+          { latex: r`f(x) = a(x - h)^2 + k`, annotation: "Vertex form shows the minimum value as the constant $k$ when $a > 0$." },
+          { latex: r`f(x) = (x^2 - 4x + 4) - 4 - 5`, annotation: "Complete the square: half of $-4$ is $-2$, and $(-2)^2 = 4$. Add $4$ and subtract $4$." },
           { latex: r`f(x) = (x - 2)^2 - 9`, annotation: "Vertex form displays the minimum value $-9$ directly." }
         ]
       },

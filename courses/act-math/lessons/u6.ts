@@ -234,7 +234,8 @@ The dimensions of a **matrix** are always rows × columns. The **determinant** o
         "Determinant of a 2×2 matrix",
         r`Evaluate the determinant $\det\begin{bmatrix} 4 & 3 \\ 2 & 5 \end{bmatrix}$.`,
         [
-          [r`Multiply the main diagonal ($4 \cdot 5$) and subtract the other diagonal ($3 \cdot 2$).`, r`4(5) - 3(2) = 20 - 6 = 14`]
+          [r`Multiply the main diagonal, then the other diagonal.`, r`4 \cdot 5 = 20, \quad 3 \cdot 2 = 6`],
+          [r`Subtract the other diagonal from the main diagonal.`, r`20 - 6 = 14`]
         ]
       ]
     ],

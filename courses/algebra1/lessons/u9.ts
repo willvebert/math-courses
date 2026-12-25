@@ -118,7 +118,9 @@ export const U9_LESSONS: Record<string, Lesson> = {
         title: "Example 1 — Visual SD Comparison",
         prompt: "Set A is $(9, 10, 10, 10, 11)$ and Set B is $(4, 6, 10, 14, 16)$. Both have mean $10$. Which has larger SD?",
         steps: [
-          { latex: r`\text{Set B has larger SD}`, annotation: "Set B's values sit $4$ to $6$ units from $10$, while Set A's stay within $1$ unit." }
+          { latex: r`\text{Set A distances: } 1, 0, 0, 0, 1`, annotation: "SD measures how far the values sit from the mean. Set A's values stay within $1$ unit of $10$." },
+          { latex: r`\text{Set B distances: } 6, 4, 0, 4, 6`, annotation: "All but one of Set B's values sit $4$ to $6$ units from $10$." },
+          { latex: r`\text{Set B has larger SD}`, annotation: "Set B's values are more spread out around the same mean." }
         ]
       },
       {
@@ -126,7 +128,9 @@ export const U9_LESSONS: Record<string, Lesson> = {
         title: "Example 2 — Outlier Effect",
         prompt: "Adding one extreme high outlier ($100$) to $(10, 11, 12, 13, 14)$ affects which measure more: mean or median?",
         steps: [
-          { latex: r`\text{Mean jumps from } 12 \text{ to } 26.7; \quad \text{Median nudges from } 12 \text{ to } 12.5`, annotation: "Mean is pulled strongly toward the outlier; median barely budges." }
+          { latex: r`\text{Mean: } \frac{60}{5} = 12 \;\to\; \frac{160}{6} \approx 26.7`, annotation: "Adding $100$ raises the sum from $60$ to $160$, and there are now $6$ values." },
+          { latex: r`\text{Median: } 12 \;\to\; \frac{12 + 13}{2} = 12.5`, annotation: "With $6$ values, average the two in the middle, $12$ and $13$." },
+          { latex: r`\text{The mean changes more}`, annotation: "Mean is pulled strongly toward the outlier; median barely budges." }
         ]
       }
     ],
@@ -204,7 +208,8 @@ export const U9_LESSONS: Record<string, Lesson> = {
         title: "Example 2 — Column-Conditional Frequency",
         prompt: "If 80 total students arrived on time and 32 of them rode the bus, find $P(\\text{Bus} \\mid \\text{On Time})$.",
         steps: [
-          { latex: r`\frac{32}{80} = \frac{2}{5}`, annotation: "Denominator is now the 80 on-time students." }
+          { latex: r`\frac{\text{Bus and On Time}}{\text{On Time}} = \frac{32}{80}`, annotation: "The condition comes after the bar, so the denominator is now the 80 on-time students." },
+          { latex: r`\frac{32}{80} = \frac{2}{5}`, annotation: "Divide the top and bottom by $16$." }
         ]
       }
     ],
@@ -278,6 +283,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
         title: "Example 2 — Interpreting Slope in Context",
         prompt: "For $\\hat{y} = 4.5x + 58$ (test score vs. hours studied $x$), interpret the slope $4.5$.",
         steps: [
+          { latex: r`m = \frac{+4.5 \text{ points}}{1 \text{ hour}}`, annotation: "Slope compares the change in $\\hat{y}$ (score) with the change in $x$ (hours)." },
           { latex: r`m = +4.5 \text{ points per hour}`, annotation: "Each additional hour studied is associated with a predicted increase of $4.5$ points." }
         ]
       }
@@ -347,6 +353,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
         title: "Example 1 — Diagnosing a Curved Residual Plot",
         prompt: "Residuals start positive ($+4, +2$), dip negative ($-3, -4$), and finish positive ($+2, +5$). Is a line appropriate?",
         steps: [
+          { latex: r`(+4, +2) \to (-3, -4) \to (+2, +5)`, annotation: "Read the signs from left to right: positive, negative, positive. Residuals from a good linear fit show no pattern." },
           { latex: r`\text{No — curved U-shaped residual plot}`, annotation: "A clear curve signals the underlying relationship is nonlinear." }
         ]
       },
@@ -355,7 +362,9 @@ export const U9_LESSONS: Record<string, Lesson> = {
         title: "Example 2 — Spotting a Lurking Variable",
         prompt: "Cities with more coffee shops have more traffic accidents ($r = 0.89$). Does coffee cause accidents?",
         steps: [
-          { latex: r`\text{No — lurking variable: total city population}`, annotation: "Larger cities naturally have both more shops and more cars." }
+          { latex: r`r = 0.89`, annotation: "This is a strong positive correlation. It says the two rise together, not that one causes the other." },
+          { latex: r`\text{Lurking variable: total city population}`, annotation: "Larger cities naturally have both more shops and more cars." },
+          { latex: r`\text{No — correlation is not causation}`, annotation: "Population can explain both, so the data do not show that coffee causes accidents." }
         ]
       }
     ],

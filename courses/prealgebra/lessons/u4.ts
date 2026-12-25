@@ -369,8 +369,16 @@ export const U4_LESSONS: Record<string, Lesson> = {
         "promptLatex": "7x + 4 = 3x + 4",
         "steps": [
           {
-            "latex": "4x = 0 \\implies x = \\frac{0}{4} = 0",
-            "annotation": "Divide both sides by 4: 0 ÷ 4 = 0. Plugging x = 0 gives 4 = 4 ✓."
+            "latex": "4x + 4 = 4",
+            "annotation": "Subtract 3x from both sides."
+          },
+          {
+            "latex": "4x = 0",
+            "annotation": "Subtract 4 from both sides."
+          },
+          {
+            "latex": "x = \\frac{0}{4} = 0",
+            "annotation": "Divide both sides by 4: 0 ÷ 4 = 0. Zero is a number, so this equation has a solution. Plugging x = 0 gives 4 = 4 ✓."
           }
         ]
       }
@@ -664,6 +672,10 @@ export const U4_LESSONS: Record<string, Lesson> = {
         "prompt": "Solve $P = 2l + 2w$ for $w$:",
         "promptLatex": "P = 2l + 2w \\quad (\\text{solve for } w)",
         "steps": [
+          {
+            "latex": "P - 2l = 2w",
+            "annotation": "Subtract 2l from both sides."
+          },
           {
             "latex": "w = \\frac{P - 2l}{2}",
             "annotation": "Divide the entire left side by 2 (equivalently, P/2 − l)."

@@ -302,7 +302,7 @@ export const u8s5: SkillGen = {
   make(rng) {
     const variant = rng.pick(["deg2rad", "rad2deg", "special", "mode"] as const);
     if (variant === "deg2rad") {
-      const deg = rng.pick([30, 45, 60, 90, 120, 135, 150, 210, 225, 240, 270, 300]);
+      const deg = rng.pick([15, 20, 30, 36, 40, 45, 60, 72, 75, 90, 105, 108, 120, 135, 144, 150, 165, 210, 225, 240, 270, 300, 315, 330]);
       const key = Rational.of(deg, 180);
       const mk = (r: Rational, tag: string | null, fb: string) => ({ latex: piLatex(r), tag, fb });
       return { stem: `What is the radian measure of an angle of $${deg}^\\circ$?`, variant, band: 4, answer: piLatex(key), choices: { key: mk(key, null, ""), wrong: [mk(Rational.of(180, deg), "desmos_deg_rad_mismatch", "Multiply degrees by $\\pi/180$, not the reciprocal."), mk(Rational.of(deg, 360), null, "A full turn is $2\\pi$, so use $\\pi/180$."), mk(Rational.of(deg, 90), null, "Use $\\pi/180$ per degree."), mk(key.add(Rational.of(1, 6)), null, "Use $\\pi/180$ per degree."), mk(Rational.of(deg, 120), null, "Use $\\pi/180$ per degree.")] }, steps: [
@@ -311,9 +311,9 @@ export const u8s5: SkillGen = {
       ], hints: ["$180^\\circ = \\pi$ radians.", `Multiply by $\\frac{\\pi}{180}$: $${deg}\\cdot\\frac{\\pi}{180}$. Then reduce $\\frac{${deg}}{180}$.`], params: { variant, deg } };
     }
     if (variant === "rad2deg") {
-      const [n, d] = rng.pick([[1, 6], [1, 4], [1, 3], [1, 2], [2, 3], [3, 4], [5, 6], [3, 2]]) as [number, number];
+      const [n, d] = rng.pick([[1, 12], [1, 6], [1, 5], [1, 4], [1, 3], [2, 5], [5, 12], [1, 2], [7, 12], [3, 5], [2, 3], [3, 4], [5, 6], [7, 6], [5, 4], [4, 3], [3, 2], [5, 3], [7, 4], [11, 6]]) as [number, number];
       const deg = (180 * n) / d;
-      return { stem: `What is the degree measure of an angle of $${piLatex(Rational.of(n, d))}$ radians?`, variant, band: 4, answer: String(deg), choices: numeric(R(deg), [[Math.round(deg / 3), "desmos_deg_rad_mismatch", "Multiply by $180/\\pi$."], [deg + 30, null, "Multiply by $180/\\pi$."], [deg - 30, null, "Multiply by $180/\\pi$."], [deg * 2, null, "Multiply by $180/\\pi$."], [deg + 60, null, "Multiply by $180/\\pi$."]]), steps: [
+      return { stem: `What is the degree measure of an angle of $${piLatex(Rational.of(n, d))}$ radians?`, variant, band: 4, answer: String(deg), choices: numeric(R(deg), [[Math.round(deg / 3), "desmos_deg_rad_mismatch", "Multiply by $180/\\pi$."], [deg + 30, null, "Multiply by $180/\\pi$."], ...(deg > 30 ? [[deg - 30, null, "Multiply by $180/\\pi$."] as [number, null, string]] : []), [deg * 2, null, "Multiply by $180/\\pi$."], [deg + 60, null, "Multiply by $180/\\pi$."]]), steps: [
         st("$\\pi$ radians is $180^\\circ$, so replace $\\pi$ with 180.", `${piLatex(Rational.of(n, d))} \\to ${n === 1 ? `\\frac{180}{${d}}` : `\\frac{${n}\\cdot 180}{${d}}`}`),
         st("Work it out.", n === 1 ? `\\frac{180}{${d}} = ${deg}` : `\\frac{${n * 180}}{${d}} = ${deg}`)
       ], hints: ["$\\pi$ radians $= 180^\\circ$.", `Put 180 in place of $\\pi$ in $${piLatex(Rational.of(n, d))}$.`], params: { variant, n, d } };

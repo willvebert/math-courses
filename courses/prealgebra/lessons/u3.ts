@@ -380,8 +380,16 @@ export const U3_LESSONS: Record<string, Lesson> = {
         "promptLatex": "-\\frac{2}{3}(6x - 9)",
         "steps": [
           {
+            "latex": "-\\frac{2}{3}(6x) = -4x",
+            "annotation": "Shrink before multiplying: 6 ÷ 3 = 2, then −2 · 2 = −4."
+          },
+          {
+            "latex": "-\\frac{2}{3}(-9) = +6",
+            "annotation": "Shrink again: 9 ÷ 3 = 3, then 2 · 3 = 6. A negative times a negative is positive."
+          },
+          {
             "latex": "-4x + 6",
-            "annotation": "Shrink before multiplying: (-2/3)(6x) = -4x and (-2/3)(-9) = +6."
+            "annotation": "Put the two products together."
           }
         ]
       }
@@ -529,8 +537,12 @@ export const U3_LESSONS: Record<string, Lesson> = {
         "promptLatex": "-8x + 20",
         "steps": [
           {
+            "latex": "\\frac{-8x}{-4} = 2x, \\qquad \\frac{+20}{-4} = -5",
+            "annotation": "The GCF of 8 and 20 is 4. The first term is negative, so take out −4 and divide both terms by −4."
+          },
+          {
             "latex": "-4(2x - 5)",
-            "annotation": "Divide both terms by -4: (-8x)/(-4) = 2x and (+20)/(-4) = -5."
+            "annotation": "Write −4 outside and the results inside. Check: −4(2x) = −8x and −4(−5) = +20 ✓."
           }
         ]
       }
@@ -678,8 +690,12 @@ export const U3_LESSONS: Record<string, Lesson> = {
         "promptLatex": "\\text{\"9 less than 4 times } x\\text{\"}",
         "steps": [
           {
+            "latex": "\\text{4 times } x \\;\\to\\; 4x",
+            "annotation": "Start with the amount you take away from: 4 times x."
+          },
+          {
             "latex": "4x - 9",
-            "annotation": "Check at x = 10: 4(10) - 9 = 31 matches '9 less than 40' ✓."
+            "annotation": "'9 less than' takes 9 away from that amount, so the 9 comes second. Check at x = 10: 4(10) - 9 = 31 matches '9 less than 40' ✓."
           }
         ]
       }

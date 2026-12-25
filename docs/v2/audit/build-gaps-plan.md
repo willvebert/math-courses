@@ -1,6 +1,6 @@
 # Plan for three build gaps, with samples
 
-Written 2026-12-24. **Approved and built on 2026-12-24, on the branch `build-gaps`. Not yet merged into `fix-plan`.** The gaps come from the scorecard in `docs/v2/07-cartridge-build-playbook.md`, Section 9.1. None of it makes the math easier, and none of it adds Cloudflare requests.
+Written 2026-12-24. **Approved and built on 2026-12-24.** Results are in `06-fix-plan-handoff.md`, under "Build gaps". The gaps come from the scorecard in `docs/v2/07-cartridge-build-playbook.md`, Section 9.1. None of it makes the math easier, and none of it adds Cloudflare requests.
 
 ## Keeping clear of other work
 
