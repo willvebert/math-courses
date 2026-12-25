@@ -2,6 +2,7 @@
 import { Rational } from "@vdm/math-kernel";
 import { R, choiceIntegrity, faded, fits, metaOf, numeric, rs, sample, visualTable, type Draft, type SkillGen } from "./kit.ts";
 import { fracEq, st, worked, ws } from "./kit2.ts";
+import { distinct, spread, spreadWithTrap } from "./hard.ts";
 
 const sum = (a: readonly number[]): number => a.reduce((x, y) => x + y, 0);
 const mean = (a: readonly number[]): number => sum(a) / a.length;
@@ -271,15 +272,17 @@ export const u7s3: SkillGen = {
         variant,
         band: 2,
         answer: String(resid),
-        choices: numeric(R(resid), [
+        choices: numeric(R(resid), spreadWithTrap(rng, R(resid), [
           [-resid, "residual_order_reversed", "Residual = Actual - Predicted."],
           [pred, "wrong_target_quantity", "That is the predicted value."],
           [actual, "wrong_target_quantity", "That is the actual value."],
           [actual + pred, "+residual_order_reversed", "A residual is a difference, not a sum."],
           [resid - m, "+substitution_slip", `This predicts the value at $x = ${x + 1}$. Use $x = ${x}$.`],
           [resid + m, "+substitution_slip", `This predicts the value at $x = ${x - 1}$. Use $x = ${x}$.`],
-          [actual - m * x, "+substitution_slip", `This leaves the ${b} out of the predicted value.`]
-        ]),
+          [actual - m * x, "+substitution_slip", `This leaves the ${b} out of the predicted value.`],
+          [actual - m * (x + b), "+substitution_slip", `This multiplies the ${b} by ${m} in the predicted value. Only $x$ is multiplied by ${m}.`],
+          [actual - (b * x + m), "+slope_vs_intercept_swap", `This trades the slope and the constant in the predicted value. The ${m} multiplies $x$.`]
+        ])),
         steps,
         fadedSteps: faded(steps),
         hints: ["Residual = Actual - Predicted.", `The model predicts $${m}(${x}) + ${b}$ at $x = ${x}$. Work that out, and compare it with the actual value, ${actual}.`],
@@ -296,12 +299,14 @@ export const u7s3: SkillGen = {
       variant,
       band: 1,
       answer: String(pred),
-      choices: numeric(R(pred), [
+      choices: numeric(R(pred), spread(rng, R(pred), distinct(R(pred), [
         [m * x, "+substitution_slip", "Do not forget the constant term."],
         [m + x + b, "+substitution_slip", "The slope multiplies $x$."],
+        [x + b, "+substitution_slip", `This leaves out the slope. Multiply $x$ by ${m} before adding ${b}.`],
+        [(m + b) * x, "+substitution_slip", `This multiplies both numbers by ${x}. Only the ${m} multiplies $x$.`],
         [m * (x + b), "+substitution_slip", `Multiply ${m} by ${x} first, and then add ${b}. The ${b} is not multiplied by ${m}.`],
         [b * x + m, "+slope_vs_intercept_swap", `This trades the slope and the constant. The ${m} multiplies $x$.`]
-      ]),
+      ])!)),
       steps,
       fadedSteps: faded(steps),
       hints: ["Replace $x$ in the equation of the line.", `Put ${x} in place of $x$: $\\hat{y} = ${m}(${x}) + ${b}$. Multiply first.`],
