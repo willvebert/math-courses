@@ -92,7 +92,7 @@ Checked in the code on 2026-12-24. These came from `audit/student-audit.md` or t
 - **ACT backup questions:** every backup set of numbers builds. Test: `tests/act/backups.test.ts`.
 - **Algebra 1:** every practice question has at least two hints. The 1.4 budget problems and the 2.6 systems problems each have five stories. Tests: `tests/algebra1/algebra1-engine.test.ts`.
 - **New on screen:** the weekly goal in Today's Session, "Pace Radar" in the review of an ACT mock, and the readiness result on the tutor's page. Pace Radar uses the extra time the mock was taken under; mocks saved before this change show standard goals.
-- **Word-problem help:** opening step 2 or 4 of the breakdown before the first answer counts like Hint 2, in practice and in lesson Quick Checks. Steps 1, 3 and 5, the phone version and anything opened after the first answer are free. In Algebra 1 1.4 budget problems, step 3 still lists the equation among its choices and is free.
+- **Word-problem help:** opening step 2 or 4 of the breakdown counts like Hint 2: in practice when opened before the first answer, and in lesson Quick Checks on retries too, because retries count there. Steps 1, 3 and 5 and the phone version are free. Step 3 of the Algebra 1 1.4 budget problems now asks what x and y stand for; it used to list the equation.
 - **Phones 320 px wide:** all practice screens fit. "Open Lesson" now looks like a button.
 
 ### Changes in round 4 that students or tutors will notice

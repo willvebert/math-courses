@@ -61,7 +61,7 @@ The 1.4 budget problems would get five stories the same way. For example: Seed p
 
 - **Word-problem help (rule approved and done 2026-12-24):** "Break Down This Word Problem" has five steps. Steps 2 and 4 show the equation or parts of it. Steps 1, 3 and 5 do not.
   - Opening step 2 or step 4 before the first answer would count the same as opening Hint 2: the answer still counts as practice, but not toward the 5 in a row for "Proficient Today" or toward recovery questions.
-  - Steps 1, 3 and 5 stay free, like Hint 1. So does opening it after the first answer.
+  - Steps 1, 3 and 5 stay free, like Hint 1. So does opening it after the first answer in practice. In lesson Quick Checks retries count, so steps 2 and 4 count as help there too (approved 2026-12-24).
   - The short phone version stays free, because it never shows the equation.
   - A line under steps 2 and 4 would tell the student before they open them.
   - Nothing already earned would change.

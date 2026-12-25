@@ -418,11 +418,11 @@ function genU1S4(rng: Rng, surface: Surface): RawDraft {
       { text: `\\$${pB} per ${other}`, role: `cost of $y$ ${others}`, mathPiece: `${pB}y` },
       { text: `total budget \\$${budget}`, role: "constant total $C$", mathPiece: String(budget) }
     ],
-    varPrompt: "Which equation models spending the exact budget?",
+    varPrompt: "What do $x$ and $y$ stand for?",
     varOptions: [
-      { label: `${pA}x + ${pB}y = ${budget}`, correct: true },
-      { label: `${pB}x + ${pA}y = ${budget}`, correct: false },
-      { label: `x + y = ${budget}`, correct: false }
+      { label: `$x$ = number of ${many}, $y$ = number of ${others}`, correct: true },
+      { label: `$x$ = price of one ${one}, $y$ = price of one ${other}`, correct: false },
+      { label: `$x$ = dollars spent on ${many}, $y$ = dollars spent on ${others}`, correct: false }
     ],
     concreteCheck: { prompt: `If you buy ${qA} ${many}, how much money is spent on ${many}?`, answer: String(pA * qA) },
     translationSteps: [{ english: `Money for ${many} + money for ${others} = total budget`, mathLatex: eqLat }],

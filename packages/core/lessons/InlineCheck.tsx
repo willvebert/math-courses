@@ -61,9 +61,7 @@ export function InlineCheck(props: InlineCheckProps) {
   const [result, setResult] = useState<GradeResult | null>(null);
   const [hintsShown, setHintsShown] = useState(0);
   const [solution, setSolution] = useState(false);
-  /** True once this question has had a graded answer. */
-  const [answered, setAnswered] = useState(false);
-  /** Opened a word-problem step that shows the equation, before the first answer. */
+  /** Opened a word-problem step that shows the equation. Retries count here, so it also counts on a retry, like Hint 2. */
   const [equationSeen, setEquationSeen] = useState(false);
   const [done, setDone] = useState(false);
   const gate = useHintGate(problem?.id ?? "none");
@@ -91,7 +89,6 @@ export function InlineCheck(props: InlineCheckProps) {
       setResult(null);
       setHintsShown(0);
       setSolution(false);
-      setAnswered(false);
       setEquationSeen(false);
     } catch {
       setError("This check could not load. Continue with the lesson and try again later.");
@@ -103,7 +100,6 @@ export function InlineCheck(props: InlineCheckProps) {
     const r = gradeItem(problem, value);
     setResult(r);
     if (r.status === "invalid" || r.status === "needs_format") return;
-    setAnswered(true);
     props.onRep?.({ problem, result: r, assisted });
     if (r.status === "correct") {
       const c = completed + 1;
@@ -132,7 +128,7 @@ export function InlineCheck(props: InlineCheckProps) {
       {problem.wordScaffold ? (
         <details key={problem.id}>
           <summary class="muted">Break Down This Word Problem</summary>
-          <WordScaffoldView scaffold={problem.wordScaffold} warn={!answered && !solution} onEquationStep={() => !answered && setEquationSeen(true)} />
+          <WordScaffoldView scaffold={problem.wordScaffold} warn={!correct && !solution} onEquationStep={() => setEquationSeen(true)} />
         </details>
       ) : null}
       {renderer.renderInteractive({

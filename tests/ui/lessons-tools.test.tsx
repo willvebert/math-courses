@@ -40,8 +40,8 @@ describe("InlineCheck", () => {
     expect(done).toBe(1);
   });
 
-  it("flags a rep as helped when a word-problem step with math was opened before the first answer", async () => {
-    for (const [step, before, helped] of [[2, true, true], [4, true, true], [3, true, false], [4, false, false]] as const) {
+  it("flags a rep as helped when a word-problem step with math was opened before that answer, retries included", async () => {
+    for (const [step, before, helped] of [[2, true, true], [4, true, true], [3, true, false], [4, false, true], [3, false, false]] as const) {
       const reps: boolean[] = [];
       render(<InlineCheck engine={fixtureAlgebra.engine} courseId="c" skillId="M3.S2" mathLoader={noMathLive} onRep={(o) => reps.push(o.assisted)} />);
       const input = await screen.findByTestId("answer-input");
