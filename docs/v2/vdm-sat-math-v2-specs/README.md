@@ -1,5 +1,7 @@
 # Vebert Does Math — Digital SAT Math Full Specifications (v2.0.5)
 
+> **Not built (2026-12-24):** the "What changed and why" list, official-score entry and readiness results, Desmos Sprint, Hack Cards added before a skill or to the plan, the 35-minute reminder, advisory gates, early access and the Student Home. Text and settings for them below are design only. See `docs/v2/v2-handoff.md` decision 24. This is on purpose, not unfinished work.
+
 **Cartridge:** `courses/sat-math/` (`id: "sat-math"`, `subject: "test-prep"`, `syncPrefix: "SATM"`)  
 **Platform Core Target:** Platform Core v2.0.4 — `docs/v2/04-platform-v2-refactor-spec-and-handoff.md` (v2.0.4) + `docs/v2/v2-handoff.md` (Vite + TypeScript + Preact + Zod `@vdm/contracts` + `@vdm/math-kernel` + Vitest + existing `math-courses` Worker behind the Pages bridge + D1 `0020_learning_v2_platform.sql`). The platform spec is NOT bundled here; it lives in `docs/v2/` and wins on any platform question.  
 **Exam Alignment:** College Board Digital SAT Math (Bluebook Adaptive Format — 2025/2026 Specifications, Post-August 2025 CAS Ban, Bluebook Test 11 / 2026 Module 2 Trends)  

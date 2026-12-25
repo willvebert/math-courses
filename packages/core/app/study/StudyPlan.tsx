@@ -53,25 +53,27 @@ export function StudyPlanBody(props: { module: CourseModule; data: StudyPlanData
           </span>
         </div>
         {first.items.length > 0 || first.practiceTest ? (
-          <ul class="stack-xs" style={{ margin: 0 }}>
+          <ul class="stack-xs" style={{ margin: 0, paddingLeft: "1.2rem" }}>
             {first.items.map((it) => (
               <li key={it.kind + it.id} data-plan-item={it.id}>
-                <strong>{itemName(it)}</strong>
-                {it.kind === "skill" ? (
-                  <>
-                    {" "}
-                    <RichText text={titles.get(it.id) ?? ""} />
-                    {it.weak ? <em>: weak spot</em> : null}
-                    {props.onSkill && isSkillOpen(module.config, data.access, it.id) ? (
+                {/* The button keeps its own column, so it never breaks up a long title. */}
+                <div style={{ display: "flex", alignItems: "flex-start", gap: "0.5rem" }}>
+                  <span style={{ flex: "1 1 auto", minWidth: 0 }}>
+                    <strong>{itemName(it)}</strong>
+                    {it.kind === "skill" ? (
                       <>
                         {" "}
-                        <button type="button" class="btn btn-ghost btn-sm" aria-label={`Open ${shortId(it.id)}`} onClick={() => props.onSkill!(it.id)}>
-                          Open
-                        </button>
+                        <RichText text={titles.get(it.id) ?? ""} />
+                        {it.weak ? <em>: weak spot</em> : null}
                       </>
                     ) : null}
-                  </>
-                ) : null}
+                  </span>
+                  {it.kind === "skill" && props.onSkill && isSkillOpen(module.config, data.access, it.id) ? (
+                    <button type="button" class="btn btn-secondary btn-sm" style={{ flex: "none" }} aria-label={`Open ${shortId(it.id)}`} onClick={() => props.onSkill!(it.id)}>
+                      Open
+                    </button>
+                  ) : null}
+                </div>
               </li>
             ))}
             {first.practiceTest ? (
@@ -109,7 +111,7 @@ export function StudyPlanBody(props: { module: CourseModule; data: StudyPlanData
             {groups.map((g) => (
               <div key={g.label}>
                 <span class="muted">{g.label}:</span>
-                <ul style={{ margin: 0 }}>
+                <ul style={{ margin: 0, paddingLeft: "1.2rem" }}>
                   {g.cuts.map((c) => (
                     <li key={c.skillId}>
                       {shortId(c.skillId)} <RichText text={titles.get(c.skillId) ?? ""} />
@@ -170,7 +172,7 @@ export function GoalFields(props: {
         ) : (
           <label class="row-wrap">
             <span>Target score</span>
-            <input type="number" class="input-sm" min={t.min} max={t.max} step={t.step} value={target} onInput={(e) => setTarget((e.currentTarget as HTMLInputElement).value)} />
+            <input type="number" class="input-sm" style={{ width: "6rem" }} min={t.min} max={t.max} step={t.step} value={target} onInput={(e) => setTarget((e.currentTarget as HTMLInputElement).value)} />
           </label>
         )}
         <button type="submit" class="btn btn-primary btn-sm" disabled={props.busy}>

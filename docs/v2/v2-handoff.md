@@ -45,6 +45,16 @@ Where this file and the specs disagree, this file wins.
 20. **No SAT or ACT Final (2026-12-23, supersedes `FINAL` in the SAT spec):** the full practice tests are the final, 2 for the SAT and 6 for the ACT, and all are open to students. Tutors do not get paper versions of them.
 21. **Tutor-opened tests (2026-12-23):** a tutor opens the Prealgebra Final, Algebra 1 Midterm or Algebra 1 Final for one student, for one attempt per opening. It uses the existing override table, so there is no database change. Only staff can print Papers A to C.
 22. **SAT mock scoring by question level (2026-12-23):** routing and scores use the level and type of the question the student saw. New scores record the method as version 2. Older scores are kept, with a note.
+23. **Study plan by test date (2026-12-24, supersedes the planning rules in decision 9, platform spec §4.J items 4 and 6, and SAT PRD §8):** `audit/study-plan-plan.md` holds the rules as built. The plan goes by week, follows the locks, and appears for students and tutors.
+24. **Specified but not built (2026-12-24).** The owner left these out on purpose. They are not unfinished work, and no student sees any sign of them. Do not build one without a new request.
+    - **"What changed and why":** the weekly list of plan changes, and mistake tags from test review feeding the plan.
+    - **Official scores and "Ready":** entering an official or self-reported score, and a readiness result against the target. `resolveReadiness()` and the database fields exist, but no screen uses them.
+    - **Desmos Sprint:** the `"sprint"` surface (platform spec §4.N).
+    - **Cards before a skill:** a Hack Card (`prereqCards`, platform spec §4.K) popping up or being added to the plan. The cards do appear inside the SAT lessons.
+    - **The reminder to stop after 35 minutes** (`stoppingNudgeMinutes`).
+    - **Advisory gates:** opening locked units when time is short (`advisoryBelowWeeks`). Locks never change with the test date; a tutor can open a unit by hand.
+    - **Early access:** opening six SAT skills (5.1, 5.3, 7.1, 7.2, 7.3, 7.5) before their unit (`earlyAccess`, `resolveSkillAccess()`). They open with their unit.
+    - **The SAT Student Home** in SAT PRD §10 (lane map, gap by area). Today's Session and the Study Plan card do this job.
 
 ## 3. Verified repo facts (as of `main` @ d3ddd71)
 

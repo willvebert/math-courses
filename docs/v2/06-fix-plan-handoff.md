@@ -8,7 +8,7 @@
 
 **Start here in a new session.** Rounds 1 to 4 are finished. All finished work is combined and committed on the local branch `fix-plan`. Nothing is pushed, `main` is unchanged, and the live site does not have any of this yet.
 
-- **Checks on the combined version:** `npm run typecheck` and `npm run build` pass, and 2,624 tests pass with 1 skipped, plus 21 build tests (2026-12-24, after leftover groups 1 to 4). At phone width, a made-up offline student also finished the readiness check and saw the ACT 5.5 lesson picture. Before that merge, a made-up student, working offline on the development version, also tried the ACT placement test, SAT and ACT start pages with 1.5× time, ACT hints and mistake notes, a look back after three misses, an ACT Quick Check and a long formula at phone width. The combined tutor page was not opened in a browser; its own session did that before the merge. None of this is the same as the signed-in app.
+- **Checks on the combined version:** `npm run typecheck` and `npm run build` pass, and 2,618 tests pass with 1 skipped, plus 21 build tests (2026-12-25, after the study plan). At phone width, a made-up offline student also finished the readiness check and saw the ACT 5.5 lesson picture. Before that merge, a made-up student, working offline on the development version, also tried the ACT placement test, SAT and ACT start pages with 1.5× time, ACT hints and mistake notes, a look back after three misses, an ACT Quick Check and a long formula at phone width. The combined tutor page was not opened in a browser; its own session did that before the merge. None of this is the same as the signed-in app.
 - **Old branches:** every `claude/…` branch so far, including `lesson-pictures-e8a001` and `readiness-check-565211`, and `lab-predictions`, is fully merged into `fix-plan`. Do not continue work on them. Cut new branches from `fix-plan`.
 - **Next tasks:** every numbered item is done. What remains is smaller work that never got a number (see "Still open beyond the numbered items") and the checks under "Before this goes live". Show a short plan and samples, and get approval before starting any of it.
 - **Sessions:** ask the owner before starting any new session. At most 3 may run on the computer at once, counting other projects.
@@ -83,7 +83,7 @@ I simulated 750 students at each of ten true levels, on 30 mocks. The average sc
 Checked in the code on 2026-12-24. These came from `audit/student-audit.md` or the strict quality test. The smaller audit repairs were spot-checked, not all retested.
 
 - **Strict quality test:** all four courses pass it. It still runs only on request, because the exemption (`LEGACY_AUDIT_DEBT`) is still in place (section 8).
-- **Study plan by test date (`audit/study-plan-plan.md`, approved 2026-12-24):** built for SAT and ACT, for students and tutors, with locks unchanged. Still to do: look at the card at phone width in the signed-in preview, and mark the plan's "Left out on purpose" extras as "not built" in the SAT, ACT and platform specs.
+- **Study plan by test date (`audit/study-plan-plan.md`, approved 2026-12-24):** built for SAT and ACT, for students and tutors, with locks unchanged. Checked at phone width in the signed-in local copy as a student and as a tutor. The extras left out on purpose are listed in `v2-handoff.md` decision 24 and marked in the specs. Test: `tests/ui/study-plan.test.tsx`.
 
 ### Leftover groups 1 to 4 (done 2026-12-24)
 

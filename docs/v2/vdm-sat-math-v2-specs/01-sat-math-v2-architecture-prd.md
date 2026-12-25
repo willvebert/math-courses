@@ -69,7 +69,7 @@ courses/sat-math/
     ├── sat-grid-val.test.ts     # Port of 710-check Bluebook SPR grader suite
     ├── sat-adaptive-eap.test.ts # 7-band 3PL/EAP routing & 200-800 bounds verification
     ├── sat-hacks.test.ts        # Hack stage map: every requiresHacks resolves, teach-before-require order, verifiedOn freshness
-    ├── sat-plan.test.ts         # buildTestDatePlan(): target score, stretch, early access, advisory gates, hack-card insertion
+    ├── sat-readiness.test.ts    # readiness resolver (the plan is tested in tests/ui/study-plan.test.tsx)
     └── sat-cartridge.test.ts    # Zod schema, 100-seed fuzzing (study/drill/print), ascending MCQ invariant
 ```
 
@@ -127,10 +127,10 @@ Digital SAT Math uses **Parallel Domain-Track Gating** (permitted exclusively fo
   6. Any locked child unit without a staff `'locked'` override offers one **90% Test-Out** (1 attempt, tutor-resettable). Passing unlocks the unit immediately and marks its skills Stage 2 Proficient, with a cold check per skill in the next 3 Daily Warm-Ups; misses go to review and the unit is never relocked.
   7. After the second failed retake of the same unit check, an automatic `gate_stuck` Pin alerts the tutor in Mentor View.
   8. Post-unlock spiral re-checks (Warm-Ups, Blind Mixed Review, Spiral Tails, `CI1`/`CI2`) drop missed skills to Stage 1 for review without relocking.
-9. **Early-access skills (v2.0.5):** Easy, Module-1-priority skills (`U5.S1`, `U5.S3`, `U7.S1`, `U7.S2`, `U7.S3`, `U7.S5`) open before their unit gate (`03` §1A). Lessons, practice and FSRS count immediately; the unit check and unit unlock still follow the unit DAG.
+9. **Early-access skills (v2.0.5; not built, `v2-handoff.md` decision 24):** Easy, Module-1-priority skills (`U5.S1`, `U5.S3`, `U7.S1`, `U7.S2`, `U7.S3`, `U7.S5`) open before their unit gate (`03` §1A). Lessons, practice and FSRS count immediately; the unit check and unit unlock still follow the unit DAG.
 10. **Stretch tier & skill gate (v2.0.5):** `U3.S7`, `U4.S8`, `U9.S4` are `stretch`. They never block a unit gate. `U9.S4` additionally opens only when `U2`, `U5` and `U7` are satisfied (it draws on every track); while locked, its `U9` check items are replaced by spiral items from unlocked skills.
 11. **Test-Out never marks Hack stages seen (v2.0.5):** A student who tests out of a unit still receives any Hack Card they have not completed (or passed cold) when a later skill requires it (`03` §1A).
-12. **Advisory gates on short runways (v2.0.5):** When weeks to the test date fall below `unitGating.advisoryBelowWeeks: 6`, an unmet 80% gate becomes advisory: the next unit stays open with a visible warning, recovery reps are recommended rather than mandatory, and the `gate_stuck` pin still fires. Staff `'locked'` overrides still win.
+12. **Advisory gates on short runways (v2.0.5; not built, `v2-handoff.md` decision 24):** When weeks to the test date fall below `unitGating.advisoryBelowWeeks: 6`, an unmet 80% gate becomes advisory: the next unit stays open with a visible warning, recovery reps are recommended rather than mandatory, and the `gate_stuck` pin still fires. Staff `'locked'` overrides still win.
 
 ---
 
@@ -144,11 +144,13 @@ Digital SAT Math uses **Parallel Domain-Track Gating** (permitted exclusively fo
 | **GEO** | Geometry & Trigonometry | U8, U9 | 7 | 15.9% | ~15% | No |
 
 * **Target score (v2.0.5):** The student (or tutor) sets `targetScore` (default `700`, range 400–800, step 10). `placementRubric` becomes relative to it: `readyScaledScore = targetScore`, `conditionalScaledScore = targetScore - 80` (620 at the default), label `"{target}+ Digital SAT Math Ready"`, `readyCoreDomainPct: 0.80` (secondary per-domain accuracy check).
-* **Readiness Source (Official First):** Readiness uses the student's latest **official Bluebook practice test score** logged on the Practice Site (shared `vebert-practice-auth` D1, read-only; within `officialScoreMaxAgeDays: 60`). If none exists, a **self-reported** official score entered in-course (score plus optional 1–7 domain bars) is used, so readiness never depends on the Practice Site alone; only when neither exists does it fall back to the latest EAP mock score (`MOCK1`/`MOCK2`/`FINAL`), always labeled **"Estimate"**. The EAP scorer drives Module 2 routing and practice estimates; it does not need to be perfectly calibrated.
+* **Readiness Source (Official First; not built, `v2-handoff.md` decision 24):** Readiness uses the student's latest **official Bluebook practice test score** logged on the Practice Site (shared `vebert-practice-auth` D1, read-only; within `officialScoreMaxAgeDays: 60`). If none exists, a **self-reported** official score entered in-course (score plus optional 1–7 domain bars) is used, so readiness never depends on the Practice Site alone; only when neither exists does it fall back to the latest EAP mock score (`MOCK1`/`MOCK2`/`FINAL`), always labeled **"Estimate"**. The EAP scorer drives Module 2 routing and practice estimates; it does not need to be perfectly calibrated.
 
 ---
 
 ## 8. Test-Date Study Plan (Backward Planning)
+
+> **Built differently (2026-12-24):** `docs/v2/audit/study-plan-plan.md` holds the rules as built and wins over this section. **Not built:** the 3-week checkpoint score entry (7), the "What changed and why" list (5), error-type feedback (8), Hack Cards in the plan (3), advisory gates (4) and the no-date sequence (6). See `docs/v2/v2-handoff.md` decision 24. This is on purpose, not unfinished work.
 
 SAT students arrive with a deadline and uneven gaps, so the course plans backward from the test date instead of assuming a fixed sequence:
 
@@ -165,6 +167,8 @@ SAT students arrive with a deadline and uneven gaps, so the course plans backwar
 
 ## 9. Daily Session Time Budget (v2.0.5)
 
+> **Not built (2026-12-24):** the plan goes by week, not by day, and there is no 35-minute reminder to stop. See `docs/v2/v2-handoff.md` decision 24. This is on purpose, not unfinished work.
+
 `pacing.dailyTargetMinutes: 40`. The plan fills each day by minutes:
 
 | Component | Minutes |
@@ -180,6 +184,8 @@ SAT students arrive with a deadline and uneven gaps, so the course plans backwar
 A Full-tier day is about 5 + 12 + 15 + 8 = 40; a Lean-tier day leaves room to start the next Lean lesson. `estimatedDays` per unit is therefore an average; the plan may pair two Lean skills in one day or split a Full skill across two.
 
 ## 10. Navigation & Student Home (v2.0.5)
+
+> **Not built (2026-12-24):** this Student Home. Today's Session and the Study Plan card do its job. See `docs/v2/v2-handoff.md` decision 24. This is on purpose, not unfinished work.
 
 * **One call to action:** Home opens on a single **Today** card (the next session from the plan, with minutes, "Why this?" and a Start button).
 * **Domain lane map:** Below it, a five-lane map (`META`, `ALG`, `ADV`, `PSDA`, `GEO`) shows each unit as a node (locked, open, test-out available, early-access skills badged, mastered) with the prerequisite arrows. Lanes collapse to an accordion on phones.

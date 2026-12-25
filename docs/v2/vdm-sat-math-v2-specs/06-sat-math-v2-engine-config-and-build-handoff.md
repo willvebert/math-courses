@@ -1,5 +1,7 @@
 # Digital SAT Math v2 Engine Contract, `config.ts` & Build Handoff (`06-sat-math-v2-engine-config-and-build-handoff.md`)
 
+> **Not built (2026-12-24):** the "What changed and why" list, official-score entry and readiness results, Desmos Sprint, Hack Cards added before a skill or to the plan, the 35-minute reminder, advisory gates, early access and the Student Home. Text and settings for them below are design only. See `docs/v2/v2-handoff.md` decision 24. This is on purpose, not unfinished work.
+
 **Cartridge:** `courses/sat-math/` (`config.ts`, `engine.ts`, `generators/u0.ts..u9.ts`, `visuals.ts`, `microlabs/u0.ts..u9.ts`, `lessons/u0.ts..u9.ts`, `watchouts.ts`, `tests/`)  
 **Version:** SAT v2.0.5 · **Platform Core:** v2.0.4 — see `docs/v2/` (`@vdm/contracts`, `@vdm/math-kernel`, `packages/core/`, Vite + Preact + Zod + Vitest)
 
@@ -205,7 +207,7 @@ export const satMathConfig: CourseConfig = {
 6. **Hack Cards, Plan & Gating Tests (v2.0.5):**
    * `hacks.ts` Zod schema: 20 stages, each with steps, worked example, guard-rail trap id, 2 check items, `firstSkill`, `verifiedOn` (<= 180 days) and `verifiedBuild`.
    * `sat-hacks.test.ts`: every `requiresHacks` id resolves; each stage's `firstSkill` precedes or equals every skill that requires it along every DAG path *or* the stage is delivered by an auto-inserted card; `U9.S4` requires all stages.
-   * `sat-plan.test.ts`: `buildTestDatePlan()` honors `targetScore` (stretch threshold), early-access overrides, the `U9.S4` skill gate, advisory gates below 6 weeks, minute-based scheduling, hack-card insertion, student-visible cuts, and the replan diff.
+   * `sat-plan.test.ts` (replaced by `tests/ui/study-plan.test.tsx`, which tests the plan as built): `buildTestDatePlan()` honors `targetScore` (stretch threshold), early-access overrides, the `U9.S4` skill gate, advisory gates below 6 weeks, minute-based scheduling, hack-card insertion, student-visible cuts, and the replan diff.
    * Gate math test: spiral-tail and stretch items never affect the 80% gate; `DIAG` opens units only by area and only from the harder half (`03` §4).
 
 ---

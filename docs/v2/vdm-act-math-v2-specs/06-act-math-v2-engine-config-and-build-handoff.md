@@ -211,6 +211,8 @@ The diagnostic is not a mock and does not produce a scale score. Students with a
 
 ## 8. Readiness resolver
 
+> **Not built (2026-12-24):** official-score entry and readiness results; no screen uses the resolver. See `docs/v2/v2-handoff.md` decision 24. This is on purpose, not unfinished work.
+
 1. If an official ACT score exists within `officialScoreMaxAgeDays` (60), use it (label "Official").
 2. Else use the latest mock range (label "Estimate").
 3. Else show "Take a mock for an estimate".
