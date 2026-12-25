@@ -1,6 +1,6 @@
 # Plan for the smaller leftovers
 
-Written 2026-12-24. **The owner approved Groups 1 to 4 on 2026-12-24, and they are done, except the word-problem help rule at the end of Group 4. Group 5 is not approved.** None of it makes the math easier, and none of it adds Cloudflare requests.
+Written 2026-12-24. **The owner approved Groups 1 to 4 on 2026-12-24, and the word-problem help rule after that. All are done. Group 5 is not approved.** None of it makes the math easier, and none of it adds Cloudflare requests.
 
 ## Group 1: Repairs
 
@@ -59,7 +59,7 @@ The 1.4 budget problems would get five stories the same way. For example: Seed p
 | Questions 15–28 | 71 seconds | 65 |
 | Questions 29–45 | 96 seconds | 80 |
 
-- **Word-problem help (rule proposed, not approved):** "Break Down This Word Problem" has five steps. Steps 2 and 4 show the equation or parts of it. Steps 1, 3 and 5 do not.
+- **Word-problem help (rule approved and done 2026-12-24):** "Break Down This Word Problem" has five steps. Steps 2 and 4 show the equation or parts of it. Steps 1, 3 and 5 do not.
   - Opening step 2 or step 4 before the first answer would count the same as opening Hint 2: the answer still counts as practice, but not toward the 5 in a row for "Proficient Today" or toward recovery questions.
   - Steps 1, 3 and 5 stay free, like Hint 1. So does opening it after the first answer.
   - The short phone version stays free, because it never shows the equation.

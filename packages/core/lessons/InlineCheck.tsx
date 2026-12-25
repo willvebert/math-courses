@@ -61,6 +61,10 @@ export function InlineCheck(props: InlineCheckProps) {
   const [result, setResult] = useState<GradeResult | null>(null);
   const [hintsShown, setHintsShown] = useState(0);
   const [solution, setSolution] = useState(false);
+  /** True once this question has had a graded answer. */
+  const [answered, setAnswered] = useState(false);
+  /** Opened a word-problem step that shows the equation, before the first answer. */
+  const [equationSeen, setEquationSeen] = useState(false);
   const [done, setDone] = useState(false);
   const gate = useHintGate(problem?.id ?? "none");
   const root = useRef<HTMLDivElement>(null);
@@ -68,7 +72,7 @@ export function InlineCheck(props: InlineCheckProps) {
   useKeepPlace(root, [result, solution, done], ['[data-key="next"]', ".item"]);
   useKeepPlace(root, [hintsShown], ['[data-hint="new"]', ".item"]);
 
-  const assisted = hintsShown >= 2 || solution;
+  const assisted = hintsShown >= 2 || solution || equationSeen;
   const correct = result?.status === "correct";
   const view = useMemo(() => {
     if (!problem) return null;
@@ -87,6 +91,8 @@ export function InlineCheck(props: InlineCheckProps) {
       setResult(null);
       setHintsShown(0);
       setSolution(false);
+      setAnswered(false);
+      setEquationSeen(false);
     } catch {
       setError("This check could not load. Continue with the lesson and try again later.");
     }
@@ -97,6 +103,7 @@ export function InlineCheck(props: InlineCheckProps) {
     const r = gradeItem(problem, value);
     setResult(r);
     if (r.status === "invalid" || r.status === "needs_format") return;
+    setAnswered(true);
     props.onRep?.({ problem, result: r, assisted });
     if (r.status === "correct") {
       const c = completed + 1;
@@ -123,9 +130,9 @@ export function InlineCheck(props: InlineCheckProps) {
         </span>
       </div>
       {problem.wordScaffold ? (
-        <details>
+        <details key={problem.id}>
           <summary class="muted">Break Down This Word Problem</summary>
-          <WordScaffoldView scaffold={problem.wordScaffold} />
+          <WordScaffoldView scaffold={problem.wordScaffold} warn={!answered && !solution} onEquationStep={() => !answered && setEquationSeen(true)} />
         </details>
       ) : null}
       {renderer.renderInteractive({

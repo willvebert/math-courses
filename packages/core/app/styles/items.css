@@ -161,6 +161,14 @@
   gap: 0.5rem;
   font-weight: 700;
   font-size: 0.9rem;
+  flex-wrap: wrap;
+}
+
+.ws-step-note {
+  flex-basis: 100%;
+  color: var(--text-muted);
+  font-weight: 400;
+  font-size: 0.85rem;
 }
 
 .ws-noise-item {

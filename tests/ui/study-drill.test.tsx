@@ -142,6 +142,38 @@ describe("Study Desk", () => {
     expect(sync.state().dailyLog[Object.keys(sync.state().dailyLog)[0]!]).toMatchObject({ reps: 1, correct: 0 });
   });
 
+  it("counts steps 2 and 4 of the word-problem breakdown like Hint 2, only when opened before the first answer", async () => {
+    const open = (step: number) => {
+      const d = document.querySelectorAll<HTMLDetailsElement>(".word-breakdown .ws-step")[step - 1]!;
+      d.open = true;
+      fireEvent(d, new Event("toggle"));
+    };
+    const streak = () => sync.state().skills["M3.S2"]?.recent?.length ?? 0;
+    const next = async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Next Problem →" }));
+      await waitFor(() => expect(screen.queryByRole("button", { name: "Next Problem →" })).toBeNull());
+    };
+    for (const [step, counts] of [[1, true], [3, true], [5, true], [2, false], [4, false]] as const) {
+      history.replaceState(null, "", "/c/fixture-algebra/study?tab=practice&skill=M3.S2");
+      const { study } = await setup({ attempts: [passedU1, { ...passedU1, id: "att_U2", assessmentId: "U2" }] });
+      study();
+      const runner = await screen.findByTestId("practice-runner");
+      expect(document.querySelectorAll(".ws-step-note")).toHaveLength(2);
+      open(step);
+      expect(document.querySelector(".ws-clue-list")!.textContent).not.toMatch(/[\\]\$/);
+      type(runner, answerOf(runner, "study"));
+      expect(sync.state().skills["M3.S2"]!.reps, `step ${step}`).toBe(1);
+      expect(streak(), `step ${step}`).toBe(counts ? 1 : 0);
+      // The first answer is in, so the warning goes away and opening a step costs nothing.
+      expect(document.querySelectorAll(".ws-step-note")).toHaveLength(0);
+      open(4);
+      await next();
+      type(runner, answerOf(runner, "study"));
+      expect(streak(), `after step ${step}`).toBe(counts ? 2 : 1);
+      cleanup();
+    }
+  });
+
   it("runs a blind warm-up that reveals the source skill after answering, then completes", async () => {
     const t = clock;
     const state = { ...emptySyncStateV2(), skills: { "M1.S1": practiced(t), "M1.S2": practiced(t) } };

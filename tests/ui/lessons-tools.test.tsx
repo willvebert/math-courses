@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProblemObjectSchema, type CourseEngine, type Tool } from "@vdm/contracts";
 import { GUIDES, LESSON, REFERENCE, linearProblem, stubEngine } from "../../packages/core/dev/fixtures.ts";
+import fixtureAlgebra from "../fixtures/fixture-algebra/index.ts";
 import { InlineCheck, generateFresh, promptSignature } from "../../packages/core/lessons/InlineCheck.tsx";
 import { LessonView } from "../../packages/core/lessons/LessonView.tsx";
 import { HINT_GUARD_MS } from "../../packages/core/lessons/hints.ts";
@@ -37,6 +38,31 @@ describe("InlineCheck", () => {
     expect(screen.getByTestId("inline-progress").textContent).toBe("2 / 2");
     expect(reps).toEqual([{ ok: true, assisted: false }, { ok: true, assisted: false }]);
     expect(done).toBe(1);
+  });
+
+  it("flags a rep as helped when a word-problem step with math was opened before the first answer", async () => {
+    for (const [step, before, helped] of [[2, true, true], [4, true, true], [3, true, false], [4, false, false]] as const) {
+      const reps: boolean[] = [];
+      render(<InlineCheck engine={fixtureAlgebra.engine} courseId="c" skillId="M3.S2" mathLoader={noMathLive} onRep={(o) => reps.push(o.assisted)} />);
+      const input = await screen.findByTestId("answer-input");
+      const open = () => {
+        const d = document.querySelectorAll<HTMLDetailsElement>(".ws-step")[step - 1]!;
+        d.open = true;
+        fireEvent(d, new Event("toggle"));
+      };
+      const answer = () => {
+        fireEvent.input(input, { target: { value: "9999" } });
+        fireEvent.click(screen.getByRole("button", { name: "Check" }));
+      };
+      if (before) open();
+      answer();
+      if (!before) {
+        open();
+        answer();
+      }
+      expect(reps.at(-1), `step ${step}`).toBe(helped);
+      cleanup();
+    }
   });
 
   it("does not count invalid input, and skips recently seen prompts", async () => {

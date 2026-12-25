@@ -157,8 +157,18 @@ function Reveal(props: { label: string; children: ComponentChildren }) {
 }
 
 /** 5-step word-problem deconstruction: Strip & Target → Tag Roles → Variable + Anchor → Translate → Sanity. */
-export function WordScaffoldView(props: { scaffold: WordScaffold }) {
+/**
+ * Steps 2 and 4 show the equation or parts of it. Where answers count, `onEquationStep` runs when one is opened, so the
+ * rep can be marked as helped (like Hint 2), and `warn` says so before they open it. Steps 1, 3 and 5 are always free.
+ */
+export function WordScaffoldView(props: { scaffold: WordScaffold; onEquationStep?: () => void; warn?: boolean }) {
   const s = props.scaffold;
+  const equationStep = {
+    onToggle: (e: Event) => {
+      if ((e.currentTarget as HTMLDetailsElement).open) props.onEquationStep?.();
+    }
+  };
+  const warning = props.warn ? <span class="ws-step-note">Shows math for this problem. Counts like Hint 2.</span> : null;
   const [varPick, setVarPick] = useState<boolean | null>(null);
   return (
     <div class="word-scaffold stack-xs" data-widget="word-scaffold">
@@ -182,13 +192,16 @@ export function WordScaffoldView(props: { scaffold: WordScaffold }) {
           ) : null}
         </div>
       </details>
-      <details class="ws-step">
-        <summary class="ws-step-head">Step 2 — Tag Roles &amp; Units</summary>
+      <details class="ws-step" {...equationStep}>
+        <summary class="ws-step-head">
+          Step 2 — Tag Roles &amp; Units
+          {warning}
+        </summary>
         <div class="ws-clue-list">
           {s.cluePhrases.map((c, i) => (
             <div key={i} class="ws-clue-row">
-              <span class={`ws-role-badge ${roleClass(c.role)}`}>{c.role}</span>
-              <span>“{c.text}”</span>
+              <span class={`ws-role-badge ${roleClass(c.role)}`}><RichText text={c.role} /></span>
+              <span>“<RichText text={c.text} />”</span>
               {c.mathPiece ? (
                 <>
                   <span class="muted">→</span>
@@ -225,8 +238,11 @@ export function WordScaffoldView(props: { scaffold: WordScaffold }) {
           </div>
         </div>
       </details>
-      <details class="ws-step">
-        <summary class="ws-step-head">Step 4 — Clause-by-Clause Translation</summary>
+      <details class="ws-step" {...equationStep}>
+        <summary class="ws-step-head">
+          Step 4 — Clause-by-Clause Translation
+          {warning}
+        </summary>
         <div class="stack-xs">
           {s.translationSteps.map((t, i) => (
             <div key={i} class="ws-translation-row">

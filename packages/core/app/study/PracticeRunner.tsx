@@ -98,6 +98,8 @@ export function PracticeRunner(props: PracticeRunnerProps) {
   const [counted, setCounted] = useState(false);
   const [hintsShown, setHintsShown] = useState(0);
   const [solution, setSolution] = useState(false);
+  /** Opened a word-problem step that shows the equation, before the first answer. */
+  const [equationSeen, setEquationSeen] = useState(false);
   const [eliminated, setEliminated] = useState<Set<string>>(new Set());
   const [showRefresher, setShowRefresher] = useState(false);
   /** Set on the answer that makes the practiced skill Proficient Today, until the student moves on. */
@@ -150,6 +152,7 @@ export function PracticeRunner(props: PracticeRunnerProps) {
     setCounted(false);
     setHintsShown(0);
     setSolution(false);
+    setEquationSeen(false);
     setEliminated(new Set());
     setShowRefresher(false);
     setJustDone(false);
@@ -241,7 +244,7 @@ export function PracticeRunner(props: PracticeRunnerProps) {
   const lockedCold = counted && isCold(slot.context);
   const locked = correct || solution || lockedCold;
   const blind = slot.isSpiral && config.spiral.blindBadge && !counted && !solution;
-  const assistedNow = hintsShown >= 2 || solution;
+  const assistedNow = hintsShown >= 2 || solution || equationSeen;
   const tools = resolveTools({ problem: p, config });
   const lookBack = showRefresher && props.onLookBack ? (props.earlier?.(p.skillId) ?? []) : [];
 
@@ -355,7 +358,7 @@ export function PracticeRunner(props: PracticeRunnerProps) {
 
       {mode.kind === "skill" && !justDone ? (
         <div class="card-subtle row-between">
-          <SkillProgressLine data={props.data} skillId={mode.skillId} now={now()} showRule />
+          <SkillProgressLine data={props.data} skillId={mode.skillId} now={now()} showRule wordProblem={!!p.wordScaffold} />
           {props.next && (props.data.state.skills[mode.skillId]?.stage ?? 0) >= 2 ? (
             <NextStepButton config={config} data={props.data} skillId={mode.skillId} handlers={props.next} />
           ) : null}
@@ -363,9 +366,9 @@ export function PracticeRunner(props: PracticeRunnerProps) {
       ) : null}
 
       {p.wordScaffold ? (
-        <details class="word-breakdown">
+        <details key={p.id} class="word-breakdown">
           <summary>Break Down This Word Problem</summary>
-          <WordScaffoldView scaffold={p.wordScaffold} />
+          <WordScaffoldView scaffold={p.wordScaffold} warn={!counted && !solution} onEquationStep={() => !counted && setEquationSeen(true)} />
         </details>
       ) : null}
 

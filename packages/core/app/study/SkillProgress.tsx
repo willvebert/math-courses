@@ -11,7 +11,7 @@ export interface NextHandlers {
   onToday: () => void;
 }
 
-export function SkillProgressLine(props: { data: CourseData; skillId: string; now: number; showRule?: boolean }) {
+export function SkillProgressLine(props: { data: CourseData; skillId: string; now: number; showRule?: boolean; wordProblem?: boolean }) {
   const p = props.data.state.skills[props.skillId];
   return (
     <div class="stack-xs" data-testid="skill-progress" data-stage={p?.stage ?? 0}>
@@ -19,6 +19,7 @@ export function SkillProgressLine(props: { data: CourseData; skillId: string; no
       {props.showRule && (p?.stage ?? 0) < 2 ? (
         <span class="muted" style={{ fontSize: "0.85rem" }}>
           Answers after Hint 2, the Full Solution or Check (Guessing) don't count toward this.
+          {props.wordProblem ? " Opening step 2 or 4 of the breakdown counts like Hint 2." : ""}
         </span>
       ) : null}
     </div>
