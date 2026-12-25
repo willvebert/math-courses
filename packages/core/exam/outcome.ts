@@ -64,7 +64,8 @@ export function applyExamResult(input: {
           assisted: false,
           context: exam.spiral ? "spiral" : "quiz",
           now,
-          misconceptionTag: it.tag && it.tag !== "needs_format" ? it.tag : null
+          misconceptionTag: it.tag && it.tag !== "needs_format" ? it.tag : null,
+          proof: !!exam.problem.proof
         });
         state = r.state;
         if (r.conceptDelta) conceptDeltas.push(r.conceptDelta);

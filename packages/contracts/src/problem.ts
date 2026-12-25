@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ConceptIdSchema, SeedSchema, SkillIdSchema, SurfaceSchema, ToolSchema, UnitIdSchema } from "./common.ts";
+import { ProofSchema } from "./proof.ts";
 import { VisualSpecSchema } from "./visual.ts";
 
 export const AnswerTypeSchema = z.enum([
@@ -17,11 +18,12 @@ export const AnswerTypeSchema = z.enum([
   "choice",
   "multi_select",
   "sat_spr",
-  "text"
+  "text",
+  "proof"
 ]);
 export type AnswerType = z.infer<typeof AnswerTypeSchema>;
 
-export const ItemTypeSchema = z.enum(["free_response", "choice", "multi_select", "shared_stimulus", "typed_frq", "step_check", "sat_spr"]);
+export const ItemTypeSchema = z.enum(["free_response", "choice", "multi_select", "shared_stimulus", "typed_frq", "step_check", "sat_spr", "proof_builder"]);
 export type ItemType = z.infer<typeof ItemTypeSchema>;
 
 export const ChoiceSchema = z.object({
@@ -133,6 +135,8 @@ export const ProblemObjectSchema = z
     choices: z.array(ChoiceSchema).nullable().default(null),
     multiSelectOptions: z.array(MultiSelectOptionSchema).nullable().default(null),
     wordScaffold: WordScaffoldSchema.nullable().default(null),
+    /** Only on `proof_builder` items. Optional, so every other question is stored exactly as before. */
+    proof: ProofSchema.optional(),
     refresherId: z.string().nullable().default(null)
   })
   .superRefine((p, ctx) => {
@@ -157,6 +161,10 @@ export const ProblemObjectSchema = z
     if (p.itemType === "multi_select" && !(p.multiSelectOptions && p.multiSelectOptions.length >= 2)) {
       ctx.addIssue({ code: "custom", path: ["multiSelectOptions"], message: "multi_select items need >= 2 options" });
     }
+    if ((p.itemType === "proof_builder") !== !!p.proof || (p.itemType === "proof_builder") !== (p.answerType === "proof")) {
+      ctx.addIssue({ code: "custom", path: ["proof"], message: "proof_builder items, and only those, need `proof` and the answer type \"proof\"" });
+    }
+    if (p.proof && p.surface === "drill") ctx.addIssue({ code: "custom", path: ["surface"], message: "Proofs are never built on Drill; use a choice question" });
   });
 export type ProblemObject = z.infer<typeof ProblemObjectSchema>;
 

@@ -1,3 +1,4 @@
+import { scoreText } from "../../exam/score-text.ts";
 import { reviewScore, stretchScore, type TestRecord } from "../../exam/records.ts";
 
 /** "Unit 8", "Units 7 and 8", "Units 1, 2 and 3". */
@@ -14,12 +15,12 @@ export function ReviewScore(props: { record: Pick<TestRecord, "items"> }) {
     <>
       {s ? (
         <p class="muted" style={{ margin: 0 }} data-testid="stretch-questions-score">
-          Stretch questions: {s.score} / {s.total}. These are not part of your score.
+          Stretch questions: {scoreText(s.score)} / {s.total}. These are not part of your score.
         </p>
       ) : null}
       {r ? (
         <p class="muted" style={{ margin: 0 }} data-testid="review-questions-score">
-          Review questions from earlier units: {r.score} / {r.total}. These are not part of your score.
+          Review questions from earlier units: {scoreText(r.score)} / {r.total}. These are not part of your score.
         </p>
       ) : null}
     </>

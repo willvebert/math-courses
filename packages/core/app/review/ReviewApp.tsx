@@ -3,6 +3,7 @@
  * questions the student saw), walks items with Blind-Reveal, records the 1-tap error audit (local + `PATCH …/audit`),
  * shows pacing (accurate-but-slow items), and launches "Drill My Missed Skills" in the Study Desk.
  */
+import { scoreText } from "../../exam/score-text.ts";
 import { useMemo, useState } from "preact/hooks";
 import type { CourseModule, ErrorAuditTag } from "@vdm/contracts";
 import { humanizeTag } from "../../learn/progress.ts";
@@ -91,7 +92,7 @@ function ReviewBody(props: { module: CourseModule; sync: CourseSync; record: Tes
         </div>
         <h2 style={{ margin: 0 }}>{record.title}</h2>
         <p style={{ margin: 0 }} data-testid="review-score">
-          Score: {record.score} / {record.total} ({Math.round(record.pct * 100)}%){record.scaledScore !== null ? ` · Estimated scaled score ${record.scaledScore}` : ""}
+          Score: {scoreText(record.score)} / {record.total} ({Math.round(record.pct * 100)}%){record.scaledScore !== null ? ` · Estimated scaled score ${record.scaledScore}` : ""}
         </p>
         <ReviewScore record={record} />
         {scoringNote ? (
@@ -211,7 +212,7 @@ function ReviewBody(props: { module: CourseModule; sync: CourseSync; record: Tes
               <ReviewItem
                 key={`${record.id}:${cur.k}`}
                 problem={questions[cur.k]!.problem!}
-                submitted={{ answer: record.frq[String(record.indices[cur.k])] ?? cur.it.a, ok: cur.it.ok, tag: cur.it.tag, ms: cur.it.ms, err: cur.it.err }}
+                submitted={{ answer: record.frq[String(record.indices[cur.k])] ?? cur.it.a, ok: cur.it.ok, tag: cur.it.tag, credit: cur.it.cr ?? 0, ms: cur.it.ms, err: cur.it.err }}
                 watchoutLabel={label}
                 onAudit={(err) => audit(cur.k, err)}
                 {...(props.mathLoader ? { mathLoader: props.mathLoader } : {})}

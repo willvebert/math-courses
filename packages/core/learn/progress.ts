@@ -69,6 +69,8 @@ export interface RepInput {
   context: RepContext;
   now: number;
   misconceptionTag?: string | null;
+  /** The question was a proof to build. */
+  proof?: boolean;
 }
 
 export interface AppliedRep {
@@ -107,6 +109,7 @@ export function applyRep(state: SyncStateV2, config: CourseConfig, input: RepInp
     { fsrs: fsrsFor(config), reviewRepsToClear: config.unitGating.recoveryRepsPerMissedSkill }
   );
   if (!outcome.changed) return { state, outcome, conceptDelta: null };
+  const progress: SkillProgress = input.proof && input.status === "correct" ? { ...outcome.progress, proofBuilt: true } : outcome.progress;
 
   const day = localDayKey(input.now);
   const log = state.dailyLog[day] ?? { reps: 0, correct: 0, minutes: 0, lessons: 0, sprints: 0 };
@@ -119,7 +122,7 @@ export function applyRep(state: SyncStateV2, config: CourseConfig, input: RepInp
   }
   const next: SyncStateV2 = {
     ...state,
-    skills: { ...state.skills, [input.skillId]: outcome.progress },
+    skills: { ...state.skills, [input.skillId]: progress },
     dailyLog: { ...state.dailyLog, [day]: { ...log, reps: log.reps + 1, correct: log.correct + (input.status === "correct" ? 1 : 0) } },
     recovery
   };

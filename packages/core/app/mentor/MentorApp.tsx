@@ -3,6 +3,7 @@
  * One roster request on open, snapshots on demand (cached per student + course for the session), zero polling.
  * Every student- or tutor-written string renders as text (Preact escapes it); math goes through RichText/TeX.
  */
+import { scoreText } from "../../exam/score-text.ts";
 import { Suspense, lazy } from "preact/compat";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { TIME_MULTIPLIERS, type CourseModule, type ReportStatus, type StaffReport, type TimeMultiplier, type UnitAccess } from "@vdm/contracts";
@@ -599,7 +600,7 @@ function Overview(props: {
     weeklyGoal: savedGoal,
     pins: summary.pins.map((p) => ({ label: p.source === "gate_stuck" ? `Stuck on ${p.unitId || "a unit check"}` : `${p.skillId}${p.seed !== null ? ` (seed ${p.seed})` : ""}`, note: p.note })),
     tuneUps: summary.tuneUps.map((t) => ({ skillId: t.skillId, title: t.title })),
-    recentChecks: snap.attempts.slice(0, 5).map((a) => ({ label: `${a.assessmentId} ${MODE_TEXT[a.mode]} · Form ${a.form} · ${fmtDate(a.createdAt)}`, score: `${a.score}/${a.total} (${pct(a.pct)})` }))
+    recentChecks: snap.attempts.slice(0, 5).map((a) => ({ label: `${a.assessmentId} ${MODE_TEXT[a.mode]} · Form ${a.form} · ${fmtDate(a.createdAt)}`, score: `${scoreText(a.score)}/${a.total} (${pct(a.pct)})` }))
   };
   const portfolio: PortfolioData = {
     courseTitle: module.config.title,
@@ -607,7 +608,7 @@ function Overview(props: {
     totalSkills,
     proficient: summary.proficient,
     verified: summary.verified,
-    rows: snap.attempts.map((a) => ({ assessment: `${a.assessmentId} ${MODE_TEXT[a.mode]}`, form: a.form, score: `${a.score} / ${a.total}`, pct: pct(a.pct), date: fmtDate(a.createdAt) }))
+    rows: snap.attempts.map((a) => ({ assessment: `${a.assessmentId} ${MODE_TEXT[a.mode]}`, form: a.form, score: `${scoreText(a.score)} / ${a.total}`, pct: pct(a.pct), date: fmtDate(a.createdAt) }))
   };
 
   return (
@@ -740,7 +741,7 @@ function TestPrepMentorPanels(props: { tp: NonNullable<MentorSummary["testPrep"]
         )}
         {tp.latestMock ? (
           <p class="muted" style={{ margin: 0 }}>
-            Latest mock ({tp.latestMock.assessmentId}): {tp.latestMock.score}/{tp.latestMock.total} · attempted {tp.latestMock.answered}, quick/blank guesses {tp.latestMock.quickOrBlankGuesses}
+            Latest mock ({tp.latestMock.assessmentId}): {scoreText(tp.latestMock.score)}/{tp.latestMock.total} · attempted {tp.latestMock.answered}, quick/blank guesses {tp.latestMock.quickOrBlankGuesses}
             {tp.latestMock.timeLeftSeconds !== null ? ` · ${Math.floor(tp.latestMock.timeLeftSeconds / 60)}m ${tp.latestMock.timeLeftSeconds % 60}s left` : ""}
             {tp.latestMock.followedPlan !== null ? ` · ${tp.latestMock.followedPlan ? "Followed plan" : "Off plan"}` : ""}
           </p>
@@ -942,7 +943,7 @@ function TutorTests(props: { api: StaffApi; snap: StudentSnapshot; module: Cours
               <strong>{t.title}</strong> <span class={`pill ${TEST_STATE[state][1]}`}>{TEST_STATE[state][0]}</span>
               {last ? (
                 <div class="muted">
-                  Last score {last.score}/{last.total} ({pct(last.pct)}){scaled !== null ? ` · estimated ${scaled}` : ""} · {fmtDate(last.createdAt)}
+                  Last score {scoreText(last.score)}/{last.total} ({pct(last.pct)}){scaled !== null ? ` · estimated ${scaled}` : ""} · {fmtDate(last.createdAt)}
                 </div>
               ) : null}
             </div>
@@ -999,7 +1000,7 @@ function ChecksTab(props: { api: StaffApi; snap: StudentSnapshot; module: Course
                 {unitChecks.has(a.assessmentId) && a.mode === "standard" && !a.passedGate ? <span class="pill pill-crimson">Not passed</span> : null}
                 {a.timeMult && a.timeMult !== 1 ? <span class="pill pill-indigo">{a.timeMult}× time</span> : null}
                 <span class={`pill ${a.passedGate ? "pill-teal" : "pill-slate"}`}>
-                  {a.score}/{a.total} ({pct(a.pct)})
+                  {scoreText(a.score)}/{a.total} ({pct(a.pct)})
                 </span>
                 <button type="button" class="btn btn-ghost btn-sm" aria-expanded={open === a.id} onClick={() => setOpen(open === a.id ? null : a.id)}>
                   {open === a.id ? "Hide" : "Details"}

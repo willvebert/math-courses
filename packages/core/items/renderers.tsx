@@ -1,10 +1,11 @@
-/** The 7 item renderers. Each pairs `renderInteractive` with `renderPrint` (enforced by `Record<ItemType, …>`). */
+/** The 8 item renderers. Each pairs `renderInteractive` with `renderPrint` (enforced by `Record<ItemType, …>`). */
 import type { ComponentChildren } from "preact";
 import type { ItemType, ProblemObject } from "@vdm/contracts";
 import { MathInput } from "../input/MathInput.tsx";
 import { ChoiceContent, RichText, TeX } from "../render/RichMath.tsx";
 import { choiceLetter, filterSprInput, normalizeMultiOptions, sprPreviewLatex, toggleMulti } from "./grade.ts";
 import { Visual } from "../visuals/Visual.tsx";
+import { ProofBuilder, ProofPrint } from "./ProofBuilder.tsx";
 import { AnswerKey, Feedback, ItemPrompt, StimulusPanel } from "./parts.tsx";
 import type { InteractiveProps, ItemRenderer, PrintProps } from "./types.ts";
 import { onChoiceKeys } from "../a11y/focus.ts";
@@ -158,6 +159,8 @@ function FreeInput(props: InteractiveProps) {
 
 function RevealKey(props: InteractiveProps) {
   if (!props.reveal || props.problem.choices) return null;
+  // The student's own correct proof is the answer.
+  if (props.problem.proof) return props.result?.status === "correct" ? null : <AnswerKey problem={props.problem} />;
   return (
     <div class="muted">
       Answer: <AnswerKey problem={props.problem} />
@@ -407,6 +410,20 @@ export const ITEM_RENDERERS: Record<ItemType, ItemRenderer> = {
     (p) => (
       <PrintShell {...p}>
         <SprPrint />
+      </PrintShell>
+    )
+  ),
+  proof_builder: r(
+    "proof_builder",
+    true,
+    (p) => (
+      <Interactive {...p}>
+        <ProofBuilder key={p.problem.id} {...p} />
+      </Interactive>
+    ),
+    (p) => (
+      <PrintShell {...p}>
+        <ProofPrint {...p} />
       </PrintShell>
     )
   )

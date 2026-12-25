@@ -130,7 +130,8 @@ export const CreateAttemptRequestSchema = z
     assessmentId: z.string().regex(/^[A-Z][A-Z0-9_-]{0,15}$/),
     form: z.string().regex(/^[A-Z0-9][A-Z0-9-]{0,15}$/),
     mode: AttemptModeSchema,
-    score: z.number().int().min(0),
+    /** A whole number, except when a proof in `items` earned partial credit. */
+    score: z.number().min(0),
     total: z.number().int().min(1).max(MAX_ATTEMPT_ITEMS),
     passedGate: z.boolean().default(false),
     elapsedMs: z.number().int().min(0).max(24 * 60 * 60 * 1000).default(0),
@@ -138,7 +139,8 @@ export const CreateAttemptRequestSchema = z
     timeMult: TimeMultiplierSchema.default(1),
     items: z.array(AttemptItemSchema).max(MAX_ATTEMPT_ITEMS).default([])
   })
-  .refine((a) => a.score <= a.total, { message: "score cannot exceed total", path: ["score"] });
+  .refine((a) => a.score <= a.total, { message: "score cannot exceed total", path: ["score"] })
+  .refine((a) => Number.isInteger(a.score) || a.items.some((i) => i.cr !== undefined), { message: "score must be a whole number unless a question earned partial credit", path: ["score"] });
 export type CreateAttemptRequest = z.input<typeof CreateAttemptRequestSchema>;
 
 export const CreateAttemptResponseSchema = z.object({ ok: z.literal(true), id: z.string(), pct: z.number(), createdAt: EpochMsSchema });

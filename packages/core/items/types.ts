@@ -16,6 +16,8 @@ export interface InteractiveProps {
   showKeypad?: boolean;
   /** Faded-example rep (0-based) for `step_check`. */
   fadeRep?: number;
+  /** Early practice on `proof_builder`: say how many lines the proof takes and start with that many. Never on a test. */
+  showLineCount?: boolean;
   /** Test hook passed to `MathInput`. */
   mathLoader?: () => Promise<boolean>;
 }

@@ -7,3 +7,4 @@ export * from "./rich-text.ts";
 export * from "./learning/index.ts";
 export * from "./sat-scoring.ts";
 export * from "./plan/index.ts";
+export * from "./proof/index.ts";

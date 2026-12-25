@@ -113,3 +113,8 @@
 .print-roadmap-list { columns: 2; margin: 0.25rem 0 0.5rem; }
 .print-rubric { margin: 0.5rem 0 1rem; width: 100%; }
 .print-frq-question { margin-bottom: 1rem; }
+.print-proof { width: calc(100% - 1.25rem); margin: 0.35rem 0 0.35rem 1.25rem; table-layout: fixed; border-collapse: collapse; }
+.print-proof th, .print-proof td { border: 1px solid #000000; text-align: left; padding: 0.2rem 0.4rem; }
+.print-proof td { height: 2.1em; vertical-align: top; }
+.print-proof-lists { margin: 0.35rem 0 0 1.25rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; }
+.print-proof-lists ul { margin: 0.2rem 0; padding-left: 1.1rem; }

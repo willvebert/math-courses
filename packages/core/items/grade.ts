@@ -1,6 +1,6 @@
 /** Adapter from a `ProblemObject` to the kernel grader. */
 import type { GradeResult, ProblemObject } from "@vdm/contracts";
-import { cleanNotation, gradeResponse, type AngleMode, type FinishTask } from "@vdm/math-kernel";
+import { checkProof, cleanNotation, gradeProof, gradeResponse, type AngleMode, type FinishTask } from "@vdm/math-kernel";
 
 const ASKS_REDUCED = /lowest terms|reduced?\b|simplif|unit rate/i;
 const ASKS_FRACTION = /fraction|lowest terms|reduced?\b/i;
@@ -47,6 +47,12 @@ export function countsOnTest(problem: ProblemObject, r: GradeResult): boolean {
   return r.status === "correct" || (r.status === "needs_format" && r.nudgeCode === "reduce_fraction" && !ASKS_REDUCED.test(problem.promptText));
 }
 
+/** Credit on a test, from 0 to 1. Only a proof can earn part of a question; everything else is right or wrong. */
+export function testCredit(problem: ProblemObject, input: string): number {
+  if (problem.proof) return checkProof(problem.proof, input).credit;
+  return countsOnTest(problem, gradeItem(problem, input)) ? 1 : 0;
+}
+
 /**
  * A problem with how a test answer is written, or null. It looks only at what was typed and what the question asks
  * for, never at whether the answer is right, and it never says that a step is unfinished.
@@ -67,6 +73,7 @@ export function answerFormatIssue(problem: ProblemObject, input: string): string
 }
 
 export function gradeItem(problem: ProblemObject, input: string): GradeResult {
+  if (problem.proof) return gradeProof(problem.proof, input);
   const angle = problem.answer.meta?.angleMode;
   const finish = finishTask(problem);
   const ask = `${problem.promptText} ${problem.promptLatex ?? ""}`;

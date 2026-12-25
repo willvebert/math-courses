@@ -37,7 +37,8 @@ function shorten(p: ProblemObject | Short): Short {
     answer: { type: q.answer?.type, canonical: q.answer?.canonical, latex: q.answer?.latex, variables: q.answer?.variables, ...(Object.keys(meta).length ? { meta } : {}) },
     tolerance: q.tolerance ?? undefined,
     choices: q.choices?.map((c) => ({ id: c.id, label: c.label, latex: c.latex, isCorrect: c.isCorrect, ...(c.misconceptionTag ? { misconceptionTag: c.misconceptionTag } : {}) })),
-    multiSelectOptions: q.multiSelectOptions ?? undefined
+    multiSelectOptions: q.multiSelectOptions ?? undefined,
+    proof: q.proof
   };
   return JSON.parse(JSON.stringify(short)) as Short;
 }

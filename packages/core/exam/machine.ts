@@ -10,7 +10,7 @@
  * - Problems are never stored in the state: they regenerate from the form seed, so `inProgress` stays small.
  */
 import type { AssessmentType, AttemptItem, AttemptMode, CourseScorer, ProblemObject, TimeMultiplier, Tool } from "@vdm/contracts";
-import { countsOnTest, gradeItem } from "../items/grade.ts";
+import { countsOnTest, gradeItem, testCredit } from "../items/grade.ts";
 
 export interface ExamItem {
   /** 0-based position across the whole generated form. */
@@ -307,7 +307,7 @@ export interface ExamResult {
   items: AttemptItem[];
   /** Form index of each stored item (parallel to `items`). */
   indices: number[];
-  /** Auto-graded items correct / served. Typed FRQs (scored later by rubric) review questions (`sp`) and stretch questions (`tr: "s"`) are excluded. */
+  /** Auto-graded items correct / served, plus partial credit on proofs. Typed FRQs (scored later by rubric) review questions (`sp`) and stretch questions (`tr: "s"`) are excluded. */
   score: number;
   total: number;
   pct: number;
@@ -335,9 +335,12 @@ export function scoreExam(spec: ExamSpec, st: ExamState, scorer?: CourseScorer):
     const auto = isAutoGraded(it.problem);
     const g = auto && a.trim() !== "" ? gradeItem(it.problem, a) : null;
     const ok = !!g && countsOnTest(it.problem, g);
+    // A proof that is partly right earns part of its question. It is still a miss for the skill.
+    const partial = it.problem.proof && !ok && a.trim() !== "" ? Math.round(testCredit(it.problem, a) * 10_000) / 10_000 : 0;
     if (counts(it)) {
       total += 1;
       if (ok) score += 1;
+      else score += partial;
     }
     if (!auto && a) frq[String(it.index)] = a;
     items.push({
@@ -350,10 +353,13 @@ export function scoreExam(spec: ExamSpec, st: ExamState, scorer?: CourseScorer):
       fl: st.marked.includes(it.index),
       err: "",
       ...(it.spiral ? { sp: true } : {}),
-      ...(it.stretch ? { tr: "s" as const } : {})
+      ...(it.stretch ? { tr: "s" as const } : {}),
+      ...(partial > 0 ? { cr: partial } : {})
     });
     indices.push(it.index);
   }
+  // Three places, so that parts that make a whole (three thirds) add up to a whole.
+  score = Number.isInteger(score) ? score : Math.round(score * 1000) / 1000;
   const pct = total > 0 ? score / total : 0;
   const outcomes = items.flatMap((i, k) => {
     const it = spec.items[indices[k]!]!;

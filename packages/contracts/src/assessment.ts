@@ -88,6 +88,8 @@ export const AttemptItemSchema = z.object({
   tr: z.enum(["c", "s"]).optional(),
   /** v2.0.4: adaptive diagnostic stage. */
   st: z.union([z.literal(1), z.literal(2)]).optional(),
+  /** Partial credit (between 0 and 1) on a proof that was not completely right. `ok` stays false, so the skill is still reviewed. */
+  cr: z.number().gt(0).lt(1).optional(),
   /** v2.0.4: marked for review in the exam shell. */
   mr: z.boolean().optional()
 });

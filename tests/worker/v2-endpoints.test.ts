@@ -54,6 +54,19 @@ describe("v2 learner endpoints", () => {
     expect(boot.recentAttempts.find((a) => a.id === "attempt-chal-001")?.passedGate).toBe(true);
   });
 
+  it("saves a fractional score when a proof earned part credit, and refuses one otherwise", async () => {
+    const cookie = await login(v2Worker, "ben@example.test");
+    const items = Array.from({ length: 15 }, (_, i) => item(`S${i}`, i < 13, i + 1));
+    const send = (id: string, list: unknown[]) => call(v2Worker, "/api/learning/attempts", { method: "POST", cookie, body: { id, courseId: "algebra1", assessmentId: "U1", form: "A", mode: "standard", score: 13.333, total: 15, passedGate: true, elapsedMs: 600_000, items: list } });
+    expect((await send("attempt-frac-001", items)).status).toBe(400);
+    const res = await send("attempt-frac-002", [...items.slice(0, 14), { ...items[14]!, cr: 0.3333 }]);
+    expect(res.status).toBe(200);
+    expect(await json(res)).toMatchObject({ ok: true, pct: 0.8889 });
+    const row = await env.DB.prepare("SELECT score, items_json FROM learning_assessment_attempts WHERE id = 'attempt-frac-002'").first<{ score: number; items_json: string }>();
+    expect(row!.score).toBe(13.333);
+    expect(JSON.parse(row!.items_json)[14]).toMatchObject({ ok: false, cr: 0.3333 });
+  });
+
   it("a resent attempt id is idempotent for its owner and a conflict for anyone else", async () => {
     const body = { id: "attempt-retry-01", courseId: "sat-math", assessmentId: "U1", form: "A-2", mode: "standard", score: 8, total: 10, items: [] };
     const ben = await login(v2Worker, "ben@example.test");

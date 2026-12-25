@@ -5,6 +5,7 @@
  */
 import { useState } from "preact/hooks";
 import type { ErrorAuditTag, GradeResult, ProblemObject } from "@vdm/contracts";
+import { scoreText } from "../../exam/score-text.ts";
 import { gradeItem } from "../../items/grade.ts";
 import { AnswerKey } from "../../items/parts.tsx";
 import { ITEM_RENDERERS } from "../../items/renderers.tsx";
@@ -23,6 +24,8 @@ export interface SubmittedInfo {
   ok: boolean;
   /** Misconception tag, or "needs_format". */
   tag: string;
+  /** Partial credit on a proof. */
+  credit?: number;
   ms: number;
   err: ErrorAuditTag | "";
 }
@@ -46,7 +49,7 @@ export function ReviewItem(props: {
       {renderer.renderInteractive({
         problem: p,
         // Once revealed, "Your answer" marks the one from the test, not a later try.
-        value: revealed && s && p.choices ? s.answer : retry,
+        value: revealed && s && (p.choices || p.proof) ? s.answer : retry,
         onChange: (v) => {
           setRetry(v);
           setRetryResult(null);
@@ -72,12 +75,16 @@ export function ReviewItem(props: {
           {s ? (
             <div class="card-subtle stack-xs">
               <div class="row-wrap">
-                <span class={`pill ${s.ok ? "pill-teal" : "pill-crimson"}`}>{s.ok ? "Correct" : s.answer.trim() ? "Missed" : "Left blank"}</span>
+                <span class={`pill ${s.ok ? "pill-teal" : "pill-crimson"}`}>{s.ok ? "Correct" : s.credit ? `Partly right: ${scoreText(s.credit)} of the credit` : s.answer.trim() ? "Missed" : "Left blank"}</span>
                 <span class="muted">{Math.round(s.ms / 1000)}s on this question</span>
               </div>
-              <span>
-                Your answer: <span data-testid="review-answer">{s.answer.trim() ? s.answer : "(blank)"}</span>
-              </span>
+              {/* A proof is shown line by line in the question itself. */}
+              {p.proof && s.answer.trim() ? null : (
+                <span>
+                  Your answer: <span data-testid="review-answer">{s.answer.trim() ? s.answer : "(blank)"}</span>
+                </span>
+              )}
+              {p.proof && !s.ok && s.answer.trim() ? <RichText text={gradeItem(p, s.answer).feedback.replace(/ This does not count as a miss\./, "")} /> : null}
               {s.tag === "needs_format" ? (
                 <span class="muted">
                   {s.ok ? "Right value; next time write it in the requested form." : "Right value, but not in the finished form the question asks for. " + (gradeItem(p, s.answer).status === "needs_format" ? gradeItem(p, s.answer).feedback : "")}

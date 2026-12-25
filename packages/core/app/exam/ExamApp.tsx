@@ -4,6 +4,7 @@
  * `state.inProgress`, so a reload resumes the same form. Submitting writes one attempt row (sync outbox),
  * a local review record, cold reps / Recovery / Test-Out effects, and a Test event.
  */
+import { scoreText } from "../../exam/score-text.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { AttemptMode, CourseModule, UnitAccess } from "@vdm/contracts";
 import { answerFormatIssue } from "../../items/grade.ts";
@@ -524,7 +525,7 @@ function Results(props: { spec: ExamSpec; record: TestRecord; module: CourseModu
       <ToolBar resolved={{ tools: [], showTips: false, isAssessment: true }} />
       <h2 style={{ margin: 0 }}>{spec.title}: Results</h2>
       <p style={{ margin: 0 }} data-testid="exam-score">
-        Score: {record.score} / {record.total} ({pct}%)
+        Score: {scoreText(record.score)} / {record.total} ({pct}%)
       </p>
       <ReviewScore record={record} />
       {record.scaledScore !== null ? (

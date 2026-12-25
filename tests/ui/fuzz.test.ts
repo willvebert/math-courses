@@ -85,7 +85,8 @@ describe("item-type coverage across the mocks", () => {
         }
       }
     }
-    expect([...types].sort()).toEqual(Object.keys(ITEM_RENDERERS).sort());
+    // No mock course has a proof skill. Proofs are covered by tests/geometry/ and tests/ui/proof-builder.test.tsx.
+    expect([...types].sort()).toEqual(Object.keys(ITEM_RENDERERS).filter((t) => t !== "proof_builder").sort());
     expect([...visuals].sort()).toEqual(["coord-plane", "number-line", "table"]);
     expect([...features].sort()).toEqual(["faded", "misconception", "scaffold"]);
   });

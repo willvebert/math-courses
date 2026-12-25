@@ -143,6 +143,7 @@ export function InlineCheck(props: InlineCheckProps) {
         reveal: correct || solution,
         result,
         fadeRep: completed,
+        showLineCount: true,
         ...(props.mathLoader ? { mathLoader: props.mathLoader } : {})
       })}
       <HintList hints={hints} shown={hintsShown} />

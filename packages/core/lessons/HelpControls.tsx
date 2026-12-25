@@ -31,9 +31,12 @@ export function SolutionPanel(props: { problem: ProblemObject }) {
           <RichText as="div" class="muted" text={s.annotation} />
         </div>
       ))}
-      <div>
-        Answer: <AnswerKey problem={props.problem} />
-      </div>
+      {/* A proof's answer is a whole table, already shown with the question. */}
+      {props.problem.proof ? null : (
+        <div>
+          Answer: <AnswerKey problem={props.problem} />
+        </div>
+      )}
     </div>
   );
 }

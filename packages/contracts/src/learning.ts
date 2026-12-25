@@ -34,7 +34,9 @@ export const SkillProgressSchema = z.object({
   /** Remaining Test-Out cold checks (Daily Warm-Up sessions) before the skill must be verified. */
   pendingColdChecks: z.number().int().min(0).default(0),
   /** True while a Test-Out/spiral miss requires Recovery-style review reps. */
-  needsReview: z.boolean().default(false)
+  needsReview: z.boolean().default(false),
+  /** Set once the student has built a whole proof in this skill; practice then stops showing the line count. */
+  proofBuilt: z.literal(true).optional()
 });
 export type SkillProgress = z.infer<typeof SkillProgressSchema>;
 

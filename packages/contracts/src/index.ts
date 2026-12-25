@@ -1,6 +1,7 @@
 export * from "./common.ts";
 export * from "./site-config.ts";
 export * from "./visual.ts";
+export * from "./proof.ts";
 export * from "./problem.ts";
 export * from "./lesson.ts";
 export * from "./assessment.ts";

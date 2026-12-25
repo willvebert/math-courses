@@ -51,6 +51,7 @@ export function mergeSkill(a: SkillProgress | undefined, b: SkillProgress | unde
     bestStreak: Math.max(a.bestStreak, b.bestStreak, a.streak, b.streak),
     lastSeen: Math.max(n(a.lastSeen), n(b.lastSeen)) || null,
     lessonDone: a.lessonDone || b.lessonDone,
+    ...(a.proofBuilt || b.proofBuilt ? { proofBuilt: true } : {}),
     misconceptions
   });
 }

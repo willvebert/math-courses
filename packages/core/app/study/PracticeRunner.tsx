@@ -8,7 +8,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { CourseModule, GradeResult, ProblemObject } from "@vdm/contracts";
-import { isRecoveryComplete, type QueueItem, type RepContext } from "@vdm/math-kernel";
+import { isRecoveryComplete, proofInWords, type QueueItem, type RepContext } from "@vdm/math-kernel";
 import { gradeItem } from "../../items/grade.ts";
 import { ITEM_RENDERERS } from "../../items/renderers.tsx";
 import { HelpButtons, HintList, SolutionPanel } from "../../lessons/HelpControls.tsx";
@@ -100,6 +100,8 @@ export function PracticeRunner(props: PracticeRunnerProps) {
   const [solution, setSolution] = useState(false);
   /** Opened a word-problem step that shows the equation, before the first answer. */
   const [equationSeen, setEquationSeen] = useState(false);
+  /** Proofs show their line count until the student has built one in that skill. Fixed when the question loads. */
+  const [lineCount, setLineCount] = useState(false);
   const [eliminated, setEliminated] = useState<Set<string>>(new Set());
   const [showRefresher, setShowRefresher] = useState(false);
   /** Set on the answer that makes the practiced skill Proficient Today, until the student moves on. */
@@ -167,6 +169,7 @@ export function PracticeRunner(props: PracticeRunnerProps) {
         finishSession();
         return;
       }
+      setLineCount(!!next.problem.proof && !sync.state().skills[next.problem.skillId]?.proofBuilt);
       setSlot(next);
     } catch {
       setSlot(null);
@@ -265,7 +268,8 @@ export function PracticeRunner(props: PracticeRunnerProps) {
         assisted,
         context: slot!.context,
         now: now(),
-        misconceptionTag: r.misconceptionTag ?? null
+        misconceptionTag: r.misconceptionTag ?? null,
+        proof: !!p.proof
       });
       const nextState = outcome.state;
       if (config.features?.timingLadder) {
@@ -390,6 +394,7 @@ export function PracticeRunner(props: PracticeRunnerProps) {
           else next.add(id);
           setEliminated(next);
         },
+        showLineCount: lineCount,
         ...(props.mathLoader ? { mathLoader: props.mathLoader } : {})
       })}
 
@@ -476,8 +481,8 @@ export function PracticeRunner(props: PracticeRunnerProps) {
         problem={p}
         surface="study"
         device="Desktop"
-        studentInput={value}
-        expectedAnswer={counted || solution ? p.answer.canonical : ""}
+        studentInput={p.proof ? proofInWords(p.proof, value) : value}
+        expectedAnswer={!(counted || solution) ? "" : p.proof ? proofInWords(p.proof, p.answer.canonical) : p.answer.canonical}
       />
       <Shortcuts root={root} store={store} hints />
     </div>

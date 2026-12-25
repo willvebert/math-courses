@@ -2,6 +2,7 @@
  * Study Desk: unit map sidebar + Today's Session (tutor note, Recovery, Warm-Up, Lesson, Practice, phone QR,
  * Personal Watch-Outs), the 7-part Lesson, and Practice. Assessments open the exam route (checkpoint 2D).
  */
+import { scoreText } from "../../exam/score-text.ts";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { AssessmentConfig, CourseConfig, CourseModule, FormulaDeckEntry, Lesson, TestDayCard } from "@vdm/contracts";
 import { buildWarmUpQueue, hashSeed, isRecoveryComplete, type QueueItem } from "@vdm/math-kernel";
@@ -540,7 +541,7 @@ function TodayTab(
           {records.map((r) => (
             <div key={r.id} class="row-between">
               <span>
-                {r.title} · Form {r.form} · {r.score}/{r.total} ({Math.round(r.pct * 100)}%)
+                {r.title} · Form {r.form} · {scoreText(r.score)}/{r.total} ({Math.round(r.pct * 100)}%)
                 {r.passed === true ? " · Passed" : r.passed === false ? (r.mode === "challenge" ? " · Test-Out not passed" : " · Not passed yet") : ""}
               </span>
               <a class="btn btn-ghost btn-sm" href={routePath({ name: "review", courseId: config.id, attemptId: r.id })} onClick={onLinkClick}>

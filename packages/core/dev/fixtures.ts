@@ -4,6 +4,7 @@
  */
 import { LessonSchema, ProblemObjectSchema, type CourseEngine, type DesmosGuide, type Lesson, type ProblemObject, type ReferenceSheet } from "@vdm/contracts";
 import { createRng } from "@vdm/math-kernel";
+import { SAMPLE_PROOF } from "./geometry-samples.ts";
 
 const base = {
   conceptId: "alg.linear.one_step",
@@ -136,6 +137,7 @@ export const FIXTURES: Record<string, ProblemObject> = {
     answer: { type: "text", canonical: "" }
   }),
   step_check: { ...fadedProblem(6), itemType: "step_check" },
+  proof_builder: SAMPLE_PROOF,
   sat_spr: ProblemObjectSchema.parse({
     ...base,
     id: "F-SPR:7",

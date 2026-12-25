@@ -49,7 +49,8 @@ const EXTRAS: Record<AnswerType, Key[]> = {
   list: [COMMA, FRAC, SQRT, X],
   choice: [],
   multi_select: [],
-  text: []
+  text: [],
+  proof: []
 };
 
 /** MathLive renders these answer types; the rest use a plain text field (faster to type, Bluebook-like SPR). */

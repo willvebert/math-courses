@@ -2,6 +2,7 @@
 import type { GradeResult, ProblemObject, Stimulus } from "@vdm/contracts";
 import { RichText, TeX } from "../render/RichMath.tsx";
 import { Visual } from "../visuals/Visual.tsx";
+import { ProofAnswer } from "./ProofBuilder.tsx";
 
 export function ItemPrompt(props: { problem: ProblemObject }) {
   const p = props.problem;
@@ -73,6 +74,7 @@ export function Feedback(props: { result: GradeResult | null | undefined }) {
 /** Key shown on reveal / answer-key print: KaTeX when the item has `answer.latex`, otherwise text. */
 export function AnswerKey(props: { problem: ProblemObject }) {
   const p = props.problem;
+  if (p.proof) return <ProofAnswer problem={p} />;
   if (p.choices) {
     const i = p.choices.findIndex((c) => c.isCorrect);
     return <span>{String.fromCharCode(65 + i)}</span>;

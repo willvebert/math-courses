@@ -42,16 +42,19 @@ export interface TestRecord {
   frq: Record<string, string>;
 }
 
+/** Right answers plus partial credit on proofs. */
+const earned = (items: readonly AttemptItem[]): number => Math.round(items.reduce((n, i) => n + (i.ok ? 1 : (i.cr ?? 0)), 0) * 1000) / 1000;
+
 /** Review questions from earlier units on a unit check: reported beside the score, never part of it. Null when there are none. */
 export function reviewScore(record: Pick<TestRecord, "items">): { score: number; total: number } | null {
   const items = record.items.filter((i) => i.sp);
-  return items.length > 0 ? { score: items.filter((i) => i.ok).length, total: items.length } : null;
+  return items.length > 0 ? { score: earned(items), total: items.length } : null;
 }
 
 /** Stretch questions on a unit check that scores core skills only, reported the same way. */
 export function stretchScore(record: Pick<TestRecord, "items">): { score: number; total: number } | null {
   const items = record.items.filter((i) => i.tr === "s" && !i.sp);
-  return items.length > 0 ? { score: items.filter((i) => i.ok).length, total: items.length } : null;
+  return items.length > 0 ? { score: earned(items), total: items.length } : null;
 }
 
 function isRecord(v: unknown): v is TestRecord {

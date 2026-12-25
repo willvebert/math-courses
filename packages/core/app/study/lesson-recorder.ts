@@ -10,7 +10,7 @@ export function lessonRecorder(config: CourseConfig, sync: CourseSync, skillId: 
       if (o.result.status === "invalid" || o.result.status === "needs_format") return;
       let delta: ReturnType<typeof applyRep>["conceptDelta"] = null;
       sync.update((s) => {
-        const r = applyRep(s, config, { skillId: o.problem.skillId, status: o.result.status, assisted: o.assisted, context: "lesson_check", now: now(), misconceptionTag: o.result.misconceptionTag ?? null });
+        const r = applyRep(s, config, { skillId: o.problem.skillId, status: o.result.status, assisted: o.assisted, context: "lesson_check", proof: !!o.problem.proof, now: now(), misconceptionTag: o.result.misconceptionTag ?? null });
         delta = r.conceptDelta;
         return r.state;
       });

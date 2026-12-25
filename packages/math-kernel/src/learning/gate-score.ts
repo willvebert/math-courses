@@ -4,7 +4,7 @@
  */
 import type { AttemptItem } from "@vdm/contracts";
 
-export type GateItem = Pick<AttemptItem, "ok"> & Partial<Pick<AttemptItem, "sp" | "tr">>;
+export type GateItem = Pick<AttemptItem, "ok"> & Partial<Pick<AttemptItem, "sp" | "tr" | "cr">>;
 
 export interface GateScore {
   score: number;
@@ -27,10 +27,10 @@ export function gateScore(items: readonly GateItem[]): GateScore {
   for (const it of items) {
     if (isGateItem(it)) {
       total += 1;
-      if (it.ok) score += 1;
+      score += it.ok ? 1 : (it.cr ?? 0);
     } else {
       exTotal += 1;
-      if (it.ok) exScore += 1;
+      exScore += it.ok ? 1 : (it.cr ?? 0);
     }
   }
   return { score, total, pct: total === 0 ? 0 : Math.round((score / total) * 10000) / 10000, excluded: { score: exScore, total: exTotal } };

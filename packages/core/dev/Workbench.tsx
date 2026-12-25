@@ -4,15 +4,21 @@
  */
 import { useState } from "preact/hooks";
 import type { GradeResult, ProblemObject } from "@vdm/contracts";
-import { gradeItem } from "../items/grade.ts";
+import { scoreText } from "../exam/score-text.ts";
+import { gradeItem, testCredit } from "../items/grade.ts";
 import { ITEM_RENDERERS } from "../items/renderers.tsx";
 import { LessonView } from "../lessons/LessonView.tsx";
 import { resolveTools } from "../tools/resolve.ts";
 import { ToolBar, ToolsProvider } from "../tools/Tools.tsx";
 import { FIXTURES, GUIDES, LESSON, REFERENCE, stubEngine } from "./fixtures.ts";
+import { SAMPLE_FIGURES } from "./geometry-samples.ts";
 import { SkillBench } from "./SkillBench.tsx";
+import { geoFigure } from "../visuals/geo-figure.ts";
+import { solid3d } from "../visuals/plane-solid.ts";
+import { CustomVisualsContext, Visual } from "../visuals/Visual.tsx";
 import { useServices } from "../app/services.tsx";
 
+const VISUALS = { "geo-figure": geoFigure, "sat-solid-3d": solid3d };
 const CONFIG = { defaultTools: [], desmosGuides: GUIDES };
 
 function ItemCard(props: { problem: ProblemObject; keypad: boolean }) {
@@ -22,6 +28,8 @@ function ItemCard(props: { problem: ProblemObject; keypad: boolean }) {
   const [result, setResult] = useState<GradeResult | null>(null);
   const [struck, setStruck] = useState<Set<string>>(new Set());
   const [key, setKey] = useState(false);
+  const [lineCount, setLineCount] = useState(false);
+  const [locked, setLocked] = useState(false);
   const check = () => r.autoGraded && setResult(gradeItem(p, value));
   return (
     <section class="card stack-sm" data-fixture={p.itemType}>
@@ -40,7 +48,7 @@ function ItemCard(props: { problem: ProblemObject; keypad: boolean }) {
             },
             onSubmit: check,
             result,
-            reveal: result?.status === "correct",
+            reveal: locked || result?.status === "correct",
             eliminated: struck,
             onToggleEliminate: (id) => {
               const next = new Set(struck);
@@ -48,12 +56,26 @@ function ItemCard(props: { problem: ProblemObject; keypad: boolean }) {
               else next.add(id);
               setStruck(next);
             },
-            showKeypad: props.keypad
+            showKeypad: props.keypad,
+            locked,
+            showLineCount: lineCount
           })}
           <div class="row-wrap">
             <button type="button" class="btn btn-primary btn-sm" disabled={!r.autoGraded} onClick={check}>
               Check
             </button>
+            {p.proof ? (
+              <>
+                <label class="checkbox-row">
+                  <input type="checkbox" checked={lineCount} onChange={() => setLineCount(!lineCount)} />
+                  <span>Line count (early practice)</span>
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" checked={locked} onChange={() => setLocked(!locked)} />
+                  <span>Test review{locked ? `: credit ${scoreText(testCredit(p, value))}` : ""}</span>
+                </label>
+              </>
+            ) : null}
           </div>
         </div>
         <div class="print-sheet stack-xs">
@@ -81,9 +103,21 @@ export default function Workbench() {
             <span>Show keypads</span>
           </label>
         </div>
-        {Object.values(FIXTURES).map((p) => (
-          <ItemCard key={p.id} problem={p} keypad={keypad} />
-        ))}
+        <CustomVisualsContext.Provider value={VISUALS}>
+          {Object.values(FIXTURES).map((p) => (
+            <ItemCard key={p.id} problem={p} keypad={keypad} />
+          ))}
+          <section class="workbench-grid" data-testid="sample-figures">
+            {SAMPLE_FIGURES.map((f) => (
+              <figure key={f.title} class="card" style={{ margin: 0 }}>
+                <figcaption>
+                  <strong>{f.title}</strong>
+                </figcaption>
+                <Visual spec={f.spec} />
+              </figure>
+            ))}
+          </section>
+        </CustomVisualsContext.Provider>
         <section class="card">
           <LessonView lesson={LESSON} courseId="workbench" engine={stubEngine} />
         </section>
