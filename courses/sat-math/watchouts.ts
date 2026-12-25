@@ -1,6 +1,6 @@
 /**
- * Student-facing names for the 64 synced `misconceptionTag`s and the 8 prerequisite refresher cards.
- * Source: `docs/v2/vdm-sat-math-v2-specs/03` §2–3 (SAT v2.0.5). Every tag the engine emits must be a key here.
+ * Student-facing names for the 106 synced `misconceptionTag`s and the 8 prerequisite refresher cards.
+ * Source: `docs/v2/vdm-sat-math-v2-specs/03` §2–3 (SAT v2.0.5) for the first 64; the other 42 name mistakes the spec left untagged. Every tag the engine emits must be a key here.
  * Rich text (KaTeX `$...$`) is rendered through `renderRichText()`; never inject as HTML.
  */
 
@@ -69,6 +69,49 @@ export const WATCHOUT_LABELS = {
   desmos_time_sink_m1: "If you don't know what to type and what to read in 2 seconds, stop — on Module 1, direct algebra or Vieta often beats graphing by 45+ seconds.",
   sat_spr_no_symbols: "Bluebook SPR boxes accept only digits, `.`, `/`, and a leading `-` — never type `$`, `%`, commas, or spaces.",
   sat_spr_too_long: "An SPR answer can be at most 5 characters (6 with a leading `-`) — use a fraction or a rounded/truncated decimal that fits the box.",
+  /* Added 2026-12-25 so that every wrong choice names its mistake. */
+  blank_left_no_penalty: "There is no penalty for a wrong answer on the SAT, so never leave a question blank — enter your best guess.",
+  unanswered_questions_first: "Spend your time on the questions you have not answered yet — go back over finished ones only when time is left.",
+  module_routing_missed: "Your Module 1 results decide whether Module 2 is the easier or the harder one, so accuracy in Module 1 matters most.",
+  strategy_method_mismatch: "Choose your first move from what the question asks, the numbers it gives and the time you have left.",
+  inverse_operation_mixup: "Undo each operation with its opposite: undo $+$ with $-$, and undo $\\times$ with $\\div$. Undo the outermost operation first.",
+  partial_term_operation: "When you multiply or divide both sides, do it to *every* term, and use the *whole* factor.",
+  equation_sign_slip: "Track every sign when you solve: moving a term to the other side, or dividing by a negative number, changes its sign.",
+  substitution_slip: "Put the value into *every* term, work out powers and products first, and then add: $3x + 5$ at $x = 4$ is $3(4) + 5 = 17$.",
+  not_set_to_zero_first: "Move every term to one side before you read $a$, $b$ and $c$ from a quadratic equation.",
+  elimination_scaling_slip: "To eliminate a variable, multiply *every* term of an equation, including the right side, and then add or subtract whole equations.",
+  one_condition_only: "Use *every* condition in the question — an answer that fits only one equation, inequality or fact is not enough.",
+  shaded_side_flip: "$y > mx + b$ is the region *above* the line, and $y < mx + b$ is the region *below* it — test a point to check.",
+  increase_decrease_flip: "Check the direction of the change: a positive rate or a factor above 1 is an increase, and a negative rate or a factor below 1 is a decrease.",
+  wrong_point_read: "A graph has several important points: intercepts, the vertex, and where two graphs cross. Read the one the question asks for.",
+  graph_length_slip: "A length on a graph is the distance between two points, $\\lvert a - b \\rvert$. Keep the base, half the base and the height separate.",
+  midpoint_not_halved: "A midpoint is an average: add the two coordinates, and then divide by 2.",
+  factoring_slip: "Check factoring by multiplying back: $(x + p)(x + q) = x^2 + (p + q)x + pq$. Cancel only a factor that the top and bottom share.",
+  binomial_cross_terms: "In $(ax + b)(cx + d)$, two products give an $x$ term. Find both and add them: $adx + bcx$.",
+  polynomial_division_slip: "Divide by the *whole* divisor, subtract each product, and write what is left over the same divisor.",
+  complete_square_unbalanced: "To complete the square, square *half* the $x$-coefficient, and keep the equation balanced: subtract what you added, or add it to the other side too.",
+  leading_coefficient_missed: "The vertex or zeros alone do not fix a parabola — use one more point to find $a$, and check which way the graph opens.",
+  table_row_unchecked: "An equation for a table must match *every* row, not just one.",
+  model_type_mixup: "Equal differences mean linear, equal ratios mean exponential, and a quadratic has neither — check which one fits before you choose a model.",
+  exponent_on_coefficient: "In $a \\cdot b^t$, the exponent belongs only to the base $b$. The starting value $a$ stays in front.",
+  asymptote_is_shift: "The horizontal asymptote of $a \\cdot b^x + c$ is $y = c$, because the exponential term shrinks toward 0.",
+  shift_inside_vs_outside: "A number added *inside* $f(\\ )$ changes only $x$. A number added *outside* changes only $y$, in the direction its sign shows.",
+  reflection_axis_swap: "$-f(x)$ changes the sign of $y$ (a flip over the $x$-axis), and $f(-x)$ changes the sign of $x$ (a flip over the $y$-axis).",
+  sd_not_spread: "Standard deviation measures how far the values are from their mean — not how large the values are.",
+  box_plot_misread: "In a box plot, the line inside the box is the median, and the range goes from the end of one whisker to the end of the other.",
+  grouped_data_bounds: "In a grouped table, each value can be anywhere in its interval. For the greatest mean, use the greatest value each interval *includes*.",
+  extreme_value_not_pushed: "To make one value as large as possible, make every other value as small as the conditions allow.",
+  mean_total_missed: "Work from the total: mean times the number of values. The mean is not always halfway between the least and greatest values.",
+  random_sample_too_narrow: "A *random* sample tells you about the whole population it was drawn from, not only the people who answered.",
+  pythagorean_setup_slip: "In a right triangle, square the legs, add, and take the square root: $c = \\sqrt{a^2 + b^2}$. The hypotenuse is the longest side.",
+  special_triangle_ratio_swap: "The sides are $x$, $x\\sqrt{3}$, $2x$ in a $30^\\circ$-$60^\\circ$-$90^\\circ$ triangle, and $x$, $x$, $x\\sqrt{2}$ in a $45^\\circ$-$45^\\circ$-$90^\\circ$ triangle.",
+  special_angle_value_mixup: "Sine rises from $0^\\circ$ to $90^\\circ$: $0, \\frac{1}{2}, \\frac{\\sqrt{2}}{2}, \\frac{\\sqrt{3}}{2}, 1$ at $0^\\circ, 30^\\circ, 45^\\circ, 60^\\circ, 90^\\circ$. Cosine runs the other way.",
+  deg_rad_conversion_slip: "$180^\\circ = \\pi$ radians: multiply degrees by $\\frac{\\pi}{180}$, and multiply radians by $\\frac{180}{\\pi}$.",
+  minor_major_arc_mixup: "An angle or arc and the rest of the circle add to $360^\\circ$. Check which of the two the question means.",
+  circle_formula_mixup: "Circumference is $2\\pi r$ and area is $\\pi r^2$. An arc or a sector is $\\frac{\\theta}{360}$ of those.",
+  tangent_condition_missed: "A tangent line touches a circle at exactly one point, and its distance from the center equals the radius.",
+  area_formula_slip: "Triangle: $\\frac{1}{2}bh$. Trapezoid: $\\frac{1}{2}(b_1 + b_2)h$. Keep the $\\frac{1}{2}$, and use the height that is perpendicular to the base.",
+  figure_pieces_miscounted: "Split a figure into simple shapes, and count every side or piece exactly once.",
 } as const;
 
 export type WatchoutTag = keyof typeof WATCHOUT_LABELS;

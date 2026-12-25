@@ -99,11 +99,13 @@ function auditProblemQuality(prob: ProblemObject, where: string, errors: string[
 const ALGEBRA1_SKILLS_FOR_HINTS = config.units.flatMap((u) => u.skills.map((k) => k.id));
 
 describe("Algebra 1 v2 config & curriculum", () => {
-  it("gives every practice question a second hint, and never the same hint twice", () => {
+  it("gives every question a second hint on both surfaces, and never the same hint twice", () => {
     for (const skill of ALGEBRA1_SKILLS_FOR_HINTS) for (let seed = 1; seed <= 200; seed++) {
-      const { hints } = engine.generate(skill, seed, { surface: "study" });
-      expect(new Set(hints).size, `${skill} seed ${seed}`).toBe(hints.length);
-      expect(hints.length, `${skill} seed ${seed}`).toBeGreaterThanOrEqual(2);
+      for (const surface of ["study", "drill"] as const) {
+        const { hints } = engine.generate(skill, seed, { surface });
+        expect(new Set(hints).size, `${skill} seed ${seed} ${surface}`).toBe(hints.length);
+        expect(hints.length, `${skill} seed ${seed} ${surface}`).toBeGreaterThanOrEqual(2);
+      }
     }
   });
 

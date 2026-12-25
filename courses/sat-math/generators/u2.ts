@@ -132,10 +132,10 @@ export const u2s2: SkillGen = {
           answer: String(key),
           choices: numeric(R(key), [
             [askFirst ? c0 : a0, "wrong_target_quantity", "That is the other quantity; re-read what the question asks."],
-            [Math.round(T / 2), null, "The counts are not equal."],
-            [key + 2, null, "Check both equations."],
-            [key - 3, null, "Check both equations."],
-            [key + 5, null, "Check both equations."]
+            [Math.round(T / 2), "+one_condition_only", `Equal counts would match the ${T} items, but not the $\\$${Rv}$.`],
+            [Math.round(Rv / (pa + pc)), "+one_condition_only", `This assumes equal counts and uses only the $\\$${Rv}$. The counts must also add to ${T}.`],
+            [Math.round(Rv / (askFirst ? pa : pc)), "+one_condition_only", `This treats all $\\$${Rv}$ as money from ${askFirst ? s.a : s.c}.`],
+            [Math.abs(a0 - c0), "+wrong_target_quantity", "That is the difference between the two counts."]
           ]),
           steps,
           fadedSteps: faded(steps),
@@ -166,7 +166,7 @@ export const u2s2: SkillGen = {
         variant: "first",
         band: 3,
         answer: "24",
-        choices: numeric(R(24), [[16, "wrong_target_quantity", "That is the child count."], [20, null, "The counts are not equal."], [31, null, "Check both equations."], [28, null, "Check both equations."]]),
+        choices: numeric(R(24), [[16, "wrong_target_quantity", "That is the child count."], [20, "+one_condition_only", "Equal counts would match the 40 items, but not the $\\$368$."], [31, "+one_condition_only", "This treats all $\\$368$ as money from adult tickets."], [8, "+wrong_target_quantity", "That is the difference between the two counts."]]),
         steps: [
           st("Let $a$ be the adult tickets and $c$ the child tickets.", "a + c = 40,\\quad 12a + 5c = 368"),
           st("Multiply the first equation by 5, and subtract it from the second.", "12a - 5a = 368 - 5(40) \\Rightarrow 7a = 168"),
@@ -302,8 +302,8 @@ export const u2s4: SkillGen = {
         wrong: [
           { latex: pt(bd), tag: "dashed_boundary_included", fb: `Exactly ${N} items is not "more than ${N}".` },
           { latex: pt(ob), tag: "word_at_least_vs_at_most", fb: `That spends more than $\\$${B}$.` },
-          { latex: pt(tf), tag: null, fb: "That buys too few items." },
-          { latex: pt(rng.pick(overBudget)), tag: null, fb: "Check the budget and the count." }
+          { latex: pt(tf), tag: "+one_condition_only", fb: "That stays within the budget, but it buys too few items." },
+          { latex: pt(rng.pick(overBudget)), tag: "+one_condition_only", fb: "That buys enough items, but it goes over the budget." }
         ]
       },
       steps,
@@ -418,7 +418,7 @@ export const u2s5: SkillGen = {
       answer: key,
       choices: {
         key: { label: key },
-        wrong: pool.map((label) => ({ label, tag: label === GRAPH && kind === "add" ? "desmos_time_sink_m1" : null, fb: "A faster guaranteed path exists for this system." }))
+        wrong: pool.map((label) => ({ label, tag: label === GRAPH && kind === "add" ? "desmos_time_sink_m1" : "+strategy_method_mismatch", fb: "A faster guaranteed path exists for this system." }))
       },
       steps: [
         ...why,

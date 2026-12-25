@@ -28,9 +28,9 @@ export const u0s1: SkillGen = {
           key: { label: PACE_KEY.stuck as string },
           wrong: [
             { label: "Keep working until you solve it, however long it takes.", tag: "desmos_time_sink_m1", fb: "A long stall costs you easier questions later in the module." },
-            { label: "Leave it blank and never come back to it.", tag: null, fb: "There is no penalty for a wrong answer, so never leave a question blank." },
+            { label: "Leave it blank and never come back to it.", tag: "+blank_left_no_penalty", fb: "There is no penalty for a wrong answer, so never leave a question blank." },
             { label: "Spend the rest of the module re-checking this question.", tag: "desmos_time_sink_m1", fb: "Bank the points you can reach first." },
-            { label: "Restart the module from question 1 to save time.", tag: null, fb: "Restarting wastes the time you already spent." }
+            { label: "Restart the module from question 1 to save time.", tag: "+unanswered_questions_first", fb: "Restarting wastes the time you already spent." }
           ]
         },
         steps: [
@@ -52,10 +52,10 @@ export const u0s1: SkillGen = {
         choices: {
           key: { label: PACE_KEY.eliminate as string },
           wrong: [
-            { label: "Leave it blank because you are not sure.", tag: null, fb: "A blank guarantees zero credit; a guess has a 50% chance." },
+            { label: "Leave it blank because you are not sure.", tag: "+blank_left_no_penalty", fb: "A blank guarantees zero credit; a guess has a 50% chance." },
             { label: "Spend the remaining time trying to work out the full solution.", tag: "desmos_time_sink_m1", fb: "With that little time, a quick guess is the better use." },
-            { label: "Change an earlier answer instead.", tag: null, fb: "Unchanged answers keep their credit; use the time on this one." },
-            { label: "Click through the remaining questions without answering.", tag: null, fb: "Answer first, then move on." }
+            { label: "Change an earlier answer instead.", tag: "+unanswered_questions_first", fb: "Unchanged answers keep their credit; use the time on this one." },
+            { label: "Click through the remaining questions without answering.", tag: "+blank_left_no_penalty", fb: "A blank never earns credit. Answer first, then move on." }
           ]
         },
         steps: [
@@ -75,10 +75,10 @@ export const u0s1: SkillGen = {
       choices: {
         key: { label: PACE_KEY.routing as string },
         wrong: [
-          { label: "Module 2, because it is always worth more points.", tag: null, fb: "Module 2 difficulty depends on Module 1." },
-          { label: "Both are identical, so pace them the same way.", tag: null, fb: "Module 1 routes you; accuracy there matters most." },
+          { label: "Module 2, because it is always worth more points.", tag: "+module_routing_missed", fb: "Module 2 difficulty depends on Module 1." },
+          { label: "Both are identical, so pace them the same way.", tag: "+module_routing_missed", fb: "Module 1 routes you; accuracy there matters most." },
           { label: "Neither, because Desmos does the work.", tag: "desmos_time_sink_m1", fb: "Desmos helps only when you know what to type and read." },
-          { label: "Module 2, because you cannot go back to Module 1.", tag: null, fb: "That is true, but it is why Module 1 accuracy matters." }
+          { label: "Module 2, because you cannot go back to Module 1.", tag: "+module_routing_missed", fb: "That is true, but it is why Module 1 accuracy matters." }
         ]
       },
       steps: [
@@ -230,14 +230,27 @@ export const u0s3: SkillGen = {
       band: twist ? 3 : 2,
       answer: String(asked),
       choices: numeric(R(asked), [
-        [x, twist ? "wrong_target_quantity" : null, twist ? "That is $x$; the question asks for the expression." : "Substitute your choice back to check."],
-        [asked + 1, null, "Check by substituting."],
-        [asked - 2, null, "Check by substituting."],
-        [asked + k, null, "Check by substituting."],
-        [asked + 3, null, "Check by substituting."],
-        [asked - 1, null, "Check by substituting."],
-        [asked + 2, null, "Check by substituting."],
-        [asked - 3, null, "Check by substituting."]
+        ...(twist
+          ? ([
+              [x, "wrong_target_quantity", "That is $x$; the question asks for the expression."],
+              [c, "+wrong_target_quantity", `That is the value of $${lin(a, b)}$. The question asks for $${lin(k, m)}$.`],
+              [k * x, "+substitution_slip", `That is $${k}x$. Now ${m < 0 ? `subtract ${-m}` : `add ${m}`}.`],
+              [k * (x + m), "+substitution_slip", `Multiply $x$ by ${k} first. The ${Math.abs(m)} is not multiplied by ${k}.`],
+              [k * x - m, "+equation_sign_slip", `The expression ${m < 0 ? `subtracts ${-m}` : `adds ${m}`}. This does the opposite.`],
+              [k + x + m, "+substitution_slip", `$${k}x$ means ${k} times $x$, not ${k} plus $x$.`]
+            ] as Array<[number, string, string]>)
+          : ([
+              [a * x, "+inverse_operation_mixup", `That is $${a}x$. Divide by ${a} to finish.`],
+              [a * x - a, "+inverse_operation_mixup", `$x$ is multiplied by ${a}, so divide by ${a}. Do not subtract it.`],
+              [a * x + a, "+inverse_operation_mixup", `$x$ is multiplied by ${a}, so divide by ${a}. Do not add it.`],
+              [a * a * x, "+inverse_operation_mixup", `$x$ is multiplied by ${a}, so divide by ${a}. Do not multiply again.`],
+              ...(b === 0 ? [] : [
+                [-x, "+equation_sign_slip", `Check the signs. Substitute this into $${lin(a, b)}$ and see whether you get ${c}.`],
+                [-a * x, "+equation_sign_slip", `The sign is reversed, and you still need to divide by ${a}.`],
+                ...(b % a === 0 ? [[c / a - b, "+partial_term_operation", `When you divide by ${a}, divide every term, including the ${Math.abs(b)}.`]] : []),
+                ...((2 * b) % a === 0 ? [[(c + b) / a, "+inverse_operation_mixup", `${undo(b)} first. This does the opposite.`]] : [])
+              ])
+            ] as Array<[number, string, string]>))
       ]),
       steps: [
         ...(b === 0 ? [] : [st(`${undo(b)}.`, `${a}x = ${c} ${sg(-b)} = ${a * x}`)]),
@@ -268,11 +281,37 @@ export const u0s4: SkillGen = {
   make(rng) {
     const variant = rng.pick(["intersect", "intersect", "swap", "hole"] as const);
     if (variant === "intersect") {
-      const [x0, y0] = [rng.int(-6, 8), rng.int(-6, 8)];
-      const [a, c] = pickDistinct(rng, -4, 5, 2).filter((v) => v !== 0).length >= 2 ? (pickDistinct(rng, -4, 5, 2) as [number, number]) : ([1, -2] as [number, number]);
-      const aa = a === c ? a + 1 : a;
-      const b = y0 - aa * x0;
-      const d = y0 - c * x0;
+      type Slip = [number, string, string];
+      /** The two lines through `(x0, y0)`, and the slips that lead to each wrong choice. */
+      const draw = () => {
+        const [x0, y0] = [rng.int(-6, 8), rng.int(-6, 8)];
+        const [a, c] = pickDistinct(rng, -4, 5, 2).filter((v) => v !== 0).length >= 2 ? (pickDistinct(rng, -4, 5, 2) as [number, number]) : ([1, -2] as [number, number]);
+        return lines(x0, y0, a === c ? a + 1 : a, c);
+      };
+      const lines = (x0: number, y0: number, aa: number, c: number) => {
+        const [b, d] = [y0 - aa * x0, y0 - c * x0];
+        const slips = (askX: boolean): Slip[] => {
+          const key = askX ? x0 : y0;
+          return [
+            [askX ? y0 : x0, "wrong_coordinate_reported", askX ? "That is the $y$-coordinate." : "That is the $x$-coordinate."],
+            [x0 + y0, "+wrong_coordinate_reported", "That adds the two coordinates."],
+            [b, "+wrong_point_read", "That is where the first line crosses the $y$-axis. Click the dot where the two lines cross."],
+            [d, "+wrong_point_read", "That is where the second line crosses the $y$-axis. Click the dot where the two lines cross."],
+            ...(aa !== 0 && b % aa === 0 ? [[-b / aa, "+wrong_point_read", "That is where the first line crosses the $x$-axis. Click the dot where the two lines cross."] as [number, string, string]] : []),
+            [aa, "+slope_vs_intercept_swap", "That is the slope of the first line, not a coordinate."],
+            [c, "+slope_vs_intercept_swap", "That is the slope of the second line, not a coordinate."],
+            [aa + b, "+wrong_point_read", "That is the height of the first line at $x = 1$. Click the dot where the two lines cross."],
+            ...(key === 0 ? [] : [[-key, "+equation_sign_slip", "Check the sign of the coordinate."] as [number, string, string]])
+          ];
+        };
+        return { x0, y0, aa, b, c, d, slips };
+      };
+      // On the y-axis, and with some small numbers, the usual misreadings repeat each other. Draw again there.
+      const enough = (l: ReturnType<typeof lines>, askX: boolean) => new Set(l.slips(askX).map(([v]) => v).filter((v) => v !== (askX ? l.x0 : l.y0))).size >= 3;
+      const { x0, y0, aa, b, c, d, slips } = sample(() => {
+        const l = draw();
+        return l.x0 !== 0 && enough(l, true) && enough(l, false) ? l : null;
+      }, () => lines(2, 3, 1, -2));
       const askX = rng.next() < 0.5;
       const key = askX ? x0 : y0;
       return {
@@ -280,13 +319,7 @@ export const u0s4: SkillGen = {
         variant,
         band: 1,
         answer: String(key),
-        choices: numeric(R(key), [
-          [askX ? y0 : x0, "wrong_coordinate_reported", askX ? "That is the $y$-coordinate." : "That is the $x$-coordinate."],
-          [key + 1, null, "Click the gray dot and read both coordinates."],
-          [key - 2, null, "Click the gray dot and read both coordinates."],
-          [x0 + y0 === key ? key + 3 : x0 + y0, null, "That mixes the coordinates."],
-          [key + 4, null, "Click the gray dot."]
-        ]),
+        choices: numeric(R(key), slips(askX)),
         steps: [
           st("The lines cross where the two expressions for $y$ are equal.", `${lin(aa, b)} = ${lin(c, d)}`),
           st("Collect the $x$ terms on one side and the numbers on the other.", `${co(aa - c)} = ${d - b}`),
@@ -316,10 +349,12 @@ export const u0s4: SkillGen = {
         answer: String(t0),
         choices: numeric(R(t0), [
           [a * (t0 - h), "wrong_coordinate_reported", "That is the $y$-coordinate of the intersection."],
-          [t0 + 1, null, "Replace the letter with $x$ and read the gray dot."],
-          [t0 - 3, null, "Replace the letter with $x$ and read the gray dot."],
-          [-t0 === t0 ? t0 + 5 : -t0, null, "Check the sign."],
-          [t0 + 6, null, "Check by substituting."]
+          [h, "+wrong_point_read", "That is where the left side's graph crosses the $x$-axis. Read the dot where the two graphs cross."],
+          [d, "+wrong_point_read", "That is where the right side's graph crosses the $y$-axis. Read the dot where the two graphs cross."],
+          [-a * h, "+wrong_point_read", "That is where the left side's graph crosses the $y$-axis. Read the dot where the two graphs cross."],
+          [t0 + a * (t0 - h), "+wrong_coordinate_reported", "That adds the two coordinates."],
+          [a, "+slope_vs_intercept_swap", "That is the slope of the left side's graph, not a coordinate."],
+          [c, "+slope_vs_intercept_swap", "That is the slope of the right side's graph, not a coordinate."]
         ]),
         steps: [
           st(`Replace $${v}$ with $x$ and graph each side of the equation.`, `y = ${a}(x - ${h}),\\quad y = ${lin(c, d)}`),
@@ -342,9 +377,9 @@ export const u0s4: SkillGen = {
         key: { label: `$x = ${a}$`, tag: null },
         wrong: [
           { label: "None: the graphs overlap exactly, so they are equal everywhere.", tag: "rational_hole_hidden_desmos", fb: "Desmos hides the removable hole; check excluded denominator values by hand." },
-          { label: `$x = -${a}$`, tag: null, fb: "The denominator is zero at $x = a$, not $-a$." },
-          { label: "$x = 0$", tag: null, fb: "Both expressions are defined at $0$." },
-          { label: `$x = ${a * a}$`, tag: null, fb: "Check where the denominator is zero." }
+          { label: `$x = -${a}$`, tag: "+factor_root_sign_flip", fb: `The factor $x - ${a}$ is zero at $x = ${a}$, not at $x = -${a}$.` },
+          { label: "$x = 0$", tag: "+rational_hole_hidden_desmos", fb: `Set the denominator equal to 0, not $x$. At $x = 0$ both expressions equal ${a}.` },
+          { label: `$x = ${a * a}$`, tag: "+rational_hole_hidden_desmos", fb: `That number comes from the numerator. Set the denominator, $x - ${a}$, equal to 0.` }
         ]
       },
       steps: [
@@ -401,10 +436,11 @@ export const u0s5: SkillGen = {
         answer: String(n),
         choices: numeric(R(n), [
           [Math.ceil(total / rate), "word_rate_vs_fixed_swap", "Take out the one-time amount before dividing by the rate."],
-          [n + 1, null, "Check by substituting."],
-          [n - 1, null, "Check by substituting."],
-          [n + 4, null, "Check which amount repeats."],
-          [n + 5, null, "Check by substituting."]
+          [rate * n, "+wrong_target_quantity", `That is the dollars left after the one-time amount. Divide by the $\\$${rate}$ rate.`],
+          [n + 1, "+word_rate_vs_fixed_swap", `The $\\$${fee}$ is only the starting charge. It does not pay for a first ${thing.unit}.`],
+          [Math.round((total + fee) / rate), "+word_rate_vs_fixed_swap", "Subtract the one-time amount from the total. This adds it."],
+          [Math.round(total / (fee + rate)), "+word_rate_vs_fixed_swap", "The one-time amount is paid once, so do not add it to the rate."],
+          [Math.round((total - rate) / fee), "+word_rate_vs_fixed_swap", `This trades the two amounts. The $\\$${rate}$ repeats, and the $\\$${fee}$ is paid once.`]
         ]),
         steps,
         fadedSteps: faded(steps),
@@ -448,9 +484,9 @@ export const u0s5: SkillGen = {
       choices: numeric(R(maxN), [
         [maxN + 1, "word_at_least_vs_at_most", "A ceiling means round down, not up."],
         [Math.floor(budget / rate), "word_rate_vs_fixed_swap", "Subtract the one-time amount first."],
-        [maxN - 1, null, "Check the last whole unit that still fits."],
-        [maxN + 2, null, "That is over budget."],
-        [maxN - 2, null, "Check the last whole unit that still fits."]
+        [budget - fee, "+wrong_target_quantity", `That is the dollars left after the one-time amount. Divide by the $\\$${rate}$ rate.`],
+        [Math.floor(budget / (fee + rate)), "+word_rate_vs_fixed_swap", "The one-time amount is paid once, so do not add it to the rate."],
+        [Math.floor((budget - rate) / fee), "+word_rate_vs_fixed_swap", `This trades the two amounts. The $\\$${rate}$ repeats, and the $\\$${fee}$ is paid once.`]
       ]),
       steps,
       fadedSteps: faded(steps),

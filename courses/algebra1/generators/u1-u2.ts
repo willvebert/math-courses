@@ -375,7 +375,10 @@ function genU1S4(rng: Rng, surface: Surface): RawDraft {
         canonical: choices.find((c) => c.isCorrect)!.id,
         choices,
         promptText: `A kayak rental charges a \\$${fee} deposit plus \\$${rate} per hour. Which equation models the total cost $y$ for $x$ hours?`,
-        hints: [`Match the one-time deposit to $b$ and the per-hour rate to $m$.`],
+        hints: [
+          "The total cost is the hourly charges plus the one-time deposit, so the model has the form $y = mx + b$.",
+          "The per-hour rate multiplies the number of hours, so it is the slope $m$. The deposit is charged once, so it is $b$."
+        ],
         steps: [
           { latex: `m = ${rate}, \\quad b = ${fee}`, annotation: "Identify the constant rate per hour and the starting fee." },
           { latex: eqLat, annotation: "Substitute into $y = mx + b$." }
@@ -446,7 +449,10 @@ function genU1S4(rng: Rng, surface: Surface): RawDraft {
       canonical: choices.find((c) => c.isCorrect)!.id,
       choices,
       promptText: `${capital(many)} cost \\$${pA} each ($x$) and ${others} cost \\$${pB} each ($y$). Which equation represents spending exactly \\$${budget}?`,
-      hints: [`Add (price of ${many})$\\cdot x$ and (price of ${others})$\\cdot y$.`],
+      hints: [
+        `The money spent on ${many} plus the money spent on ${others} equals the total spent.`,
+        `To find the money spent on one kind of item, multiply its price by how many you buy: $x$ for ${many} and $y$ for ${others}.`
+      ],
       steps: [
         { latex: `${pA}x`, annotation: `Each ${one} costs \\$${pA}, so $x$ ${many} cost $${pA}x$ dollars.` },
         { latex: `${pB}y`, annotation: `Each ${other} costs \\$${pB}, so $y$ ${others} cost $${pB}y$ dollars.` },
@@ -627,7 +633,12 @@ function genU1S5(rng: Rng, surface: Surface): RawDraft {
       canonical: choices.find((c) => c.isCorrect)!.id,
       choices,
       promptText: pick.prompt,
-      hints: [`Treat every variable except $${pick.target}$ like a known number and undo operations in reverse order.`],
+      hints: [
+        `Treat every variable except $${pick.target}$ like a known number and undo operations in reverse order.`,
+        pick.steps.length > 1
+          ? `Start with this move. ${pick.steps[0]!.annotation}`
+          : `Look at how the other variables are joined to $${pick.target}$. Undo that with the opposite operation on both sides.`
+      ],
       steps: pick.steps
     };
   }
@@ -792,7 +803,8 @@ function genU1S7(rng: Rng, surface: Surface): RawDraft {
       promptText: `Which compound inequality matches the solution set of $${promptLatex}$?`,
       visual,
       hints: [
-        isAnd ? r`$|u| < c$ means distance is LESS than $c$: stay between $-c$ and $c$ (AND).` : r`$|u| > c$ means distance is GREATER than $c$: go outside $-c$ or $c$ (OR).`
+        isAnd ? r`$|u| < c$ means distance is LESS than $c$: stay between $-c$ and $c$ (AND).` : r`$|u| > c$ means distance is GREATER than $c$: go outside $-c$ or $c$ (OR).`,
+        `Rewrite the inequality without the bars, using $-${radius}$ and $${radius}$. Then ${addPhrase(center).toLowerCase()} ${center < 0 ? "from" : "to"} ${isAnd ? "all three parts" : "both sides of each inequality"}.`
       ],
       steps: [
         { latex: isAnd ? `-${radius} ${op} ${inside} ${op} ${radius}` : `${inside} ${closed ? "\\le" : "<"} -${radius} \\text{ or } ${inside} ${op} ${radius}`, annotation: isAnd ? `The distance is ${closed ? "at most" : "less than"} ${radius}, so rewrite as a bounded AND inequality.` : `The distance is ${closed ? "at least" : "greater than"} ${radius}, so split into two outer OR inequalities.` },
@@ -1347,7 +1359,10 @@ function genU2S6(rng: Rng, surface: Surface): RawDraft {
       canonical: choices.find((c) => c.isCorrect)!.id,
       choices,
       promptText: `${story.short} ${totalCount} ${all} total: ${big} ($x$) for \\$${pAdult} and ${small} ($y$) for \\$${pChild}, collecting \\$${totalSales}. Which system models the ${story.money}?`,
-      hints: ["Write one count equation and one value equation."],
+      hints: [
+        "Write one count equation and one value equation.",
+        `The count equation adds $x$ and $y$ to get the total number of ${all}. In the value equation, multiply each variable by its own price before you add.`
+      ],
       steps: [
         { latex: `x + y = ${totalCount}`, annotation: `Count the ${all}. ${capital(big)} plus ${small} make ${totalCount} ${all}.` },
         { latex: `${pAdult}x + ${pChild}y = ${totalSales}`, annotation: `Count the money. The $x$ ${big} bring in $${pAdult}x$ dollars and the $y$ ${small} bring in $${pChild}y$ dollars, for \\$${totalSales} in total.` },

@@ -165,7 +165,10 @@ function genU3S2(rng: Rng, surface: Surface): RawDraft {
       choices,
       promptText: `A function segment connects ${leftOpen ? "an open" : "a closed"} endpoint at $(${x1}, ${y1})$ to ${rightOpen ? "an open" : "a closed"} endpoint at $(${x2}, ${y2})$. What is its **${askDomain ? "domain" : "range"}** in interval notation?`,
       visual,
-      hints: [askDomain ? "Project the graph straight down onto the $x$-axis." : "Project the graph horizontally onto the $y$-axis."],
+      hints: [
+        askDomain ? "Project the graph straight down onto the $x$-axis." : "Project the graph horizontally onto the $y$-axis.",
+        "Write the smallest value first and the largest value second. Use a bracket for an endpoint that is closed (included) and a parenthesis for one that is open (not included)."
+      ],
       steps: [
         { latex: `${lo} ${leftOpen ? "<" : "\\le"} ${askDomain ? "x" : "y"} ${rightOpen ? "<" : "\\le"} ${hi}`, annotation: `The ${askDomain ? "domain is the set of $x$-values" : "range is the set of $y$-values"}. Read from smallest to largest ${askDomain ? "$x$-value" : "$y$-value"}: from $${lo}$ to $${hi}$.` },
         { annotation: `The endpoint at $${lo}$ is ${leftOpen ? "open, so it is not included and takes a parenthesis" : "closed, so it is included and takes a bracket"}. The endpoint at $${hi}$ is ${rightOpen ? "open, so it is not included and takes a parenthesis" : "closed, so it is included and takes a bracket"}.` },

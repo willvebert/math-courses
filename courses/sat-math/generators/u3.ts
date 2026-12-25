@@ -36,7 +36,7 @@ export const u3s1: SkillGen = {
           wrong: [
             { latex: polyLatex([a * a, 0, b * b]), tag: "freshman_dream_square", fb: "Squaring a binomial leaves a middle term: $(p+q)^2 = p^2 + 2pq + q^2$." },
             { latex: polyLatex([a, 2 * a * b, b * b]), tag: "freshman_dream_square", fb: "Square the coefficient of $x$ too." },
-            { latex: polyLatex([a * a, -2 * a * b, b * b]), tag: "neg_distrib_drop", fb: "Check the sign of the middle term." },
+            { latex: polyLatex([a * a, -2 * a * b, b * b]), tag: "freshman_dream_square", fb: "Check the sign of the middle term." },
             { latex: polyLatex([a * a, a * b, b * b]), tag: "freshman_dream_square", fb: "The middle term is twice the product." }
           ]
         },
@@ -63,8 +63,8 @@ export const u3s1: SkillGen = {
           wrong: [
             { latex: `(${lin(a, -b)})^2`, tag: "freshman_dream_square", fb: "That expands with a middle term; a difference of squares has none." },
             { latex: `(${lin(a, b)})^2`, tag: "freshman_dream_square", fb: "That expands with a middle term." },
-            { latex: `(${lin(a * a, -b)})(x + ${b})`, tag: null, fb: "Expand to check." },
-            { latex: `(${lin(a, -b * b)})(${lin(a, 1)})`, tag: null, fb: "Expand to check." }
+            { latex: `(${lin(a * a, -b)})(x + ${b})`, tag: "+factoring_slip", fb: `Each factor needs the square root of $${co(a * a, "x^2")}$. Multiply this out to check.` },
+            { latex: `(${lin(a, -b * b)})(${lin(a, 1)})`, tag: "+factoring_slip", fb: "Multiply this out. The two middle terms do not cancel." }
           ]
         },
         steps: [
@@ -126,12 +126,13 @@ export const u3s2: SkillGen = {
             answer: String(k),
             choices: numeric(R(k), [
               [a * c + b * d, "desmos_regression_nonzero_residual", "Check with a list identity: the residual must be zero for every $x$."],
-              [a * d - b * c, null, "Both cross terms add."],
-              [k + 2, null, "Expand and collect the $x$ terms."],
-              [-k, null, "Check the sign."],
-              [b * d, null, "That is the constant term."],
-              [k - 2, null, "Expand and collect the $x$ terms."],
-              [2 * k, null, "Expand and collect the $x$ terms."]
+              [a * d - b * c, "+binomial_cross_terms", "Add the two products that give an $x$ term. This subtracts them."],
+              [a * d, "+binomial_cross_terms", `This leaves out $${par(b)}\\cdot ${co(c)}$, the other product that gives an $x$ term.`],
+              [b * c, "+binomial_cross_terms", `This leaves out $${co(a)}\\cdot ${par(d)}$, the other product that gives an $x$ term.`],
+              [b * d, "+wrong_target_quantity", "That is the constant term."],
+              [b * c + d, "+binomial_cross_terms", `$${co(a)}\\cdot ${par(d)}$ is $${co(a * d)}$, not $${co(d)}$.`],
+              [b + d, "+binomial_cross_terms", "This adds the two constants. Multiply each one by the number in front of the other $x$ first."],
+              [(a + b) * (c + d), "+wrong_target_quantity", "That is the value of the whole product at $x = 1$, not the coefficient of $x$."]
             ]),
             steps: [
               st("Find the two products that give an $x$ term.", `${co(a)}\\cdot ${par(d)} = ${co(a * d)},\\quad ${par(b)}\\cdot ${co(c)} = ${co(b * c)}`),
@@ -147,7 +148,7 @@ export const u3s2: SkillGen = {
           variant: "identity",
           band: 4,
           answer: "5",
-          choices: numeric(R(5), [[6, "desmos_regression_nonzero_residual", "Check with a list identity."], [-1, null, "Both cross terms add."], [7, null, "Expand and collect."], [1, null, "Expand and collect."]]),
+          choices: numeric(R(5), [[7, "desmos_regression_nonzero_residual", "Check with a list identity: the residual must be zero for every $x$."], [1, "+binomial_cross_terms", "Add the two products that give an $x$ term. This subtracts them."], [3, "+binomial_cross_terms", "This leaves out $2\\cdot x$, the other product that gives an $x$ term."], [6, "+wrong_target_quantity", "That is the constant term."]]),
           steps: [st("Multiply out the left side.", "x^2 + 3x + 2x + 6 = x^2 + 5x + 6"), st("Match the numbers in front of $x$.", "k = 3 + 2 = 5")],
           hints: ["Multiply out and match the coefficient of $x$.", "The $x$ terms on the left are $3 \\cdot x$ and $2 \\cdot x$. Add them."],
           params: { variant: "identity", a: 1, b: 2, c: 1, d: 3, k: 5 }
@@ -165,13 +166,14 @@ export const u3s2: SkillGen = {
       choices: {
         key: { latex: lin(1, b) },
         wrong: [
-          { latex: lin(1, a), tag: null, fb: "Factor the numerator and cancel." },
-          { latex: lin(1, a * b), tag: null, fb: "Factor the numerator and cancel." },
+          { latex: lin(1, a), tag: "+factoring_slip", fb: `$x + ${a}$ is the factor that cancels. Keep the other one.` },
+          { latex: lin(1, a * b), tag: "+factoring_slip", fb: `This keeps the constant, ${a * b}. Factor the numerator to find the other factor.` },
           { latex: lin(1, a + b), tag: "desmos_regression_nonzero_residual", fb: "Overlay the graphs and test a list of $x$ values to confirm." },
-          { latex: lin(1, -b), tag: null, fb: "Check the sign of the second factor." },
-          { latex: lin(1, b + 2), tag: null, fb: "Factor the numerator and cancel." },
-          { latex: lin(1, b - 2), tag: null, fb: "Factor the numerator and cancel." },
-          { latex: lin(1, 2 * b), tag: null, fb: "Factor the numerator and cancel." }
+          { latex: lin(1, -b), tag: "+factoring_slip", fb: `Check the sign of the second factor. The two constants must multiply to ${a * b}.` },
+          { latex: lin(1, -a), tag: "+factoring_slip", fb: `The factor that cancels is $x + ${a}$, and the other factor stays. Neither one is $x - ${a}$.` },
+          // For (x + 1)(x - 1) most of the choices above repeat each other.
+          ...(a === b ? [{ latex: `(x + ${a})^2`, tag: "+factoring_slip", fb: `This is the numerator in factored form. Cancel one factor of $x + ${a}$.` }] : []),
+          ...(a === 1 && b === -1 ? [{ latex: `(x + ${a})(${lin(1, b)})`, tag: "+factoring_slip", fb: `This is the numerator in factored form. Cancel $x + ${a}$.` }] : [])
         ]
       },
       steps: [
@@ -380,8 +382,8 @@ export const u3s4: SkillGen = {
 interface Literal {
   eq: string;
   key: string;
-  /** Wrong choices, each with the mistake that leads to it. */
-  wrong: Array<[latex: string, why: string]>;
+  /** Wrong choices, each with the mistake that leads to it. The tag is `inverse_operation_mixup` unless one is given. */
+  wrong: Array<[latex: string, why: string, tag?: string]>;
   given: string;
   /** The first move, written for this equation. */
   start: string;
@@ -413,11 +415,11 @@ const LITERALS: Record<string, (k: number) => Literal> = {
     eq: `${k}ab + c = ${k}ad`,
     key: `\\frac{c}{${k}(d - b)}`,
     wrong: [
-      [`\\frac{c}{${k}(d + b)}`, `Moving $${k}ab$ to the other side makes it negative, so the parentheses need $d - b$.`],
-      [`\\frac{c}{${k}(b - d)}`, `The subtraction is in the wrong order. $c = ${k}ad - ${k}ab$, so $d$ comes first.`],
+      [`\\frac{c}{${k}(d + b)}`, `Moving $${k}ab$ to the other side makes it negative, so the parentheses need $d - b$.`, "equation_sign_slip"],
+      [`\\frac{c}{${k}(b - d)}`, `The subtraction is in the wrong order. $c = ${k}ad - ${k}ab$, so $d$ comes first.`, "equation_sign_slip"],
       [`${k}c(d - b)`, `$a$ is multiplied by $${k}(d - b)$. Undo that by dividing, not multiplying.`],
       [`\\frac{c - b}{${k}d}`, `$b$ is multiplied by $${k}a$, so it cannot be subtracted by itself.`],
-      [`\\frac{c}{d - b}`, `This leaves out the ${k}. Divide by all of $${k}(d - b)$.`]
+      [`\\frac{c}{d - b}`, `This leaves out the ${k}. Divide by all of $${k}(d - b)$.`, "partial_term_operation"]
     ],
     given: "$b$, $c$, and $d$",
     start: `Subtract $${k}ab$ from both sides: $c = ${k}ad - ${k}ab$. What do the two terms on the right share?`,
@@ -432,11 +434,11 @@ const LITERALS: Record<string, (k: number) => Literal> = {
     eq: `\\frac{a}{${k}b} + m = c`,
     key: `${k}b(c - m)`,
     wrong: [
-      [`${k}bc - m`, `Multiply all of $c - m$ by $${k}b$, not only $c$.`],
+      [`${k}bc - m`, `Multiply all of $c - m$ by $${k}b$, not only $c$.`, "partial_term_operation"],
       [`\\frac{c - m}{${k}b}`, `$a$ is divided by $${k}b$. Undo that by multiplying, not dividing.`],
       [`${k}b(c + m)`, "To undo adding $m$, subtract it from both sides."],
       [`\\frac{${k}b}{c - m}`, `Multiply $${k}b$ by $c - m$. This divides instead.`],
-      [`b(c - m)`, `This leaves out the ${k}. Multiply by all of $${k}b$.`]
+      [`b(c - m)`, `This leaves out the ${k}. Multiply by all of $${k}b$.`, "partial_term_operation"]
     ],
     given: "$b$, $c$, and $m$",
     start: `Subtract $m$ from both sides: $\\frac{a}{${k}b} = c - m$.`,
@@ -451,11 +453,11 @@ const LITERALS: Record<string, (k: number) => Literal> = {
     eq: `ab + ad = ${k}c`,
     key: `\\frac{${k}c}{b + d}`,
     wrong: [
-      [`\\frac{${k}c}{bd}`, "Factoring out $a$ leaves $b + d$, not $bd$."],
+      [`\\frac{${k}c}{bd}`, "Factoring out $a$ leaves $b + d$, not $bd$.", "factoring_slip"],
       [`${k}c - b - d`, "$b$ and $d$ are multiplied by $a$. Undo that by dividing, not subtracting."],
       [`\\frac{b + d}{${k}c}`, `The fraction is upside down. Divide $${k}c$ by $b + d$.`],
       [`${k}c(b + d)`, "$a$ is multiplied by $b + d$. Undo that by dividing, not multiplying."],
-      [`\\frac{${k}c}{b} + d`, "Divide by the whole sum $b + d$, not only by $b$."]
+      [`\\frac{${k}c}{b} + d`, "Divide by the whole sum $b + d$, not only by $b$.", "partial_term_operation"]
     ],
     given: "$b$, $c$, and $d$",
     start: `Both terms on the left have $a$. Factor it out: $a(b + d) = ${k}c$.`,
@@ -472,7 +474,7 @@ const LITERALS: Record<string, (k: number) => Literal> = {
     wrong: [
       [`${k}bc`, `After you multiply by $${k}a$, $a$ is multiplied by $${k}b$. Divide $c$ by $${k}b$.`],
       [`\\frac{${k}b}{c}`, `The fraction is upside down. Divide $c$ by $${k}b$.`],
-      [`\\frac{bc}{${k}}`, "$b$ is multiplied by $a$, so divide by $b$ too."],
+      [`\\frac{bc}{${k}}`, "$b$ is multiplied by $a$, so divide by $b$ too.", "partial_term_operation"],
       [`\\frac{${k}c}{b}`, `The ${k} is multiplied by $a$, so divide by ${k}, not multiply.`],
       [`c - ${k}b`, `$a$ is multiplied by $${k}b$. Undo that by dividing, not subtracting.`]
     ],
@@ -509,7 +511,7 @@ const LITERALS: Record<string, (k: number) => Literal> = {
     key: `\\frac{cd}{${k}} - b`,
     wrong: [
       [`\\frac{cd - b}{${k}}`, `The ${k} multiplies all of $a + b$, so divide by ${k} before you subtract $b$.`],
-      [`cd - ${k}b`, `This leaves $${k}a$, not $a$. Divide $cd$ by ${k} too.`],
+      [`cd - ${k}b`, `This leaves $${k}a$, not $a$. Divide $cd$ by ${k} too.`, "partial_term_operation"],
       [`\\frac{cd}{${k}} + b`, "To undo adding $b$, subtract it from both sides."],
       [`${k}cd - b`, `The ${k} multiplies the parentheses. Undo it by dividing $cd$ by ${k}, not multiplying.`],
       [`\\frac{${k}}{cd} - b`, `The fraction is upside down. Divide $cd$ by ${k}.`]
@@ -543,7 +545,7 @@ export const u3s5: SkillGen = {
       answer: `a = ${L.key}`,
       choices: {
         key: { latex: `a = ${L.key}` },
-        wrong: L.wrong.map(([w, fb]) => ({ latex: `a = ${w}`, tag: null, fb }))
+        wrong: L.wrong.map(([w, fb, tag = "inverse_operation_mixup"]) => ({ latex: `a = ${w}`, tag: `+${tag}`, fb }))
       },
       steps: [
         ...L.work
@@ -689,13 +691,12 @@ export const u3s7: SkillGen = {
         choices: {
           key: { latex: lin(1, b) },
           wrong: [
-            { latex: lin(1, -b), tag: null, fb: "Check the sign of the second factor." },
+            { latex: lin(1, -b), tag: "+factoring_slip", fb: `Check the sign of the second factor. The two constants must multiply to ${-a * b}.` },
             { latex: lin(1, a), tag: "rational_hole_hidden_desmos", fb: "Factor first; do not read the answer off a graph." },
-            { latex: lin(1, b - a), tag: null, fb: "Factor the numerator and cancel." },
-            { latex: lin(1, -a * b), tag: null, fb: "Factor the numerator and cancel." },
-            { latex: lin(1, b + a), tag: null, fb: "Factor the numerator and cancel." },
-            { latex: lin(1, a - b), tag: null, fb: "Check the sign of the second factor." },
-            { latex: lin(1, 2 * b), tag: null, fb: "Factor the numerator and cancel." }
+            { latex: lin(1, b - a), tag: "+factoring_slip", fb: "This keeps the number in front of $x$. Factor the numerator to find the other factor." },
+            { latex: lin(1, -a * b), tag: "+factoring_slip", fb: `This keeps the constant, ${-a * b}. Factor the numerator to find the other factor.` },
+            { latex: lin(1, -a), tag: "+factoring_slip", fb: `$x - ${a}$ is the factor that cancels. Keep the other one.` },
+            { latex: lin(1, b + a), tag: "+factoring_slip", fb: `The two constants must add to ${b - a}. One of them is $-${a}$, not ${a}.` }
           ]
         },
         steps,
@@ -715,6 +716,8 @@ export const u3s7: SkillGen = {
         return u3s7.make(rng, "study");
       }
       const num = polyLatex([1, pp, qq]);
+      /** A quotient `x + q` and what is left over the divisor. */
+      const over = (q: number, left: number) => `${lin(1, q)}${left === 0 ? "" : ` ${left < 0 ? "-" : "+"} \\frac{${Math.abs(left)}}{x + ${m}}`}`;
       const key = `${lin(1, lead)} ${rem < 0 ? "-" : "+"} \\frac{${Math.abs(rem)}}{x + ${m}}`;
       const steps = [
         st(`Take out $x(x + ${m})$ first.`, `(${num}) - x(x + ${m}) = ${lin(lead, qq)}`),
@@ -730,12 +733,11 @@ export const u3s7: SkillGen = {
         choices: {
           key: { latex: key },
           wrong: [
-            ...(qq === 0 ? [] : [{ latex: `${lin(1, pp)} ${qq < 0 ? "-" : "+"} \\frac{${Math.abs(qq)}}{x + ${m}}`, tag: null, fb: "Divide the whole numerator, not term by term." }]),
-            { latex: `${lin(1, lead)} ${rem < 0 ? "+" : "-"} \\frac{${Math.abs(rem)}}{x + ${m}}`, tag: null, fb: "Check the sign of the remainder." },
-            { latex: `${lin(1, lead)} ${rem < 0 ? "-" : "+"} \\frac{${Math.abs(rem)}}{x - ${m}}`, tag: null, fb: "The divisor stays $x + m$." },
-            { latex: `${lin(1, -lead)} ${rem < 0 ? "-" : "+"} \\frac{${Math.abs(rem)}}{x + ${m}}`, tag: null, fb: "Check the quotient." },
-            { latex: `${lin(1, lead + 1)} ${rem < 0 ? "-" : "+"} \\frac{${Math.abs(rem)}}{x + ${m}}`, tag: null, fb: "Check the quotient." },
-            { latex: `${lin(1, lead)} ${rem < 0 ? "-" : "+"} \\frac{${Math.abs(rem) + 1}}{x + ${m}}`, tag: null, fb: "Check the remainder." }
+            ...(qq === 0 ? [] : [{ latex: `${lin(1, pp)} ${qq < 0 ? "-" : "+"} \\frac{${Math.abs(qq)}}{x + ${m}}`, tag: "+polynomial_division_slip", fb: "Divide the whole numerator, not term by term." }]),
+            { latex: `${lin(1, lead)} ${rem < 0 ? "+" : "-"} \\frac{${Math.abs(rem)}}{x + ${m}}`, tag: "+polynomial_division_slip", fb: "Check the sign of the remainder." },
+            { latex: `${lin(1, lead)} ${rem < 0 ? "-" : "+"} \\frac{${Math.abs(rem)}}{x - ${m}}`, tag: "+polynomial_division_slip", fb: `The remainder goes over the divisor, $x + ${m}$.` },
+            { latex: over(pp + m, qq - m * (pp + m)), tag: "+polynomial_division_slip", fb: `Subtract $x(x + ${m})$ from the numerator. This adds the $${co(m)}$ instead.` },
+            ...(lead === 0 ? [] : [{ latex: over(lead, qq + m * lead), tag: "+polynomial_division_slip", fb: `Subtract the last product, $${m}(${lead})$, from the constant. This adds it.` }])
           ]
         },
         steps,
@@ -766,10 +768,10 @@ export const u3s7: SkillGen = {
       choices: {
         key: { label: both },
         wrong: [
-          { label: `$x = ${b}$ only`, tag: "divided_by_variable_lost_root", fb: "Dividing both sides by $(x - a)$ loses the root $x = a$." },
-          { label: `$x = ${a}$ only`, tag: null, fb: "Both factors give a solution." },
-          { label: two(-a, b), tag: null, fb: "Check the sign of the root." },
-          { label: two(a, -b), tag: null, fb: "Check the sign of the root." }
+          { label: `$x = ${b}$ only`, tag: "divided_by_variable_lost_root", fb: `Dividing both sides by $x - ${a}$ loses the root $x = ${a}$.` },
+          { label: `$x = ${a}$ only`, tag: "+divided_by_variable_lost_root", fb: `Both factors give a solution. This leaves out $x = ${b}$.` },
+          { label: two(-a, b), tag: "+factor_root_sign_flip", fb: `The factor $x - ${a}$ is zero at $x = ${a}$, not at $x = -${a}$.` },
+          { label: two(a, -b), tag: "+factor_root_sign_flip", fb: `The factor $${lin(1, -b)}$ is zero at $x = ${b}$, not at $x = ${-b}$.` }
         ]
       },
       steps,

@@ -48,7 +48,7 @@ export const u2s5Math: SkillGen = {
         // The solution itself is not an integer, so combining the equations is the efficient route.
         if (det === 0 || Q === 0 || Math.abs(b1) === 1 || Math.abs(b2) === 1 || (c1 * b2 - c2 * b1) % det === 0 || c1 === c2 || gcd(P, Q) !== 1 || gcd(a1, b1) !== 1 || gcd(a2, b2) !== 1) return null;
         const key = R(m * c1 + n * c2);
-        const wrong: Wrong = [[c1 + c2, "wrong_target_quantity", "This adds the two equations as they are, which does not produce the expression asked for."], [n * c1 + m * c2, null, "The two multipliers are on the wrong equations."], [Math.abs(m * c1 - n * c2), null, "The multiples of the equations must be added, not subtracted."], [(m + n) * (c1 + c2), null, "Each equation has its own multiplier; do not scale both by the total."]];
+        const wrong: Wrong = [[c1 + c2, "wrong_target_quantity", "This adds the two equations as they are, which does not produce the expression asked for."], [n * c1 + m * c2, "+elimination_scaling_slip", "The two multipliers are on the wrong equations."], [Math.abs(m * c1 - n * c2), "+elimination_scaling_slip", "The multiples of the equations must be added, not subtracted."], [(m + n) * (c1 + c2), "+elimination_scaling_slip", "Each equation has its own multiplier; do not scale both by the total."]];
         if (!distinct(key, wrong)) return null;
         return { stem: `${sys(two(a1, b1), c1, two(a2, b2), c2)} The solution to the given system of equations is $(x, y)$. What is the value of $${two(P, Q)}$?`, variant: `math-${kind}`, band: 5, answer: rs(key), choices: numeric(key, mix(rng, key, wrong)), steps: [
           st(`Find multiples of the two left sides that add to the expression: the first equation times ${m} and the second times ${n}.`, `${times(m, two(a1, b1))} + ${times(n, two(a2, b2))}`),
@@ -61,7 +61,7 @@ export const u2s5Math: SkillGen = {
         const [r, s, b] = [ld * rng.int(1, 5), ld * rng.int(1, 5), ld * rng.int(2, 9)];
         const [a, p, q] = [(ln * r) / ld, (ln * s) / ld, (ln * b) / ld];
         const key = R(a + b);
-        const wrong: Wrong = [[R(r * ld, ln).add(b), "system_ratio_order_flip", "The ratio for $a$ is upside down."], [a, "wrong_target_quantity", "This is $a$ alone; the question asks for $a + b$."], [b, "wrong_target_quantity", "This is $b$ alone; the question asks for $a + b$."], [a + q, null, "This uses the constant from the first equation in place of $b$."], [R(a).add(R(q * ln, ld)), "system_ratio_order_flip", "The ratio for $b$ is upside down."]];
+        const wrong: Wrong = [[R(r * ld, ln).add(b), "system_ratio_order_flip", "The ratio for $a$ is upside down."], [a, "wrong_target_quantity", "This is $a$ alone; the question asks for $a + b$."], [b, "wrong_target_quantity", "This is $b$ alone; the question asks for $a + b$."], [a + q, "+elimination_scaling_slip", "This uses the constant from the first equation in place of $b$."], [R(a).add(R(q * ln, ld)), "system_ratio_order_flip", "The ratio for $b$ is upside down."]];
         if (!distinct(key, wrong) || r === s || a === r) return null;
         return { stem: `${sys(`ax + ${term(p, "y")}`, q, term(s, "y"), `b - ${term(r, "x")}`)} In the given system of equations, $a$ and $b$ are constants. The system has infinitely many solutions. What is the value of $a + b$?`, variant: `math-${kind}`, band: 5, answer: rs(key), choices: numeric(key, mix(rng, key, wrong)), steps: [
           st("Write the second equation in the same order as the first.", `${term(r, "x")} + ${term(s, "y")} = b`),
@@ -92,7 +92,7 @@ export const u2s5Math: SkillGen = {
         const [x0, y0] = [rng.nonZeroInt(-4, 6), rng.nonZeroInt(-4, 6)];
         const [T, U] = [p * x0 + q * y0, r * x0 + s * y0];
         const key = R(y0);
-        const wrong: Wrong = [[x0, "wrong_coordinate_reported", "This is $x$; the question asks for $y$."], [-y0, null, "A sign was lost when the equations were subtracted."], [x0 + y0, "wrong_coordinate_reported", "This is $x + y$; the question asks for $y$."], [T - U, null, "Subtracting the right sides gives a multiple of the variables, not $y$ itself."]];
+        const wrong: Wrong = [[x0, "wrong_coordinate_reported", "This is $x$; the question asks for $y$."], [-y0, "+equation_sign_slip", "A sign was lost when the equations were subtracted."], [x0 + y0, "wrong_coordinate_reported", "This is $x + y$; the question asks for $y$."], [T - U, "+elimination_scaling_slip", "Subtracting the right sides gives a multiple of the variables, not $y$ itself."]];
         if (!distinct(key, wrong) || T <= 1 || U === 0 || Math.abs(U) === 1 || x0 === y0 || x0 + y0 === 0 || p === r || gcd(p, q) !== 1 || gcd(r, s) !== 1) return null;
         const det = r * q - p * s;
         return { stem: `${sys(two(p, q), `${T}c`, two(r, s), `${U}c`)} In the given system of equations, $c$ is a positive constant. The solution to the system is $(x, y)$. What is the value of $y$ in terms of $c$?`, variant: `math-${kind}`, band: 5, answer: rs(key), choices: withUnit(key, mix(rng, key, wrong), "c"), steps: [
@@ -113,7 +113,7 @@ export const u2s5Math: SkillGen = {
         const y = total - x;
         const key = R(x - y);
         const [who, what] = rng.pick([["A chemist", "saline"], ["A technician", "acid"], ["A lab assistant", "alcohol"], ["A gardener", "fertilizer"]]) as [string, string];
-        const wrong: Wrong = [[x, "wrong_target_quantity", `This is the amount of the ${lo}% solution, not the difference.`], [y, "wrong_target_quantity", `This is the amount of the ${hi}% solution, not the difference.`], [hi - lo, null, "This subtracts the two percents, not the two amounts."], [R(total, 2), null, "The amounts would be equal only if the mixture were halfway between the two percents."]];
+        const wrong: Wrong = [[x, "wrong_target_quantity", `This is the amount of the ${lo}% solution, not the difference.`], [y, "wrong_target_quantity", `This is the amount of the ${hi}% solution, not the difference.`], [hi - lo, "+wrong_target_quantity", "This subtracts the two percents, not the two amounts."], [R(total, 2), "+one_condition_only", "The amounts would be equal only if the mixture were halfway between the two percents."]];
         if (!distinct(key, wrong)) return null;
         return { stem: `${who} mixes a solution that is $${lo}\\%$ ${what} by volume with a solution that is $${hi}\\%$ ${what} by volume. The result is $${total}$ liters of a solution that is $${pct}\\%$ ${what} by volume. How many more liters of the $${lo}\\%$ solution than of the $${hi}\\%$ solution were used?`, variant: `math-${kind}`, band: 5, answer: rs(key), choices: numeric(key, mix(rng, key, wrong)), steps: [
           st(`Let $x$ be the liters of the ${lo}% solution and $y$ the liters of the ${hi}% solution.`, `x + y = ${total},\\quad ${lo}x + ${hi}y = ${pct}(${total}) = ${pct * total}`),
@@ -128,7 +128,7 @@ export const u2s5Math: SkillGen = {
       const [a1, b1, a2, b2, s, c] = [rng.int(1, 4), rng.nonZeroInt(-4, 4), rng.int(1, 4), rng.nonZeroInt(-4, 4), rng.nonZeroInt(-5, 5), rng.nonZeroInt(-7, 7)];
       const t = c * h + s * k;
       const key = R(c);
-      const wrong: Wrong = [[R(t + s * k, h), "neg_distrib_drop", "A sign was lost when the $y$ term moved to the other side."], [h, "wrong_target_quantity", "This is the $x$-coordinate where the lines meet, not $c$."], [k, "wrong_target_quantity", "This is the $y$-coordinate where the lines meet, not $c$."], [-c, null, "Check the sign after you divide by the $x$-coordinate."], [R(t - s * h, k), "wrong_coordinate_reported", "The coordinates were substituted in the wrong order."]];
+      const wrong: Wrong = [[R(t + s * k, h), "equation_sign_slip", "A sign was lost when the $y$ term moved to the other side."], [h, "wrong_target_quantity", "This is the $x$-coordinate where the lines meet, not $c$."], [k, "wrong_target_quantity", "This is the $y$-coordinate where the lines meet, not $c$."], [-c, "+equation_sign_slip", "Check the sign after you divide by the $x$-coordinate."], [R(t - s * h, k), "wrong_coordinate_reported", "The coordinates were substituted in the wrong order."]];
       if (a1 * b2 - a2 * b1 === 0 || Math.abs(h) === 1 || t === 0 || h === k || !distinct(key, wrong) || (a1 === 1 && a2 === 1) || gcd(a1, b1) !== 1 || gcd(a2, b2) !== 1) return null;
       const [d1, d2] = [a1 * h + b1 * k, a2 * h + b2 * k];
       const E = eliminate(a1, b1, d1, a2, b2, d2, "y");
@@ -171,7 +171,7 @@ export const u4s7Math: SkillGen = {
         const C = -(q * r) - n;
         if (B === 0 || B * B - 4 * p * C <= 0 || gcd(p, q) !== 1) return null;
         const key = R(-B, p);
-        const wrong: Wrong = [[R(B, p), "vieta_missing_negative", "The sum of the solutions is $-\\frac{b}{a}$; the negative sign was dropped."], [R(q - p * r, p), null, "The $x$ term on the right side was not moved to the left before reading the coefficients."], [-B, "vieta_forgot_divide_a", "Divide by the leading coefficient."], [R(C, p), "wrong_target_quantity", "This is the product of the solutions, not the sum."]];
+        const wrong: Wrong = [[R(B, p), "vieta_missing_negative", "The sum of the solutions is $-\\frac{b}{a}$; the negative sign was dropped."], [R(q - p * r, p), "+not_set_to_zero_first", "The $x$ term on the right side was not moved to the left before reading the coefficients."], [-B, "vieta_forgot_divide_a", "Divide by the leading coefficient."], [R(C, p), "wrong_target_quantity", "This is the product of the solutions, not the sum."]];
         if (!distinct(key, wrong)) return null;
         return { stem: `$$(${term(p, "x")} - ${q})(x ${sg(r)}) = ${m < 0 ? "-" : ""}${term(m, "x")} + ${n}$$ What is the sum of the solutions to the given equation?`, variant: `math-${kind}`, band: 5, answer: rs(key), choices: numeric(key, mix(rng, key, wrong)), steps: [
           st("Expand the left side.", `${polyLatex([p, p * r - q, -q * r])} = ${co(m)} + ${n}`),
@@ -183,7 +183,7 @@ export const u4s7Math: SkillGen = {
         const [a, m] = [rng.int(2, 9), rng.nonZeroInt(-12, 12)];
         if ((a * m * m) % 4 !== 0 || Math.abs(m) < 3) return null;
         const key = R(-(a * m * m) / 4);
-        const wrong: Wrong = [[key.neg(), "discriminant_sign_or_4a_drop", "The sign of $k$ was lost when it moved to the left side."], [R(-m * m, 4), "discriminant_sign_or_4a_drop", "The leading coefficient was left out of the discriminant."], [-a * m * m, "discriminant_sign_or_4a_drop", "The 4 in $b^2 - 4ac$ was left out."], [R(-a * m * m, 2), null, "Set $b^2 - 4ac$ equal to 0 and solve for $k$ again."]];
+        const wrong: Wrong = [[key.neg(), "discriminant_sign_or_4a_drop", "The sign of $k$ was lost when it moved to the left side."], [R(-m * m, 4), "discriminant_sign_or_4a_drop", "The leading coefficient was left out of the discriminant."], [-a * m * m, "discriminant_sign_or_4a_drop", "The 4 in $b^2 - 4ac$ was left out."], [R(-a * m * m, 2), "+discriminant_sign_or_4a_drop", "This uses $2ac$ in place of $4ac$. The discriminant is $b^2 - 4ac$."]];
         if (!distinct(key, wrong)) return null;
         const b = -a * m;
         return { stem: `$$${a}x(x ${sg(-m)}) = k$$ In the given equation, $k$ is a constant. The equation has exactly one real solution. What is the value of $k$?`, variant: `math-${kind}`, band: 5, answer: rs(key), choices: numeric(key, mix(rng, key, wrong)), steps: [
@@ -199,7 +199,7 @@ export const u4s7Math: SkillGen = {
         const k = h * h - c;
         if (k < 2 || isSquare(k)) return null;
         const key = R(h + k);
-        const wrong: Wrong = [[h + 4 * k, "discriminant_sign_or_4a_drop", "This uses the whole discriminant as $k$; the 4 must be divided out with the 2 in the denominator."], [k, "wrong_target_quantity", "This is $k$ alone; the question asks for $h + k$."], [h + h * h + c, null, "The constant was added instead of subtracted when completing the square."], [2 * h + k, null, "$h$ is half the $x$-coefficient, not the whole coefficient."], [k - h, "vertex_h_sign_flip", "The sign of $h$ is reversed."]];
+        const wrong: Wrong = [[h + 4 * k, "discriminant_sign_or_4a_drop", "This uses the whole discriminant as $k$; the 4 must be divided out with the 2 in the denominator."], [k, "wrong_target_quantity", "This is $k$ alone; the question asks for $h + k$."], [h + h * h + c, "+complete_square_unbalanced", "The constant was added instead of subtracted when completing the square."], [2 * h + k, "+complete_square_unbalanced", "$h$ is half the $x$-coefficient, not the whole coefficient."], [k - h, "vertex_h_sign_flip", "The sign of $h$ is reversed."]];
         if (!distinct(key, wrong)) return null;
         return { stem: `$$x^2 ${sg(c)} = ${2 * h}x$$ The solutions to the given equation can be written in the form $h \\pm \\sqrt{k}$, where $h$ and $k$ are integers. What is the value of $h + k$?`, variant: `math-${kind}`, band: 5, answer: rs(key), choices: numeric(key, mix(rng, key, wrong)), steps: [
           st("Collect the $x$ terms on one side.", `x^2 - ${2 * h}x = ${-c}`),
@@ -215,7 +215,7 @@ export const u4s7Math: SkillGen = {
         const f = (x: number) => a * (x - r1) * (x - r2);
         if (r1 >= r2 || r1 === 0 || r1 === -r2 || f(pt) === 0 || f(t) === 0 || pt === t || f(pt) === f(t) || Math.abs(f(t)) > 200) return null;
         const key = R(f(t));
-        const wrong: Wrong = [[f(t) / a, null, "This leaves out the leading coefficient; use the given point to find it."], [-f(t), "factor_root_sign_flip", "The sign of the leading coefficient is reversed."], [a * (t + r1) * (t + r2), "factor_root_sign_flip", "An $x$-intercept at $r$ gives the factor $(x - r)$, not $(x + r)$."], [f(pt) + (t - pt), null, "A quadratic function does not change by a constant amount."]];
+        const wrong: Wrong = [[f(t) / a, "+leading_coefficient_missed", "This leaves out the leading coefficient; use the given point to find it."], [-f(t), "leading_coefficient_missed", "The sign of the leading coefficient is reversed."], [a * (t + r1) * (t + r2), "factor_root_sign_flip", "An $x$-intercept at $r$ gives the factor $(x - r)$, not $(x + r)$."], [f(pt) + (t - pt), "+model_type_mixup", "A quadratic function does not change by a constant amount."]];
         if (!distinct(key, wrong)) return null;
         return { stem: `The function $f$ is a quadratic function. In the $xy$-plane, the graph of $y = f(x)$ has $x$-intercepts at $(${r1}, 0)$ and $(${r2}, 0)$ and passes through the point $(${pt}, ${f(pt)})$. What is the value of $f(${t})$?`, variant: `math-${kind}`, band: 5, answer: rs(key), choices: numeric(key, mix(rng, key, wrong)), steps: [
           st("Use the $x$-intercepts to write the factored form.", `f(x) = a(x ${sg(-r1)})(x ${sg(-r2)})`),
@@ -227,7 +227,7 @@ export const u4s7Math: SkillGen = {
       }
       const [a, h, m] = [rng.int(2, 6), rng.nonZeroInt(-6, 6), rng.nonZeroInt(-15, 20)];
       const key = R(m + a * h * h);
-      const wrong: Wrong = [[m + h * h, "vieta_forgot_divide_a", "The leading coefficient was left out when completing the square."], [m - a * h * h, null, "The squared part must be added back to the minimum, not subtracted from it."], [m, "wrong_target_quantity", "This is the minimum value, not the constant $c$."], [m + 2 * a * h * h, null, "Substitute the $x$-value into every term, including the squared term."], [m + 4 * a * h * h, "vieta_forgot_divide_a", "The minimum is at $x = -\\frac{b}{2a}$, not $x = -\\frac{b}{a}$."]];
+      const wrong: Wrong = [[m + h * h, "vieta_forgot_divide_a", "The leading coefficient was left out when completing the square."], [m - a * h * h, "+complete_square_unbalanced", "The squared part must be added back to the minimum, not subtracted from it."], [m, "wrong_target_quantity", "This is the minimum value, not the constant $c$."], [m + 2 * a * h * h, "+substitution_slip", "Substitute the $x$-value into every term, including the squared term."], [m + 4 * a * h * h, "vieta_forgot_divide_a", "The minimum is at $x = -\\frac{b}{2a}$, not $x = -\\frac{b}{a}$."]];
       if (Math.abs(h) === 1 || !distinct(key, wrong)) return null;
       return { stem: `$$f(x) = ${a}x^2 ${sg(-2 * a * h)}x + c$$ In the given function, $c$ is a constant. The minimum value of $f$ is $${m}$. What is the value of $c$?`, variant: "math-minimum", band: 5, answer: rs(key), choices: numeric(key, mix(rng, key, wrong)), steps: [
           st("The minimum is at $x = -\\frac{b}{2a}$.", `x = -\\frac{${-2 * a * h}}{2(${a})} = ${h}`),
@@ -274,8 +274,8 @@ export const u9s4Math: SkillGen = {
         if (F === 0) return null;
         const [D, E] = [-2 * a * h, -2 * a * k];
         const key = R(r * r);
-        const wrong: Wrong = [[2 * r, "wrong_target_quantity", "This is the circumference, not the area."], [a * r * r, null, "Divide every term by the leading coefficient before completing the squares."], [4 * r * r, "diameter_used_as_radius", "This uses the diameter in place of the radius."], [2 * r * r, null, "This mixes the circumference and area formulas; the area is $\\pi r^2$."]];
-        if (F > 0) wrong.push([F / a, null, "The numbers added to complete the squares must be added to the right side too."]);
+        const wrong: Wrong = [[2 * r, "wrong_target_quantity", "This is the circumference, not the area."], [a * r * r, "+partial_term_operation", "Divide every term by the leading coefficient before completing the squares."], [4 * r * r, "diameter_used_as_radius", "This uses the diameter in place of the radius."], [2 * r * r, "+circle_formula_mixup", "This mixes the circumference and area formulas; the area is $\\pi r^2$."]];
+        if (F > 0) wrong.push([F / a, "+complete_square_unbalanced", "The numbers added to complete the squares must be added to the right side too."]);
         if (!distinct(key, wrong)) return null;
         return { stem: `$$${a}x^2 + ${a}y^2 ${sg(D)}x ${sg(E)}y = ${F}$$ In the $xy$-plane, the graph of the given equation is a circle. What is the area of the circle?`, variant: `math-${kind}`, band: 6, answer: rs(key), choices: withUnit(key, mix(rng, key, wrong), "\\pi"), steps: [
           st(`Divide every term by ${a}.`, `x^2 + y^2 ${sg(D / a)}x ${sg(E / a)}y = ${F / a}`),
@@ -289,7 +289,7 @@ export const u9s4Math: SkillGen = {
         const H = r + rng.int(3, 24);
         const V = r * r * (H - r) + (2 * r * r * r) / 3;
         const thing = rng.pick(["A storage tank", "A grain silo"]);
-        const wrong: Wrong = [[r * r * H + (2 * r ** 3) / 3, null, "The total height includes the hemisphere, so the cylinder is shorter than the whole solid."], [r * r * (H - r) + (4 * r ** 3) / 3, null, "Only half of a sphere sits on top."], [r * r * (H - r), "wrong_target_quantity", "This is the cylinder alone; add the hemisphere."], [(2 * r ** 3) / 3, "wrong_target_quantity", "This is the hemisphere alone; add the cylinder."], [4 * r * r * (H - r) + (16 * r ** 3) / 3, "diameter_used_as_radius", "Use half the diameter as the radius."]];
+        const wrong: Wrong = [[r * r * H + (2 * r ** 3) / 3, "+figure_pieces_miscounted", "The total height includes the hemisphere, so the cylinder is shorter than the whole solid."], [r * r * (H - r) + (4 * r ** 3) / 3, "+figure_pieces_miscounted", "Only half of a sphere sits on top."], [r * r * (H - r), "wrong_target_quantity", "This is the cylinder alone; add the hemisphere."], [(2 * r ** 3) / 3, "wrong_target_quantity", "This is the hemisphere alone; add the cylinder."], [4 * r * r * (H - r) + (16 * r ** 3) / 3, "diameter_used_as_radius", "Use half the diameter as the radius."]];
         if (!distinct(R(V), wrong)) return null;
         return { stem: `${thing} is made of a right circular cylinder with a hemisphere on top. The cylinder and the hemisphere have the same diameter, $${2 * r}$ feet, and the total height is $${H}$ feet. What is the volume, in cubic feet, of the ${thing.replace(/^A (.*)$/, "$1")}?`, variant: `math-${kind}`, band: 6, answer: rs(R(V)), choices: withUnit(R(V), mix(rng, R(V), wrong), "\\pi"), steps: [
           st("The hemisphere's height is its radius.", `r = \\frac{${2 * r}}{2} = ${r}`),
@@ -305,7 +305,7 @@ export const u9s4Math: SkillGen = {
         const [o, d] = flip ? [b, a] : [a, b];
         const s = rng.int(2, 12);
         const key = R((s * s * a * b) / 2);
-        const wrong: Wrong = [[R(s * a * b, 2), "scale_area_forgot_square", "Lengths scale by the factor, but area scales by its square."], [R(a * b, 2), "scale_area_forgot_square", "This is the area of the smallest triangle with this tangent, not of the triangle with the given perimeter."], [s * s * a * b, null, "The area of a triangle is half the product of the legs."], [R(s * s * a * c, 2), "trig_opp_adj_swap", "The hypotenuse is not a height here; use the two legs."], [R(s * s * b * c, 2), "trig_opp_adj_swap", "The hypotenuse is not a height here; use the two legs."]];
+        const wrong: Wrong = [[R(s * a * b, 2), "scale_area_forgot_square", "Lengths scale by the factor, but area scales by its square."], [R(a * b, 2), "scale_area_forgot_square", "This is the area of the smallest triangle with this tangent, not of the triangle with the given perimeter."], [s * s * a * b, "+area_formula_slip", "The area of a triangle is half the product of the legs."], [R(s * s * a * c, 2), "area_formula_slip", "The hypotenuse is not a height here; use the two legs."], [R(s * s * b * c, 2), "area_formula_slip", "The hypotenuse is not a height here; use the two legs."]];
         if (!distinct(key, wrong)) return null;
         return { stem: `In triangle $ABC$, angle $C$ is a right angle and $\\tan A = \\frac{${o}}{${d}}$. The perimeter of triangle $ABC$ is $${s * (a + b + c)}$ units. What is the area, in square units, of triangle $ABC$?`, variant: `math-${kind}`, band: 6, answer: rs(key), choices: numeric(key, mix(rng, key, wrong)), steps: [
           st("The tangent gives the ratio of the legs.", `${o}s,\\ ${d}s`),
@@ -321,7 +321,7 @@ export const u9s4Math: SkillGen = {
         const V = m ** 3 * u;
         const key = R(n ** 3 * u);
         const solid = rng.pick(["cylinders", "cones", "square pyramids"]);
-        const wrong: Wrong = [[R(V * n * n, m * m), "scale_vol_forgot_cube", "This scales the volume by the ratio of the surface areas; volume scales by the cube of the length ratio."], [R(V * n, m), "scale_vol_forgot_cube", "This scales the volume by the ratio of the lengths; cube that ratio."], [R(V * n ** 4, m ** 4), "scale_area_forgot_square", "This squares the area ratio; take its square root first, then cube."], [V + t * (n * n - m * m), null, "Similar solids are related by multiplying, not by adding the same amount."],
+        const wrong: Wrong = [[R(V * n * n, m * m), "scale_vol_forgot_cube", "This scales the volume by the ratio of the surface areas; volume scales by the cube of the length ratio."], [R(V * n, m), "scale_vol_forgot_cube", "This scales the volume by the ratio of the lengths; cube that ratio."], [R(V * n ** 4, m ** 4), "scale_area_forgot_square", "This squares the area ratio; take its square root first, then cube."], [V + t * (n * n - m * m), "+scale_vol_forgot_cube", "Similar solids are related by multiplying, not by adding the same amount."],
           [key.add(R(V)), "wrong_target_quantity", "This is the two volumes added together. The question asks for the larger solid only."],
           m === 1 ? [R(V * n ** 5), "scale_vol_forgot_cube", "This multiplies by the area ratio and by the volume ratio. Use only the volume ratio."] : [R(V * n * n), "scale_vol_forgot_cube", `This multiplies by ${n}² and never divides. Volume scales by the cube of the length ratio.`]];
         if (!distinct(key, wrong) || V < 8 || n ** 3 * u > 3000) return null;

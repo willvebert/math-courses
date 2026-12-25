@@ -98,10 +98,10 @@ export const u4s2: SkillGen = {
           key: { latex: fx(h, k) },
           wrong: [
             { latex: fx(-h, k), tag: "vertex_h_sign_flip", fb: "The vertex form is $(x - h)^2$, so $h$ takes the opposite sign of the number inside." },
-            { latex: fx(h, -k), tag: null, fb: "Check the constant by expanding." },
-            { latex: fx(h, poly[2] as number), tag: null, fb: "The constant $k$ is not the original constant term; it changes when you complete the square." },
-            { latex: fx(h + 1, k), tag: null, fb: "Expand to check." },
-            { latex: fx(h, k + 1), tag: null, fb: "Expand to check." }
+            { latex: fx(h, -k), tag: "+complete_square_unbalanced", fb: `The constant has the wrong sign. It is ${poly[2]} minus ${a * h * h}, not the other way round.` },
+            { latex: fx(h, poly[2] as number), tag: "+complete_square_unbalanced", fb: "The constant $k$ is not the original constant term; it changes when you complete the square." },
+            { latex: fx(h, (poly[2] as number) + a * h * h), tag: "+complete_square_unbalanced", fb: `Completing the square adds ${a * h * h}, so subtract ${a * h * h} from the constant. This adds it again.` },
+            { latex: fx(2 * h, k), tag: "+complete_square_unbalanced", fb: `Take half of the $x$-coefficient${a === 1 ? "" : ` after you factor out ${a}`}. This uses all of it.` }
           ]
         },
         steps: [
@@ -123,10 +123,17 @@ export const u4s2: SkillGen = {
       answer: String(key),
       choices: numeric(R(key), [
         [variant === "minimum" ? h : k, "wrong_coordinate_reported", `That is the other coordinate of the vertex; the question asks for the ${label}.`],
-        [-key, "vertex_h_sign_flip", "Check the sign."],
-        [poly[2] as number, null, "The constant term is the $y$-intercept, not the vertex."],
-        [key + 2, null, "Complete the square to check."],
-        [key - 2, null, "Complete the square to check."]
+        [-key, variant === "minimum" ? "complete_square_unbalanced" : "vertex_h_sign_flip", variant === "minimum" ? `The sign is reversed. Substitute $x = ${h}$ into $f$ to check.` : `The vertex is at $x = -\\frac{b}{2a}$. The minus sign was dropped.`],
+        [poly[2] as number, "+wrong_point_read", "The constant term is the $y$-intercept, not the vertex."],
+        ...((variant === "minimum"
+          ? [
+              [k + 2 * h * h, "+complete_square_unbalanced", `Completing the square adds ${h * h}, so subtract ${h * h} from the constant. This adds it again.`],
+              [k + 4 * h * h, "+vertex_h_sign_flip", `This is $f(${-h})$. The vertex is at $x = ${h}$.`]
+            ]
+          : [
+              [2 * h, "+vieta_forgot_divide_a", "This is $-\\frac{b}{a}$. The vertex is at $x = -\\frac{b}{2a}$, so divide by 2 as well."],
+              [-2 * h, "+wrong_target_quantity", "This is $b$, the number in front of $x$."]
+            ]) as Array<[number, string, string]>)
       ]),
       steps: [
         st(`Use $x = -\\frac{b}{2a}$ with $a = 1$ and $b = ${-2 * h}$.`, `x = \\frac{${negate(-2 * h)}}{2(1)} = ${h}`),
@@ -427,6 +434,7 @@ export const u4s6: SkillGen = {
     const fit = fromRows(xs, ys, [a, b, c]);
     if (variant === "equation") {
       const eq = (aa: number, bb: number, cc: number) => polyLatex([aa, bb, cc]);
+      const [grow, x1] = [a > 0 ? 1 : -1, xs[0] as number];
       return {
         stem: "The table shows values of the quadratic function $f$. Which equation defines $f(x)$?",
         visual,
@@ -436,11 +444,11 @@ export const u4s6: SkillGen = {
         choices: {
           key: { latex: eq(a, b, c) },
           wrong: [
-            { latex: eq(a, -b, c), tag: null, fb: "Test your equation against a table row." },
+            { latex: eq(a, -b, c), tag: "+equation_sign_slip", fb: `The $x$ term has the wrong sign. Test the row $x = ${xs[3]}$.` },
             { latex: eq(a, b, c + 1), tag: "desmos_regression_nonzero_residual", fb: "Check every row; a residual of zero is needed." },
-            { latex: eq(-a, b, c), tag: null, fb: "Test your equation against a table row." },
-            { latex: eq(a + (a > 0 ? 1 : -1), b, c), tag: null, fb: "Test your equation against a table row." },
-            { latex: eq(a, b + 1, c), tag: null, fb: "Test your equation against a table row." }
+            { latex: eq(-a, b, c), tag: "+equation_sign_slip", fb: `The $x^2$ term has the wrong sign. Test the row $x = ${xs[3]}$.` },
+            { latex: eq(a + grow, b, c - grow * x1 * x1), tag: "+table_row_unchecked", fb: `This matches the row $x = ${x1}$, but not the other rows.` },
+            { latex: eq(a, b + 1, c - x1), tag: "+table_row_unchecked", fb: `This matches the row $x = ${x1}$, but not the other rows.` }
           ]
         },
         steps: [
@@ -454,6 +462,11 @@ export const u4s6: SkillGen = {
     }
     const t = rng.pick([8, 9, 10, 11, 12].filter((v) => !xs.includes(v)));
     const key = polyAt([a, b, c], t);
+    /** Where the line through row `i` and the last row reaches `t`. */
+    const straight = (i: number) => {
+      const [xi, yi, xn, yn] = [xs[i], ys[i], xs[3], ys[3]] as [number, number, number, number];
+      return yn + ((yn - yi) / (xn - xi)) * (t - xn);
+    };
     return {
       stem: `The table shows values of the quadratic function $f$. What is the value of $f(${t})$?`,
       visual,
@@ -461,11 +474,11 @@ export const u4s6: SkillGen = {
       band: 5,
       answer: String(key),
       choices: numeric(R(key), [
-        [key + (ys[3] as number) - (ys[2] as number), null, "A quadratic does not grow at a constant rate."],
-        [2 * (ys[3] as number) - (ys[2] as number), null, "The differences are not constant."],
-        [key + 2 * a, null, "Fit all four rows to find the equation first."],
-        [key - 2 * a, null, "Fit all four rows to find the equation first."],
-        [key + 7, null, "Fit all four rows to find the equation first."]
+        [straight(2), "+model_type_mixup", "This continues the last two rows in a straight line. A quadratic does not grow at a constant rate."],
+        [straight(0), "+model_type_mixup", "This continues the first and last rows in a straight line. A quadratic does not grow at a constant rate."],
+        [a * t + b * t + c, "+substitution_slip", `This leaves out the exponent. Square ${t} before you multiply by $a$.`],
+        ...(b === 0 ? [] : [[key - 2 * b * t, "+equation_sign_slip", "This uses the wrong sign for $b$. Test your equation in two rows of the table."] as [number, string, string]]),
+        ...(c === 0 ? [] : [[key - c, "+substitution_slip", "This leaves out the constant, $c$."] as [number, string, string]])
       ]),
       steps: [
         ...fit.steps,
@@ -560,7 +573,7 @@ export const u4s7: SkillGen = {
       variant: kind,
       band: 5,
       answer: key,
-      choices: { key: { label: key }, wrong: pool.map((label) => ({ label, tag: label === ZEROS && kind === "sum" ? "desmos_time_sink_m1" : null, fb: "A faster, guaranteed path exists for this question." })) },
+      choices: { key: { label: key }, wrong: pool.map((label) => ({ label, tag: label === ZEROS && kind === "sum" ? "desmos_time_sink_m1" : "+strategy_method_mismatch", fb: "A faster, guaranteed path exists for this question." })) },
       steps: [
         ...why,
         st(`Fastest approach: ${key}.`)

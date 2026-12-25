@@ -1,9 +1,9 @@
 /** S1b: the 23 Unit 0–3 generators: schema, determinism, independent verify(), drill rules and choice quality. */
 import { describe, expect, it } from "vitest";
-import type { Surface } from "@vdm/contracts";
+import type { ProblemObject, Surface } from "@vdm/contracts";
 import { SATGridVal } from "../../courses/sat-math/sat-grid-val.ts";
 import { SAT_SKILLS } from "../../courses/sat-math/curriculum.ts";
-import { ownUnitSeed } from "../../courses/sat-math/generators/index.ts";
+import { FULL_VARIANT, HARD_VARIANT, STRATEGY_VARIANT, TEST_VARIANT, fullSeed, hardSeed, ownUnitSeed } from "../../courses/sat-math/generators/index.ts";
 import { WATCHOUT_LABELS } from "../../courses/sat-math/watchouts.ts";
 import { config, UNIT_CHECK_DIST } from "../../courses/sat-math/config.ts";
 import { engine, scorer, IMPLEMENTED_SKILLS, generateSkill, verifyItem } from "../../courses/sat-math/engine.ts";
@@ -12,6 +12,9 @@ const SURFACES: Surface[] = ["study", "drill", "exam", "print", "sprint"];
 const SKILLS = SAT_SKILLS.filter((s) => IMPLEMENTED_SKILLS.has(s.id));
 const SEEDS = Array.from({ length: 100 }, (_, i) => 1000 + i * 7919);
 const tags = new Set(Object.keys(WATCHOUT_LABELS));
+/** Wrong choices with no known mistake tag, or with no feedback sentence. */
+const untagged = (p: ProblemObject): string[] =>
+  (p.choices ?? []).filter((c) => !c.isCorrect && (!tags.has(c.misconceptionTag ?? "") || !c.feedback?.trim())).map((c) => `${c.label} [${c.misconceptionTag}] ${c.feedback}`);
 
 describe("coverage", () => {
   it("implements all 56 skills", () => {
@@ -23,6 +26,16 @@ describe("coverage", () => {
 
 for (const skill of SKILLS) {
   describe(skill.id, () => {
+    it("names the mistake behind every wrong choice on test-only questions too", () => {
+      for (let i = 1; i <= 100; i++) {
+        const seed = i * 65536;
+        for (const [variant, s] of [[HARD_VARIANT, hardSeed(seed)], [TEST_VARIANT, seed], [FULL_VARIANT, fullSeed(seed)], [STRATEGY_VARIANT, ownUnitSeed(seed)]] as const) {
+          const p = generateSkill(skill.id, s, { surface: "study", variant });
+          expect(untagged(p), `${skill.id} ${variant} seed ${s} (${p.variant})`).toEqual([]);
+        }
+      }
+    });
+
     it("passes the schema, verify() and quality rules on 100 seeds × every surface", () => {
       for (const seed of SEEDS) {
         for (const surface of SURFACES) {
@@ -42,7 +55,7 @@ for (const skill of SKILLS) {
           expect(p.hints.length, where).toBeGreaterThan(0);
           expect(p.steps.length, where).toBeGreaterThan(0);
           for (const m of p.misconceptions) expect(tags.has(m.tag), `${where} tag ${m.tag}`).toBe(true);
-          for (const c of p.choices ?? []) if (c.misconceptionTag) expect(tags.has(c.misconceptionTag), `${where} tag ${c.misconceptionTag}`).toBe(true);
+          expect(untagged(p), where).toEqual([]);
           if (p.itemType === "sat_spr") {
             // The key fits the Bluebook box, scores itself, and no listed trap entry is accidentally right.
             expect(SATGridVal.isValid(p.answer.canonical), `${where} box ${p.answer.canonical}`).toBe(true);

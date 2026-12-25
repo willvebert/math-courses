@@ -1981,12 +1981,15 @@ import {
       promptText: "Compute and write in lowest terms:",
       promptLatex: `${tuple.f1.toLatex()} ${op} ${tuple.f2.toLatex()}`,
       answer: { type: "fraction", canonical: tuple.ans.toCanonical(), latex: tuple.ans.toLatex(), variables: [], meta: {} },
-      hints: [
+      hints: tuple.d1 === tuple.d2 ? [
+        `Hint 1 (First Move): The denominators are already the same, so keep ${tuple.L} as the denominator.`,
+        `Hint 2 (Halfway Checkpoint): Combine the numerators over ${tuple.L}: ${s1} ${op} ${s2}.`
+      ] : [
         `Hint 1 (First Move): Find the LCD of ${tuple.d1} and ${tuple.d2}, which is ${tuple.L}.`,
         `Hint 2 (Halfway Checkpoint): Scale both fractions to denominator ${tuple.L}: \\frac{${s1}}{${tuple.L}} ${op} \\frac{${s2}}{${tuple.L}}.`
       ],
       steps: [
-        ...(tuple.d1 === tuple.d2 ? [] : [{ annotation: `Find the LCD. The smallest number that ${tuple.d1} and ${tuple.d2} both divide into is ${tuple.L}.` }]),
+        ...(tuple.d1 === tuple.d2 ? [{ annotation: `Compare the denominators. Both are ${tuple.d1}, so the fractions already have a common denominator and do not need scaling.` }] : [{ annotation: `Find the LCD. The smallest number that ${tuple.d1} and ${tuple.d2} both divide into is ${tuple.L}.` }]),
         ...(tuple.d1 === tuple.L ? [] : [{ latex: `\\frac{${tuple.n1} \\cdot ${tuple.L / tuple.d1}}{${tuple.d1} \\cdot ${tuple.L / tuple.d1}} = \\frac{${s1}}{${tuple.L}}`, annotation: `Scale the first fraction to LCD = ${tuple.L}.` }]),
         ...(tuple.d2 === tuple.L ? [] : [{ latex: `\\frac{${tuple.n2} \\cdot ${tuple.L / tuple.d2}}{${tuple.d2} \\cdot ${tuple.L / tuple.d2}} = \\frac{${s2}}{${tuple.L}}`, annotation: `Scale the second fraction to LCD = ${tuple.L}.` }]),
         { latex: `\\frac{${s1}}{${tuple.L}} ${op} \\frac{${s2}}{${tuple.L}} = \\frac{${s1} ${op} ${s2}}{${tuple.L}} = \\frac{${tuple.isSub ? s1 - s2 : s1 + s2}}{${tuple.L}}`, annotation: `${tuple.isSub ? "Subtract" : "Add"} the ${tuple.d1 === tuple.d2 ? "" : "scaled "}numerators and keep the denominator.` },

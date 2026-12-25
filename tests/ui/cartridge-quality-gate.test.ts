@@ -80,17 +80,19 @@ describe("Cartridge Quality Gate (Spec 05 §8)", () => {
             if (l) loadedLessons.push(l);
             for (const seed of SEEDS) {
               studyProblems.push(mod.engine.generate(sk.id, seed, { surface: "study" }));
+              drillProblems.push(mod.engine.generate(sk.id, seed, { surface: "drill" }));
             }
-            drillProblems.push(mod.engine.generate(sk.id, SEEDS[0], { surface: "drill" }));
           }
         }
         lessons = loadedLessons;
         expect(lessons.length).toBe(skills.length);
       });
 
-      it("baseline: 0 duplicate MC choices, 0 zero-step solutions, and allowedTools=[] on Drill", () => {
+      it("baseline: 0 duplicate MC choices, at least 2 steps and 2 hints everywhere, and allowedTools=[] on Drill", () => {
         const dupChoiceErrors: string[] = [];
         const zeroStepErrors: string[] = [];
+        const oneStepErrors: string[] = [];
+        const oneHintErrors: string[] = [];
         const drillToolErrors: string[] = [];
 
         for (const p of studyProblems) {
@@ -104,6 +106,10 @@ describe("Cartridge Quality Gate (Spec 05 §8)", () => {
             zeroStepErrors.push(`${p.skillId}@${p.seed}`);
           }
         }
+        for (const p of [...studyProblems, ...drillProblems]) {
+          if ((p.steps?.length ?? 0) < 2) oneStepErrors.push(`${p.skillId}@${p.seed} ${p.surface}`);
+          if ((p.hints?.length ?? 0) < 2) oneHintErrors.push(`${p.skillId}@${p.seed} ${p.surface}`);
+        }
 
         for (const p of drillProblems) {
           if ((p.allowedTools ?? []).length > 0) {
@@ -113,6 +119,8 @@ describe("Cartridge Quality Gate (Spec 05 §8)", () => {
 
         expect(dupChoiceErrors, "duplicate MC choices").toEqual([]);
         expect(zeroStepErrors, "zero-step solutions").toEqual([]);
+        expect(oneStepErrors, "solutions with fewer than 2 steps").toEqual([]);
+        expect(oneHintErrors, "questions with fewer than 2 hints, in practice or on the phone drill").toEqual([]);
         expect(drillToolErrors, "drill problems must not allow calculators").toEqual([]);
       });
 
