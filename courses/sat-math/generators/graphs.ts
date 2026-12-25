@@ -110,7 +110,7 @@ const regionGraph: SkillGen = {
         variant: "graph-region",
         band: 5,
         answer: pt(key),
-        choices: { key: cand(key, null, ""), wrong: [cand(edge, "dashed_boundary_included", "This point is on the dashed line, and points on a dashed line are not solutions."), cand(past, null, "This point is past the solid line, outside the shaded region."), cand(under, null, "This point is past the dashed line, outside the shaded region.")] },
+        choices: { key: cand(key, null, ""), wrong: [cand(edge, "dashed_boundary_included", "This point is on the dashed line, and points on a dashed line are not solutions."), cand(past, "+one_condition_only", "This point is past the solid line, outside the shaded region."), cand(under, "+one_condition_only", "This point is past the dashed line, outside the shaded region.")] },
         steps,
         fadedSteps: faded(steps),
         wordScaffold: ws({ target: "a point that makes both inequalities true", clues: [["shaded region", "all solutions"], ["solid line", "included"], ["dashed line", "not included"]], good: "$(x, y)$ = a point in the shaded region or on its solid edge", bad: "$(x, y)$ = any point on either line", anchorQ: "Is a point on a dashed line a solution?", anchorA: "No", trans: [["first edge", why(low)], ["second edge", why(high)]], canon: `y=${low.m}x${low.b}`, latex: `${why(low)},\\ ${why(high)}`, sanityQ: "Does the point make both inequalities true?" }),
@@ -189,9 +189,9 @@ const parabolaGraph: SkillGen = {
           key: { latex: eq(a, h, k) },
           wrong: [
             { latex: eq(a, -h, k), tag: "vertex_h_sign_flip", fb: "In $a(x - h)^2 + k$, the number inside has the opposite sign of the vertex's $x$-coordinate." },
-            { latex: eq(a.inv(), h, k), tag: null, fb: "The vertex is right, but this does not pass through the second marked point." },
-            { latex: eq(a.neg(), h, k), tag: null, fb: "This parabola opens the other way." },
-            { latex: eq(a, h, -k), tag: null, fb: "Check the $y$-coordinate of the vertex." }
+            { latex: eq(a.inv(), h, k), tag: "+leading_coefficient_missed", fb: "The vertex is right, but this does not pass through the second marked point." },
+            { latex: eq(a.neg(), h, k), tag: "+leading_coefficient_missed", fb: "This parabola opens the other way." },
+            { latex: eq(a, h, -k), tag: "+vertex_h_sign_flip", fb: "The number outside the square is the $y$-coordinate of the vertex. Its sign does not flip." }
           ]
         },
         steps: [
@@ -231,7 +231,7 @@ const shiftGraph: SkillGen = {
       if (![v, flip, same].every(Number.isInteger) || new Set([v, flip, same]).size < 3 || new Set(pts.map((q) => q[1])).size < 4) return null;
       const [F, G] = rng.pick([["f", "g"], ["g", "h"], ["p", "q"]]) as [string, string];
       const d = mcq(rng, 4, `The graph of $y = ${F}(x)$ is shown. The function $${G}$ is defined by $${G}(x) = ${F}(x ${sg(-h)}) ${sg(k)}$. What is the value of $${G}(${x})$?`, R(v + k),
-        [[flip + k, "horiz_shift_direction_flip", `This uses $${F}(${x + h})$. The input is $${x} ${sg(-h)} = ${x - h}$.`], [same + k, null, `This leaves out the change inside the parentheses.`], [v, null, `This is $${F}(${x - h})$; the ${k > 0 ? "addition" : "subtraction"} of ${Math.abs(k)} is missing.`], [v - k, null, "Check the sign of the number outside the parentheses."], [flip - k, null, "Check both signs."]],
+        [[flip + k, "horiz_shift_direction_flip", `This uses $${F}(${x + h})$. The input is $${x} ${sg(-h)} = ${x - h}$.`], [same + k, "+shift_inside_vs_outside", `This leaves out the change inside the parentheses.`], [v, "+shift_inside_vs_outside", `This is $${F}(${x - h})$; the ${k > 0 ? "addition" : "subtraction"} of ${Math.abs(k)} is missing.`], [v - k, "+shift_inside_vs_outside", "Check the sign of the number outside the parentheses."], [flip - k, "+horiz_shift_direction_flip", "Check both signs."]],
         [
           st(`Substitute $${x}$ into $${G}$.`, `${G}(${x}) = ${F}(${x} ${sg(-h)}) ${sg(k)} = ${F}(${x - h}) ${sg(k)}`),
           st(`Find $x = ${x - h}$ on the graph, and read the height there.`, `${F}(${x - h}) = ${v}`),
@@ -335,7 +335,7 @@ const boxPlots: SkillGen = {
       const dr = A[4]! - A[0]! - (B[4]! - B[0]!);
       if (Math.abs(dm) < 4 || Math.abs(dr) < 4 || max - min > 60) return null;
       const [title, stem] = rng.pick(SPREADS);
-      const wrong = (m: number, r: number, fb: string): Cand => ({ label: compare(m, r), tag: null, fb });
+      const wrong = (m: number, r: number, fb: string): Cand => ({ label: compare(m, r), tag: "+box_plot_misread", fb });
       const reads = (n: string, q: number[]): string => `Data set ${n}: minimum ${q[0]}, first quartile ${q[1]}, median ${q[2]}, third quartile ${q[3]}, maximum ${q[4]}.`;
       return {
         stem: `${stem} Which statement about the data sets is true?`,
@@ -392,7 +392,7 @@ const scatterPlot: SkillGen = {
           st(`Residual is actual minus predicted. The point is ${off > 0 ? "above" : "below"} the line, so the residual is ${off > 0 ? "positive" : "negative"}.`, `${act} - ${pred} = ${off}`)
         ];
       const d = mcq(rng, 3, `The scatterplot shows the relationship between ${about}. A line of best fit is also shown. For the data point at ${x0} ${at}, what is the residual?`, R(off),
-        [[-off, "residual_order_reversed", "Subtract the predicted value from the actual value, not the other way round."], [act, "wrong_target_quantity", "This is the actual value."], [pred, "wrong_target_quantity", "This is the value the line predicts."], [act + pred, null, "A residual is a difference, not a sum."], [-act, null, "Compare the point with the line at the same place."], [-pred, null, "Compare the point with the line at the same place."]], steps, [], { variant: "graph-residual", x0 });
+        [[-off, "residual_order_reversed", "Subtract the predicted value from the actual value, not the other way round."], [act, "wrong_target_quantity", "This is the actual value."], [pred, "wrong_target_quantity", "This is the value the line predicts."], [act + pred, "+residual_order_reversed", "A residual is a difference, not a sum."], [off - m, "+wrong_point_read", `This compares the point with the line at ${x0 + 1} ${at}, not at ${x0}.`], [off + m, "+wrong_point_read", `This compares the point with the line at ${x0 - 1} ${at}, not at ${x0}.`]], steps, [], { variant: "graph-residual", x0 });
       if (!d) return null;
       const line: Pt[] = [[0, b], [10, b + 10 * m]];
       return {

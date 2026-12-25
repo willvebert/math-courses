@@ -108,8 +108,8 @@ describe("SAT CourseConfig", () => {
 });
 
 describe("watch-out dictionary", () => {
-  it("has 64 tags and 8 refreshers", () => {
-    expect(Object.keys(WATCHOUT_LABELS)).toHaveLength(64);
+  it("has 106 tags and 8 refreshers", () => {
+    expect(Object.keys(WATCHOUT_LABELS)).toHaveLength(106);
     expect(Object.keys(REFRESHERS)).toHaveLength(8);
     expect(Object.keys(REFRESHERS)).toContain("REF.FUNC_NOTATION");
   });

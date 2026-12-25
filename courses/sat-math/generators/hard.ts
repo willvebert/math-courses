@@ -4,7 +4,7 @@
  */
 import { Rational, createRng, type Rng } from "@vdm/math-kernel";
 import type { ProblemObject } from "@vdm/contracts";
-import { R, choiceIntegrity, co, fits, metaOf, numeric, par, polyLatex, rs, sample, tex, visualTable, type Cand, type Draft, type SkillGen } from "./kit.ts";
+import { R, choiceIntegrity, co, fits, isMainTag, metaOf, numeric, par, polyLatex, rs, sample, tex, visualTable, type Cand, type Draft, type SkillGen } from "./kit.ts";
 import { chain, div, fracEq, plus, prod, sg, st, subAt, undo } from "./kit2.ts";
 
 type Wrong = Array<[Rational | number, string | null, string]>;
@@ -26,12 +26,12 @@ const distinct = (key: Rational, wrong: Wrong): Wrong | null => {
   const use = key.d === 1n && whole.length >= 3 ? whole : out;
   return use.length >= 3 ? use : null;
 };
-/** Three wrong answers chosen so the key is equally likely in any place it can take; always keeps a tagged trap. */
+/** Three wrong answers chosen so the key is equally likely in any place it can take; always keeps a main-tagged trap. */
 export const spread = (rng: Rng, key: Rational, wrong: Wrong): Wrong => {
   const byPlace = new Map<number, Wrong[]>();
   for (let i = 0; i < wrong.length; i++) for (let j = i + 1; j < wrong.length; j++) for (let k = j + 1; k < wrong.length; k++) {
     const set = [wrong[i]!, wrong[j]!, wrong[k]!];
-    if (wrong.some(([, t]) => t) && !set.some(([, t]) => t)) continue;
+    if (wrong.some(([, t]) => isMainTag(t)) && !set.some(([, t]) => isMainTag(t))) continue;
     const place = set.filter(([v]) => val(v).cmp(key) < 0).length;
     byPlace.set(place, [...(byPlace.get(place) ?? []), set]);
   }
@@ -47,7 +47,7 @@ export const mcq = (rng: Rng, band: number, stem: string, key: Rational, wrong: 
 const spr = (band: number, stem: string, key: Rational, wrong: Wrong, steps: Draft["steps"], hints: [] | [string, string], params: Record<string, unknown>): Draft | null => {
   const a = rs(key);
   if (!fits(a)) return null;
-  const traps = wrong.filter(([v, t]) => t && fits(rs(val(v))) && !val(v).eq(key)).map(([v, tag, feedback]) => ({ tag: tag as string, match: rs(val(v)), feedback }));
+  const traps = wrong.filter(([v, t]) => isMainTag(t) && fits(rs(val(v))) && !val(v).eq(key)).map(([v, tag, feedback]) => ({ tag: tag as string, match: rs(val(v)), feedback }));
   return { stem, band, spr: true, answer: a, traps, steps, hints, params };
 };
 const line = (m: Rational, b: number) => `y = ${m.eq(1) ? "" : m.eq(-1) ? "-" : tex(m)}x${b === 0 ? "" : ` ${sg(b)}`}`;
@@ -68,7 +68,7 @@ export const HARD: readonly HardType[] = [
       const s = Math.sqrt(p * q), t = rng.int(1, 6), sign = rng.pick([1, -1]);
       const [c1, c2] = [sign * s * t, q * t];
       return mcq(rng, 7, `$$\\begin{aligned} kx + ${co(p, "y")} &= ${c1} \\\\ ${co(q, "x")} + ky &= ${c2} \\end{aligned}$$ In the given system of equations, $k$ is a constant. For which value of $k$ does the system have no solution?`, R(-sign * s),
-        [[sign * s, "inf_vs_no_sol_confusion", "This value makes the two equations multiples of each other, so there are infinitely many solutions."], [p * q, null, "This is $k^2$; take the square root."], [-p * q, null, "This is the opposite of $k^2$; take the square root of $k^2$."], [0, null, "With $k = 0$ the lines are not parallel, so there is one solution."]],
+        [[sign * s, "inf_vs_no_sol_confusion", "This value makes the two equations multiples of each other, so there are infinitely many solutions."], [p * q, "+wrong_target_quantity", "This is $k^2$; take the square root."], [-p * q, "+wrong_target_quantity", "This is the opposite of $k^2$; take the square root of $k^2$."], [0, "+inf_vs_no_sol_confusion", "With $k = 0$ the lines are not parallel, so there is one solution."]],
         [
           st("Parallel lines have matching ratios of coefficients.", `\\frac{k}{${q}} = \\frac{${p}}{k}`),
           st("Cross multiply, and then take square roots.", `k^2 = ${q}(${p}) = ${p * q} \\Rightarrow k = \\pm ${s}`),
@@ -93,7 +93,7 @@ export const HARD: readonly HardType[] = [
       const [A, B] = rng.pick([["bag of soil", "bag of gravel"], ["roll of tape", "can of paint"], ["box of tile", "bag of grout"], ["desk lamp", "wall clock"]]) as [string, string];
       const pl = (s: string) => (s.includes(" of ") ? s.replace(/^(\w+)/, (w) => (w === "box" ? "boxes" : `${w}s`)) : `${s}s`);
       return mcq(rng, 6, `Last month, $${m}$ ${pl(A)} and $${n}$ ${pl(B)} cost a total of $\\$${old}$. This month, the price of each ${A} is $${up}\\%$ greater and the price of each ${B} is $${down}\\%$ less than last month, and the same order costs $\\$${rs(now)}$. What was the price, in dollars, of one ${A} last month?`, R(x),
-        [[y, "wrong_target_quantity", `This is last month's price of one ${B}.`], [R(x * (100 + up), 100), "wrong_target_quantity", "This is this month's price; the question asks for last month's."], [m * x, "wrong_target_quantity", `This is the total for all ${m}, not the price of one.`], [now.sub(old).abs(), "wrong_target_quantity", "This is how much the total changed, not the price of one item."], [x + y, null, "This is the two prices added together."], [R(old, m + n), null, "This is the average price per item, not the price of one kind."]],
+        [[y, "wrong_target_quantity", `This is last month's price of one ${B}.`], [R(x * (100 + up), 100), "wrong_target_quantity", "This is this month's price; the question asks for last month's."], [m * x, "wrong_target_quantity", `This is the total for all ${m}, not the price of one.`], [now.sub(old).abs(), "wrong_target_quantity", "This is how much the total changed, not the price of one item."], [x + y, "+wrong_target_quantity", "This is the two prices added together."], [R(old, m + n), "+wrong_target_quantity", "This is the average price per item, not the price of one kind."]],
         [
           st("Let $x$ and $y$ be last month's prices.", `${m}x + ${n}y = ${old}`),
           st("Write this month's prices with the percent changes.", `${m}(${(100 + up) / 100}x) + ${n}(${(100 - down) / 100}y) = ${rs(now)}`),
@@ -118,7 +118,7 @@ export const HARD: readonly HardType[] = [
       const g = Math.floor(top);
       const [who, a, b] = rng.pick([["A club", "sweatshirts", "T-shirts"], ["A theater", "wooden chairs", "folding chairs"], ["A garden center", "rose bushes", "ferns"], ["A library", "hardcover books", "paperback books"]]) as [string, string, string];
       return mcq(rng, 6, `${who} will buy ${a} for $\\$${p}$ each and ${b} for $\\$${q}$ each. It needs at least $${N}$ items in all and can spend no more than $\\$${B}$. What is the greatest number of ${a} it can buy?`, R(g),
-        [[g + 1, "word_at_least_vs_at_most", "Rounding up goes over the budget."], [Math.floor(B / p), null, `This spends the whole budget on ${a} and ignores the number of items needed.`], [N - g, "wrong_target_quantity", `This is the number of ${b}, not ${a}.`], [Math.floor(B / (p + q)), null, "This assumes equal numbers of each item."]],
+        [[g + 1, "word_at_least_vs_at_most", "Rounding up goes over the budget."], [Math.floor(B / p), "+one_condition_only", `This spends the whole budget on ${a} and ignores the number of items needed.`], [N - g, "wrong_target_quantity", `This is the number of ${b}, not ${a}.`], [Math.floor(B / (p + q)), "+one_condition_only", "This assumes equal numbers of each item."]],
         [
           st(`Let $x$ be the number of ${a} and $y$ the number of ${b}.`, `x + y \\ge ${N},\\quad ${p}x + ${q}y \\le ${B}`),
           st(`To leave the most money for ${a}, buy exactly ${N} items.`, `${p}x + ${q}(${N} - x) \\le ${B}`),
@@ -141,7 +141,7 @@ export const HARD: readonly HardType[] = [
       if (m1 === m2 || Math.abs(x0) < 2 || b1 === 0 || b2 === 0) return null;
       const key = R(Math.abs(b1 - b2) * Math.abs(x0), 2);
       return mcq(rng, 6, `In the $xy$-plane, the lines $${line(R(m1), b1)}$ and $${line(R(m2), b2)}$ and the $y$-axis form a triangle. What is the area, in square units, of the triangle?`, key,
-        [[key.mul(2), null, "The area of a triangle is half the base times the height."], [R(Math.abs(b1 - b2) * Math.abs(y0), 2), "wrong_coordinate_reported", "The height is the distance from the $y$-axis, which is the $x$-coordinate of the intersection."], [R((Math.abs(b1) + Math.abs(b2)) * Math.abs(x0), 2), null, "The base is the distance between the two $y$-intercepts."], [Math.abs(b1 - b2), "wrong_target_quantity", "This is the length of the base."], [key.add(Math.abs(x0)), null, "Multiply the base by the height, then take half."]].filter(([v]) => !val(v as number).eq(0)) as Wrong,
+        [[key.mul(2), "+area_formula_slip", "The area of a triangle is half the base times the height."], [R(Math.abs(b1 - b2) * Math.abs(y0), 2), "wrong_coordinate_reported", "The height is the distance from the $y$-axis, which is the $x$-coordinate of the intersection."], [R((Math.abs(b1) + Math.abs(b2)) * Math.abs(x0), 2), "+graph_length_slip", "The base is the distance between the two $y$-intercepts."], [Math.abs(b1 - b2), "wrong_target_quantity", "This is the length of the base."], [Math.abs(x0), "+wrong_target_quantity", "This is the height of the triangle."]].filter(([v]) => !val(v as number).eq(0)) as Wrong,
         [
           st("Set the two expressions for $y$ equal to find where the lines meet.", `${polyLatex([m1, b1])} = ${polyLatex([m2, b2])}`),
           st("Collect the $x$ terms on one side.", chain(`${co(m1 - m2)}`, `${b2} ${sg(-b1)}`, b2 - b1)),
@@ -166,7 +166,7 @@ export const HARD: readonly HardType[] = [
       if (b === 0 || px === 0) return null;
       const cut = R(py).add(R(d * px, n));
       return mcq(rng, 6, `In the $xy$-plane, line $p$ is defined by $${line(R(n, d), b)}$. Line $q$ is perpendicular to line $p$ and passes through the point $(${px}, ${py})$. Lines $p$ and $q$ intersect at the point $(a, b)$. What is the value of $a$?`, R(x0),
-        [[y0, "wrong_coordinate_reported", "This is $b$, the $y$-coordinate."], [px, null, "This is the $x$-coordinate of the given point, not of the intersection."], [-x0, null, "Check the signs when you collect the $x$ terms."], [R((py - b) * d, n), "perp_missing_neg_recip", "This is where line $p$ reaches the height of the given point; use the perpendicular slope."], [x0 + y0, "wrong_target_quantity", "This is $a + b$."]],
+        [[y0, "wrong_coordinate_reported", "This is $b$, the $y$-coordinate."], [px, "+wrong_point_read", "This is the $x$-coordinate of the given point, not of the intersection."], [-x0, "+equation_sign_slip", "Check the signs when you collect the $x$ terms."], [R((py - b) * d, n), "perp_missing_neg_recip", "This is where line $p$ reaches the height of the given point; use the perpendicular slope."], [x0 + y0, "wrong_target_quantity", "This is $a + b$."]],
         [
           st(`Line $p$ has slope $${tex(R(n, d))}$. The slope of line $q$ is the negative reciprocal.`, `m = ${tex(R(-d, n))}`),
           st("Write line $q$ through the given point.", line(R(-d, n), 0).replace("y = ", `${polyLatex([1, -py], "y")} = `).replace(/x$/, `(x ${sg(-px)})`)),
@@ -212,7 +212,7 @@ export const HARD: readonly HardType[] = [
       if (p >= q || p === -q || m === 0 || n === 0 || A === B || Math.abs(m) === 1) return null;
       const key = R(A * B);
       return mcq(rng, 7, `$$\\frac{${m}x ${sg(n)}}{(x ${sg(-p)})(x ${sg(-q)})} = \\frac{A}{x ${sg(-p)}} + \\frac{B}{x ${sg(-q)}}$$ The given equation is true for all $x > ${Math.max(Math.abs(p), Math.abs(q))}$, where $A$ and $B$ are constants. What is the value of $AB$?`, key,
-        [[m, "wrong_target_quantity", "This is $A + B$; the question asks for $AB$."], [A, "wrong_target_quantity", "This is $A$ alone."], [B, "wrong_target_quantity", "This is $B$ alone."], [-A * B, "neg_distrib_drop", "A sign was lost when the numerators were expanded."], [n, null, "This is the constant term of the numerator."]],
+        [[m, "wrong_target_quantity", "This is $A + B$; the question asks for $AB$."], [A, "wrong_target_quantity", "This is $A$ alone."], [B, "wrong_target_quantity", "This is $B$ alone."], [-A * B, "neg_distrib_drop", "A sign was lost when the numerators were expanded."], [n, "+wrong_target_quantity", "This is the constant term of the numerator."]],
         [
           st("Multiply both sides by the common denominator.", `${m}x ${sg(n)} = A(x ${sg(-q)}) + B(x ${sg(-p)})`),
           st("Match the $x$ terms and the constants.", `A + B = ${m},\\quad ${co(-q, "A")} ${plus(-p, "B")} = ${n}`),
@@ -240,7 +240,7 @@ export const HARD: readonly HardType[] = [
       const [thing, unit] = rng.pick([["The number of cells in a sample", "cells"], ["The mass of a substance", "grams"], ["The number of users of a service", "users"]]) as [string, string];
       if (key.d !== 1n) return null;
       return mcq(rng, 6, `${thing} is modeled by a function that ${grow ? "increases" : "decreases"} by $${pct}\\%$ every ${per}. The initial value is $${start}$ ${unit}. By what percent does the value ${grow ? "increase" : "decrease"} each ${long}?`, key,
-        [[pct * times, "successive_percent_add_trap", "Percent changes multiply; they do not add."], [pct, "exp_period_mult_vs_div", `This is the percent for each ${per}, not each ${long}.`], [g.mul(100), "growth_factor_vs_rate", "This is the percent of the starting value that results, not the percent change."], [grow ? key.add(pct) : key.sub(pct), null, "Count the number of periods again."]].filter(([v]) => val(v as number).cmp(R(0)) > 0) as Wrong,
+        [[pct * times, "successive_percent_add_trap", "Percent changes multiply; they do not add."], [pct, "exp_period_mult_vs_div", `This is the percent for each ${per}, not each ${long}.`], [g.mul(100), "growth_factor_vs_rate", "This is the percent of the starting value that results, not the percent change."], [f.mul(100), "+growth_factor_vs_rate", `This compares the value after one period of ${per} with the starting value. It is not a percent change.`]].filter(([v]) => val(v as number).cmp(R(0)) > 0) as Wrong,
         [
           st(`Write the factor for one period of ${per}.`, `1 ${grow ? "+" : "-"} ${pct / 100} = ${dec(Number(f.n), Number(f.d))}`),
           st(`There are ${times} periods in one ${long}, so raise the factor to that power.`, `(${dec(Number(f.n), Number(f.d))})^${times} = ${dec(Number(g.n), Number(g.d))}`),
@@ -307,7 +307,7 @@ export const HARD: readonly HardType[] = [
       const mx = R(-B, 2 * a), key = mx.mul(m).add(n);
       if (D <= 0 || Number.isInteger(Math.sqrt(D)) || B === 0 || key.d !== 1n) return null;
       return mcq(rng, 7, `$$\\begin{aligned} y &= ${polyLatex([a, b, c])} \\\\ y &= ${polyLatex([m, n])} \\end{aligned}$$ In the $xy$-plane, the graphs of the given equations intersect at points $P$ and $Q$. What is the $y$-coordinate of the midpoint of segment $PQ$?`, key,
-        [[mx, "wrong_coordinate_reported", "This is the $x$-coordinate of the midpoint."], [mx.mul(2 * m).add(n), null, "This uses the sum of the $x$-coordinates; the midpoint uses half of it."], [mx.neg().mul(m).add(n), "vieta_missing_negative", "The sum of the solutions is $-\\frac{b}{a}$; the negative sign was dropped."], [mx.mul(mx).mul(a).add(mx.mul(b)).add(c), null, "The midpoint of $PQ$ is on the line, not on the parabola."], [n, null, "This is the $y$-intercept of the line."]],
+        [[mx, "wrong_coordinate_reported", "This is the $x$-coordinate of the midpoint."], [mx.mul(2 * m).add(n), "+midpoint_not_halved", "This uses the sum of the $x$-coordinates; the midpoint uses half of it."], [mx.neg().mul(m).add(n), "vieta_missing_negative", "The sum of the solutions is $-\\frac{b}{a}$; the negative sign was dropped."], [mx.mul(mx).mul(a).add(mx.mul(b)).add(c), "+wrong_point_read", "The midpoint of $PQ$ is on the line, not on the parabola."], [n, "+wrong_point_read", "This is the $y$-intercept of the line."]],
         [
           st("Set the expressions equal.", `${polyLatex([a, b, c])} = ${polyLatex([m, n])}`),
           st("Collect terms on one side.", `${polyLatex([a, B, C])} = 0`),
@@ -332,7 +332,7 @@ export const HARD: readonly HardType[] = [
       const low = S / n, key = R(low + w - 1);
       const what = rng.pick(["number of pages in each of the chapters of a book", "number of visitors to a museum on each of several days", "number of points a team scored in each of its games", "number of orders a bakery filled on each of several days"]);
       return mcq(rng, 6, `The table summarizes a data set that gives the ${what}. All values in the data set are integers. What is the greatest possible mean of the data set?`, key,
-        [[low + w, null, "The upper end of each interval is not included."], [low, "wrong_target_quantity", "This is the least possible mean."], [R(2 * low + w, 2), null, "This uses the middle of each interval, which estimates the mean."], [lo + 4 * w - 1, null, "This is the greatest possible single value, not the greatest possible mean."]],
+        [[low + w, "+grouped_data_bounds", "The upper end of each interval is not included."], [low, "wrong_target_quantity", "This is the least possible mean."], [R(2 * low + w, 2), "+grouped_data_bounds", "This uses the middle of each interval, which estimates the mean."], [lo + 4 * w - 1, "+grouped_data_bounds", "This is the greatest possible single value, not the greatest possible mean."]],
         [
           st("Every value should be as large as its interval allows.", [0, 1, 2, 3].map((i) => lo + (i + 1) * w - 1).join(",\\ ")),
           st("Multiply each value by its frequency and add.", `${f.map((x, i) => `${x} \\cdot ${lo + (i + 1) * w - 1}`).join(" + ")} = ${f.map((x, i) => x * (lo + (i + 1) * w - 1)).join(" + ")} = ${(low + w - 1) * n}`),
@@ -357,7 +357,7 @@ export const HARD: readonly HardType[] = [
       const noun: Record<string, string> = { "employees completed": "projects", "students read": "books", "volunteers packed": "boxes", "runners finished": "races" };
       const word = n === 5 ? "Five" : "Seven";
       return mcq(rng, 7, `${word} ${thing} different numbers of ${noun[thing]} last year. The least number was $${min}$, the median was $${med}$, and the mean was $${mean}$. What is the greatest possible number of ${noun[thing]} for one of them?`, R(key),
-        [[same, null, "The numbers are all different, so the smaller values cannot repeat."], [n * mean - med * half - (half * (2 * min + half - 1)) / 2, null, `The values above the median must be greater than $${med}$ and different from each other.`], [used, "wrong_target_quantity", "This is the total of all the other values."], [key - (half - 1), null, "The values above the median do not need to be that large."], [mean * 2 - min, null, "The mean is not halfway between the least and greatest values."]],
+        [[same, "+one_condition_only", "The numbers are all different, so the smaller values cannot repeat."], [n * mean - med * half - (half * (2 * min + half - 1)) / 2, "+one_condition_only", `The values above the median must be greater than $${med}$ and different from each other.`], [used, "wrong_target_quantity", "This is the total of all the other values."], [key - (half - 1), "+extreme_value_not_pushed", "The values above the median do not need to be that large."], [mean * 2 - min, "+mean_total_missed", "The mean is not halfway between the least and greatest values."]],
         [
           st("Find the total.", `${n}(${mean}) = ${n * mean}`),
           st("Make the values below the median as small as possible.", Array.from({ length: half }, (_, i) => min + i).join(",\\ ")),
@@ -456,8 +456,8 @@ export const HARD: readonly HardType[] = [
       const info = given === "radius" ? `a radius of $${r}$ units` : given === "circumference" ? `a circumference of $${2 * r}\\pi$ units` : `an area of $${r * r}\\pi$ square units`;
       const key = ask === "area" ? R(3 * r * r, 4) : R(3 * r);
       const wrong: Wrong = ask === "area"
-        ? [[R(r * r, 4), null, "This uses the radius as the side of the triangle."], [R(3 * r * r, 2), null, "The area of a triangle is half the base times the height."], [3 * r, "wrong_target_quantity", "This is the perimeter of the triangle."], [r * r, null, "The height of the triangle is not the diameter; it is one and a half times the radius."]]
-        : [[r, "wrong_target_quantity", "This is the length of one side."], [R(3 * r, 2), null, "This uses half of each side."], [R(3 * r * r, 4), "wrong_target_quantity", "This is the area of the triangle."], [6 * r, "diameter_used_as_radius", "This uses the diameter in place of the radius."], [2 * r, null, "A triangle has three sides."]];
+        ? [[R(r * r, 4), "+special_triangle_ratio_swap", "This uses the radius as the side of the triangle."], [R(3 * r * r, 2), "+area_formula_slip", "The area of a triangle is half the base times the height."], [3 * r, "wrong_target_quantity", "This is the perimeter of the triangle."], [r * r, "+special_triangle_ratio_swap", "The height of the triangle is not the diameter; it is one and a half times the radius."]]
+        : [[r, "wrong_target_quantity", "This is the length of one side."], [R(3 * r, 2), "+special_triangle_ratio_swap", "This uses half of each side."], [R(3 * r * r, 4), "wrong_target_quantity", "This is the area of the triangle."], [6 * r, "diameter_used_as_radius", "This uses the diameter in place of the radius."], [2 * r, "+figure_pieces_miscounted", "A triangle has three sides, and this counts only two."]];
       return mcq(rng, 6, `An equilateral triangle is inscribed in a circle with ${info}. What is the ${ask}, in ${ask === "area" ? "square units" : "units"}, of the triangle?`, key, wrong,
         [
           ...(given === "radius" ? [] : [st("Find the radius.", given === "circumference" ? `2\\pi r = ${2 * r}\\pi \\Rightarrow r = \\frac{${2 * r}}{2} = ${r}` : `\\pi r^2 = ${r * r}\\pi \\Rightarrow r = \\sqrt{${r * r}} = ${r}`)]),
@@ -479,7 +479,7 @@ export const HARD: readonly HardType[] = [
       if (B > 90) return null;
       const key = R(((b + B) * h) / 2);
       return mcq(rng, 7, `In trapezoid $ABCD$, sides $AD$ and $BC$ are parallel and sides $AB$ and $CD$ have equal length. The length of $BC$ is $${b}$ units, the length of $AD$ is $${B}$ units, and the perimeter of the trapezoid is $${b + B + 2 * side}$ units. What is the area, in square units, of trapezoid $ABCD$?`, key,
-        [[((b + B) * side) / 2, "pyramid_height_vs_slant", "This uses the slanted side as the height."], [(b + B) * h, null, "The area is half the sum of the parallel sides times the height."], [b * h, "wrong_target_quantity", "This is only the rectangle in the middle."], [leg * h, "wrong_target_quantity", "This is only the two triangles at the ends."], [B * h, null, "This is a rectangle as wide as the longer side."], [b * h + (leg * h) / 2, null, "There are two triangles, one at each end."]].filter(([v]) => Number.isInteger(v as number)) as Wrong,
+        [[((b + B) * side) / 2, "pyramid_height_vs_slant", "This uses the slanted side as the height."], [(b + B) * h, "+area_formula_slip", "The area is half the sum of the parallel sides times the height."], [b * h, "wrong_target_quantity", "This is only the rectangle in the middle."], [leg * h, "wrong_target_quantity", "This is only the two triangles at the ends."], [B * h, "+figure_pieces_miscounted", "This is a rectangle as wide as the longer side."], [b * h + (leg * h) / 2, "+figure_pieces_miscounted", "There are two triangles, one at each end."]].filter(([v]) => Number.isInteger(v as number)) as Wrong,
         [
           st("Use the perimeter to find each slanted side.", `\\frac{${b + B + 2 * side} - ${b} - ${B}}{2} = \\frac{${2 * side}}{2} = ${side}`),
           st("Drop heights from $B$ and $C$. Each triangle at the end has this base.", `\\frac{${B} - ${b}}{2} = \\frac{${2 * leg}}{2} = ${leg}`),
@@ -498,7 +498,7 @@ export const HARD: readonly HardType[] = [
       const key = R((180 - ang) * r, 180);
       if (key.d > 6n || key.eq(1)) return null;
       return mcq(rng, 6, `Lines $PA$ and $PB$ are tangent to a circle at points $A$ and $B$. The radius of the circle is $${r}$ units, and the measure of angle $APB$ is $${ang}^\\circ$. What is the length, in units, of minor arc $AB$?`, key,
-        [[R(ang * r, 180), "inscribed_vs_central_half", "This uses angle $APB$ as the central angle."], [R((180 - ang) * r * r, 360), "wrong_target_quantity", "This is the area of the sector, not the length of the arc."], [R((180 + ang) * r, 180), null, "This is the longer arc from $A$ to $B$."], [R((180 - ang) * r, 360), null, "Arc length uses the full circumference, $2\\pi r$."]],
+        [[R(ang * r, 180), "inscribed_vs_central_half", "This uses angle $APB$ as the central angle."], [R((180 - ang) * r * r, 360), "wrong_target_quantity", "This is the area of the sector, not the length of the arc."], [R((180 + ang) * r, 180), "+minor_major_arc_mixup", "This is the longer arc from $A$ to $B$."], [R((180 - ang) * r, 360), "+circle_formula_mixup", "Arc length uses the full circumference, $2\\pi r$."]],
         [
           st("A tangent line is perpendicular to the radius at the point where it touches.", "\\angle OAP = \\angle OBP = 90^\\circ"),
           st("The angles of quadrilateral $OAPB$ add to $360^\\circ$.", `\\angle AOB = 360^\\circ - 90^\\circ - 90^\\circ - ${ang}^\\circ = ${180 - ang}^\\circ`),

@@ -166,7 +166,7 @@ export const u7s2: SkillGen = {
             variant,
             band: 3,
             answer: key,
-            choices: { key: { label: key }, wrong: [{ label: key === "Data set A" ? "Data set B" : "Data set A", tag: null, fb: "Standard deviation measures how far values spread from the mean." }, { label: "They have the same standard deviation", tag: "sd_shift_vs_scale", fb: "Similar centers do not mean similar spread." }, { label: "It cannot be determined", tag: null, fb: "You can compare spread by looking at the distance from the mean." }] },
+            choices: { key: { label: key }, wrong: [{ label: key === "Data set A" ? "Data set B" : "Data set A", tag: "+sd_not_spread", fb: "Standard deviation measures how far values spread from the mean." }, { label: "They have the same standard deviation", tag: "sd_not_spread", fb: "Similar centers do not mean similar spread." }, { label: "It cannot be determined", tag: "+sd_not_spread", fb: "You can compare spread by looking at the distance from the mean." }] },
             steps: [
               st("Find the mean of each set.", `\\text{A: } \\frac{${sum(A)}}{5} = ${mean(A)},\\quad \\text{B: } \\frac{${sum(B)}}{5} = ${mean(B)}`),
               st("Find how far each value is from its mean.", `\\text{A: } ${away(A)},\\quad \\text{B: } ${away(B)}`),
@@ -190,7 +190,7 @@ export const u7s2: SkillGen = {
             variant,
             band: 4,
             answer: key,
-            choices: { key: { label: key }, wrong: [{ label: "The mean", tag: "outlier_moves_median_trap", fb: "The mean uses every value, so a far outlier moves it." }, { label: "The range", tag: null, fb: "The range is set by the extreme values." }, { label: "The standard deviation", tag: null, fb: "An outlier increases the spread." }] },
+            choices: { key: { label: key }, wrong: [{ label: "The mean", tag: "outlier_moves_median_trap", fb: "The mean uses every value, so a far outlier moves it." }, { label: "The range", tag: "+outlier_moves_median_trap", fb: "The range is set by the extreme values." }, { label: "The standard deviation", tag: "+outlier_moves_median_trap", fb: "An outlier increases the spread." }] },
             steps: [
               st(`The median is value number ${(n + 1) / 2} in order. It is ${median(data)} in both lists, so it does not change.`, `${median(mod)} - ${median(data)} = 0`),
               st("The mean uses every value, so it goes up.", `\\frac{${big} - ${data[n - 1]}}{${n}} ${(big - (data[n - 1] as number)) % n ? "\\approx" : "="} ${Number(((big - (data[n - 1] as number)) / n).toFixed(1))}`),
@@ -209,8 +209,8 @@ export const u7s2: SkillGen = {
         const after = addMode ? base.map((v) => v + k) : base.map((v) => v * mult);
         const key = addMode ? `The mean increases by ${k}; the standard deviation stays the same` : `Both the mean and the standard deviation are multiplied by ${mult}`;
         const wrongs = addMode
-          ? [{ label: `Both the mean and the standard deviation increase by ${k}`, tag: "sd_shift_vs_scale" }, { label: `The mean stays the same; the standard deviation increases by ${k}`, tag: null }, { label: `Both the mean and the standard deviation are multiplied by ${k}`, tag: null }]
-          : [{ label: `The mean is multiplied by ${mult}; the standard deviation stays the same`, tag: "sd_shift_vs_scale" }, { label: `Both increase by ${mult}`, tag: null }, { label: `The mean stays the same; the standard deviation is multiplied by ${mult}`, tag: null }];
+          ? [{ label: `Both the mean and the standard deviation increase by ${k}`, tag: "sd_shift_vs_scale" }, { label: `The mean stays the same; the standard deviation increases by ${k}`, tag: "+sd_shift_vs_scale" }, { label: `Both the mean and the standard deviation are multiplied by ${k}`, tag: "+sd_shift_vs_scale" }]
+          : [{ label: `The mean is multiplied by ${mult}; the standard deviation stays the same`, tag: "sd_shift_vs_scale" }, { label: `Both increase by ${mult}`, tag: "+sd_shift_vs_scale" }, { label: `The mean stays the same; the standard deviation is multiplied by ${mult}`, tag: "+sd_shift_vs_scale" }];
         return {
           stem: `A data set is ${list(base)}. Every value is ${addMode ? `increased by ${k}` : `multiplied by ${mult}`}. Which statement describes the effect on the mean and the standard deviation?`,
           variant,
@@ -226,7 +226,7 @@ export const u7s2: SkillGen = {
           params: { variant, base, after, addMode, k, mult }
         };
       },
-      () => ({ stem: "Data set A: 10, 11, 12, 13, 14. Data set B: 2, 8, 12, 16, 22. Which data set has the greater standard deviation?", variant: "sd", band: 3, spr: false, answer: "Data set B", choices: { key: { label: "Data set B" }, wrong: [{ label: "Data set A", tag: null, fb: "" }, { label: "They have the same standard deviation", tag: "sd_shift_vs_scale", fb: "" }, { label: "It cannot be determined", tag: null, fb: "" }] }, steps: [st("Find the mean of each set.", "\\frac{60}{5} = 12,\\quad \\frac{60}{5} = 12"), st("Compare the greatest distance from the mean. Data set B is more spread out, so its standard deviation is greater.", "14 - 12 = 2,\\quad 22 - 12 = 10")], hints: ["Which set is more spread?", "Both sets have a mean of 12. How far from 12 do the values in each set go?"], params: { variant: "sd", A: [10, 11, 12, 13, 14], B: [2, 8, 12, 16, 22] } })
+      () => ({ stem: "Data set A: 10, 11, 12, 13, 14. Data set B: 2, 8, 12, 16, 22. Which data set has the greater standard deviation?", variant: "sd", band: 3, spr: false, answer: "Data set B", choices: { key: { label: "Data set B" }, wrong: [{ label: "Data set A", tag: "+sd_not_spread", fb: "Standard deviation measures how far values spread from the mean." }, { label: "They have the same standard deviation", tag: "sd_not_spread", fb: "Similar centers do not mean similar spread." }, { label: "It cannot be determined", tag: "+sd_not_spread", fb: "You can compare spread by looking at the distance from the mean." }] }, steps: [st("Find the mean of each set.", "\\frac{60}{5} = 12,\\quad \\frac{60}{5} = 12"), st("Compare the greatest distance from the mean. Data set B is more spread out, so its standard deviation is greater.", "14 - 12 = 2,\\quad 22 - 12 = 10")], hints: ["Which set is more spread?", "Both sets have a mean of 12. How far from 12 do the values in each set go?"], params: { variant: "sd", A: [10, 11, 12, 13, 14], B: [2, 8, 12, 16, 22] } })
     );
   },
   verify(p) {
@@ -275,8 +275,10 @@ export const u7s3: SkillGen = {
           [-resid, "residual_order_reversed", "Residual = Actual - Predicted."],
           [pred, "wrong_target_quantity", "That is the predicted value."],
           [actual, "wrong_target_quantity", "That is the actual value."],
-          [resid + 2, null, "Subtract the predicted value from the actual value."],
-          [resid - 2, null, "Subtract the predicted value from the actual value."]
+          [actual + pred, "+residual_order_reversed", "A residual is a difference, not a sum."],
+          [resid - m, "+substitution_slip", `This predicts the value at $x = ${x + 1}$. Use $x = ${x}$.`],
+          [resid + m, "+substitution_slip", `This predicts the value at $x = ${x - 1}$. Use $x = ${x}$.`],
+          [actual - m * x, "+substitution_slip", `This leaves the ${b} out of the predicted value.`]
         ]),
         steps,
         fadedSteps: faded(steps),
@@ -295,11 +297,10 @@ export const u7s3: SkillGen = {
       band: 1,
       answer: String(pred),
       choices: numeric(R(pred), [
-        [m * x, null, "Do not forget the constant term."],
-        [m + x + b, null, "The slope multiplies $x$."],
-        [pred + m, null, "Substitute exactly $x$."],
-        [pred - b + m, null, "Include the constant, and multiply the slope by $x$."],
-        [pred + 5, null, "Substitute and compute."]
+        [m * x, "+substitution_slip", "Do not forget the constant term."],
+        [m + x + b, "+substitution_slip", "The slope multiplies $x$."],
+        [m * (x + b), "+substitution_slip", `Multiply ${m} by ${x} first, and then add ${b}. The ${b} is not multiplied by ${m}.`],
+        [b * x + m, "+slope_vs_intercept_swap", `This trades the slope and the constant. The ${m} multiplies $x$.`]
       ]),
       steps,
       fadedSteps: faded(steps),
@@ -425,7 +426,7 @@ export const u7s5: SkillGen = {
         variant,
         band: 3,
         answer: key,
-        choices: { key: { label: key }, wrong: [{ label: "All residents of the state", tag: "overgeneralize_sample_bias", fb: "Results generalize only to the population the sample was randomly drawn from." }, { label: `Only the ${n} residents surveyed`, tag: null, fb: "A random sample supports a claim about the whole population it came from." }, { label: "All people in the country", tag: "overgeneralize_sample_bias", fb: "Results generalize only to the population sampled." }] },
+        choices: { key: { label: key }, wrong: [{ label: "All residents of the state", tag: "overgeneralize_sample_bias", fb: "Results generalize only to the population the sample was randomly drawn from." }, { label: `Only the ${n} residents surveyed`, tag: "+random_sample_too_narrow", fb: "A random sample supports a claim about the whole population it came from." }, { label: "All people in the country", tag: "overgeneralize_sample_bias", fb: "Results generalize only to the population sampled." }] },
         steps: [
           st(`The ${n} people were chosen at random from a complete list of residents of ${place}, so every resident had the same chance of being chosen.`),
           st(`That means the results can describe the whole list, not only the ${n} people who answered.`),
@@ -442,7 +443,7 @@ export const u7s5: SkillGen = {
       variant,
       band: 3,
       answer: key,
-      choices: { key: { label: key }, wrong: [{ label: `Survey the first ${n} people who walk ${venue}`, tag: "overgeneralize_sample_bias", fb: "People at one location are not representative of everyone." }, { label: `Survey ${n} volunteers who respond to a social media post`, tag: null, fb: "Volunteers self-select and are not representative." }, { label: `Survey ${n} residents of one neighborhood`, tag: "overgeneralize_sample_bias", fb: "One neighborhood does not represent the whole city." }] },
+      choices: { key: { label: key }, wrong: [{ label: `Survey the first ${n} people who walk ${venue}`, tag: "overgeneralize_sample_bias", fb: "People at one location are not representative of everyone." }, { label: `Survey ${n} volunteers who respond to a social media post`, tag: "+overgeneralize_sample_bias", fb: "Volunteers self-select and are not representative." }, { label: `Survey ${n} residents of one neighborhood`, tag: "overgeneralize_sample_bias", fb: "One neighborhood does not represent the whole city." }] },
       steps: [
         st(`Surveying people ${venue} leaves out every resident who doesn't go there.`),
         st("Volunteers from a social media post choose themselves. Residents who didn't see the post, or don't care about the topic, are left out."),

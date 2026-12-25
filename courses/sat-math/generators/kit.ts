@@ -49,6 +49,7 @@ export interface Cand {
   /** Pure math; set `label` instead (with `latex: null`) for prose. */
   latex?: string;
   label?: string;
+  /** Mistake tag. A leading `+` marks a secondary mistake: it is recorded the same way, but its choice has no reserved place. */
   tag?: string | null;
   fb?: string;
   /** Exact numeric value; when every choice has one they are sorted strictly ascending. */
@@ -85,6 +86,9 @@ export function faded(steps: Step[]): FadedSteps | null {
   return { steps: steps.map((s) => ({ ...(s.latex ? { latex: s.latex } : {}), annotation: s.annotation })), shownStepCounts: [Math.min(2, n - 1), Math.min(1, n - 1), 0] };
 }
 
+/** True for a tag whose choice should always be shown (see `Cand.tag`). */
+export const isMainTag = (tag: string | null | undefined): boolean => !!tag && !tag.startsWith("+");
+
 const candKey = (c: Cand): string => (c.latex ?? c.label ?? "").replace(/\s+/g, "").toLowerCase();
 
 export function assembleChoices(rng: Rng, key: Cand, wrong: Cand[]): { list: Cand[]; keyIndex: number } {
@@ -97,9 +101,9 @@ export function assembleChoices(rng: Rng, key: Cand, wrong: Cand[]): { list: Can
     unique.push(c);
   }
   if (unique.length < 3) throw new Error("Need three distinct distractors");
-  // Always keep the primary (first, usually misconception-tagged) distractor; draw the rest at random so the
+  // Always keep the primary (first main-tagged) distractor; draw the rest at random so the
   // key's position varies instead of following the order candidates were listed in.
-  const lead = unique.find((c) => c.tag);
+  const lead = unique.find((c) => isMainTag(c.tag));
   const rest = rng.shuffle(unique.filter((c) => c !== lead));
   const picked = lead ? [lead, ...rest.slice(0, 2)] : rest.slice(0, 3);
   const all = [key, ...picked];
@@ -145,7 +149,7 @@ export function finish(skillId: string, seed: number, surface: Surface, rng: Rng
         label: c.label ?? "",
         latex: c.label !== undefined ? null : (c.latex ?? ""),
         isCorrect: i === keyIndex,
-        misconceptionTag: i === keyIndex ? null : (c.tag ?? null),
+        misconceptionTag: i === keyIndex ? null : (c.tag?.replace(/^\+/, "") ?? null),
         feedback: i === keyIndex ? "" : (c.fb ?? "")
       })),
       misconceptions: []

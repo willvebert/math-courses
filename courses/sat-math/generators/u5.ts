@@ -103,10 +103,10 @@ export const u5s2: SkillGen = {
           key: { latex: g(h, k) },
           wrong: [
             { latex: g(-h, k), tag: "horiz_shift_direction_flip", fb: "Replacing $x$ with $x - h$ moves the graph right by $h$, not left." },
-            { latex: g(h, -k), tag: null, fb: "Check the vertical direction." },
-            { latex: g(-h, -k), tag: null, fb: "Check both directions." },
-            { latex: g(h, k + 1), tag: null, fb: "Evaluate $f(x - h) + k$ carefully." },
-            { latex: g(h + 1, k), tag: null, fb: "Evaluate $f(x - h) + k$ carefully." }
+            { latex: g(h, -k), tag: "+shift_inside_vs_outside", fb: `Moving ${k > 0 ? "up" : "down"} ${Math.abs(k)} ${k > 0 ? "adds" : "subtracts"} ${Math.abs(k)} outside $f$. This goes the other way.` },
+            { latex: g(-h, -k), tag: "+horiz_shift_direction_flip", fb: "Both shifts go the wrong way." },
+            { latex: g(k, h), tag: "+shift_inside_vs_outside", fb: `This trades the two shifts. The ${h > 0 ? "right" : "left"} shift, ${Math.abs(h)}, belongs inside $f$.` },
+            { latex: g(0, h + k), tag: "+shift_inside_vs_outside", fb: `This puts both shifts outside $f$. The ${h > 0 ? "right" : "left"} shift changes the input.` }
           ]
         },
         steps: [
@@ -133,10 +133,10 @@ export const u5s2: SkillGen = {
           key: { label: key },
           wrong: [
             { label: `$(${px - h}, ${py + k})$`, tag: "horiz_shift_direction_flip", fb: "$f(x - h)$ shifts right by $h$; the $x$-coordinate increases by $h$." },
-            { label: `$(${px + h}, ${py - k})$`, tag: null, fb: "The constant outside $f$ shifts vertically by that amount." },
-            { label: `$(${px - h}, ${py - k})$`, tag: null, fb: "Apply each shift in its stated direction." },
-            { label: `$(${px}, ${py + k + h})$`, tag: null, fb: "The horizontal shift changes $x$ only." },
-            { label: `$(${px + h + k}, ${py})$`, tag: null, fb: "The vertical shift changes $y$ only." }
+            { label: `$(${px + h}, ${py - k})$`, tag: "+shift_inside_vs_outside", fb: "The constant outside $f$ shifts vertically by that amount." },
+            { label: `$(${px - h}, ${py - k})$`, tag: "+horiz_shift_direction_flip", fb: "Apply each shift in its stated direction." },
+            { label: `$(${px}, ${py + k + h})$`, tag: "+shift_inside_vs_outside", fb: "The horizontal shift changes $x$ only." },
+            { label: `$(${px + h + k}, ${py})$`, tag: "+shift_inside_vs_outside", fb: "The vertical shift changes $y$ only." }
           ]
         },
         steps: [
@@ -159,10 +159,10 @@ export const u5s2: SkillGen = {
       choices: {
         key: { label: key },
         wrong: [
-          { label: kind === "x-axis" ? `$(${-px}, ${py})$` : `$(${px}, ${-py})$`, tag: null, fb: "Negating the output reflects over the $x$-axis; negating the input reflects over the $y$-axis." },
-          { label: `$(${-px}, ${-py})$`, tag: null, fb: "Only one coordinate changes sign." },
-          { label: `$(${py}, ${px})$`, tag: null, fb: "Swapping coordinates is a different transformation." },
-          { label: `$(${px}, ${py})$`, tag: null, fb: "The graph changes." }
+          { label: kind === "x-axis" ? `$(${-px}, ${py})$` : `$(${px}, ${-py})$`, tag: "+reflection_axis_swap", fb: "Negating the output reflects over the $x$-axis; negating the input reflects over the $y$-axis." },
+          { label: `$(${-px}, ${-py})$`, tag: "+reflection_axis_swap", fb: "Only one coordinate changes sign." },
+          { label: `$(${py}, ${px})$`, tag: "+reflection_axis_swap", fb: "Swapping coordinates is a different transformation." },
+          { label: `$(${px}, ${py})$`, tag: "+reflection_axis_swap", fb: `This is the original point. The minus sign changes the sign of ${kind === "x-axis" ? "$y$" : "$x$"}.` }
         ]
       },
       steps: [
@@ -230,10 +230,10 @@ export const u5s3: SkillGen = {
           key: { latex: key },
           wrong: [
             { latex: expLatex(a, String(r / 100)), tag: "growth_factor_vs_rate", fb: "The base is the factor $1 \\pm r$, not the rate $r$ alone." },
-            { latex: expLatex(a, String(up ? (100 - r) / 100 : (100 + r) / 100)), tag: null, fb: "Check whether the quantity grows or shrinks." },
-            { latex: `${a} ${up ? "+" : "-"} ${(a * r) / 100}t`, tag: null, fb: "A constant percent change is multiplicative, not a constant amount." },
+            { latex: expLatex(a, String(up ? (100 - r) / 100 : (100 + r) / 100)), tag: "+increase_decrease_flip", fb: "Check whether the quantity grows or shrinks." },
+            { latex: `${a} ${up ? "+" : "-"} ${(a * r) / 100}t`, tag: "+model_type_mixup", fb: "A constant percent change is multiplicative, not a constant amount." },
             { latex: `${a}(${r})^t`, tag: "growth_factor_vs_rate", fb: "Convert the percent to a decimal factor." },
-            { latex: `${(a * fac).toFixed(0)}^t`, tag: null, fb: "The initial value multiplies; it is not the base." }
+            { latex: `${(a * fac).toFixed(0)}^t`, tag: "+exponent_on_coefficient", fb: "The initial value multiplies; it is not the base." }
           ]
         },
         steps,
@@ -270,10 +270,10 @@ export const u5s3: SkillGen = {
         choices: {
           key: { latex: key },
           wrong: [
-            { latex: expLatex(a, String(d)), tag: "growth_factor_vs_rate", fb: "A fixed amount added each period is linear, not exponential." },
-            { latex: `${d} + ${a}t`, tag: null, fb: "The starting amount is the constant term." },
-            { latex: expLatex(a, String(1 + d / 100)), tag: null, fb: "The change is a fixed amount, not a percent." },
-            { latex: `${a}t + ${a * d}`, tag: null, fb: "Check the starting value." }
+            { latex: expLatex(a, String(d)), tag: "model_type_mixup", fb: "A fixed amount added each period is linear, not exponential." },
+            { latex: `${d} + ${a}t`, tag: "+slope_vs_intercept_swap", fb: "The starting amount is the constant term." },
+            { latex: expLatex(a, String(1 + d / 100)), tag: "+model_type_mixup", fb: "The change is a fixed amount, not a percent." },
+            { latex: `${a + d}t`, tag: "+slope_vs_intercept_swap", fb: `The starting ${a} is counted once. Only the ${d} is multiplied by $t$.` }
           ]
         },
         steps,
@@ -315,10 +315,10 @@ export const u5s3: SkillGen = {
         key: { latex: key },
         wrong: [
           { latex: expLatex(a, String(b ** stepSize)), tag: "non_consecutive_table_step", fb: "The rows are not one period apart; the factor $" + b ** stepSize + "$ spans " + stepSize + " periods." },
-          { latex: `${a} + ${(vals[1] as number) - a}t`, tag: null, fb: "The values multiply; they do not rise by a constant amount." },
-          { latex: expLatex(a, String(b + 1)), tag: null, fb: "Test your function at a table row." },
-          { latex: expLatex(a * b, String(b)), tag: null, fb: "At $t = 0$ the function equals the first value." },
-          { latex: expLatex(a, String(stepSize * b)), tag: null, fb: "Test your function at a table row." }
+          { latex: `${a} + ${(vals[1] as number) - a}t`, tag: "+model_type_mixup", fb: "The values multiply; they do not rise by a constant amount." },
+          { latex: expLatex(a, String(b ** stepSize - 1)), tag: "+growth_factor_vs_rate", fb: `That base is the change from the first row to the second, divided by ${a}. The base must be a factor, not a rate of change.` },
+          { latex: expLatex(vals[1] as number, String(b)), tag: "+table_row_unchecked", fb: `At $t = 0$ this gives ${vals[1]}, the second row. The first row says ${a}.` },
+          { latex: `${a * b}^t`, tag: "+exponent_on_coefficient", fb: `The starting value, ${a}, stays in front. Only the ${b} is raised to the power $t$.` }
         ]
       },
       steps,
@@ -388,12 +388,10 @@ export const u5s4: SkillGen = {
         choices: numeric(R(key), [
           [b * mult, "exp_period_mult_vs_div", "Repeated multiplication is a power, not a product."],
           [b ** span, "exp_period_mult_vs_div", `The exponent is $t/${n}$, so ${span} days is ${mult} periods, not ${span}.`],
-          [b + mult, null, "Raise the base to the number of periods."],
-          [mult ** b, null, "The base is raised to the number of periods."],
-          [b ** (mult + 1), null, "Count the periods in the span."],
-          [key + 1, null, "Raise the base to the number of periods."],
-          [key * 2, null, "Raise the base to the number of periods."],
-          [key + 3, null, "Raise the base to the number of periods."]
+          [b, "+exp_period_mult_vs_div", `That is the factor for ${n} days, not ${span} days.`],
+          [b ** n, "+exp_period_mult_vs_div", `The exponent is $t/${n}$. Divide ${span} by ${n} to count the periods.`],
+          [mult, "+wrong_target_quantity", `That is how many times the amount multiplies by ${b}. It is not the factor.`],
+          [a * key, "+wrong_target_quantity", `That is the amount after ${span} days, not the factor.`]
         ]),
         steps,
         fadedSteps: faded(steps),
@@ -420,10 +418,10 @@ export const u5s4: SkillGen = {
         key: { latex: key },
         wrong: [
           { latex: `${a}(${k * b})^t`, tag: "exp_period_mult_vs_div", fb: "An exponent $kt$ means the base is raised to $k$, not multiplied by $k$." },
-          { latex: `${a}(${b + k})^t`, tag: null, fb: "Exponent rules combine by powers." },
-          { latex: `${a * b}^{${k}t}`, tag: null, fb: "The coefficient does not become part of the base." },
-          { latex: `${a}(${b ** (k + 1)})^t`, tag: null, fb: "Count the power of the base." },
-          { latex: `${a}(${b})^{t + ${k}}`, tag: null, fb: "A multiplied exponent is not an added one." }
+          { latex: `${a}(${b + k})^t`, tag: "+exp_period_mult_vs_div", fb: `The exponent $${k}t$ means the base is raised to the power ${k}. Do not add ${k} to the base.` },
+          { latex: `${a * b}^{${k}t}`, tag: "+exponent_on_coefficient", fb: "The coefficient does not become part of the base." },
+          { latex: `${a * b ** k}^t`, tag: "+exponent_on_coefficient", fb: `The ${a} stays in front. It is not raised to the power $t$.` },
+          { latex: `${a}(${b})^{t + ${k}}`, tag: "+exponent_add_vs_mult", fb: "A multiplied exponent is not an added one." }
         ]
       },
       steps,
@@ -468,9 +466,9 @@ export const u5s5: SkillGen = {
         choices: numeric(R(key), [
           [a, "exp_shifted_yintercept_trap", "At $x = 0$ the term is $a$, but the shift $c$ is also added."],
           [c, "exp_shifted_yintercept_trap", "That is the asymptote, not the intercept."],
-          [a * c, null, "Substitute $x = 0$: $b^0 = 1$."],
-          [key + 1, null, "Substitute $x = 0$."],
-          [key - 1, null, "Substitute $x = 0$."]
+          [a * c, "+substitution_slip", `This multiplies the two numbers. At $x = 0$ the first term is ${a}, and then you ${c < 0 ? "subtract" : "add"} ${Math.abs(c)}.`],
+          [a * b + c, "+wrong_point_read", "This is $f(1)$. The $y$-intercept is at $x = 0$."],
+          [a - c, "+equation_sign_slip", `Combine ${a} and ${Math.abs(c)} with the sign shown. This uses the opposite sign.`]
         ]),
         steps: [
           st("The $y$-intercept is where $x = 0$.", `f(0) = ${a}\\cdot ${b}^0 ${sg(c)}`),
@@ -488,10 +486,11 @@ export const u5s5: SkillGen = {
         answer: String(c),
         choices: numeric(R(c), [
           [a + c, "exp_shifted_yintercept_trap", "That is the $y$-intercept."],
-          [-c, null, "The asymptote has the same sign as the added constant."],
-          [a, null, "The exponential term shrinks toward zero."],
-          [0, null, "The shift moves the asymptote off zero."],
-          [c + 1, null, "As the exponential term approaches 0, $f$ approaches $c$."]
+          [-c, "+asymptote_is_shift", "The asymptote has the same sign as the added constant."],
+          [a, "+asymptote_is_shift", "The exponential term shrinks toward zero."],
+          [0, "+asymptote_is_shift", "The shift moves the asymptote off zero."],
+          [c - a, "+asymptote_is_shift", `The exponential term shrinks toward 0, so do not subtract ${a} from the constant.`],
+          [b, "+asymptote_is_shift", "That is the base. As the exponential term shrinks toward zero, only the added constant is left."]
         ]),
         steps: [
           st("Try a very negative input. The first term is a tiny number.", `${a}\\cdot ${b}^{-10} = \\frac{${a}}{${b}^{10}} = \\frac{${a}}{${b ** 10}}`),
@@ -513,10 +512,12 @@ export const u5s5: SkillGen = {
       answer: String(c),
       choices: numeric(R(c), [
         [f0, "exp_shifted_yintercept_trap", "$f(0)$ equals $a + c$, not $c$."],
-        [f1 - f0, null, "That is $a(b - 1)$."],
-        [-c, null, "Check the sign."],
-        [c + a, null, "That is the $y$-intercept."],
-        [c - 1, null, "Use the three rows to solve for $a$ and $c$."]
+        [f1 - f0, "+wrong_target_quantity", "That is $a(b - 1)$."],
+        [-c, "+equation_sign_slip", "Check the sign. Since $f(0) = a + c$, subtract $a$ from $f(0)$, not the other way round."],
+        [a, "+wrong_target_quantity", "That is $a$. The question asks for $c$."],
+        [b, "+wrong_target_quantity", "That is $b$. The question asks for $c$."],
+        [f1, "+wrong_target_quantity", "That is $f(1)$, a value from the table. The question asks for $c$."],
+        [f2 - f1, "+wrong_target_quantity", "That is the difference between the last two rows, not $c$."]
       ]),
       steps: [
         st("Subtract neighboring rows. The constant $c$ cancels.", `${f1} - ${par(f0)} = ${f1 - f0},\\quad ${f2} - ${par(f1)} = ${f2 - f1}`),
@@ -555,6 +556,8 @@ export const u5s6: SkillGen = {
       const price = rng.pick(["a food truck", "a small bakery", "a print shop"]);
       // P(n) = -(n - n0)^2 + peak = -n^2 + 2 n0 n + (peak - n0^2)
       const poly = [-1, 2 * n0, peak - n0 * n0];
+      /** The whole number nearest the smaller of the two places where the profit is 0. */
+      const zero = Math.round(n0 - Math.sqrt(peak));
       const steps = [
         st("The parabola opens down, so the greatest profit is at its vertex, $n = -\\frac{b}{2a}$.", `n = \\frac{-${2 * n0}}{2(-1)} = ${n0}`),
         st("Check the profit there.", `P(${n0}) = ${chain(subAt(poly, n0), termsAt(poly, n0), peak)}`),
@@ -567,10 +570,12 @@ export const u5s6: SkillGen = {
         answer: String(n0),
         choices: numeric(R(n0), [
           [peak, "wrong_target_quantity", "That is the maximum profit, not the number of items."],
-          [2 * n0, null, "The vertex is at $-b/2a$."],
-          [n0 + 2, null, "Check the vertex."],
-          [Math.max(1, n0 - 2), null, "Check the vertex."],
-          [peak - n0 * n0, null, "That is the profit when no items are made."]
+          [2 * n0, "+vieta_forgot_divide_a", "This is $-\\frac{b}{a}$. The vertex is at $n = -\\frac{b}{2a}$, so divide by 2 as well."],
+          [4 * n0, "+vieta_forgot_divide_a", `This multiplies ${2 * n0} by 2. The vertex is at $n = -\\frac{b}{2a}$, so divide.`],
+          ...(n0 % 2 === 0 ? [[n0 / 2, "+vieta_forgot_divide_a", `This divides by 2 one time too many. $-\\frac{b}{2a}$ already has the 2 in it.`] as [number, string, string]] : []),
+          ...(zero >= 1 ? [[zero, "+wrong_point_read", `The profit is close to 0 near $n = ${zero}$. The question asks where it is greatest.`] as [number, string, string]] : []),
+          [n0 * n0, "+wrong_target_quantity", "That is the number that completes the square, not the number of items."],
+          ...(peak > n0 * n0 ? [[peak - n0 * n0, "+wrong_point_read", "That is the profit when no items are made."] as [number, string, string]] : [])
         ]),
         steps,
         fadedSteps: faded(steps),
@@ -609,9 +614,10 @@ export const u5s6: SkillGen = {
       choices: numeric(R(r), [
         [-s, "extraneous_root_unchecked", "A negative time is not possible in the story."],
         [a * r * s, "wrong_target_quantity", "That is the starting height."],
-        [r + s, null, "Solve $h(t) = 0$ and keep the positive solution."],
-        [r + 1, null, "Substitute to check $h = 0$."],
-        [Math.max(1, r - 1), null, "Substitute to check $h = 0$."]
+        [r + s, "+wrong_target_quantity", "That is the distance between the two solutions. Keep the positive solution."],
+        [s, "+factor_root_sign_flip", `The factor $t + ${s}$ is zero at $t = -${s}$, not at $t = ${s}$.`],
+        ...(r >= s ? [[r - s, "+wrong_target_quantity", "That adds the two solutions. Keep the positive solution."] as [number, string, string]] : []),
+        ...(r > s && (r - s) % 2 === 0 ? [[(r - s) / 2, "+wrong_point_read", "That is when the ball is highest. On the ground, the height is 0."] as [number, string, string]] : [])
       ]),
       steps,
       fadedSteps: faded(steps),

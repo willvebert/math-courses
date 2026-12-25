@@ -49,6 +49,14 @@ describe("Prealgebra v2 engine & kernel grading", () => {
     expect(failures.slice(0, 20), `${failures.length} failures`).toEqual([]);
   });
 
+  it("gives every question at least two solution steps and two hints", () => {
+    for (const skill of PREALG_SKILLS) for (let seed = 1; seed <= 200; seed++) for (const surface of ["study", "drill"] as const) {
+      const p = engine.generate(skill.id, seed, { surface });
+      expect(p.steps.length, `${skill.id} seed ${seed} ${surface} steps`).toBeGreaterThanOrEqual(2);
+      expect(p.hints.length, `${skill.id} seed ${seed} ${surface} hints`).toBeGreaterThanOrEqual(2);
+    }
+  });
+
   it("generates distinct twins via generateTwin", () => {
     for (const skillId of ["U0.S1", "U2.S2", "U4.S3", "U5.S4", "U7.S5", "U9.S4"]) {
       const p = engine.generate(skillId, 42, { surface: "study" });

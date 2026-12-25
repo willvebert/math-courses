@@ -38,10 +38,10 @@ export const FULL_TYPES: readonly FullType[] = [
       const wrong: Wrong = [
         [-lo, "circle_center_sign_flip", "This comes from the wrong signs for the center. Flip the signs inside the parentheses."],
         [mid + r2, "circle_radius_not_squared", "The right side of the circle's equation is $r^2$, not a distance to add."],
-        [d, null, "This is the change in $c$ from the line through the center, not $c$ itself."],
+        [d, "+wrong_target_quantity", "This is the change in $c$ from the line through the center, not $c$ itself."],
         [hi - lo, "wrong_target_quantity", "This is the difference between the two possible values of $c$."]
       ];
-      if (mid > 0) wrong.push([mid, null, "This line passes through the center of the circle, so it crosses the circle twice."]);
+      if (mid > 0) wrong.push([mid, "+tangent_condition_missed", "This line passes through the center of the circle, so it crosses the circle twice."]);
       const [a, b1, b0] = [m * m + 1, 2 * m, -2 * h - 2 * m * k];
       const q0 = h * h + k * k - r2;
       const mid1 = polyLatex([b1, b0], "c");
@@ -69,11 +69,11 @@ export const FULL_TYPES: readonly FullType[] = [
       const key = h * h - w * w, area = w ** 3;
       const wrong: Wrong = [
         [h * h, "wrong_target_quantity", "With this value the vertex is on the $x$-axis, so there is no triangle."],
-        [h * h + w * w, "vertex_h_sign_flip", "With this value the vertex is above the $x$-axis, so the graph has no $x$-intercepts."],
-        [h * h - w, null, "The height of the triangle is the square of half the base, not half the base."],
+        [h * h + w * w, "equation_sign_slip", "A sign was lost when solving for $k$. With this value the vertex is above the $x$-axis, so the graph has no $x$-intercepts."],
+        [h * h - w, "+graph_length_slip", "The height of the triangle is the square of half the base, not half the base."],
         [w * w, "wrong_target_quantity", "This is the height of the triangle, not $k$."],
-        [h * h - area, null, "This uses the area as the height of the triangle."],
-        [h * h - 4 * w * w, null, "The distance from the axis of symmetry to an $x$-intercept is half the base, not the whole base."]
+        [h * h - area, "+graph_length_slip", "This uses the area as the height of the triangle."],
+        [h * h - 4 * w * w, "+graph_length_slip", "The distance from the axis of symmetry to an $x$-intercept is half the base, not the whole base."]
       ];
       return mcq(rng, 7, `The graph of $y = ${polyLatex([1, -2 * h, 0])} + k$, where $k$ is a constant, intersects the $x$-axis at points $A$ and $B$ and has its vertex at point $V$. The area of triangle $ABV$ is $${area}$ square units. What is the value of $k$?`, R(key), wrong.filter(([v]) => Number(v) > 0),
         [
@@ -100,11 +100,11 @@ export const FULL_TYPES: readonly FullType[] = [
       const p = rng.pick(PLACES);
       const wrong: Wrong = [
         [N * P, "wrong_target_quantity", "This is the revenue at the starting price."],
-        [(N - d) * (P + u), null, "This is the revenue after only one price increase."],
-        [(N - d * n) * P, null, `This lowers the number of ${p.unit}s but does not raise the price.`],
-        [N * (P + u * n), null, `This raises the price but does not lower the number of ${p.unit}s.`],
-        [(N + d * n) * (P + u * n), null, `The number of ${p.unit}s goes down when the price goes up, so subtract.`],
-        [(N - n) * (P + u * n), null, `Each increase lowers the number of ${p.unit}s by $${d}$, not by 1.`]
+        [(N - d) * (P + u), "+wrong_target_quantity", "This is the revenue after only one price increase."],
+        [(N - d * n) * P, "+one_condition_only", `This lowers the number of ${p.unit}s but does not raise the price.`],
+        [N * (P + u * n), "+one_condition_only", `This raises the price but does not lower the number of ${p.unit}s.`],
+        [(N + d * n) * (P + u * n), "+increase_decrease_flip", `The number of ${p.unit}s goes down when the price goes up, so subtract.`],
+        [(N - n) * (P + u * n), "+word_rate_vs_fixed_swap", `Each increase lowers the number of ${p.unit}s by $${d}$, not by 1.`]
       ];
       return mcq(rng, 7, `${p.who} ${p.does} $${N}$ ${p.unit}s ${p.when} when the price is $${money(P)}$ per ${p.unit}. For each $${money(u)}$ increase in the price, $${d}$ fewer ${p.unit}s are ${p.past}. What is the greatest possible revenue, in dollars, ${p.what}?`, R(key), wrong,
         [
@@ -127,12 +127,12 @@ export const FULL_TYPES: readonly FullType[] = [
       const s = a * q + p, key = a * e + p * q;
       if (Math.abs(p) === 1 || gcd(a, Math.abs(p)) > 1 || s === 0 || key === 0) return null;
       const wrong: Wrong = [
-        [p * q, "neg_distrib_drop", `This leaves out $${co(a)} \\cdot ${e}$, the other product that gives an $x$ term.`],
-        [a * e, "neg_distrib_drop", `This leaves out $${par(p)} \\cdot qx$, the other product that gives an $x$ term.`],
-        [a * e - p * q, null, "The two products are added. Check the sign of the second one."],
+        [p * q, "binomial_cross_terms", `This leaves out $${co(a)} \\cdot ${e}$, the other product that gives an $x$ term.`],
+        [a * e, "binomial_cross_terms", `This leaves out $${par(p)} \\cdot qx$, the other product that gives an $x$ term.`],
+        [a * e - p * q, "+binomial_cross_terms", "The two products are added. Check the sign of the second one."],
         [q, "wrong_target_quantity", "This is the value of $q$, not $r$."],
-        [p * q + e, null, `The first product is $${co(a)} \\cdot ${e}$, so multiply $${e}$ by $${a}$.`],
-        [a * (e + p * q), null, `Only the first product includes $${a}$. The second is $${par(p)} \\cdot qx$.`],
+        [p * q + e, "+binomial_cross_terms", `The first product is $${co(a)} \\cdot ${e}$, so multiply $${e}$ by $${a}$.`],
+        [a * (e + p * q), "+binomial_cross_terms", `Only the first product includes $${a}$. The second is $${par(p)} \\cdot qx$.`],
         [a * e + p * s, "wrong_target_quantity", `Use the value of $q$, not $${s}$, the number in front of $x^2$.`]
       ];
       return mcq(rng, 6, `The equation $$(${co(a)} ${sg(p)})(x^2 + qx + ${e}) = ${polyLatex([a, s, 0, 0])} + rx ${sg(p * e)}$$ is true for all values of $x$, where $q$ and $r$ are constants. What is the value of $r$?`, R(key), wrong,
@@ -157,7 +157,7 @@ export const FULL_TYPES: readonly FullType[] = [
       const key = S * S - (2 * c) / a;
       const wrong: Wrong = [
         [S * S, "freshman_dream_square", "$(p + q)^2$ is not $p^2 + q^2$. Subtract $2pq$."],
-        [S * S + (2 * c) / a, null, "Subtract $2pq$ from $(p + q)^2$ instead of adding it."],
+        [S * S + (2 * c) / a, "+freshman_dream_square", "Subtract $2pq$ from $(p + q)^2$ instead of adding it."],
         [S * S - 2 * c, "vieta_forgot_divide_a", "The product of the solutions is $\\frac{c}{a}$, so divide by the leading coefficient."],
         [a * a * S * S - 2 * c, "vieta_forgot_divide_a", "The sum of the solutions is $-\\frac{b}{a}$, so divide by the leading coefficient."],
         [S * S + 2 * c, "vieta_forgot_divide_a", "Divide $c$ by the leading coefficient to get the product, and then subtract $2pq$."],

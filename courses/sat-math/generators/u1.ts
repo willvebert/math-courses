@@ -247,8 +247,8 @@ export const u1s3: SkillGen = {
           { label: askSlope ? wrongStart : wrongRate, tag: "slope_vs_intercept_swap", fb: "The rate per unit and the starting amount are different numbers." },
           { label: askSlope ? `Each additional ${ctx.xu} adds about ${m} ${ctx.yu.replace(/^thousand /, "")} to ${ctx.y}.` : `${ctx.y.charAt(0).toUpperCase()}${ctx.y.slice(1)} is about ${b} ${ctx.yu.replace(/^thousand /, "")} when the number of ${ctx.x} is 0.`, tag: ctx.yscale ? "word_unit_scale_missed" : "slope_vs_intercept_swap", fb: ctx.yscale ? "Check the unit scale: the model is in thousands." : "Re-read what $x = 0$ and the rate mean." },
           { label: askSlope ? `After ${m} ${ctx.xu}s, ${ctx.y} is ${b} ${ctx.yu}.` : `After ${b} ${ctx.xu}s, ${ctx.y} is ${m} ${ctx.yu}.`, tag: "slope_vs_intercept_swap", fb: "That reads the numbers as a point instead of a rate and a start." },
-          { label: askSlope ? `${ctx.y.charAt(0).toUpperCase()}${ctx.y.slice(1)} is always ${m} ${ctx.yu}.` : `${ctx.y.charAt(0).toUpperCase()}${ctx.y.slice(1)} is always ${b} ${ctx.yu}.`, tag: null, fb: "The model changes with $x$." },
-          { label: askSlope ? `Each additional ${ctx.xu} takes about ${m} ${ctx.yu} away from ${ctx.y}.` : `${ctx.y.charAt(0).toUpperCase()}${ctx.y.slice(1)} is about ${m + b} ${ctx.yu} when the number of ${ctx.x} is 0.`, tag: null, fb: askSlope ? "The coefficient is positive, so the quantity grows." : "At $x = 0$ only the constant remains." }
+          { label: askSlope ? `${ctx.y.charAt(0).toUpperCase()}${ctx.y.slice(1)} is always ${m} ${ctx.yu}.` : `${ctx.y.charAt(0).toUpperCase()}${ctx.y.slice(1)} is always ${b} ${ctx.yu}.`, tag: "+slope_vs_intercept_swap", fb: "The model changes with $x$." },
+          { label: askSlope ? `Each additional ${ctx.xu} takes about ${m} ${ctx.yu} away from ${ctx.y}.` : `${ctx.y.charAt(0).toUpperCase()}${ctx.y.slice(1)} is about ${m + b} ${ctx.yu} when the number of ${ctx.x} is 0.`, tag: askSlope ? "+increase_decrease_flip" : "+slope_vs_intercept_swap", fb: askSlope ? "The coefficient is positive, so the quantity grows." : "At $x = 0$ only the constant remains." }
         ]
       },
       steps,
@@ -378,9 +378,12 @@ export const u1s5: SkillGen = {
           key: { latex: `x ${sense} ${r}` },
           wrong: [
             { latex: `x ${wrongSense} ${r}`, tag: "neg_divide_no_flip", fb: "Dividing by a negative number flips the inequality sign." },
-            { latex: `x ${sense} ${-r || 1}`, tag: null, fb: "Check the sign of the boundary." },
-            { latex: `x ${wrongSense} ${-r || 1}`, tag: null, fb: "Check the sign and the direction." },
-            { latex: `x ${sense} ${r + 1}`, tag: null, fb: "Check the arithmetic." }
+            ...(r === 0 ? [] : [
+              { latex: `x ${sense} ${-r}`, tag: "+equation_sign_slip", fb: `Dividing by $-${a}$ changes the sign of the number too.` },
+              { latex: `x ${wrongSense} ${-r}`, tag: "+equation_sign_slip", fb: `Dividing by $-${a}$ changes the sign of the number, and it flips the inequality sign.` }
+            ]),
+            { latex: `x ${sense} ${tex(R(-(c + b), a))}`, tag: "+inverse_operation_mixup", fb: `${undo(b)} first. This does the opposite.` },
+            { latex: `x ${wrongSense} ${tex(R(-(c + b), a))}`, tag: "+inverse_operation_mixup", fb: `${undo(b)} first. This does the opposite, and it does not flip the inequality sign.` }
           ]
         },
         steps: [
@@ -410,9 +413,9 @@ export const u1s5: SkillGen = {
           key: { latex: pt(inside) },
           wrong: [
             { latex: pt(on), tag: "dashed_boundary_included", fb: "A dashed boundary line excludes points on the line." },
-            { latex: pt(out1), tag: null, fb: "That point lies below the line." },
-            { latex: pt(out2), tag: null, fb: "That point lies below the line." },
-            { latex: pt({ x: inside.x, y: m * inside.x + b - 1 }), tag: null, fb: "That point lies below the line." }
+            { latex: pt(out1), tag: "+shaded_side_flip", fb: "That point lies below the line." },
+            { latex: pt(out2), tag: "+shaded_side_flip", fb: "That point lies below the line." },
+            { latex: pt({ x: inside.x, y: m * inside.x + b - 1 }), tag: "+shaded_side_flip", fb: "That point lies below the line." }
           ]
         },
         steps: [
@@ -444,9 +447,9 @@ export const u1s5: SkillGen = {
       choices: numeric(R(minN), [
         [minN - 1, "word_at_least_vs_at_most", "That total is still below the requirement."],
         [Math.floor(need / q), "word_rate_vs_fixed_swap", "Subtract the bonus points before dividing."],
-        [minN + 1, null, "That works, but it is not the least number."],
-        [minN + 2, null, "That works, but it is not the least number."],
-        [minN - 2, null, "That total is below the requirement."]
+        [need - bonus, "+wrong_target_quantity", `That is the number of points still needed. Divide by the ${q} points for each quiz.`],
+        [Math.ceil((need + bonus) / q), "+word_rate_vs_fixed_swap", "The student already has the bonus points, so subtract them. This adds them."],
+        [Math.ceil(need / (q + bonus)), "+word_rate_vs_fixed_swap", "The bonus points come only once, so do not add them to the points for each quiz."]
       ]),
       steps,
       hints: ["Does \"at least\" set a floor or a ceiling?", `Write $${q}n + ${bonus} \\ge ${need}$. Then take the bonus points out of the ${need} points needed.`],
@@ -494,10 +497,10 @@ export const u1s5: SkillGen = {
     // flip: sample the solution set of -a x + b (<= or <) c and compare with each choice's set.
     const holds = (x: number) => (q.op === "le" ? -q.a * x + q.b <= q.c : -q.a * x + q.b < q.c);
     const parse = (s: string) => {
-      const mt = /^x \\(ge|le) (-?\d+)$|^x ([<>]) (-?\d+)$/.exec(s);
+      const mt = /^x (\\ge|\\le|<|>) (-?)(?:(\d+)|\\frac\{(\d+)\}\{(\d+)\})$/.exec(s);
       if (!mt) return null;
-      const sense = mt[1] ?? mt[3];
-      const v = Number(mt[2] ?? mt[4]);
+      const sense = mt[1]!.replace("\\", "");
+      const v = (mt[2] ? -1 : 1) * (mt[3] ? Number(mt[3]) : Number(mt[4]) / Number(mt[5]));
       return (x: number) => (sense === "ge" ? x >= v : sense === "le" ? x <= v : sense === ">" ? x > v : x < v);
     };
     let agreeing = 0;
@@ -505,7 +508,8 @@ export const u1s5: SkillGen = {
       const f = parse(c.latex ?? "");
       if (!f) return false;
       let same = true;
-      for (let x = -40; x <= 40; x++) if (f(x) !== holds(x)) same = false;
+      // Steps of 1/8: a wrong boundary can be a fraction with a denominator up to 7.
+      for (let x = -40; x <= 40; x += 1 / 8) if (f(x) !== holds(x)) same = false;
       if (same) {
         agreeing++;
         if (!c.isCorrect) return false;
