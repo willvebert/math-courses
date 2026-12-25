@@ -7,7 +7,7 @@ import type { ProblemObject } from "@vdm/contracts";
 import { R, choiceIntegrity, co, fits, isMainTag, metaOf, numeric, par, polyLatex, rs, sample, tex, visualTable, type Cand, type Draft, type SkillGen } from "./kit.ts";
 import { chain, div, fracEq, plus, prod, sg, st, subAt, undo } from "./kit2.ts";
 
-type Wrong = Array<[Rational | number, string | null, string]>;
+export type Wrong = Array<[Rational | number, string | null, string]>;
 export interface HardType {
   id: string;
   skillId: string;
@@ -19,7 +19,7 @@ export interface HardType {
   check(q: Record<string, any>): number;
 }
 const val = (v: Rational | number): Rational => (v instanceof Rational ? v : R(v));
-const distinct = (key: Rational, wrong: Wrong): Wrong | null => {
+export const distinct = (key: Rational, wrong: Wrong): Wrong | null => {
   const seen = new Set([rs(key)]);
   const out = wrong.filter(([v]) => { const k = rs(val(v)); if (seen.has(k)) return false; seen.add(k); return true; });
   const whole = out.filter(([v]) => val(v).d === 1n);

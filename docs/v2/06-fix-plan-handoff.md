@@ -178,7 +178,7 @@ Done on a local copy with made-up accounts and its own database.
 
 Pushed to `main` as `9f70022`, with the owner's approval. All 121 app files on the live site matched the tested build, the public pages loaded, and the site opened offline in Chrome. The version before it was `69ba0a3`; to go back, run `git revert -m 1 9f70022` on `main` and push, only with the owner's approval. The owner still has to check it signed in and on an iPhone (below).
 
-**Known, not fixed:** in SAT 0.5, the second choice is correct about 63% of the time, because most of the new wrong answers are larger than the right one.
+**Fixed after the launch, not live yet:** in SAT 0.5 the right answer was choice B 59% of the time and never D. Each place now holds it 21% to 28% of the time, with new wrong answers smaller than the right one. Test: `tests/sat/sat-variety.test.ts`.
 
 ### Checks left for the owner, and rules for the next push
 
