@@ -17,12 +17,12 @@ export { estimateRange, rawForScale, rawToScale } from "./scoring.ts";
 /** Seeds tried for the preferred kind of question before settling for the next best. */
 const TRIES = 12;
 
-const signature = (p: ProblemObject): string => `${p.promptText}||${p.promptLatex ?? ""}||${JSON.stringify(p.visual)}`;
+export const signature = (p: ProblemObject): string => `${p.promptText}||${p.promptLatex ?? ""}||${JSON.stringify(p.visual)}`;
 
-/** Item with a prompt different from `prev` (bounded retries, deterministic salt). */
-export function distinctItem(skillId: string, base: number, surface: Surface, prev: string | null): ProblemObject {
+/** Item that is not in `taken`, the signatures already used (bounded retries, deterministic salt). */
+export function distinctItem(skillId: string, base: number, surface: Surface, taken: ReadonlySet<string>): ProblemObject {
   let item = generateSkill(skillId, base, { surface });
-  for (let i = 1; i <= 100 && prev !== null && signature(item) === prev; i++) item = generateSkill(skillId, deriveSeed(base, "dedupe", i), { surface });
+  for (let i = 1; i <= 100 && taken.has(signature(item)); i++) item = generateSkill(skillId, deriveSeed(base, "dedupe", i), { surface });
   return item;
 }
 

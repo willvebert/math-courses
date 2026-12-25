@@ -113,7 +113,8 @@ The expression under the root, $b^2 - 4ac$, is the **discriminant**. It decides 
         "Sum of roots without solving",
         r`What is the sum of the solutions to $3x^2 + 12x - 7 = 0$?`,
         [
-          ["Read $a = 3$ and $b = 12$ directly from standard form.", r`r_1 + r_2 = -\frac{b}{a} = -\frac{12}{3} = -4`]
+          [r`Read $a$ and $b$ directly from standard form.`, r`a = 3, \quad b = 12`],
+          [r`The sum of the roots is $-\frac{b}{a}$, so there is no need to solve.`, r`r_1 + r_2 = -\frac{b}{a} = -\frac{12}{3} = -4`]
         ]
       ]
     ],
@@ -227,7 +228,8 @@ When $m$ is odd, the graph crosses the axis. When $m$ is even, the graph touches
         "Remainder by direct substitution",
         r`What is the remainder when $P(x) = 2x^3 - 3x + 5$ is divided by $(x - 2)$?`,
         [
-          [r`Set $x - 2 = 0 \Rightarrow x = 2$, then evaluate $P(2)$.`, r`P(2) = 2(2)^3 - 3(2) + 5 = 16 - 6 + 5 = 15`]
+          [r`Set the divisor equal to $0$ to find the input.`, r`x - 2 = 0 \Rightarrow x = 2`],
+          [r`Evaluate $P(2)$. That value is the remainder.`, r`P(2) = 2(2)^3 - 3(2) + 5 = 16 - 6 + 5 = 15`]
         ]
       ]
     ],

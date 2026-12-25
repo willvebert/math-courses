@@ -97,7 +97,11 @@ export const U5_LESSONS: Record<string, Lesson> = {
         "steps": [
           {
             "latex": "3 < x \\iff x > 3",
-            "annotation": "Rewrite with x on the left: open circle ○ at 3, shaded right."
+            "annotation": "Rewrite with x on the left. The open side of the sign still faces x."
+          },
+          {
+            "latex": "\\text{Open circle at } 3, \\text{ shaded right}",
+            "annotation": "Numbers greater than 3 are to the right. The circle is open ○ because 3 itself is not included."
           }
         ]
       }
@@ -215,8 +219,12 @@ export const U5_LESSONS: Record<string, Lesson> = {
         "promptLatex": "4x < -20",
         "steps": [
           {
+            "latex": "\\frac{4x}{4} < \\frac{-20}{4}",
+            "annotation": "Divide both sides by positive +4. Dividing by a positive number does not flip the sign."
+          },
+          {
             "latex": "x < -5",
-            "annotation": "Divide both sides by positive +4 (no flip). Check x = −6: 4(−6) = −24 < −20 ✓."
+            "annotation": "−20 ÷ 4 = −5. Check x = −6: 4(−6) = −24 < −20 ✓."
           }
         ]
       },
@@ -227,8 +235,12 @@ export const U5_LESSONS: Record<string, Lesson> = {
         "promptLatex": "-\\frac{2}{3}x > -6",
         "steps": [
           {
-            "latex": "x < (-6)\\left(-\\frac{3}{2}\\right) = 9",
-            "annotation": "Flip > to < because you multiplied by negative −3/2. Check x = 0: 0 > −6 ✓."
+            "latex": "x < (-6)\\left(-\\frac{3}{2}\\right)",
+            "annotation": "Multiply both sides by the reciprocal, −3/2. Flip > to < because −3/2 is negative."
+          },
+          {
+            "latex": "x < 9",
+            "annotation": "6 · 3/2 = 9, and a negative times a negative is positive. Check x = 0: 0 > −6 ✓."
           }
         ]
       }
@@ -532,8 +544,16 @@ export const U5_LESSONS: Record<string, Lesson> = {
         "promptLatex": "2x + 1 < -5 \\quad \\text{or} \\quad 3x - 2 \\ge 4",
         "steps": [
           {
-            "latex": "2x < -6 \\;\\text{ or }\\; 3x \\ge 6 \\implies x < -3 \\;\\text{ or }\\; x \\ge 2",
-            "annotation": "Solve each inequality independently and shade both rays (open ○ at −3 left, closed ● at 2 right)."
+            "latex": "2x < -6 \\implies x < -3",
+            "annotation": "First inequality: subtract 1 from both sides, then divide by 2."
+          },
+          {
+            "latex": "3x \\ge 6 \\implies x \\ge 2",
+            "annotation": "Second inequality: add 2 to both sides, then divide by 3."
+          },
+          {
+            "latex": "x < -3 \\;\\text{ or }\\; x \\ge 2",
+            "annotation": "OR keeps both parts, so shade both rays (open ○ at −3 left, closed ● at 2 right)."
           }
         ]
       }

@@ -62,8 +62,12 @@ export const U7_LESSONS: Record<string, Lesson> = {
         "promptLatex": "2^3 \\cdot 2^5",
         "steps": [
           {
+            "latex": "(2 \\cdot 2 \\cdot 2)(2 \\cdot 2 \\cdot 2 \\cdot 2 \\cdot 2)",
+            "annotation": "Write out the factors: three 2s times five 2s."
+          },
+          {
             "latex": "2^{3 + 5} = 2^8",
-            "annotation": "Same base stays 2; multiplying powers adds exponents."
+            "annotation": "That is eight 2s. Same base stays 2; multiplying powers adds exponents."
           }
         ]
       },
@@ -74,8 +78,16 @@ export const U7_LESSONS: Record<string, Lesson> = {
         "promptLatex": "\\frac{12x^7y^3}{4x^2y}",
         "steps": [
           {
-            "latex": "\\frac{12}{4} \\cdot x^{7-2} \\cdot y^{3-1} = 3x^5y^2",
-            "annotation": "Divide coefficients and subtract exponents on matching bases."
+            "latex": "\\frac{12}{4} = 3",
+            "annotation": "Divide the coefficients."
+          },
+          {
+            "latex": "x^{7-2} = x^5, \\qquad y^{3-1} = y^2",
+            "annotation": "Subtract exponents on matching bases. A plain y means y¹."
+          },
+          {
+            "latex": "3x^5y^2",
+            "annotation": "Multiply the pieces together."
           }
         ]
       }
@@ -193,8 +205,12 @@ export const U7_LESSONS: Record<string, Lesson> = {
         "promptLatex": "5x^0 \\quad \\text{and} \\quad (5x)^0",
         "steps": [
           {
-            "latex": "5x^0 = 5(1) = 5, \\qquad (5x)^0 = 1",
-            "annotation": "Check parentheses carefully before replacing a zero power with 1."
+            "latex": "5x^0 = 5(1) = 5",
+            "annotation": "No parentheses: the exponent belongs only to x, so only x⁰ becomes 1."
+          },
+          {
+            "latex": "(5x)^0 = 1",
+            "annotation": "Parentheses: the exponent covers all of 5x, so the whole product becomes 1."
           }
         ]
       },
@@ -205,8 +221,12 @@ export const U7_LESSONS: Record<string, Lesson> = {
         "promptLatex": "3^{-2}",
         "steps": [
           {
-            "latex": "3^{-2} = \\frac{1}{3^2} = \\frac{1}{9}",
-            "annotation": "Flip 3⁻² to the denominator as 3² = 9."
+            "latex": "3^{-2} = \\frac{1}{3^2}",
+            "annotation": "The negative exponent means a reciprocal. Flip 3⁻² to the denominator as 3²."
+          },
+          {
+            "latex": "\\frac{1}{3^2} = \\frac{1}{9}",
+            "annotation": "3² = 3 · 3 = 9. The answer is a positive fraction."
           }
         ]
       }
@@ -354,8 +374,12 @@ export const U7_LESSONS: Record<string, Lesson> = {
         "promptLatex": "\\sqrt{36 + 64}",
         "steps": [
           {
+            "latex": "\\sqrt{36 + 64} = \\sqrt{100}",
+            "annotation": "The radical groups like parentheses, so combine 36 + 64 = 100 inside it first."
+          },
+          {
             "latex": "\\sqrt{100} = 10",
-            "annotation": "Combine 36 + 64 = 100 inside the radical first, then take √100 = 10."
+            "annotation": "Then take √100 = 10. Splitting it into √36 + √64 = 14 gives a wrong answer."
           }
         ]
       }
@@ -476,7 +500,11 @@ export const U7_LESSONS: Record<string, Lesson> = {
         "promptLatex": "\\sqrt{48}",
         "steps": [
           {
-            "latex": "\\sqrt{16 \\cdot 3} = 4\\sqrt{3}",
+            "latex": "\\sqrt{48} = \\sqrt{16 \\cdot 3}",
+            "annotation": "16 is the largest perfect square that divides 48. Using 4 would leave √12, which can still be simplified."
+          },
+          {
+            "latex": "\\sqrt{16} \\cdot \\sqrt{3} = 4\\sqrt{3}",
             "annotation": "Pull √16 = 4 outside; 3 is prime and cannot split further."
           }
         ]
@@ -488,8 +516,12 @@ export const U7_LESSONS: Record<string, Lesson> = {
         "promptLatex": "3\\sqrt{20}",
         "steps": [
           {
-            "latex": "3\\sqrt{4 \\cdot 5} = 3 \\cdot 2\\sqrt{5} = 6\\sqrt{5}",
-            "annotation": "Multiply the extracted 2 by the front 3 to finish with 6√5."
+            "latex": "3\\sqrt{20} = 3\\sqrt{4 \\cdot 5}",
+            "annotation": "4 is the largest perfect square that divides 20."
+          },
+          {
+            "latex": "3 \\cdot 2\\sqrt{5} = 6\\sqrt{5}",
+            "annotation": "Pull √4 = 2 outside. Multiply the extracted 2 by the front 3 to finish with 6√5."
           }
         ]
       }

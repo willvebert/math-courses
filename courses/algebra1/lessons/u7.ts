@@ -283,7 +283,8 @@ export const U7_LESSONS: Record<string, Lesson> = {
         title: "Example 2 — Opposite Signs on a and c",
         prompt: "Classify the real solutions of $-2x^2 + 3x + 5 = 0$.",
         steps: [
-          { latex: r`\Delta = 3^2 - 4(-2)(5) = 9 + 40 = 49 > 0`, annotation: "Whenever $a$ and $c$ have opposite signs, $-4ac > 0$, so there are always 2 real roots." }
+          { latex: r`\Delta = 3^2 - 4(-2)(5)`, annotation: "Put $a = -2$, $b = 3$ and $c = 5$ into $b^2 - 4ac$." },
+          { latex: r`\Delta = 9 + 40 = 49 > 0`, annotation: "The discriminant is positive, so there are 2 real roots. Whenever $a$ and $c$ have opposite signs, $-4ac > 0$, so this always happens." }
         ]
       }
     ],
@@ -353,7 +354,9 @@ export const U7_LESSONS: Record<string, Lesson> = {
         title: "Example 1 — Don't Expand a Ready Square",
         prompt: "Pick the smartest method for $(x + 3)^2 = 20$.",
         steps: [
-          { latex: r`\text{Square-Root Property} \Rightarrow x = -3 \pm 2\sqrt{5}`, annotation: "Expanding $(x+3)^2$ creates extra work." }
+          { latex: r`\text{Square-Root Property}`, annotation: "The left side is already a perfect square. Expanding $(x+3)^2$ creates extra work." },
+          { latex: r`x + 3 = \pm\sqrt{20} = \pm 2\sqrt{5}`, annotation: "Take the square root of both sides and keep both signs." },
+          { latex: r`x = -3 \pm 2\sqrt{5}`, annotation: "Subtract $3$ from both sides." }
         ]
       },
       {
@@ -361,7 +364,9 @@ export const U7_LESSONS: Record<string, Lesson> = {
         title: "Example 2 — Completing the Square",
         prompt: "Pick the smartest method for $x^2 - 8x = 3$.",
         steps: [
-          { latex: r`\text{Completing the Square} \Rightarrow (x - 4)^2 = 19 \Rightarrow x = 4 \pm \sqrt{19}`, annotation: "$a = 1$ and $b = -8$ is even, so $(b/2)^2 = 16$ is a whole number." }
+          { latex: r`\text{Completing the Square}`, annotation: "$a = 1$ and $b = -8$ is even, so $(b/2)^2 = 16$ is a whole number." },
+          { latex: r`x^2 - 8x + 16 = 19 \Rightarrow (x - 4)^2 = 19`, annotation: "Add $16$ to both sides, then write the left side as a square." },
+          { latex: r`x = 4 \pm \sqrt{19}`, annotation: "Take the square root of both sides, then add $4$." }
         ]
       }
     ],

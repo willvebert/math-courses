@@ -94,8 +94,12 @@ export const U2_LESSONS: Record<string, Lesson> = {
         "promptLatex": "-3\\frac{2}{5}",
         "steps": [
           {
-            "latex": "-\\left(\\frac{3 \\cdot 5 + 2}{5}\\right) = -\\frac{17}{5}",
-            "annotation": "Convert the positive part 3 2/5 = 17/5 first, then put the negative sign back out front."
+            "latex": "3\\frac{2}{5} = \\frac{3 \\cdot 5 + 2}{5} = \\frac{17}{5}",
+            "annotation": "Set the negative sign aside. Multiply 3 · 5 = 15, then add 2 to get 17."
+          },
+          {
+            "latex": "-3\\frac{2}{5} = -\\frac{17}{5}",
+            "annotation": "Put the negative sign back out front."
           }
         ]
       }
@@ -688,8 +692,12 @@ export const U2_LESSONS: Record<string, Lesson> = {
         "promptLatex": "(-0.3)(-0.2)",
         "steps": [
           {
+            "latex": "3 \\cdot 2 = 6",
+            "annotation": "Multiply the digits without the decimal points."
+          },
+          {
             "latex": "(-0.3)(-0.2) = +0.06",
-            "annotation": "Two negatives give positive; 1 + 1 = 2 decimal places puts 6 in the hundredths spot."
+            "annotation": "1 + 1 = 2 decimal places puts 6 in the hundredths spot. Two negatives give a positive."
           }
         ]
       }

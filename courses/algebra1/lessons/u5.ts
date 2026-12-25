@@ -517,7 +517,9 @@ export const U5_LESSONS: Record<string, Lesson> = {
         title: "Example 1 — Spotting a Hidden GCF",
         prompt: "Choose the smartest first move for $4x^2 - 36$.",
         steps: [
-          { latex: r`\gcd(4, 36) = 4`, annotation: "Pull out the GCF $4$ first to get $4(x^2 - 9)$, then factor $(x-3)(x+3)$." }
+          { latex: r`\gcd(4, 36) = 4`, annotation: "Look for a GCF first. $4$ divides both terms." },
+          { latex: r`4(x^2 - 9)`, annotation: "Pull out the GCF $4$. This is the smartest first move." },
+          { latex: r`4(x - 3)(x + 3)`, annotation: "What is left, $x^2 - 9$, is a difference of squares." }
         ]
       },
       {
@@ -525,7 +527,9 @@ export const U5_LESSONS: Record<string, Lesson> = {
         title: "Example 2 — Pure Difference of Squares",
         prompt: "Choose the smartest first move for $25x^2 - 16$.",
         steps: [
-          { latex: r`\gcd(25, 16) = 1`, annotation: "No GCF; two perfect squares subtracted $\\to$ Difference of Squares $(5x-4)(5x+4)$." }
+          { latex: r`\gcd(25, 16) = 1`, annotation: "There is no GCF to pull out." },
+          { latex: r`(5x)^2 - 4^2`, annotation: "Two perfect squares are subtracted, so use Difference of Squares." },
+          { latex: r`(5x - 4)(5x + 4)`, annotation: "Use the square roots, $5x$ and $4$: one factor subtracts and the other adds." }
         ]
       }
     ],

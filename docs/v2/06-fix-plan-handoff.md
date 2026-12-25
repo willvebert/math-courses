@@ -117,6 +117,15 @@ Checked in the code on 2026-12-24. These came from `audit/student-audit.md` or t
 - **Test time limit:** 20 seconds, up from 5, because big tests timed out on a busy computer. Waits for something to appear on screen get 5 seconds, up from 1 (`tests/ui/setup.ts`).
 - Plan and samples: `audit/breakdown-plan.md`.
 
+### Build gaps (done 2026-12-24)
+
+Approved plan and samples: `audit/build-gaps-plan.md`.
+
+- **ACT unit checks:** no question comes up twice on a check. Versions that had no repeat are unchanged. Test: `tests/exam/no-repeats.test.ts`, 40 versions of every test in every course.
+- **SAT 3.5 and 8.5:** 56 and 59 possible questions, up from 24 and 35. Each wrong choice in 3.5 has its own explanation. Test: `tests/sat/sat-variety.test.ts`.
+- **Lesson examples:** the 57 one-step examples now show two to four steps, with the same problems and answers. Test: `tests/lessons/example-steps.test.ts`.
+- **Scorecard:** `07-cartridge-build-playbook.md`, Section 9, was measured again. The bold cells are the known gaps. None has been approved for work.
+
 ### Changes in round 4 that students or tutors will notice
 
 - **"Proficient Today" on the SAT and ACT:** the duplicate Quick Check gave students up to four correct answers toward the five in a row. It now gives two, as in the other courses.
@@ -152,6 +161,7 @@ Done on a local copy with made-up accounts and its own database.
 - Look at the new work in the signed-in app, on a computer and a phone: SAT 9.4 and the SAT figures, ACT 8.2 and the ACT figures, the SAT hints and solutions, the 38 labs, the "spot the mistake" activities, the Back button, drills and skill progress (including the Recovery and Unit Check "next" buttons), and the new Prealgebra and Algebra 1 questions. These have passed tests but have not been seen there.
 - Look at the lesson pictures there, and start the readiness check online, then try it offline.
 - Also look at the round 4 work there: the placement result, the tutor page and extra time, look-back links, the Quick Checks, and the ACT, Prealgebra and Algebra 1 solutions. On a real iPhone, open ACT 5.5, Prealgebra 6.2, Algebra 1 3.3 and SAT 7.1 to check long math.
+- Look at a few of the new lesson examples on a phone, such as Prealgebra 8.2 and Algebra 1 9.2, and a SAT 3.5 question.
 - With iPhone VoiceOver on, listen to one lesson and one practice question that have formulas.
 - The SAT level changes and scoring by question level must go live together. On `fix-plan`, they are together.
 - Pushing to `main` updates the live site. Do it only when the owner explicitly asks.
@@ -305,4 +315,4 @@ A student who scores at least 80% in an area, on at least five questions, opens 
 
 - Turn on the strict quality test for all four live courses and remove their exemption (`LEGACY_AUDIT_DEBT`).
 - Have a tutor run the blind comparison in ACT spec `07` §8B. The packet is `docs/v2/vdm-act-math-v2-specs/review/act-review-packet.md`; regenerate it after the questions change.
-- Give `docs/v2/05-cartridge-authoring-and-quality-spec.md` its final sign-off. It was updated with the lessons from rounds 1 to 4 on 2026-12-24, and `docs/v2/07-cartridge-build-playbook.md` now gives the build order for new courses. What remains is the strict quality test on the live courses.
+- Give `docs/v2/05-cartridge-authoring-and-quality-spec.md` its final sign-off. It was updated with the lessons from rounds 1 to 4 on 2026-12-24, and `docs/v2/07-cartridge-build-playbook.md` now gives the build order for new courses. The four live courses pass the strict quality test (2026-12-25); they are still listed in `LEGACY_AUDIT_DEBT`.

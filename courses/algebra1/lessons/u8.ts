@@ -365,7 +365,9 @@ export const U8_LESSONS: Record<string, Lesson> = {
         title: "Example 2 — Midpoint & Radical Physics",
         prompt: "Find the midpoint of $(-4, 7)$ and $(2, -3)$.",
         steps: [
-          { latex: r`M = \left(\frac{-4 + 2}{2},\; \frac{7 + (-3)}{2}\right) = (-1, 2)`, annotation: "Average the $x$'s and average the $y$'s." }
+          { latex: r`\frac{-4 + 2}{2} = -1`, annotation: "Average the $x$'s." },
+          { latex: r`\frac{7 + (-3)}{2} = 2`, annotation: "Average the $y$'s." },
+          { latex: r`M = (-1, 2)`, annotation: "Write the $x$ average first, then the $y$ average." }
         ]
       }
     ],

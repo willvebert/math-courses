@@ -93,7 +93,11 @@ export const U6_LESSONS: Record<string, Lesson> = {
         "promptLatex": "(1, 8), \\quad (3, 16), \\quad (5, 24)",
         "steps": [
           {
-            "latex": "\\frac{8}{1} = 8 \\neq \\frac{16}{3} \\neq \\frac{24}{5}",
+            "latex": "\\frac{8}{1} = 8, \\quad \\frac{16}{3} = 5\\frac{1}{3}, \\quad \\frac{24}{5} = 4\\frac{4}{5}",
+            "annotation": "Divide y by x in every row."
+          },
+          {
+            "latex": "8 \\neq 5\\frac{1}{3} \\neq 4\\frac{4}{5}",
             "annotation": "Because y/x is not constant across rows, the table is not proportional."
           }
         ]
@@ -525,8 +529,12 @@ export const U6_LESSONS: Record<string, Lesson> = {
         "promptLatex": "120\\% \\text{ of } 45",
         "steps": [
           {
-            "latex": "100\\%(45) + 20\\%(45) = 45 + 9 = 54",
-            "annotation": "Split 120% into 100% + 20% (or use 6/5 · 45 = 6 · 9 = 54)."
+            "latex": "100\\%(45) = 45, \\qquad 20\\%(45) = 9",
+            "annotation": "Split 120% into 100% + 20%. 10% of 45 is 4.5, so 20% is 9."
+          },
+          {
+            "latex": "45 + 9 = 54",
+            "annotation": "Add the two parts (or use 6/5 · 45 = 6 · 9 = 54)."
           }
         ]
       }

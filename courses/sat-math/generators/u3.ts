@@ -380,7 +380,8 @@ export const u3s4: SkillGen = {
 interface Literal {
   eq: string;
   key: string;
-  wrong: string[];
+  /** Wrong choices, each with the mistake that leads to it. */
+  wrong: Array<[latex: string, why: string]>;
   given: string;
   /** The first move, written for this equation. */
   start: string;
@@ -392,7 +393,13 @@ const LITERALS: Record<string, (k: number) => Literal> = {
   fac: (k) => ({
     eq: `b = ${k}(a + m)`,
     key: `\\frac{b}{${k}} - m`,
-    wrong: [`\\frac{b - m}{${k}}`, `${k}b - m`, `\\frac{b}{${k}} + m`, `\\frac{${k}}{b} - m`, `${k}(b - m)`],
+    wrong: [
+      [`\\frac{b - m}{${k}}`, `The ${k} multiplies all of $a + m$, so divide by ${k} before you subtract $m$.`],
+      [`${k}b - m`, `The ${k} multiplies the parentheses. Undo it by dividing $b$ by ${k}, not multiplying.`],
+      [`\\frac{b}{${k}} + m`, "To undo adding $m$, subtract it from both sides."],
+      [`\\frac{${k}}{b} - m`, `The fraction is upside down. Divide $b$ by ${k}.`],
+      [`${k}(b - m)`, `This multiplies by ${k} after subtracting $m$. Divide by ${k} first, then subtract $m$.`]
+    ],
     given: "$b$ and $m$",
     start: `Divide both sides by ${k} first: $\\frac{b}{${k}} = a + m$.`,
     work: [
@@ -405,7 +412,13 @@ const LITERALS: Record<string, (k: number) => Literal> = {
   twice: (k) => ({
     eq: `${k}ab + c = ${k}ad`,
     key: `\\frac{c}{${k}(d - b)}`,
-    wrong: [`\\frac{c}{${k}(d + b)}`, `\\frac{c}{${k}(b - d)}`, `${k}c(d - b)`, `\\frac{c - b}{${k}d}`, `\\frac{c}{d - b}`],
+    wrong: [
+      [`\\frac{c}{${k}(d + b)}`, `Moving $${k}ab$ to the other side makes it negative, so the parentheses need $d - b$.`],
+      [`\\frac{c}{${k}(b - d)}`, `The subtraction is in the wrong order. $c = ${k}ad - ${k}ab$, so $d$ comes first.`],
+      [`${k}c(d - b)`, `$a$ is multiplied by $${k}(d - b)$. Undo that by dividing, not multiplying.`],
+      [`\\frac{c - b}{${k}d}`, `$b$ is multiplied by $${k}a$, so it cannot be subtracted by itself.`],
+      [`\\frac{c}{d - b}`, `This leaves out the ${k}. Divide by all of $${k}(d - b)$.`]
+    ],
     given: "$b$, $c$, and $d$",
     start: `Subtract $${k}ab$ from both sides: $c = ${k}ad - ${k}ab$. What do the two terms on the right share?`,
     work: [
@@ -418,7 +431,13 @@ const LITERALS: Record<string, (k: number) => Literal> = {
   frac: (k) => ({
     eq: `\\frac{a}{${k}b} + m = c`,
     key: `${k}b(c - m)`,
-    wrong: [`${k}bc - m`, `\\frac{c - m}{${k}b}`, `${k}b(c + m)`, `\\frac{${k}b}{c - m}`, `b(c - m)`],
+    wrong: [
+      [`${k}bc - m`, `Multiply all of $c - m$ by $${k}b$, not only $c$.`],
+      [`\\frac{c - m}{${k}b}`, `$a$ is divided by $${k}b$. Undo that by multiplying, not dividing.`],
+      [`${k}b(c + m)`, "To undo adding $m$, subtract it from both sides."],
+      [`\\frac{${k}b}{c - m}`, `Multiply $${k}b$ by $c - m$. This divides instead.`],
+      [`b(c - m)`, `This leaves out the ${k}. Multiply by all of $${k}b$.`]
+    ],
     given: "$b$, $c$, and $m$",
     start: `Subtract $m$ from both sides: $\\frac{a}{${k}b} = c - m$.`,
     work: [
@@ -427,6 +446,82 @@ const LITERALS: Record<string, (k: number) => Literal> = {
       st(`Check with easy numbers. If $b = 1$, $c = 3$ and $m = 1$, then $a = ${k}(1)(3 - 1) = ${2 * k}$.`, `\\frac{${2 * k}}{${k}(1)} + 1 = 3`)
     ],
     resid: (v, kk) => v.a! / (kk * v.b!) + v.m! - v.c!
+  }),
+  gather: (k) => ({
+    eq: `ab + ad = ${k}c`,
+    key: `\\frac{${k}c}{b + d}`,
+    wrong: [
+      [`\\frac{${k}c}{bd}`, "Factoring out $a$ leaves $b + d$, not $bd$."],
+      [`${k}c - b - d`, "$b$ and $d$ are multiplied by $a$. Undo that by dividing, not subtracting."],
+      [`\\frac{b + d}{${k}c}`, `The fraction is upside down. Divide $${k}c$ by $b + d$.`],
+      [`${k}c(b + d)`, "$a$ is multiplied by $b + d$. Undo that by dividing, not multiplying."],
+      [`\\frac{${k}c}{b} + d`, "Divide by the whole sum $b + d$, not only by $b$."]
+    ],
+    given: "$b$, $c$, and $d$",
+    start: `Both terms on the left have $a$. Factor it out: $a(b + d) = ${k}c$.`,
+    work: [
+      st("Factor out $a$.", `a(b + d) = ${k}c`),
+      st("Divide both sides by $b + d$.", `a = \\frac{${k}c}{b + d}`),
+      st(`Check with easy numbers. If $b = 1$, $d = 2$ and $c = 3$, then $a = \\frac{${3 * k}}{3} = ${k}$.`, `${k}(1) + ${k}(2) = ${3 * k}`)
+    ],
+    resid: (v, kk) => v.a! * v.b! + v.a! * v.d! - kk * v.c!
+  }),
+  below: (k) => ({
+    eq: `\\frac{c}{${k}a} = b`,
+    key: `\\frac{c}{${k}b}`,
+    wrong: [
+      [`${k}bc`, `After you multiply by $${k}a$, $a$ is multiplied by $${k}b$. Divide $c$ by $${k}b$.`],
+      [`\\frac{${k}b}{c}`, `The fraction is upside down. Divide $c$ by $${k}b$.`],
+      [`\\frac{bc}{${k}}`, "$b$ is multiplied by $a$, so divide by $b$ too."],
+      [`\\frac{${k}c}{b}`, `The ${k} is multiplied by $a$, so divide by ${k}, not multiply.`],
+      [`c - ${k}b`, `$a$ is multiplied by $${k}b$. Undo that by dividing, not subtracting.`]
+    ],
+    given: "$b$ and $c$",
+    start: `Get $a$ out of the denominator. Multiply both sides by $${k}a$: $c = ${k}ab$.`,
+    work: [
+      st(`Multiply both sides by $${k}a$.`, `c = ${k}ab`),
+      st(`Divide both sides by $${k}b$.`, `\\frac{c}{${k}b} = a`),
+      st(`Check with easy numbers. If $a = 2$ and $b = 3$, then $c = ${k}(2)(3) = ${6 * k}$.`, `\\frac{${6 * k}}{${k}(3)} = 2`)
+    ],
+    resid: (v, kk) => v.c! / (kk * v.a!) - v.b!
+  }),
+  over: (k) => ({
+    eq: `\\frac{a - b}{${k}} = c`,
+    key: `${k}c + b`,
+    wrong: [
+      [`${k}c - b`, "To undo subtracting $b$, add it to both sides."],
+      [`\\frac{c}{${k}} + b`, `To undo dividing by ${k}, multiply $c$ by ${k}.`],
+      [`${k}(c + b)`, `Multiply by ${k} first, then add $b$. The $b$ is not multiplied by ${k}.`],
+      [`c + ${k}b`, `The ${k} multiplies $c$, not $b$.`],
+      [`\\frac{c + b}{${k}}`, `To undo dividing by ${k}, multiply by ${k}. Then add $b$.`]
+    ],
+    given: "$b$ and $c$",
+    start: `Multiply both sides by ${k} first: $a - b = ${k}c$.`,
+    work: [
+      st(`Multiply both sides by ${k}.`, `a - b = ${k}c`),
+      st("Add $b$ to both sides.", `a = ${k}c + b`),
+      st(`Check with easy numbers. If $b = 1$ and $c = 2$, then $a = ${k}(2) + 1 = ${2 * k + 1}$.`, `\\frac{${2 * k + 1} - 1}{${k}} = 2`)
+    ],
+    resid: (v, kk) => (v.a! - v.b!) / kk - v.c!
+  }),
+  product: (k) => ({
+    eq: `${k}(a + b) = cd`,
+    key: `\\frac{cd}{${k}} - b`,
+    wrong: [
+      [`\\frac{cd - b}{${k}}`, `The ${k} multiplies all of $a + b$, so divide by ${k} before you subtract $b$.`],
+      [`cd - ${k}b`, `This leaves $${k}a$, not $a$. Divide $cd$ by ${k} too.`],
+      [`\\frac{cd}{${k}} + b`, "To undo adding $b$, subtract it from both sides."],
+      [`${k}cd - b`, `The ${k} multiplies the parentheses. Undo it by dividing $cd$ by ${k}, not multiplying.`],
+      [`\\frac{${k}}{cd} - b`, `The fraction is upside down. Divide $cd$ by ${k}.`]
+    ],
+    given: "$b$, $c$, and $d$",
+    start: `Divide both sides by ${k} first: $a + b = \\frac{cd}{${k}}$.`,
+    work: [
+      st(`Divide both sides by ${k}.`, `a + b = \\frac{cd}{${k}}`),
+      st("Subtract $b$ from both sides.", `a = \\frac{cd}{${k}} - b`),
+      st(`Check with easy numbers. If $a = 1$, $b = 2$ and $d = 3$, then $${k}(1 + 2) = 3c$, so $c = ${k}$.`, `\\frac{${k}(3)}{${k}} - 2 = 1`)
+    ],
+    resid: (v, kk) => kk * (v.a! + v.b!) - v.c! * v.d!
   })
 };
 const SAMPLES: Array<Record<string, number>> = [
@@ -448,7 +543,7 @@ export const u3s5: SkillGen = {
       answer: `a = ${L.key}`,
       choices: {
         key: { latex: `a = ${L.key}` },
-        wrong: L.wrong.map((w) => ({ latex: `a = ${w}`, tag: null, fb: "Substitute sample numbers to check the rearrangement." }))
+        wrong: L.wrong.map(([w, fb]) => ({ latex: `a = ${w}`, tag: null, fb }))
       },
       steps: [
         ...L.work

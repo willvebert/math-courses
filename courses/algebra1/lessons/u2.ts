@@ -362,7 +362,9 @@ export const U2_LESSONS: Record<string, Lesson> = {
         title: "Example 2 — Solid Boundary Inclusion",
         prompt: "Is $(3, 1)$ a solution to $x + 2y \\le 5$?",
         steps: [
-          { latex: r`3 + 2(1) = 5 \le 5 \text{ (True)}`, annotation: "Because $\\le$ is inclusive, points on the solid boundary are valid solutions." }
+          { latex: r`3 + 2(1) = 5`, annotation: "Put in $x = 3$ and $y = 1$." },
+          { latex: r`5 \le 5 \text{ (True)}`, annotation: "Compare with the right side. The statement is true, so $(3, 1)$ is a solution." },
+          { latex: r`x + 2y = 5`, annotation: "The two sides are equal, so the point is on the boundary line. The line is solid because $\\le$ is inclusive." }
         ]
       }
     ],
