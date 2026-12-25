@@ -3,12 +3,15 @@
  * into the platform's canonical `Lesson`. The platform contract has a single lesson shape, so every SAT lesson
  * (Full and Lean tier alike) satisfies the full minimums; tiers differ in depth, not in required fields.
  *
- * Added automatically: unit, title, Micro-Lab link, word-scaffold flag, an inline practice check, and a Hack Card
+ * The Quick Check is not added here: `LessonView` ends every lesson with one, and finishing it completes the lesson.
+ *
+ * Added automatically: unit, title, Micro-Lab link, word-scaffold flag, and a Hack Card
  * widget for every stage the skill first teaches (`teachesHacks`). The card is the single source of truth for the
  * keystrokes, so lessons never re-author them.
  */
 import { LessonSchema, type ContrastCardWidget, type ErrorDebuggerWidget, type Lesson, type LessonWidget, type VisualSpec, type WorkedExampleWidget } from "@vdm/contracts";
 import { config } from "../config.ts";
+import { PICTURES } from "./pictures.ts";
 import { HACK_CARDS } from "../cards.ts";
 import { teachesHacks } from "../hacks.ts";
 
@@ -111,7 +114,6 @@ export function lesson(s: Spec): Lesson {
   const widgets: LessonWidget[] = [
     ...teachesHacks(s.id).map(hackWidget),
     ...(s.widgets ?? []),
-    { type: "inline-check", skillId: s.id, reps: 2 },
     ...(meta.hasWordScaffold ? [{ type: "word-scaffold" as const, skillId: s.id }] : [])
   ];
   return LessonSchema.parse({
@@ -130,7 +132,7 @@ export function lesson(s: Spec): Lesson {
     traps: s.traps.map(([title, text, wrongLatex, rightLatex]) => ({ title, text, ...(wrongLatex ? { wrongLatex } : {}), ...(rightLatex ? { rightLatex } : {}) })),
     errorDebugger: debuggerOf(s.dbg),
     widgets,
-    visual: s.visual ?? null,
+    visual: s.visual ?? PICTURES[s.id] ?? null,
     hasWordScaffold: meta.hasWordScaffold,
     refresherId: s.refresher ?? null
   });

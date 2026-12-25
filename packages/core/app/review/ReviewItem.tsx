@@ -45,7 +45,8 @@ export function ReviewItem(props: {
     <div class="stack-md" data-testid="review-item" data-revealed={String(revealed)}>
       {renderer.renderInteractive({
         problem: p,
-        value: retry,
+        // Once revealed, "Your answer" marks the one from the test, not a later try.
+        value: revealed && s && p.choices ? s.answer : retry,
         onChange: (v) => {
           setRetry(v);
           setRetryResult(null);
@@ -77,7 +78,11 @@ export function ReviewItem(props: {
               <span>
                 Your answer: <span data-testid="review-answer">{s.answer.trim() ? s.answer : "(blank)"}</span>
               </span>
-              {s.tag === "needs_format" ? <span class="muted">Right value; next time write it in the requested form.</span> : null}
+              {s.tag === "needs_format" ? (
+                <span class="muted">
+                  {s.ok ? "Right value; next time write it in the requested form." : "Right value, but not in the finished form the question asks for. " + (gradeItem(p, s.answer).status === "needs_format" ? gradeItem(p, s.answer).feedback : "")}
+                </span>
+              ) : null}
               {s.tag && s.tag !== "needs_format" && !s.ok ? <span class="muted">Watch-out: {props.watchoutLabel ? props.watchoutLabel(s.tag) : s.tag}</span> : null}
             </div>
           ) : null}

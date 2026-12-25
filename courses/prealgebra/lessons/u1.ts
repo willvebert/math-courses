@@ -1,5 +1,6 @@
 /** Prealgebra U1 canonical v2 lessons (U1.S1, U1.S2, U1.S3, U1.S4, U1.S5). */
 import type { Lesson } from "@vdm/contracts";
+import { PICTURES } from "./pictures.ts";
 
 export const U1_LESSONS: Record<string, Lesson> = {
   "U1.S1": {
@@ -10,12 +11,12 @@ export const U1_LESSONS: Record<string, Lesson> = {
     "prereqs": [
       "U0.S1"
     ],
-    "whyItMatters": "Every number on the number line carries two separate pieces of information: its direction from zero (positive right, negative left) and its distance from zero (absolute value). Understanding how absolute value bars behave—especially when a minus sign sits OUTSIDE the bars—prevents classic sign errors throughout equations and graphing.",
-    "intuition": "Think of absolute value $|a|$ as a ruler measuring straight-line distance from $0$. Because distance is never negative, both $7$ and $-7$ sit exactly $7$ units away from $0$, so $|7| = 7$ and $|-7| = 7$. Where students get tripped up is thinking absolute value bars magically erase a minus sign sitting *outside* them. Look at $-|-7|$: the bars first measure $|-7| = 7$, and THEN the outside minus sign says \"take the opposite of $7$,\" landing on $-7$. And when comparing two negative numbers like $-9$ and $-4$, remember that farther left on the number line is ALWAYS smaller: $-9 < -4$.",
+    "whyItMatters": "Every number on the number line tells you two things: its direction from zero (positive to the right, negative to the left) and its distance from zero (its absolute value). Knowing how absolute value bars work, especially with a minus sign outside them, prevents sign errors in equations and graphs.",
+    "intuition": "Think of absolute value $|a|$ as a ruler that measures distance from $0$. Distance is never negative. Both $7$ and $-7$ are $7$ units from $0$, so $|7| = 7$ and $|-7| = 7$.\n\nThe bars do not remove a minus sign that is *outside* them. In $-|-7|$, the bars first give $|-7| = 7$. Then the outside minus sign says \"take the opposite of $7$,\" so the answer is $-7$.\n\nWhen you compare two negative numbers, such as $-9$ and $-4$, the one farther left on the number line is always smaller: $-9 < -4$.",
     "keyRule": {
       "label": "Distance from Zero vs. Outside Negation",
       "latex": "|-a| = a \\qquad \\text{vs.} \\qquad -|a| = -a \\qquad (a > 0)",
-      "summary": "Absolute value bars measure distance from zero (never negative). Any minus sign OUTSIDE the bars is applied AFTER the bars are evaluated."
+      "summary": "Absolute value bars measure distance from zero (never negative). Any minus sign outside the bars is applied after the bars are evaluated."
     },
     "steps": [
       {
@@ -27,7 +28,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
         "body": "Turn the single number inside into its non-negative distance from zero: $|-12| = 12$ and $|0| = 0$."
       },
       {
-        "title": "Apply any minus sign sitting OUTSIDE the bars",
+        "title": "Apply any minus sign sitting outside the bars",
         "body": "In $-|-12|$, first get $|-12| = 12$, then attach the waiting outside minus sign to finish with $-12$."
       },
       {
@@ -54,7 +55,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
           },
           {
             "latex": "-(-8) = +8",
-            "annotation": "Parentheses are NOT absolute value bars; the opposite of -8 is +8."
+            "annotation": "Parentheses are not absolute value bars; the opposite of -8 is +8."
           }
         ]
       },
@@ -78,49 +79,56 @@ export const U1_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Distributing absolute value over subtraction",
-        "text": "Absolute value bars are grouping symbols—you must finish the subtraction inside BEFORE taking the distance from zero. The distance between $3$ and $10$ on a ruler is $7$ units, not $13$ units!",
+        "text": "Absolute value bars are grouping symbols, so finish the subtraction inside before you take the distance from zero. On a ruler, the distance between $3$ and $10$ is $7$ units, not $13$.",
         "wrongLatex": "|3 - 10| = |3| + |10| = 13",
         "rightLatex": "|3 - 10| = |-7| = 7"
       },
       {
         "title": "Thinking absolute value makes $-|-6|$ positive",
-        "text": "The bars only turn the inside $-6$ into $6$. The minus sign sitting OUTSIDE the bars is untouched and negates the result. Read $-|-6|$ aloud: \"the opposite of the distance from $0$ to $-6$\" = the opposite of $6$ = $-6$.",
+        "text": "The bars turn only the inside $-6$ into $6$. The minus sign outside the bars still applies. Read $-|-6|$ aloud as \"the opposite of the distance from $0$ to $-6$.\" That is the opposite of $6$, which is $-6$.",
         "wrongLatex": "-|-6| = +6",
         "rightLatex": "-|-6| = -(6) = -6"
       }
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Distributing absolute value over subtraction",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the first line that contains a mistake.",
+      "promptLatex": "\\text{Evaluate: } |2 - 9| - 3",
       "lines": [
         {
-          "text": "Common trap to watch for: Distributing absolute value over subtraction"
+          "latex": "|2 - 9| - 3"
         },
         {
-          "latex": "|3 - 10| = |3| + |10| = 13"
+          "latex": "|2| + |9| - 3"
+        },
+        {
+          "latex": "2 + 9 - 3"
+        },
+        {
+          "latex": "8"
         }
       ],
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Absolute value bars are grouping symbols—you must finish the subtraction inside BEFORE taking the distance from zero.",
+          "label": "The bars were split across the subtraction. Finish $2 - 9$ inside the bars first.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: thinking absolute value makes $-|-6|$ positive.",
+          "label": "The $3$ was left outside the bars. It should be subtracted inside them first.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "$|9|$ should be $-9$, because the $9$ is being subtracted.",
           "correct": false
         }
       ],
-      "counterexample": "The distance between $3$ and $10$ on a ruler is $7$ units, not $13$ units!",
-      "fixedLatex": "|3 - 10| = |-7| = 7"
+      "counterexample": "On a number line, $2$ and $9$ are $7$ units apart, not $11$. So the value is $7 - 3 = 4$, not $8$.",
+      "fixedLatex": "|2 - 9| - 3 = |-7| - 3 = 7 - 3 = 4"
     },
     "widgets": [],
-    "visual": null,
+    "visual": PICTURES["U1.S1"]!,
     "hasWordScaffold": false,
     "refresherId": null
   },
@@ -132,8 +140,8 @@ export const U1_LESSONS: Record<string, Lesson> = {
     "prereqs": [
       "U1.S1"
     ],
-    "whyItMatters": "Signed addition and subtraction show up in literally every algebra problem from Unit 3 onward—combining like terms like $-5x - 3x$, solving equations, and finding slope $y_2 - y_1$. The single biggest trap in Prealgebra is misapplying \"two negatives make a positive\" (a multiplication rule!) to subtraction like $-6 - 4$.",
-    "intuition": "Picture a bank account or a number line where $+$ moves right (gain) and $-$ moves left (loss). For $-6 - 4$, you start $6$ below zero and drop $4$ more—you are now deeper in debt at $-10$, NOT $+10$! Where does a plus sign actually appear? Only when you **subtract a negative**, like $5 - (-3)$: taking away a 3-dollar debt is the exact same as gaining 3 dollars, so $5 - (-3) = 5 + 3 = 8$. Whenever you see a string of signed terms, rewrite every $-(-b)$ as $+b$, then combine moves in the same direction (add their sizes, keep the sign) and pit opposite moves against each other (subtract their sizes, keep the bigger sign).",
+    "whyItMatters": "Signed addition and subtraction show up in literally every algebra problem from Unit 3 onward—combining like terms like $-5x - 3x$, solving equations, and finding slope $y_2 - y_1$. The single biggest trap in Prealgebra is misapplying \"two negatives make a positive\" (a multiplication rule) to subtraction like $-6 - 4$.",
+    "intuition": "Picture a bank account or a number line where $+$ moves right (gain) and $-$ moves left (loss). For $-6 - 4$, you start $6$ below zero and drop $4$ more—you are now deeper in debt at $-10$, NOT $+10$. Where does a plus sign actually appear? Only when you **subtract a negative**, like $5 - (-3)$: taking away a 3-dollar debt is the exact same as gaining 3 dollars, so $5 - (-3) = 5 + 3 = 8$. Whenever you see a string of signed terms, rewrite every $-(-b)$ as $+b$, then combine moves in the same direction (add their sizes, keep the sign) and pit opposite moves against each other (subtract their sizes, keep the bigger sign).",
     "keyRule": {
       "label": "Same-Direction vs. Opposite-Direction & Double-Minus Rewrite",
       "latex": "-a - b = -(a + b) \\qquad \\text{and} \\qquad a - (-b) = a + b",
@@ -187,8 +195,12 @@ export const U1_LESSONS: Record<string, Lesson> = {
         "promptLatex": "-9 - 6",
         "steps": [
           {
+            "latex": "-9 - 6 = -9 + (-6)",
+            "annotation": "Subtracting 6 means adding −6, so both moves go left."
+          },
+          {
             "latex": "-(9 + 6) = -15",
-            "annotation": "Same-direction negative moves combine to a deeper negative."
+            "annotation": "Same-direction negative moves combine to a deeper negative: 9 + 6 = 15, so the answer is −15."
           }
         ]
       },
@@ -212,7 +224,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Applying 'two negatives make a positive' to subtraction",
-        "text": "\"Two negatives make a positive\" only applies to multiplication $(-6)(-4) = +24$ or division—never to moving left twice on a number line. If the temperature is $-6^\\circ$ and drops $4^\\circ$ colder, it is $-10^\\circ$, definitely not $+10^\\circ$!",
+        "text": "\"Two negatives make a positive\" only applies to multiplication $(-6)(-4) = +24$ or division—never to moving left twice on a number line. If the temperature is $-6^\\circ$ and drops $4^\\circ$ colder, it is $-10^\\circ$, definitely not $+10^\\circ$.",
         "wrongLatex": "-6 - 4 = +10",
         "rightLatex": "-6 - 4 = -10"
       },
@@ -242,15 +254,15 @@ export const U1_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Turned −8 − 5 into +13 by misusing the multiplication sign rule",
+          "label": "−8 − 5 is −13. Both moves go left.",
           "correct": true
         },
         {
-          "label": "Added 13 + 3 incorrectly",
+          "label": "5 + 3 should be added first, giving −8 − 8.",
           "correct": false
         },
         {
-          "label": "Should have added 5 + 3 before subtracting from −8",
+          "label": "−8 − 5 is −3, because 8 − 5 is 3.",
           "correct": false
         }
       ],
@@ -258,7 +270,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       "fixedLatex": "-8 - 5 + 3 = -13 + 3 = -10"
     },
     "widgets": [],
-    "visual": null,
+    "visual": PICTURES["U1.S2"]!,
     "hasWordScaffold": false,
     "refresherId": null
   },
@@ -272,7 +284,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       "U1.S2"
     ],
     "whyItMatters": "Multiplying and dividing signed numbers is actually simpler than adding them—the sign rule never depends on which number is bigger. Mastering both the sign rule and the difference between $0 \\div a$ and $a \\div 0$ prepares you directly for negative distribution (Unit 3), negative division in inequalities (Unit 5), and zero vs. undefined slope (Unit 8).",
-    "intuition": "When multiplying or dividing, every negative sign simply flips the sign of your answer once. One negative flips positive to negative: $(-4)(5) = -20$. Two negatives flip it twice—back to positive: $(-4)(-5) = +20$. Now check zero division with multiplication in reverse! For $0 \\div (-7) = \\text{?}$, ask $(-7) \\times \\text{?} = 0$: the answer is cleanly $0$. Flip it to $(-7) \\div 0 = \\text{?}$, and you are asking $0 \\times \\text{?} = -7$: NO number times $0$ can ever equal $-7$, so dividing by zero is always **Undefined**.",
+    "intuition": "When multiplying or dividing, every negative sign simply flips the sign of your answer once. One negative flips positive to negative: $(-4)(5) = -20$. Two negatives flip it twice—back to positive: $(-4)(-5) = +20$. Now check zero division with multiplication in reverse. For $0 \\div (-7) = \\text{?}$, ask $(-7) \\times \\text{?} = 0$: the answer is cleanly $0$. Flip it to $(-7) \\div 0 = \\text{?}$, and you are asking $0 \\times \\text{?} = -7$: NO number times $0$ can ever equal $-7$, so dividing by zero is always **Undefined**.",
     "keyRule": {
       "label": "Signed Product/Quotient & Zero-Division Rule",
       "latex": "(+)(+) = +,\\; (-)(-) = +,\\; (+)(-) = - \\qquad | \\qquad \\frac{0}{a} = 0,\\quad \\frac{a}{0} = \\text{Undefined } (a \\neq 0)",
@@ -293,7 +305,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       },
       {
         "title": "Check zero position carefully",
-        "body": "Remember **OK** vs. **NO**: $\\frac{0}{k} = 0$ (Zero on top is OK → 0), while $\\frac{n}{0}$ is Undefined (Zero on bottom → NO!)."
+        "body": "Remember **OK** vs. **NO**: $\\frac{0}{k} = 0$ (Zero on top is OK → 0), while $\\frac{n}{0}$ is Undefined (Zero on bottom → NO)."
       }
     ],
     "microLabId": null,
@@ -303,12 +315,12 @@ export const U1_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Zero Divided by a Number (0 ÷ a)",
         "latex": "\\frac{0}{-7} = \\text{?}",
-        "summary": "Zero in the numerator is 0; zero in the denominator is Undefined."
+        "summary": "The answer is 0, because $-7 \\cdot 0 = 0$."
       },
       "right": {
         "title": "Number Divided by Zero (a ÷ 0)",
         "latex": "\\frac{-7}{0} = \\text{?}",
-        "summary": "Zero in the numerator is 0; zero in the denominator is Undefined."
+        "summary": "The answer is Undefined. No number times 0 gives $-7$."
       },
       "steps": [
         {
@@ -323,7 +335,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
         },
         {
           "leftLatex": "\\text{Answer: } 0 \\;(\\text{since } -7 \\cdot 0 = 0)",
-          "rightLatex": "\\text{Answer: Undefined (impossible!)}",
+          "rightLatex": "\\text{Answer: Undefined (impossible)}",
           "note": "Zero in the numerator is 0; zero in the denominator is Undefined."
         }
       ]
@@ -352,8 +364,12 @@ export const U1_LESSONS: Record<string, Lesson> = {
         "promptLatex": "0 \\div (-9) \\quad \\text{and} \\quad (-9) \\div 0",
         "steps": [
           {
-            "latex": "\\frac{0}{-9} = 0, \\qquad \\frac{-9}{0} = \\text{Undefined}",
-            "annotation": "Zero on top (OK) = 0; zero on bottom (NO) = Undefined."
+            "latex": "\\frac{0}{-9} = 0",
+            "annotation": "Zero on top (OK): 0 ÷ (−9) = 0, because 0 · (−9) = 0."
+          },
+          {
+            "latex": "\\frac{-9}{0} = \\text{Undefined}",
+            "annotation": "Zero on the bottom (NO): no number times 0 makes −9, so the quotient is undefined."
           }
         ]
       }
@@ -374,33 +390,40 @@ export const U1_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Writing 0 instead of Undefined when dividing by 0",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the first line that contains a mistake.",
+      "promptLatex": "\\text{Evaluate: } \\frac{(-4)(-3)}{5 - 5}",
       "lines": [
         {
-          "text": "Common trap to watch for: Writing 0 instead of Undefined when dividing by 0"
+          "latex": "\\frac{(-4)(-3)}{5 - 5}"
         },
         {
-          "latex": "\\frac{-8}{0} = 0"
+          "latex": "\\frac{12}{5 - 5}"
+        },
+        {
+          "latex": "\\frac{12}{0}"
+        },
+        {
+          "latex": "0"
         }
       ],
-      "errorLineIndex": 1,
+      "errorLineIndex": 3,
       "reasons": [
         {
-          "label": "If $\\frac{-8}{0} = 0$ were true, then multiplying back would claim $0 \\times 0 = -8$, which is false.",
+          "label": "Dividing by $0$ has no answer. The result is undefined, not $0$.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: keeping the sign of the 'bigger number' when multiplying.",
+          "label": "$(-4)(-3)$ should be $-12$, because both numbers are negative.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "$5 - 5$ should be $1$, because the two numbers match.",
           "correct": false
         }
       ],
-      "counterexample": "Multiplication check: $0 \\times 0 = 0 \\neq -8$, proving no number works.",
-      "fixedLatex": "\\frac{-8}{0} = \\text{Undefined}"
+      "counterexample": "If $\\frac{12}{0}$ were $0$, then $0 \\times 0$ would have to equal $12$. But $0 \\times 0 = 0$.",
+      "fixedLatex": "\\frac{(-4)(-3)}{5 - 5} = \\frac{12}{0} = \\text{Undefined}"
     },
     "widgets": [],
     "visual": null,
@@ -416,7 +439,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       "U1.S3"
     ],
     "whyItMatters": "Putting parentheses around a negative number—or leaving them off—completely changes the sign of your answer. This single notation trap causes more lost points in Algebra I (especially when plugging negative numbers into $x^2$) than almost any other arithmetic rule. Once you see what an exponent is actually attached to, you will spot the difference instantly.",
-    "intuition": "An exponent is lazy: it ONLY repeats the exact piece sitting directly to its left. In $(-3)^2$, the parentheses wrap the minus sign and the $3$ together, so the exponent repeats the entire package: $(-3)(-3) = +9$. In $-3^2$, there are no parentheses, so the exponent ONLY sees the $3$, while the minus sign waits out front as \"take the opposite of\": $-(3 \\cdot 3) = -9$. Even if the number is odd-powered like $(-2)^3$ vs. $-2^3$, both happen to land on $-8$, which tricks students into thinking parentheses do not matter—until an even exponent appears!",
+    "intuition": "An exponent is lazy: it ONLY repeats the exact piece sitting directly to its left. In $(-3)^2$, the parentheses wrap the minus sign and the $3$ together, so the exponent repeats the entire package: $(-3)(-3) = +9$. In $-3^2$, there are no parentheses, so the exponent ONLY sees the $3$, while the minus sign waits out front as \"take the opposite of\": $-(3 \\cdot 3) = -9$. Even if the number is odd-powered like $(-2)^3$ vs. $-2^3$, both happen to land on $-8$, which tricks students into thinking parentheses do not matter—until an even exponent appears.",
     "keyRule": {
       "label": "What the Exponent Sees",
       "latex": "(-a)^2 = (-a)(-a) = +a^2 \\qquad \\text{vs.} \\qquad -a^2 = -(a \\cdot a)",
@@ -447,12 +470,12 @@ export const U1_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "With Parentheses: (−4)²",
         "latex": "(-4)^2",
-        "summary": "Same digit, opposite signs!"
+        "summary": "The exponent applies to $-4$, so $(-4)(-4) = 16$."
       },
       "right": {
         "title": "No Parentheses: −4²",
         "latex": "-4^2",
-        "summary": "Same digit, opposite signs!"
+        "summary": "The exponent applies only to 4, so $-(4 \\cdot 4) = -16$."
       },
       "steps": [
         {
@@ -468,7 +491,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
         {
           "leftLatex": "+16",
           "rightLatex": "-16",
-          "note": "Same digit, opposite signs!"
+          "note": "Same digit, opposite signs."
         }
       ]
     },
@@ -509,7 +532,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Treating −3² the same as (−3)²",
-        "text": "Without parentheses, the exponent 2 only applies to 3, not the minus sign. Check $10 - 3^2$: you know $10 - 9 = 1$, NOT $10 + 9 = 19$. That proves $-3^2$ must equal $-9$!",
+        "text": "Without parentheses, the exponent 2 only applies to 3, not the minus sign. Check $10 - 3^2$: you know $10 - 9 = 1$, NOT $10 + 9 = 19$. That proves $-3^2$ must equal $-9$.",
         "wrongLatex": "-3^2 = (-3)(-3) = 9",
         "rightLatex": "-3^2 = -(3 \\cdot 3) = -9"
       },
@@ -542,15 +565,15 @@ export const U1_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Canceled the two minus signs before squaring (−3)",
+          "label": "(−3)² must be squared before the minus sign is used.",
           "correct": true
         },
         {
-          "label": "Computed 2³ as 8 instead of 6",
+          "label": "2³ should be 2 · 3 = 6, so the last term should be 6.",
           "correct": false
         },
         {
-          "label": "Added 10 + 9 before subtracting 8",
+          "label": "(−3)² should be −9, because the 3 is negative.",
           "correct": false
         }
       ],
@@ -573,7 +596,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       "U1.S4"
     ],
     "whyItMatters": "Every multi-step expression in algebra depends on reading structure in the exact same order. Many students learned PEMDAS and mistakenly think Multiplication always beats Division or Addition always beats Subtraction. Switching to **GEMS**—and recognizing hidden grouping symbols like fraction bars and absolute value bars—keeps every calculation accurate.",
-    "intuition": "GEMS stands for **G**rouping, **E**xponents, **M**ultiply/Divide (left to right), and **S**ubtract/Add (left to right). Why only four letters instead of six? Because multiplication and division are equal-rank partners—whichever comes first on the left goes first! Test $12 \\div 3 \\cdot 2$: going left to right gives $(12 \\div 3) \\cdot 2 = 4 \\cdot 2 = 8$, whereas doing $3 \\cdot 2$ first wrongly gives $12 \\div 6 = 2$. Likewise, a big fraction bar like $\\frac{10 - 2^3}{4 - 6}$ acts as invisible parentheses around the entire top and the entire bottom: finish both separately before dividing.",
+    "intuition": "GEMS stands for **G**rouping, **E**xponents, **M**ultiply/Divide (left to right), and **S**ubtract/Add (left to right). Why only four letters instead of six? Because multiplication and division are equal-rank partners—whichever comes first on the left goes first. Test $12 \\div 3 \\cdot 2$: going left to right gives $(12 \\div 3) \\cdot 2 = 4 \\cdot 2 = 8$, whereas doing $3 \\cdot 2$ first wrongly gives $12 \\div 6 = 2$. Likewise, a big fraction bar like $\\frac{10 - 2^3}{4 - 6}$ acts as invisible parentheses around the entire top and the entire bottom: finish both separately before dividing.",
     "keyRule": {
       "label": "GEMS — Four Ranks, Not Six",
       "latex": "\\text{G (Grouping: } (), [], |\\cdot|, \\tfrac{\\text{top}}{\\text{bot}}\\text{)} \\;\\to\\; \\text{E (Exponents)} \\;\\to\\; \\text{M/D (L}\\to\\text{R)} \\;\\to\\; \\text{S/A (L}\\to\\text{R)}",
@@ -604,12 +627,12 @@ export const U1_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Written as a Fraction",
         "latex": "\\frac{-14 + 2}{3 - 5}",
-        "summary": "Divide last: negative divided by negative is +6."
+        "summary": "The long bar groups the whole numerator and the whole denominator: $\\frac{-12}{-2} = 6$."
       },
       "right": {
         "title": "What It Actually Means",
         "latex": "(-14 + 2) \\div (3 - 5)",
-        "summary": "Divide last: negative divided by negative is +6."
+        "summary": "The parentheses show the same grouping: $(-12) \\div (-2) = 6$."
       },
       "steps": [
         {
@@ -692,7 +715,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       },
       {
         "title": "Subtracting a front number before multiplying",
-        "text": "Multiplication beats subtraction in GEMS, so $3(4)$ must be evaluated before subtracting from $10$. Think of money: having $\\$10$ and buying three $\\$4$ items leaves you $\\$2$ short ($-2$), not holding $\\$28$!",
+        "text": "Multiplication beats subtraction in GEMS, so $3(4)$ must be evaluated before subtracting from $10$. Think of money: having $\\$10$ and buying three $\\$4$ items leaves you $\\$2$ short ($-2$), not holding $\\$28$.",
         "wrongLatex": "10 - 3(4) = 7(4) = 28",
         "rightLatex": "10 - 3(4) = 10 - 12 = -2"
       }
@@ -719,15 +742,15 @@ export const U1_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 2,
       "reasons": [
         {
-          "label": "Added 4 + (−6) before subtracting from 10 instead of working left to right",
+          "label": "Subtract 10 − 4 first. Work left to right.",
           "correct": true
         },
         {
-          "label": "Multiplied 2 · (−3) incorrectly",
+          "label": "2 · (−3) should be 6, so this should end in + 6.",
           "correct": false
         },
         {
-          "label": "Rewrote 10 − (−2) as 12 incorrectly",
+          "label": "10 − (−2) should be 8, because 10 − 2 is 8.",
           "correct": false
         }
       ],
@@ -736,7 +759,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
     },
     "widgets": [],
     "visual": null,
-    "hasWordScaffold": true,
+    "hasWordScaffold": false,
     "refresherId": null
   }
 };

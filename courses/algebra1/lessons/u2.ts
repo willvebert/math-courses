@@ -1,5 +1,6 @@
 /** Algebra 1 Unit 2 canonical v2 lessons (U2.S1–U2.S6). */
 import type { Lesson } from "@vdm/contracts";
+import { PICTURES } from "./pictures.ts";
 
 const r = String.raw;
 
@@ -56,23 +57,24 @@ export const U2_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Unchecked Intersection",
-      prompt: "A student read the intersection of $y = x + 1$ and $y = -2x + 7$ as $(3, 4)$. Check the work:",
+      title: "Spot the First Mistake",
+      prompt: "From a graph, a student read $(3, 4)$ as the solution of $y = x + 1$ and $y = -2x + 7$. Then the student checked it. Find the first line that contains a mistake.",
       lines: [
-        { latex: r`y = 3 + 1 = 4 \text{ (checks in Eq 1)}` },
-        { latex: r`\text{Therefore } (3, 4) \text{ solves the system.}` }
+        { text: "In $y = x + 1$, $x = 3$ gives $y = 4$." },
+        { text: "So $(3, 4)$ is on the first line." },
+        { text: "So $(3, 4)$ is the solution of the system." }
       ],
-      errorLineIndex: 1,
+      errorLineIndex: 2,
       reasons: [
-        { label: "A solution must satisfy BOTH equations; $(3, 4)$ fails Eq 2 because $-2(3) + 7 = 1 \\neq 4$.", correct: true },
-        { label: "$3 + 1$ is not $4$.", correct: false },
-        { label: "The lines are parallel and have no solution.", correct: false }
+        { label: "The point must work in both equations, and it fails in the second.", correct: true },
+        { label: "$3 + 1$ is not $4$, so the point is not on the first line either.", correct: false },
+        { label: "The two lines have the same slope, so the system has no solution.", correct: false }
       ],
-      counterexample: "Test $(2, 3)$: $2 + 1 = 3$ and $-2(2) + 7 = 3$, so $(2, 3)$ is the real intersection.",
+      counterexample: "In $y = -2x + 7$, $x = 3$ gives $y = 1$, not $4$. The point $(2, 3)$ works in both equations.",
       fixedLatex: r`(2, 3)`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U2.S1"]!,
     hasWordScaffold: false,
     refresherId: "REF.SLOPE_INT"
   },
@@ -112,7 +114,7 @@ export const U2_LESSONS: Record<string, Lesson> = {
         prompt: "Solve $y = 2x - 5$ and $3x - 2y = 8$.",
         steps: [
           { latex: r`3x - 2(2x - 5) = 8`, annotation: "Wrap $2x - 5$ in parentheses." },
-          { latex: r`3x - 4x + 10 = 8 \Rightarrow -x = -2 \Rightarrow x = 2`, annotation: "Distribute $-2$ to both terms ($+10$!) and solve." },
+          { latex: r`3x - 4x + 10 = 8 \Rightarrow -x = -2 \Rightarrow x = 2`, annotation: "Distribute $-2$ to both terms ($+10$) and solve." },
           { latex: r`y = 2(2) - 5 = -1 \Rightarrow (2, -1)`, annotation: "Back-substitute $x = 2$ to get $y = -1$." }
         ]
       },
@@ -137,20 +139,22 @@ export const U2_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Dropped Negative",
-      prompt: "Find the mistake when solving $y = 4 - x$ and $2x - 3y = 8$:",
+      title: "Spot the First Mistake",
+      prompt: "Solve the system $y = 4 - x$ and $2x - 3y = 8$. Find the first line that contains a mistake.",
       lines: [
         { latex: r`2x - 3(4 - x) = 8` },
-        { latex: r`2x - 12 - 3x = 8 \Rightarrow -x = 20` }
+        { latex: r`2x - 12 - 3x = 8` },
+        { latex: r`-x - 12 = 8` },
+        { latex: r`x = -20` }
       ],
       errorLineIndex: 1,
       reasons: [
-        { label: "Multiplying $-3$ by $-x$ gives $+3x$, not $-3x$.", correct: true },
-        { label: "You must add $12$ to $2x$ first.", correct: false },
-        { label: "$-3 \\cdot 4$ should be $+12$.", correct: false }
+        { label: "$-3$ times $-x$ is $+3x$, not $-3x$.", correct: true },
+        { label: "$-3$ times $4$ is $+12$, not $-12$.", correct: false },
+        { label: "$2x - 3x$ is $5x$, not $-x$.", correct: false }
       ],
-      counterexample: "Check $x = 4, y = 0$: $2(4) - 3(0) = 8$ and $0 = 4 - 4$ both hold!",
-      fixedLatex: r`2x - 12 + 3x = 8 \Rightarrow 5x = 20 \Rightarrow (4, 0)`
+      counterexample: "If $x = -20$, then $y = 24$, and $2(-20) - 3(24) = -112$, not $8$. The point $(4, 0)$ works in both equations.",
+      fixedLatex: r`\begin{gathered}2x - 12 + 3x = 8 \\ 5x = 20 \\ (4, 0)\end{gathered}`
     },
     widgets: [],
     visual: null,
@@ -165,9 +169,9 @@ export const U2_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 13,
     prereqs: ["U2.S2"],
     whyItMatters:
-      "When both equations sit in standard form $Ax + By = C$ with no unit coefficients, substitution creates messy fractions. Elimination cancels a variable cleanly in one or two steps and immediately reveals parallel or coincident special cases.",
+      "When both equations are in standard form $Ax + By = C$ and no coefficient is 1, substitution creates fractions that are hard to work with. Elimination cancels a variable in one or two steps. It also shows you when the lines are parallel or coincident (the same line).",
     intuition:
-      "Adding equal quantities to both sides of an equation keeps it balanced. If one equation has $+3y$ and the other has $-3y$, adding the equations vertically wipes out $y$ immediately. When coefficients don't match yet, scale one or both entire equations (every term, including the constant on the right!) to engineer exact opposites. If BOTH variables vanish at once, look at what remains: a false statement like $0 = 7$ means parallel lines (No Solution), while a true identity like $0 = 0$ means identical lines (Infinitely Many Solutions).",
+      "Adding equal quantities to both sides of an equation keeps it balanced. If one equation has $+3y$ and the other has $-3y$, adding the equations removes $y$.\n\nWhen the coefficients are not opposites yet, multiply one or both entire equations to make them opposites. Multiply every term, including the constant on the right.\n\nIf both variables vanish at once, look at what remains. A false statement such as $0 = 7$ means parallel lines (No Solution). A true statement such as $0 = 0$ means identical lines (Infinitely Many Solutions).",
     keyRule: {
       label: "Elimination & Special-Case Signatures",
       latex: r`0 = k \;(k \neq 0) \Rightarrow \text{No solution}, \qquad 0 = 0 \Rightarrow \text{Infinitely many solutions}`,
@@ -210,27 +214,29 @@ export const U2_LESSONS: Record<string, Lesson> = {
     traps: [
       {
         title: "Forgetting to multiply the constant on the right side when scaling",
-        text: "When scaling an equation by $3$, multiply the $x$-term, the $y$-term, AND the constant on the right.",
+        text: "When scaling an equation by $3$, multiply the $x$-term, the $y$-term, and the constant on the right.",
         wrongLatex: r`3(4x - y = 5) \Rightarrow 12x - 3y = 5`,
         rightLatex: r`3(4x - y = 5) \Rightarrow 12x - 3y = 15`
       }
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Unscaled Constant",
-      prompt: "Identify the mistake when scaling $2x - y = 4$ by $3$:",
+      title: "Spot the First Mistake",
+      prompt: "Solve the system $2x - y = 4$ and $x + 3y = 16$ for $x$. Find the first line that contains a mistake.",
       lines: [
+        { text: "Multiply the first equation by $3$, so the $y$-terms are opposites." },
         { latex: r`6x - 3y = 4` },
-        { latex: r`(6x - 3y) + (x + 3y) = 4 + 10 \Rightarrow 7x = 14` }
+        { latex: r`7x = 20` },
+        { latex: r`x = \frac{20}{7}` }
       ],
-      errorLineIndex: 0,
+      errorLineIndex: 1,
       reasons: [
-        { label: "The right-hand constant $4$ must also be multiplied by $3$ to become $12$.", correct: true },
-        { label: "$-y$ times $3$ should be $+3y$.", correct: false },
-        { label: "Adding $6x + x$ gives $6x$.", correct: false }
+        { label: "The $4$ was not multiplied by $3$. It should become $12$.", correct: true },
+        { label: "$-y$ times $3$ should be $+3y$, so the $y$-terms match.", correct: false },
+        { label: "Only the $y$-term should be multiplied. $2x$ should stay $2x$.", correct: false }
       ],
-      counterexample: "Check $x = 2, y = 0$ in $2x - y = 4$ (true), but $6(2) - 3(0) = 12 \\neq 4$.",
-      fixedLatex: r`6x - 3y = 12 \Rightarrow 7x = 22`
+      counterexample: "The point $(4, 4)$ works in both original equations, but $6(4) - 3(4) = 12$, not $4$.",
+      fixedLatex: r`\begin{gathered}6x - 3y = 12 \\ 7x = 28 \\ x = 4\end{gathered}`
     },
     widgets: [],
     visual: null,
@@ -245,17 +251,17 @@ export const U2_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 9,
     prereqs: ["U2.S1", "U2.S2", "U2.S3"],
     whyItMatters:
-      "Every linear system can technically be solved by any method, but choosing the wrong one turns a 15-second solve into five lines of ugly fractions. Spending three seconds inspecting the structure of a system before writing saves huge time and cuts arithmetic errors.",
+      "Every linear system can be solved by substitution or elimination, but the wrong choice can turn a short solution into five lines of fractions. Look at the structure of a system before you write anything. You will do less work and make fewer arithmetic errors.",
     intuition:
-      "Train your eyes to scan three structural clues in order. First, is a variable already isolated on one side (like $x = 3y - 4$)? Jump straight to Substitution. Second, are both equations in standard form $Ax + By = C$ with opposite or matching coefficients (like $+3y$ and $-3y$)? Add or subtract directly with Elimination (Add/Sub). Third, are both in standard form with mismatched coefficients? Use Elimination (Multiply First). Finally, if both are clean $y = mx + b$ lines with small integers and a grid is handy, Graphing works quickly.",
+      "Look for these clues in order.\n\nFirst, is a variable already isolated, as in $x = 3y - 4$? Use Substitution.\n\nSecond, are both equations in standard form $Ax + By = C$ with opposite or matching coefficients, such as $+3y$ and $-3y$? Use Elimination (Add/Sub) and add or subtract directly.\n\nThird, are both in standard form with coefficients that do not match? Use Elimination (Multiply First).\n\nFinally, if both are $y = mx + b$ lines with small integers and you have a grid, Graphing works well.",
     keyRule: {
-      label: "3-Second System Triage",
+      label: "Choosing a Method",
       latex: r`\text{Isolated var} \to \text{Sub} \;\mid\; \text{Opposites} \to \text{Add/Sub} \;\mid\; \text{Std Form} \to \text{Scale Elim}`,
       summary: "Match the algebra method to the form of the equations instead of forcing one method onto every system."
     },
     steps: [
-      { title: "Scan for an isolated variable", body: "If one equation starts with $x =$ or $y =$, Substitution is fastest." },
-      { title: "Scan for opposite or matching columns", body: "If coefficients already match in standard form, add or subtract immediately." },
+      { title: "Scan for an isolated variable", body: "If one equation starts with $x =$ or $y =$, use Substitution." },
+      { title: "Scan for opposite or matching columns", body: "If coefficients already match in standard form, add or subtract." },
       { title: "Check if scaling clears a column", body: "When both are in standard form without matching coefficients, multiply one or both equations." }
     ],
     microLabId: null,
@@ -280,35 +286,37 @@ export const U2_LESSONS: Record<string, Lesson> = {
         title: "Example 2 — Substitution Cue",
         prompt: "Pick the smartest move for $x = 2y + 3$ and $4x - 5y = 18$.",
         steps: [
-          { latex: r`x \text{ is isolated}`, annotation: "Substituting $(2y + 3)$ takes one clean line." },
+          { latex: r`x \text{ is isolated}`, annotation: "Substituting $(2y + 3)$ takes one line." },
           { latex: r`\text{Substitution}`, annotation: "Avoids rearranging equation 1 into standard form." }
         ]
       }
     ],
     traps: [
       {
-        title: "Forcing substitution on a messy standard-form system",
-        text: "Solving $3x + 4y = 10$ for $y$ introduces fractions ($y = -\\frac{3}{4}x + \\frac{5}{2}$) when multiplying by $2$ and $3$ eliminates $x$ cleanly with integers.",
+        title: "Forcing substitution on a standard-form system",
+        text: "Solving $3x + 4y = 10$ for $y$ introduces fractions ($y = -\\frac{3}{4}x + \\frac{5}{2}$). Multiplying the equations by $2$ and $3$ eliminates $x$ with integers.",
         wrongLatex: r`3x + 4y = 10 \Rightarrow y = -\frac{3}{4}x + \frac{5}{2}`,
         rightLatex: r`2(3x + 4y = 10) \text{ vs. } 3(2x + 5y = 9)`
       }
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Inefficient Choice",
-      prompt: "For $3x + 5y = 11$ and $2x - 5y = 4$, a student chose to isolate $y$ in equation 1:",
+      title: "Spot the First Mistake",
+      prompt: "A student is choosing a method for the system $3x + 5y = 11$ and $2x - 5y = 4$. Find the first line that contains a mistake.",
       lines: [
-        { latex: r`y = \frac{11 - 3x}{5}` },
-        { latex: r`\text{Substitution is the fastest method here.}` }
+        { text: "The $y$-terms are $5y$ and $-5y$." },
+        { text: "Adding the equations leaves both variables." },
+        { text: "So the fastest first step is to solve the first equation for $y$." },
+        { latex: r`y = \frac{11 - 3x}{5}` }
       ],
       errorLineIndex: 1,
       reasons: [
-        { label: "Adding the two equations directly cancels $+5y$ and $-5y$ immediately without fractions.", correct: true },
-        { label: "You cannot isolate $y$ in a linear equation.", correct: false },
-        { label: "The two lines are parallel.", correct: false }
+        { label: "$5y$ and $-5y$ are opposites, so adding removes $y$.", correct: true },
+        { label: "The equations cannot be added, because the $x$-terms differ.", correct: false },
+        { label: "The $y$-terms are both $5y$, so the equations should be subtracted.", correct: false }
       ],
-      counterexample: "Adding directly gives $5x = 15 \\Rightarrow x = 3$ in two seconds!",
-      fixedLatex: r`(3x + 5y) + (2x - 5y) = 15 \Rightarrow 5x = 15 \Rightarrow x = 3`
+      counterexample: "Adding gives $5x = 15$, so $x = 3$ in one step, with no fractions.",
+      fixedLatex: r`\begin{gathered}(3x + 5y) + (2x - 5y) = 15 \\ 5x = 15 \\ x = 3\end{gathered}`
     },
     widgets: [],
     visual: null,
@@ -323,9 +331,9 @@ export const U2_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U1.S7", "U2.S1"],
     whyItMatters:
-      "Real-world budgets and schedules rarely demand spending an exact dollar amount—they ask you to stay 'at most' under budget and 'at least' above a minimum requirement. Two-variable inequalities represent entire shaded half-planes of valid solutions.",
+      "Budgets and schedules rarely ask you to spend an exact amount. They ask you to spend \"at most\" one amount or work \"at least\" another. A two-variable inequality describes every solution at once, as a shaded half-plane.",
     intuition:
-      "A linear equation $y = mx + b$ cuts the coordinate plane into two halves. Replacing $=$ with an inequality picks ONE whole half-plane plus either a solid boundary ($\\le, \\ge$, included) or a dashed boundary ($<, >$, excluded). Never guess the shading side from the original inequality if $y$ has a negative coefficient: dividing by a negative flips the inequality sign! Better yet, plug a quick test point like $(0, 0)$ into the ORIGINAL inequality—if it produces a true statement, shade the side containing $(0, 0)$.",
+      "A line $y = mx + b$ cuts the coordinate plane into two halves. Replacing $=$ with an inequality picks one whole half-plane. The boundary is solid when it is included ($\\le, \\ge$) and dashed when it is excluded ($<, >$).\n\nIf $y$ has a negative coefficient, do not choose the shaded side from the original inequality sign. Dividing by a negative flips the sign.\n\nTo be sure, put a test point such as $(0, 0)$ into the original inequality. If the statement is true, shade the side containing $(0, 0)$. If it is false, shade the other side.",
     keyRule: {
       label: "Boundary Style + Test-Point Check",
       latex: r`<, > \Rightarrow \text{dashed (excluded)}; \qquad \le, \ge \Rightarrow \text{solid (included)}`,
@@ -335,7 +343,7 @@ export const U2_LESSONS: Record<string, Lesson> = {
       { title: "Solve for y (watch sign flips)", body: "Isolate $y$, flipping the inequality symbol if you divide by a negative coefficient." },
       { title: "Draw the boundary line", body: "Use a dashed line for $<, >$ and a solid line for $\\le, \\ge$." },
       { title: "Test a point in the original inequality", body: "Plug $(0, 0)$ (if not on the line) into the original inequality to confirm the shaded side." },
-      { title: "Check boundary points carefully", body: "Points on a dashed line are NEVER solutions; points on a solid line ARE solutions." }
+      { title: "Check boundary points carefully", body: "Points on a dashed line are never solutions; points on a solid line are solutions." }
     ],
     microLabId: "U2.M2",
     contrastCard: null,
@@ -345,7 +353,7 @@ export const U2_LESSONS: Record<string, Lesson> = {
         title: "Example 1 — Negative y-Coefficient Flip",
         prompt: "Graph $2x - y > 4$ and test $(0, 0)$ and $(2, 0)$.",
         steps: [
-          { latex: r`-y > -2x + 4 \Rightarrow y < 2x - 4`, annotation: "Divide by $-1$ and FLIP $>$ to $<$." },
+          { latex: r`-y > -2x + 4 \Rightarrow y < 2x - 4`, annotation: "Divide by $-1$ and flip $>$ to $<$." },
           { latex: r`(0, 0): 0 > 4 \text{ (false)}; \quad (2, 0): 4 > 4 \text{ (false)}`, annotation: "Shade below the dashed line; boundary point $(2, 0)$ is excluded." }
         ]
       },
@@ -354,37 +362,41 @@ export const U2_LESSONS: Record<string, Lesson> = {
         title: "Example 2 — Solid Boundary Inclusion",
         prompt: "Is $(3, 1)$ a solution to $x + 2y \\le 5$?",
         steps: [
-          { latex: r`3 + 2(1) = 5 \le 5 \text{ (True)}`, annotation: "Because $\\le$ is inclusive, points on the solid boundary are valid solutions." }
+          { latex: r`3 + 2(1) = 5`, annotation: "Put in $x = 3$ and $y = 1$." },
+          { latex: r`5 \le 5 \text{ (True)}`, annotation: "Compare with the right side. The statement is true, so $(3, 1)$ is a solution." },
+          { latex: r`x + 2y = 5`, annotation: "The two sides are equal, so the point is on the boundary line. The line is solid because $\\le$ is inclusive." }
         ]
       }
     ],
     traps: [
       {
         title: "Including a point sitting on a dashed boundary line",
-        text: "Strict inequalities ($<$ and $>$) require strict truth: $4 > 4$ is FALSE, so points on the dashed boundary are not solutions.",
+        text: "Strict inequalities ($<$ and $>$) require strict truth: $4 > 4$ is false, so points on the dashed boundary are not solutions.",
         wrongLatex: r`2(2) - 0 > 4 \text{ is True}`,
         rightLatex: r`2(2) - 0 = 4 \not> 4 \text{ (False)}`
       }
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Unflipped Shading",
-      prompt: "Find the mistake in solving $3x - 2y \\ge 6$ for $y$:",
+      title: "Spot the First Mistake",
+      prompt: "Solve for $y$, then describe the shading. Find the first line that contains a mistake.",
+      promptLatex: r`3x - 2y \ge 6`,
       lines: [
         { latex: r`-2y \ge -3x + 6` },
-        { latex: r`y \ge \frac{3}{2}x - 3 \text{ (shade above)}` }
+        { latex: r`y \ge \frac{3}{2}x - 3` },
+        { text: "Draw a solid line and shade above it." }
       ],
       errorLineIndex: 1,
       reasons: [
-        { label: "Dividing by $-2$ must flip $\\ge$ to $\\le$, so the solution shades BELOW the solid line.", correct: true },
-        { label: "The boundary line should be dashed.", correct: false },
-        { label: "Dividing $+6$ by $-2$ gives $+3$.", correct: false }
+        { label: "Dividing by $-2$ must flip the symbol to $\\le$.", correct: true },
+        { label: "$6$ divided by $-2$ should be $3$, not $-3$.", correct: false },
+        { label: "$-3x$ divided by $-2$ should be negative, $-\\frac{3}{2}x$.", correct: false }
       ],
-      counterexample: "Test $(0, 0)$ (above the line): $3(0) - 2(0) = 0 \\ge 6$ is FALSE!",
-      fixedLatex: r`y \le \frac{3}{2}x - 3 \text{ (shade below)}`
+      counterexample: "$(0, 0)$ is above the line, but $3(0) - 2(0) \\ge 6$ is false.",
+      fixedLatex: r`y \le \frac{3}{2}x - 3 \text{, shade below}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U2.S5"]!,
     hasWordScaffold: false,
     refresherId: "REF.INT_FRAC"
   },
@@ -396,9 +408,9 @@ export const U2_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 13,
     prereqs: ["U2.S3", "U2.S5"],
     whyItMatters:
-      "Count-and-value mixtures, break-even pricing comparisons, and two-constraint budgets appear across personal finance, business planning, and standardized exams. Building two clean equations from two independent facts turns intimidating paragraphs into routine algebra.",
+      "Mixtures counted by item and by value, break-even price comparisons, and budgets with two limits all appear in personal finance, business and standardized exams. Each one gives you two independent facts. Write one equation from each fact, and you have a system you can solve.",
     intuition:
-      "Every two-unknown word problem hides TWO separate facts—one equation is never enough to pin down two variables. In ticket, coin, and mixture stories, look for one COUNT equation (total items: $x + y = N$) and one VALUE equation (total dollars or concentration: $p_1 x + p_2 y = T$). In break-even problems, write two cost equations ($y = m_1 x + b_1$ and $y = m_2 x + b_2$) and set them equal. Before submitting, re-read the final question to make sure you report the variable it actually asked for!",
+      "Every word problem with two unknowns contains two separate facts. One equation is not enough to find two variables.\n\nIn ticket, coin and mixture stories, look for one count equation (total items: $x + y = N$) and one value equation (total dollars or concentration: $p_1 x + p_2 y = T$).\n\nIn break-even problems, write two cost equations ($y = m_1 x + b_1$ and $y = m_2 x + b_2$) and set them equal.\n\nBefore you finish, reread the question to make sure you report the variable it asked for.",
     keyRule: {
       label: "Count + Value System Pattern",
       latex: r`\begin{cases} x + y = \text{Total Count} \\ p_1 x + p_2 y = \text{Total Value} \end{cases}`,
@@ -407,7 +419,7 @@ export const U2_LESSONS: Record<string, Lesson> = {
     steps: [
       { title: "Define both variables clearly", body: "Write '$x =$ ...' and '$y =$ ...' with exact units." },
       { title: "Build two independent equations", body: "Pair the count total with $x + y$ and the dollar/weight total with unit values." },
-      { title: "Solve using the cleanest method", body: "Use substitution ($y = N - x$) or elimination to find the target variable." },
+      { title: "Solve using the method that fits", body: "Use substitution ($y = N - x$) or elimination to find the target variable." },
       { title: "Check both facts in the story", body: "Confirm both the count total and value total match and that you answered the requested variable." }
     ],
     microLabId: null,
@@ -447,23 +459,26 @@ export const U2_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Wrong Target Variable",
-      prompt: "Using $x + y = 15$ and $12x + 7y = 140$ ($x =$ adult, $y =$ student), a student was asked for ADULT tickets:",
+      title: "Spot the First Mistake",
+      prompt: "Adult tickets cost \\$12 and student tickets cost \\$7. A group bought 15 tickets for \\$140. How many were adult tickets? Let $x$ be adult tickets and $y$ be student tickets. Find the first line that contains a mistake.",
       lines: [
+        { latex: r`x + y = 15,\quad 12x + 7y = 140` },
+        { latex: r`12x + 7(15 - x) = 140` },
+        { latex: r`5x = 35` },
         { latex: r`x = 7,\quad y = 8` },
-        { latex: r`\text{Final answer: } 8 \text{ adult tickets}` }
+        { text: "There were $8$ adult tickets." }
       ],
-      errorLineIndex: 1,
+      errorLineIndex: 4,
       reasons: [
-        { label: "Adult tickets were defined as $x = 7$; $8$ is the number of student tickets.", correct: true },
-        { label: "$7 + 8$ does not equal $15$.", correct: false },
-        { label: "You must add $7 + 8$ to report $15$.", correct: false }
+        { label: "$x$ counts adult tickets, so the answer is $7$, not $8$.", correct: true },
+        { label: "$12x - 7x$ should be $19x$, because the prices are added.", correct: false },
+        { label: "The answer should be $15$, because both kinds were bought.", correct: false }
       ],
-      counterexample: "Check $12(8) + 7(7) = 96 + 49 = 145 \\neq 140$, whereas $12(7) + 7(8) = 140$.",
-      fixedLatex: r`7 \text{ adult tickets}`
+      counterexample: "$8$ adult and $7$ student tickets cost $12(8) + 7(7) = 145$ dollars, not $140$.",
+      fixedLatex: r`x = 7 \text{ adult tickets}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U2.S6"]!,
     hasWordScaffold: true,
     refresherId: "REF.INT_FRAC"
   }

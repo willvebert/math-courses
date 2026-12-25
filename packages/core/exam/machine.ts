@@ -9,8 +9,8 @@
  * - Per-item time accumulates while an item is on screen (`ms`), for the Pacing Radar.
  * - Problems are never stored in the state: they regenerate from the form seed, so `inProgress` stays small.
  */
-import type { AssessmentType, AttemptItem, AttemptMode, CourseScorer, ProblemObject, Tool } from "@vdm/contracts";
-import { gradeItem } from "../items/grade.ts";
+import type { AssessmentType, AttemptItem, AttemptMode, CourseScorer, ProblemObject, TimeMultiplier, Tool } from "@vdm/contracts";
+import { countsOnTest, gradeItem } from "../items/grade.ts";
 
 export interface ExamItem {
   /** 0-based position across the whole generated form. */
@@ -19,8 +19,12 @@ export interface ExamItem {
   sectionId: string;
   /** Unit 2+ spiral-tail item (prior-unit skill). */
   spiral: boolean;
+  /** Stretch-skill item on a unit check that scores core skills only: reported, never counted in `score` or `total`. */
+  stretch?: boolean;
   /** Field-test item on a linear mock: served and recorded like the rest, never counted in `score` or `total`. */
   unscored?: boolean;
+  /** Tools for this one question, on top of its section's (Desmos scientific on a rounded-decimal question). */
+  tools?: Tool[];
 }
 
 export interface ExamSection {
@@ -48,6 +52,8 @@ export interface ExamSpec {
   sections: ExamSection[];
   /** Whole-exam limit, used only when no section has its own limit. */
   totalTimeMs: number | null;
+  /** Set only on the copy made by `withExtraTime()`, whose limits are already longer. */
+  extraTime?: number;
   /** 0.8 for a unit gate, 0.9 for a Test-Out, null when nothing is gated. */
   passPct: number | null;
 }
@@ -70,9 +76,13 @@ export interface ExamState {
   /** When the current item came on screen (null while not active). */
   focusAt: number | null;
   startedAt: number | null;
+  /** Extra time, fixed when the test starts: a later change, reload or sync never alters a test in progress. */
+  timeMult?: TimeMultiplier;
   sectionDeadline: number | null;
   examDeadline: number | null;
   submittedAt: number | null;
+  /** Questions in the form this snapshot belongs to. Missing on snapshots from before it was saved. */
+  formSize?: number;
   /** True once the scorer has routed at least once. */
   routed: boolean;
 }
@@ -95,17 +105,22 @@ export function initialState(spec: ExamSpec): ExamState {
     sectionDeadline: null,
     examDeadline: null,
     submittedAt: null,
+    formSize: spec.items.length,
     routed: false
   };
 }
 
-/** Accepts a stored snapshot only if it matches this spec (same key and item count); otherwise null. */
+/**
+ * Accepts a stored snapshot only if it matches this spec; otherwise null. A half-finished placement from before the test
+ * grew starts over, because its answers belong to other questions.
+ */
 export function restoreState(spec: ExamSpec, raw: unknown): ExamState | null {
   if (!raw || typeof raw !== "object") return null;
   const s = raw as Partial<ExamState>;
   if (s.v !== 1 || s.key !== examKey(spec.assessmentId, spec.mode, spec.form) || s.phase !== "active") return null;
   if (!Array.isArray(s.served) || s.served.some((id) => !spec.sections.some((sec) => sec.id === id))) return null;
   if (typeof s.cursor !== "number" || !spec.items[s.cursor]) return null;
+  if (spec.mode === "diagnostic" && s.formSize !== spec.items.length) return null;
   return {
     ...initialState(spec),
     ...s,
@@ -142,16 +157,24 @@ function enterSection(spec: ExamSpec, st: ExamState, sec: ExamSection, now: numb
     served: [...st.served, sec.id],
     cursor: sec.items[0] ?? st.cursor,
     focusAt: now,
-    sectionDeadline: sec.timeLimitMs !== null ? now + sec.timeLimitMs : null
+    sectionDeadline: sec.timeLimitMs !== null ? now + sec.timeLimitMs * (st.timeMult ?? 1) : null
   };
 }
 
-export function start(spec: ExamSpec, st: ExamState, now: number): ExamState {
+/** The same exam with every time limit lengthened, for showing the student their own times. Never pass it to `start()`. */
+export function withExtraTime(spec: ExamSpec, timeMult: TimeMultiplier): ExamSpec {
+  if (timeMult === 1) return spec;
+  const longer = (ms: number | null) => (ms === null ? null : ms * timeMult);
+  return { ...spec, extraTime: timeMult, totalTimeMs: longer(spec.totalTimeMs), sections: spec.sections.map((s) => ({ ...s, timeLimitMs: longer(s.timeLimitMs) })) };
+}
+
+/** `spec` carries the standard limits; `timeMult` is the student's approved extra time and applies to all of them. */
+export function start(spec: ExamSpec, st: ExamState, now: number, timeMult: TimeMultiplier = 1): ExamState {
   if (st.phase !== "intro") return st;
   const first = spec.sections[0];
   if (!first) return st;
   const timedSections = spec.sections.some((s) => s.timeLimitMs !== null);
-  const base: ExamState = { ...st, phase: "active", startedAt: now, examDeadline: !timedSections && spec.totalTimeMs ? now + spec.totalTimeMs : null };
+  const base: ExamState = { ...st, phase: "active", startedAt: now, timeMult, examDeadline: !timedSections && spec.totalTimeMs ? now + spec.totalTimeMs * timeMult : null };
   return enterSection(spec, base, first, now);
 }
 
@@ -193,16 +216,16 @@ export function isAutoGraded(p: ProblemObject): boolean {
   return p.itemType !== "typed_frq";
 }
 
-/** A right value in the wrong form counts in an exam (no retry exists); the nudge shows in review. */
-function counts(status: string): boolean {
-  return status === "correct" || status === "needs_format";
+/** What a scorer sees for one question. */
+function outcome(p: ProblemObject, ok: boolean) {
+  return { skillId: p.skillId, ok, mcq: p.itemType === "choice", ...(p.band !== undefined && p.band !== null ? { band: p.band } : {}) };
 }
 
 function outcomesFor(spec: ExamSpec, st: ExamState, itemIdx: readonly number[]) {
   return itemIdx
     .map((i) => spec.items[i]!)
     .filter((it) => isAutoGraded(it.problem))
-    .map((it) => ({ skillId: it.problem.skillId, ok: counts(gradeItem(it.problem, st.answers[String(it.index)] ?? "").status) }));
+    .map((it) => outcome(it.problem, countsOnTest(it.problem, gradeItem(it.problem, st.answers[String(it.index)] ?? ""))));
 }
 
 /** The section that follows `fromId`, or null when the exam should end. */
@@ -284,12 +307,14 @@ export interface ExamResult {
   items: AttemptItem[];
   /** Form index of each stored item (parallel to `items`). */
   indices: number[];
-  /** Auto-graded items correct / served. Typed FRQs are scored later by rubric and excluded. */
+  /** Auto-graded items correct / served. Typed FRQs (scored later by rubric) review questions (`sp`) and stretch questions (`tr: "s"`) are excluded. */
   score: number;
   total: number;
   pct: number;
   passed: boolean | null;
   scaledScore: number | null;
+  /** The course's scoring method that produced `scaledScore`, when the course numbers its methods. */
+  scorerVersion?: number;
   elapsedMs: number;
   /** Full typed-FRQ text by form index (items_json caps `a` at 200 chars). */
   frq: Record<string, string>;
@@ -302,18 +327,19 @@ export function scoreExam(spec: ExamSpec, st: ExamState, scorer?: CourseScorer):
   const frq: Record<string, string> = {};
   let score = 0;
   let total = 0;
+  // Review and stretch questions are saved and reported, but never decide a unit's score.
+  const counts = (it: ExamItem): boolean => isAutoGraded(it.problem) && !it.unscored && !it.spiral && !it.stretch;
   for (const it of spec.items) {
     if (!servedIdx.has(it.index)) continue;
     const a = st.answers[String(it.index)] ?? "";
     const auto = isAutoGraded(it.problem);
     const g = auto && a.trim() !== "" ? gradeItem(it.problem, a) : null;
-    const ok = !!g && counts(g.status);
-    if (auto) {
-      if (!it.unscored) {
-        total += 1;
-        if (ok) score += 1;
-      }
-    } else if (a) frq[String(it.index)] = a;
+    const ok = !!g && countsOnTest(it.problem, g);
+    if (counts(it)) {
+      total += 1;
+      if (ok) score += 1;
+    }
+    if (!auto && a) frq[String(it.index)] = a;
     items.push({
       s: it.problem.skillId,
       sd: it.problem.seed,
@@ -322,12 +348,17 @@ export function scoreExam(spec: ExamSpec, st: ExamState, scorer?: CourseScorer):
       tag: (g?.status === "needs_format" ? "needs_format" : (g?.misconceptionTag ?? "")).slice(0, 64),
       ms: Math.min(24 * 3_600_000, Math.round(st.ms[String(it.index)] ?? 0)),
       fl: st.marked.includes(it.index),
-      err: ""
+      err: "",
+      ...(it.spiral ? { sp: true } : {}),
+      ...(it.stretch ? { tr: "s" as const } : {})
     });
     indices.push(it.index);
   }
   const pct = total > 0 ? score / total : 0;
-  const outcomes = items.filter((_, k) => isAutoGraded(spec.items[indices[k]!]!.problem) && !spec.items[indices[k]!]!.unscored).map((i) => ({ skillId: i.s, ok: i.ok }));
+  const outcomes = items.flatMap((i, k) => {
+    const it = spec.items[indices[k]!]!;
+    return counts(it) ? [outcome(it.problem, i.ok)] : [];
+  });
   const scaled = scorer?.scaledScore?.({ assessmentId: spec.assessmentId, correct: score, total, outcomes }) ?? null;
   return {
     items,
@@ -337,6 +368,7 @@ export function scoreExam(spec: ExamSpec, st: ExamState, scorer?: CourseScorer):
     pct,
     passed: spec.passPct === null ? null : total > 0 && pct >= spec.passPct,
     scaledScore: scaled,
+    ...(scaled !== null && scorer?.version !== undefined ? { scorerVersion: scorer.version } : {}),
     elapsedMs: st.startedAt !== null && st.submittedAt !== null ? Math.max(0, st.submittedAt - st.startedAt) : 0,
     frq
   };

@@ -1,5 +1,6 @@
 /** Algebra 1 Unit 6 canonical v2 lessons (U6.S1–U6.S5). */
 import type { Lesson } from "@vdm/contracts";
+import { PICTURES } from "./pictures.ts";
 
 const r = String.raw;
 
@@ -11,9 +12,9 @@ export const U6_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U3.S3", "U5.S2"],
     whyItMatters:
-      "Standard form $f(x) = ax^2 + bx + c$ is how most physics and business quadratic models are written. Finding the axis of symmetry $x = -\\frac{b}{2a}$ unlocks the exact vertex, maximum or minimum value, and range of any parabola in two steps.",
+      "Many quadratic models in physics and business are written in standard form, $f(x) = ax^2 + bx + c$. Once you find the axis of symmetry, $x = -\\frac{b}{2a}$, you can find the vertex, the maximum or minimum value, and the range of any parabola.",
     intuition:
-      "Every parabola is perfectly mirror-symmetric across a vertical fold line called the axis of symmetry, located at $x = -\\frac{b}{2a}$. The vertex sits right on that fold line: plug $h = -\\frac{b}{2a}$ back into $f(x)$ to find its height $k = f(h)$. Meanwhile, $a$ controls opening direction ($a > 0$ smiles upward with a MINIMUM at $k$; $a < 0$ frowns downward with a MAXIMUM at $k$), and $c$ hands you the $y$-intercept $(0, c)$ immediately when $x = 0$.",
+      "Every parabola is symmetric across a vertical line called the **axis of symmetry**, at $x = -\\frac{b}{2a}$. The **vertex** is on that line. Put $h = -\\frac{b}{2a}$ back into $f(x)$ to find its height, $k = f(h)$.\n\nThe sign of $a$ gives the opening direction. When $a > 0$, the parabola opens upward and $k$ is the **minimum**. When $a < 0$, it opens downward and $k$ is the **maximum**.\n\nThe number $c$ gives the $y$-intercept, $(0, c)$, because $f(0) = c$.",
     keyRule: {
       label: "Standard-Form Vertex & Features",
       latex: r`h = -\frac{b}{2a}, \qquad k = f(h), \qquad y\text{-int} = (0, c)`,
@@ -55,30 +56,33 @@ export const U6_LESSONS: Record<string, Lesson> = {
     traps: [
       {
         title: "Dropping the leading negative sign in x = -b / (2a)",
-        text: "The formula ALWAYS starts with a minus sign: for $x^2 - 6x + 5$, $h = -(-6)/2 = +3$, not $-3$.",
+        text: "The formula always starts with a minus sign: for $x^2 - 6x + 5$, $h = -(-6)/2 = +3$, not $-3$.",
         wrongLatex: r`h = \frac{-6}{2} = -3`,
         rightLatex: r`h = -\frac{-6}{2} = +3`
       }
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Axis Sign Slip",
-      prompt: "Find the mistake in locating the vertex of $f(x) = x^2 - 6x + 4$:",
+      title: "Spot the First Mistake",
+      prompt: "Find the vertex. Find the first line that contains a mistake.",
+      promptLatex: r`f(x) = x^2 - 6x + 4`,
       lines: [
+        { latex: r`a = 1,\quad b = -6,\quad c = 4` },
         { latex: r`h = \frac{-6}{2(1)} = -3` },
-        { latex: r`k = (-3)^2 - 6(-3) + 4 = 31 \Rightarrow (-3, 31)` }
+        { latex: r`k = (-3)^2 - 6(-3) + 4 = 31` },
+        { latex: r`\text{Vertex: } (-3, 31)` }
       ],
-      errorLineIndex: 0,
+      errorLineIndex: 1,
       reasons: [
-        { label: "The axis formula is $h = -\\frac{b}{2a} = -\\frac{-6}{2} = +3$, giving vertex $(3, -5)$.", correct: true },
-        { label: "$(-3)^2$ should be $-9$.", correct: false },
-        { label: "The $y$-intercept $4$ is always the vertex $y$-value.", correct: false }
+        { label: "The formula is $h = -\\frac{b}{2a}$, so $h = \\frac{6}{2} = 3$.", correct: true },
+        { label: "The formula is $h = \\frac{b}{a}$, so $h = \\frac{-6}{1} = -6$.", correct: false },
+        { label: "The formula is $h = \\frac{c}{2a}$, so $h = \\frac{4}{2} = 2$.", correct: false }
       ],
-      counterexample: "At $x = 3$, $f(3) = 9 - 18 + 4 = -5 < 31$, proving $(-3, 31)$ is not the minimum!",
-      fixedLatex: r`h = -\frac{-6}{2(1)} = 3 \Rightarrow k = -5 \Rightarrow (3, -5)`
+      counterexample: "The parabola opens upward, so its vertex is the lowest point. But $f(3) = -5$ is lower than $31$.",
+      fixedLatex: r`\begin{gathered}h = -\frac{-6}{2(1)} = 3 \\ k = -5 \\ (3, -5)\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U6.S1"]!,
     hasWordScaffold: false,
     refresherId: null
   },
@@ -90,13 +94,13 @@ export const U6_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U3.S5", "U6.S1"],
     whyItMatters:
-      "Vertex form $f(x) = a(x - h)^2 + k$ mirrors the exact $(a, h, k)$ transformation blueprint you learned on absolute-value graphs in Unit 3. It lets you read the vertex in one glance and sketch shifted, stretched, or reflected parabolas effortlessly.",
+      "Vertex form, $f(x) = a(x - h)^2 + k$, uses the same $a$, $h$ and $k$ that you learned with absolute-value graphs in Unit 3. You can read the vertex from the equation and then sketch a parabola that is shifted, stretched or reflected.",
     intuition:
-      "Start with the parent parabola $y = x^2$ whose vertex sits at $(0, 0)$. In $f(x) = a(x - h)^2 + k$, every parameter has one clear geometric job: $h$ shifts horizontally (opposite the sign inside parentheses: $(x - 3)^2$ shifts RIGHT 3, $(x + 3)^2$ shifts LEFT 3), $k$ shifts vertically (same sign outside), and $a$ controls width and reflection ($|a| > 1$ narrows/stretches vertically, $0 < |a| < 1$ widens, $a < 0$ flips upside down). Careful: $k$ is the vertex height, NOT the $y$-intercept—to find $f(0)$, always plug $x = 0$ in!",
+      "Start with the parent parabola $y = x^2$, whose vertex is at $(0, 0)$. In $f(x) = a(x - h)^2 + k$, each number has one job.\n\n$h$ shifts the graph horizontally, opposite to the sign inside the parentheses. $(x - 3)^2$ shifts right 3, and $(x + 3)^2$ shifts left 3.\n\n$k$ shifts the graph vertically, with the same sign you see outside.\n\n$a$ controls width and reflection. When $|a| > 1$, the graph is stretched vertically, so it looks narrower. When $0 < |a| < 1$, it looks wider. When $a < 0$, it flips upside down.\n\nThe vertex height is $k$, not the $y$-intercept. To find the $y$-intercept, put in $x = 0$ and compute $f(0)$.",
     keyRule: {
       label: "Vertex Form Parameters",
       latex: r`f(x) = a(x - h)^2 + k \;\Rightarrow\; \text{Vertex } (h, k), \quad f(0) = ah^2 + k`,
-      summary: "Read $h$ with opposite sign inside parentheses, read $k$ directly outside, and plug $x = 0$ (not $k$!) to find the $y$-intercept."
+      summary: "Read $h$ with the opposite sign inside the parentheses. Read $k$ directly outside. To find the $y$-intercept, put in $x = 0$. It is not $k$ unless $h = 0$."
     },
     steps: [
       { title: "Identify h by setting the inside to zero", body: "Solve $x - h = 0$ so you never flip the horizontal shift sign." },
@@ -120,7 +124,9 @@ export const U6_LESSONS: Record<string, Lesson> = {
         title: "Example 2 — Finding the True y-Intercept",
         prompt: "Find the $y$-intercept of $f(x) = 2(x - 3)^2 - 5$.",
         steps: [
-          { latex: r`f(0) = 2(0 - 3)^2 - 5 = 2(9) - 5 = 13`, annotation: "Plug $x = 0$ in — notice $f(0) = 13$, NOT $-5$!" }
+          { latex: r`f(0) = 2(0 - 3)^2 - 5`, annotation: "The $y$-intercept is where $x = 0$, so put in $x = 0$." },
+          { latex: r`2(-3)^2 - 5 = 2(9) - 5`, annotation: "Square first: $(-3)^2 = 9$." },
+          { latex: r`18 - 5 = 13`, annotation: "Multiply, then subtract. The $y$-intercept is $(0, 13)$. The $-5$ is the $y$-value of the vertex." }
         ]
       }
     ],
@@ -134,23 +140,25 @@ export const U6_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Vertex-Form y-Intercept Trap",
-      prompt: "Find the mistake when finding the $y$-intercept of $f(x) = -(x - 2)^2 + 7$:",
+      title: "Spot the First Mistake",
+      prompt: "Find the $y$-intercept. Find the first line that contains a mistake.",
+      promptLatex: r`f(x) = -(x - 2)^2 + 7`,
       lines: [
-        { latex: r`\text{The constant at the end is } +7.` },
-        { latex: r`\text{So the } y\text{-intercept is } (0, 7).` }
+        { text: "The vertex is $(2, 7)$." },
+        { text: "The $y$-intercept is the number at the end, $7$." },
+        { text: "The graph crosses the $y$-axis at $(0, 7)$." }
       ],
       errorLineIndex: 1,
       reasons: [
-        { label: "$7$ is the vertex $y$-coordinate, not $f(0)$; plugging $x = 0$ gives $-( -2)^2 + 7 = -4 + 7 = 3$.", correct: true },
-        { label: "The vertex is at $(-2, 7)$.", correct: false },
-        { label: "A downward parabola has no $y$-intercept.", correct: false }
+        { label: "$7$ is the $y$-value of the vertex. Substitute $x = 0$ instead.", correct: true },
+        { label: "The $y$-intercept is the number inside the parentheses, $-2$.", correct: false },
+        { label: "There is no $y$-intercept, because the parabola opens downward.", correct: false }
       ],
-      counterexample: "$f(0) = -(0 - 2)^2 + 7 = -4 + 7 = 3 \\neq 7$.",
-      fixedLatex: r`f(0) = -(0 - 2)^2 + 7 = 3 \Rightarrow (0, 3)`
+      counterexample: "$f(0) = -(0 - 2)^2 + 7 = -4 + 7 = 3$, not $7$.",
+      fixedLatex: r`\begin{gathered}f(0) = -(0 - 2)^2 + 7 = 3 \\ (0, 3)\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U6.S2"]!,
     hasWordScaffold: false,
     refresherId: null
   },
@@ -162,9 +170,9 @@ export const U6_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 11,
     prereqs: ["U5.S4", "U6.S1"],
     whyItMatters:
-      "Factored form $f(x) = a(x - r)(x - s)$ immediately reveals the $x$-intercepts (zeros) of a parabola and connects them via symmetry to the vertex—giving you a lightning-fast shortcut for graphing and SAT/ACT parabola questions.",
+      "Factored form, $f(x) = a(x - r)(x - s)$, shows the $x$-intercepts (zeros) of a parabola. Symmetry then leads you from the zeros to the vertex. That makes factored form useful for graphing and for SAT and ACT questions about parabolas.",
     intuition:
-      "A parabola crosses the $x$-axis wherever $f(x) = 0$. In $f(x) = a(x - r)(x - s)$, a product equals zero whenever either factor is zero, so the $x$-intercepts sit at $(r, 0)$ and $(s, 0)$—notice again the sign flip inside $(x - r)$! Because every parabola is symmetric, the vertex MUST lie dead-center halfway between the two zeros: $h = \\frac{r + s}{2}$. Plug that midpoint $h$ back into $f(x)$ to find $k$, and plug $x = 0$ to get the $y$-intercept $a(-r)(-s)$.",
+      "A parabola crosses the $x$-axis where $f(x) = 0$. In $f(x) = a(x - r)(x - s)$, the product is zero when either factor is zero. So the $x$-intercepts are $(r, 0)$ and $(s, 0)$. Notice that the sign inside $(x - r)$ flips.\n\nEvery parabola is symmetric, so the vertex is halfway between the two zeros: $h = \\frac{r + s}{2}$.\n\nPut $h$ back into $f(x)$ to find $k$. Put in $x = 0$ to get the $y$-intercept, $a(-r)(-s)$.",
     keyRule: {
       label: "Factored Form Zeros & Midpoint Vertex",
       latex: r`f(x) = a(x - r)(x - s) \;\Rightarrow\; \text{Zeros: } r, s; \quad h = \frac{r + s}{2}; \quad k = f(h)`,
@@ -194,7 +202,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
       },
       {
         type: "worked-example",
-        title: "Example 2 — Leading Coefficient a != 1",
+        title: "Example 2 — Leading Coefficient a ≠ 1",
         prompt: "Find the $y$-intercept and vertex of $f(x) = -2(x + 4)(x - 2)$.",
         steps: [
           { latex: r`h = \frac{-4 + 2}{2} = -1,\quad k = -2(3)(-3) = 18`, annotation: "Vertex is $(-1, 18)$." },
@@ -205,30 +213,33 @@ export const U6_LESSONS: Record<string, Lesson> = {
     traps: [
       {
         title: "Forgetting to flip factor signs before averaging zeros",
-        text: "For $(x + 4)(x - 2)$, the zeros are $-4$ and $+2$ (midpoint $-1$), NOT $+4$ and $-2$ (midpoint $+1$).",
+        text: "For $(x + 4)(x - 2)$, the zeros are $-4$ and $+2$ (midpoint $-1$), not $+4$ and $-2$ (midpoint $+1$).",
         wrongLatex: r`h = \frac{4 + (-2)}{2} = 1`,
         rightLatex: r`h = \frac{-4 + 2}{2} = -1`
       }
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Zero-Sign Flip",
-      prompt: "Find the error when finding the axis of symmetry of $f(x) = (x + 5)(x - 1)$:",
+      title: "Spot the First Mistake",
+      prompt: "Find the axis of symmetry. Find the first line that contains a mistake.",
+      promptLatex: r`f(x) = (x + 5)(x - 1)`,
       lines: [
-        { latex: r`\text{Zeros are } 5 \text{ and } -1` },
-        { latex: r`h = \frac{5 + (-1)}{2} = 2` }
+        { text: "The axis is halfway between the zeros." },
+        { text: "The zeros are $5$ and $-1$." },
+        { latex: r`x = \frac{5 + (-1)}{2}` },
+        { latex: r`x = 2` }
       ],
-      errorLineIndex: 0,
+      errorLineIndex: 1,
       reasons: [
-        { label: "Setting $x + 5 = 0$ and $x - 1 = 0$ gives zeros $-5$ and $+1$, whose midpoint is $h = -2$.", correct: true },
-        { label: "You must subtract the zeros instead of averaging them.", correct: false },
-        { label: "The axis of symmetry is always $x = 0$.", correct: false }
+        { label: "$x + 5 = 0$ gives $-5$, and $x - 1 = 0$ gives $1$.", correct: true },
+        { label: "$x + 5 = 0$ gives $5$, but $x - 1 = 0$ gives $1$.", correct: false },
+        { label: "The only zero is $-5$, from multiplying $5$ by $-1$.", correct: false }
       ],
-      counterexample: "Check $f(5) = (10)(4) = 40 \\neq 0$, whereas $f(-5) = 0$ and $f(1) = 0$.",
-      fixedLatex: r`r = -5,\; s = 1 \Rightarrow h = \frac{-5 + 1}{2} = -2`
+      counterexample: "$f(5) = (10)(4) = 40$, so $5$ is not a zero. $f(-5) = 0$ and $f(1) = 0$.",
+      fixedLatex: r`x = \frac{-5 + 1}{2} = -2`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U6.S3"]!,
     hasWordScaffold: false,
     refresherId: null
   },
@@ -242,7 +253,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
     whyItMatters:
       "Every parabola can be written in three equivalent algebraic dresses—Standard, Vertex, and Factored. Knowing immediately which form hands you the exact feature a question asks for without extra algebra is a superpower in Algebra 1 and on the SAT.",
     intuition:
-      "The exact same parabola—say $2x^2 - 12x + 10$—looks completely different depending on which lens you put on it. Standard form $2x^2 - 12x + 10$ shines a spotlight on the $y$-intercept $(0, 10)$. Vertex form $2(x - 3)^2 - 8$ shines a spotlight on the minimum vertex $(3, -8)$. Factored form $2(x - 1)(x - 5)$ shines a spotlight on the zeros $(1, 0)$ and $(5, 0)$. Notice that the leading stretch factor $a = 2$ stays IDENTICAL in all three forms!",
+      "The exact same parabola—say $2x^2 - 12x + 10$—looks completely different depending on which lens you put on it. Standard form $2x^2 - 12x + 10$ shines a spotlight on the $y$-intercept $(0, 10)$. Vertex form $2(x - 3)^2 - 8$ shines a spotlight on the minimum vertex $(3, -8)$. Factored form $2(x - 1)(x - 5)$ shines a spotlight on the zeros $(1, 0)$ and $(5, 0)$. Notice that the leading stretch factor $a = 2$ stays IDENTICAL in all three forms.",
     keyRule: {
       label: "Three Lenses on One Parabola",
       latex: r`\text{Standard } (y\text{-int } c) \;\equiv\; \text{Vertex } (h, k) \;\equiv\; \text{Factored } (\text{zeros } r, s)`,
@@ -266,6 +277,8 @@ export const U6_LESSONS: Record<string, Lesson> = {
         title: "Example 1 — Matching the Question to the Form",
         prompt: "Which equivalent form displays the minimum value of $f(x) = x^2 - 4x - 5$ as a constant?",
         steps: [
+          { latex: r`f(x) = a(x - h)^2 + k`, annotation: "Vertex form shows the minimum value as the constant $k$ when $a > 0$." },
+          { latex: r`f(x) = (x^2 - 4x + 4) - 4 - 5`, annotation: "Complete the square: half of $-4$ is $-2$, and $(-2)^2 = 4$. Add $4$ and subtract $4$." },
           { latex: r`f(x) = (x - 2)^2 - 9`, annotation: "Vertex form displays the minimum value $-9$ directly." }
         ]
       },
@@ -289,23 +302,24 @@ export const U6_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Wrong Spotlight Form",
-      prompt: "A question asked which equivalent form displays the $x$-intercepts of $f(x) = x^2 - 6x + 8$ as constants. A student picked $f(x) = (x - 3)^2 - 1$:",
+      title: "Spot the First Mistake",
+      prompt: "Find the $x$-intercepts of $f(x) = x^2 - 6x + 8$ by rewriting it. Find the first line that contains a mistake.",
       lines: [
         { latex: r`f(x) = (x - 3)^2 - 1` },
-        { latex: r`\text{This form shows the } x\text{-intercepts directly.}` }
+        { text: "The numbers in this form are $3$ and $-1$." },
+        { text: "So the $x$-intercepts are $3$ and $-1$." }
       ],
-      errorLineIndex: 1,
+      errorLineIndex: 2,
       reasons: [
-        { label: "Vertex form shows the vertex $(3, -1)$; factored form $f(x) = (x - 2)(x - 4)$ displays the $x$-intercepts $2$ and $4$.", correct: true },
-        { label: "$(x - 3)^2 - 1$ is not equivalent to $x^2 - 6x + 8$.", correct: false },
-        { label: "Standard form always displays the $x$-intercepts.", correct: false }
+        { label: "This form shows the vertex, $(3, -1)$. Factored form shows the $x$-intercepts.", correct: true },
+        { label: "The signs are reversed. In this form, the $x$-intercepts are $-3$ and $1$.", correct: false },
+        { label: "This form shows the $y$-intercept, $-1$. Standard form shows the $x$-intercepts.", correct: false }
       ],
-      counterexample: "Neither $3$ nor $-1$ is an $x$-intercept: $f(3) = -1 \\neq 0$ and $f(-1) = 15 \\neq 0$.",
-      fixedLatex: r`f(x) = (x - 2)(x - 4)`
+      counterexample: "$f(3) = -1$ and $f(-1) = 15$. Neither is $0$, so neither number is an $x$-intercept.",
+      fixedLatex: r`\begin{gathered}f(x) = (x - 2)(x - 4) \\ x = 2,\; 4\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U6.S4"]!,
     hasWordScaffold: false,
     refresherId: null
   },
@@ -317,9 +331,9 @@ export const U6_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 13,
     prereqs: ["U6.S1", "U6.S2"],
     whyItMatters:
-      "Optimization—finding the highest launch height, the largest fenced area, or the peak profit—is where quadratics solve real engineering and business decisions. In Study Mode, this is also your first skill where the College Board Desmos calculator unlocks to verify applied decimals.",
+      "**Optimization** means finding the best possible value, such as the highest launch height, the largest fenced area or the greatest profit. Quadratics answer many of these questions. This is also the first skill where the Desmos calculator opens in Study Mode, so you can check answers that are decimals.",
     intuition:
-      "Every projectile launched upward under gravity follows a downward-opening parabola $h(t) = -16t^2 + v_0 t + h_0$ (in feet), and every rectangular fence with fixed perimeter $P$ follows a downward-opening area parabola $A(x) = x(\\frac{P}{2} - x)$. Because $a < 0$, the vertex $(t_{\\text{peak}}, h_{\\text{max}})$ is the exact peak! Always distinguish the TWO questions an optimization prompt can ask: 'WHEN does it peak?' asks for the $x$-coordinate $h = -\\frac{b}{2a}$, while 'WHAT is the maximum height/area?' asks for the $y$-coordinate $f(h)$!",
+      "An object launched upward under gravity follows a parabola that opens downward: $h(t) = -16t^2 + v_0 t + h_0$ (in feet). A rectangular fence with fixed perimeter $P$ has an area that also follows one: $A(x) = x(\\frac{P}{2} - x)$.\n\nBecause $a < 0$, the vertex $(t_{\\text{peak}}, h_{\\text{max}})$ is the highest point.\n\nAn optimization problem can ask two different questions. \"When does it peak?\" asks for the input, the first coordinate of the vertex, $-\\frac{b}{2a}$. \"What is the maximum height or area?\" asks for the output, the value of the function at that input.",
     keyRule: {
       label: "Peak Time vs. Peak Height",
       latex: r`t_{\text{peak}} = -\frac{b}{2a}, \qquad h_{\text{max}} = h(t_{\text{peak}})`,
@@ -367,23 +381,24 @@ export const U6_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Stopped-at-Time Error",
-      prompt: "For $h(t) = -16t^2 + 64t + 5$, find the error in answering 'What is the maximum height?':",
+      title: "Spot the First Mistake",
+      prompt: "A ball's height in feet after $t$ seconds is $h(t) = -16t^2 + 64t + 5$. Find its maximum height. Find the first line that contains a mistake.",
       lines: [
-        { latex: r`t = -\frac{64}{2(-16)} = 2` },
-        { latex: r`\text{Maximum height} = 2 \text{ feet}` }
+        { latex: r`t = -\frac{64}{2(-16)}` },
+        { latex: r`t = 2` },
+        { text: "The maximum height is $2$ feet." }
       ],
-      errorLineIndex: 1,
+      errorLineIndex: 2,
       reasons: [
-        { label: "$t = 2$ is the TIME in seconds; plugging $t = 2$ into $h(t)$ gives the maximum height $69$ feet.", correct: true },
-        { label: "$t$ should be $-2$.", correct: false },
-        { label: "The maximum height is always the constant $5$.", correct: false }
+        { label: "$2$ is the time in seconds. Substitute it into $h(t)$ to find the height.", correct: true },
+        { label: "$2$ is half of the height. Double it to include the way up and the way down.", correct: false },
+        { label: "The maximum height is the constant, $5$ feet, because that is where it starts.", correct: false }
       ],
-      counterexample: "At launch ($t = 0$) the ball is already $5$ ft high, so its peak cannot be $2$ ft!",
-      fixedLatex: r`h(2) = -16(4) + 64(2) + 5 = 69 \text{ feet}`
+      counterexample: "The ball starts $5$ feet up, so its highest point cannot be $2$ feet.",
+      fixedLatex: r`\begin{gathered}h(2) = -16(2)^2 + 64(2) + 5 \\ = 69 \text{ feet}\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U6.S5"]!,
     hasWordScaffold: true,
     refresherId: null
   }

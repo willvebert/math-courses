@@ -6,7 +6,8 @@
  * traces so `verify()` can re-run each flawed procedure and the fidelity checks can read the item's shape.
  */
 import { ProblemObjectSchema, type FadedSteps, type ProblemObject, type Surface, type VisualSpec, type WordScaffold } from "@vdm/contracts";
-import { Rational, createRng, type Rng } from "@vdm/math-kernel";
+import { Rational, createRng, hideAnswerInFaded, type Rng } from "@vdm/math-kernel";
+import { FADED_STEPS } from "../config.ts";
 import { ACT_SKILLS } from "../curriculum.ts";
 
 export const LETTERS = ["A", "B", "C", "D"] as const;
@@ -68,13 +69,12 @@ export interface Cand {
   label?: string;
   /** Required for wrong choices. */
   tag?: string | null;
-  /** The flawed procedure that produced this choice, in plain words. */
+  /** The mistake that leads to this choice, in plain words. The student reads it as the choice's feedback. */
   trace?: string;
   /** Key of the flawed procedure in the skill's `errs` table (unique within an item). */
   why?: string;
   /** Overrides the recipe implied by `tag` when the error's structure differs from the tag's usual one. */
   recipe?: Recipe;
-  fb?: string;
   /** Exact numeric value; when every choice has one they are sorted strictly ascending. */
   value?: Rational;
 }
@@ -253,7 +253,7 @@ export function finish(skillId: string, seed: number, surface: Surface, rng: Rng
     visual: d.visual ?? null,
     hints: d.hints,
     steps: d.solution,
-    fadedSteps: surface === "drill" ? null : (d.fadedSteps ?? null),
+    fadedSteps: surface === "drill" ? null : hideAnswerInFaded(d.fadedSteps ?? (FADED_STEPS.has(skillId) ? faded(d.solution) : null), [d.choices.key.label ?? d.choices.key.latex ?? ""]),
     wordScaffold: surface === "drill" ? null : (d.wordScaffold ?? null),
     refresherId: d.refresherId ?? null,
     tolerance: null,
@@ -266,7 +266,7 @@ export function finish(skillId: string, seed: number, surface: Surface, rng: Rng
       latex: c.label !== undefined ? null : (c.latex ?? ""),
       isCorrect: i === keyIndex,
       misconceptionTag: i === keyIndex ? null : (c.tag ?? null),
-      feedback: i === keyIndex ? "" : (c.fb ?? "")
+      feedback: i === keyIndex ? "" : (c.trace as string)
     })),
     misconceptions: []
   });
@@ -326,7 +326,6 @@ export interface WrongSpec {
   why: string;
   tag: string;
   trace: string;
-  fb?: string;
   recipe?: Recipe;
 }
 /** A decimal/other numeric choice whose display text differs from the exact fraction form. */
@@ -352,7 +351,7 @@ export function wrongsOf(q: unknown, errs: Readonly<Record<string, ErrFn>>, spec
     if (!fn) throw new Error(`No flawed procedure "${sp.why}"`);
     const v = fn(q);
     if (v === null) continue;
-    const base = { tag: sp.tag, why: sp.why, trace: sp.trace, fb: sp.fb ?? "", ...(sp.recipe ? { recipe: sp.recipe } : {}) };
+    const base = { tag: sp.tag, why: sp.why, trace: sp.trace, ...(sp.recipe ? { recipe: sp.recipe } : {}) };
     if (typeof v === "string") out.push({ ...base, [kind]: v });
     else if (typeof v === "object" && "latex" in v) out.push({ ...base, latex: v.latex, value: v.value });
     else out.push({ ...base, latex: tex(asRational(v)), value: asRational(v) });
@@ -377,13 +376,15 @@ export function pickDistinct(rng: Rng, lo: number, hi: number, count: number): n
   return out;
 }
 
-/** Bounded rejection sampling (100 tries) with a deterministic fallback. */
-export function sample<T>(attempt: () => T | null, fallback: () => T): T {
-  for (let i = 0; i < 100; i++) {
-    const v = attempt();
-    if (v !== null) return v;
+/** Bounded rejection sampling (100 tries). If all fail, it redraws from a fixed seed, so the result is still deterministic. */
+export function redraw(rng: Rng, build: (rng: Rng) => Draft | null): Draft {
+  for (const r of [rng, createRng(1)]) {
+    for (let i = 0; i < 100; i++) {
+      const d = build(r);
+      if (d) return d;
+    }
   }
-  return fallback();
+  throw new Error("No draw could be built");
 }
 
 export interface ScaffoldInput {

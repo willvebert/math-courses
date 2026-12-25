@@ -7,6 +7,7 @@ import { createContext, h } from "preact";
 import { useContext, useId } from "preact/hooks";
 import type { CustomVisualRenderer, SvgNode, VisualSpec } from "@vdm/contracts";
 import { RichText } from "../render/RichMath.tsx";
+import { describePlane } from "./describe.ts";
 import { CourseAssetContext, courseAssetUrl } from "./image-path.ts";
 
 type Tone = "axis" | "grid" | "primary" | "secondary" | "error";
@@ -113,14 +114,7 @@ export function CoordPlane(props: { spec: CoordSpec }) {
     return out;
   };
   const path = (pts: Array<{ x: number; y: number }>) => pts.map((p, i) => `${i ? "L" : "M"}${X(p.x)},${Y(p.y)}`).join(" ");
-  const desc = [
-    `Coordinate plane, x from ${fmt(xMin)} to ${fmt(xMax)}, y from ${fmt(yMin)} to ${fmt(yMax)}`,
-    ...s.points.map((p) => `point ${p.label ? `${p.label} ` : ""}(${fmt(p.x)}, ${fmt(p.y)})`),
-    s.curves.length ? `${s.curves.length} graphed curve${s.curves.length > 1 ? "s" : ""}` : "",
-    s.regions.length ? `${s.regions.length} shaded region${s.regions.length > 1 ? "s" : ""}` : ""
-  ]
-    .filter(Boolean)
-    .join("; ");
+  const desc = describePlane(s);
   return (
     <svg class="visual visual-coord-plane" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={desc}>
       <defs>

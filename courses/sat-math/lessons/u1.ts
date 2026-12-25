@@ -43,7 +43,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       ["Perpendicular line", r`Line $\ell$ has equation $y = \tfrac{2}{5}x + 1$. A line perpendicular to $\ell$ passes through $(0, 4)$. What is its equation?`, [["Flip and negate the slope.", r`m_\perp = -\tfrac{5}{2}`], ["The line crosses the y-axis at 4, so b = 4."], ["Equation:", r`y = -\tfrac{5}{2}x + 4`]]]
     ],
     traps: [["Counting boxes on unequal axes", r`If each x box is 5 units and each y box is 1 unit, 4 boxes up and 2 across is not slope 2.`, r`\frac{4}{2}=2`, r`\frac{4(1)}{2(5)}=\frac{2}{5}`]],
-    dbg: { prompt: "A line has slope 2/5. Find the first wrong line for a perpendicular slope.", lines: [r`m_1=\tfrac{2}{5}`, r`m_2=\tfrac{5}{2}`, "~So the lines are perpendicular"], err: 1, reasons: ["The reciprocal also needs a negative sign", "The slope should stay 2/5", "The slope should be 5"], counter: "Perpendicular slopes multiply to -1, but (2/5)(5/2) = 1.", fixed: r`m_2=-\tfrac{5}{2}` }
+    dbg: { prompt: "A line has slope 2/5. Find the first wrong line for a perpendicular slope.", lines: [r`m_1=\tfrac{2}{5}`, r`m_2=\tfrac{5}{2}`, "~So the lines are perpendicular"], err: 1, reasons: ["The reciprocal also needs a negative sign", "The slope should stay 2/5, as it does for parallel lines", "Only the sign should change, giving -2/5"], counter: "Perpendicular slopes multiply to -1, but (2/5)(5/2) = 1.", fixed: r`m_2=-\tfrac{5}{2}` }
   }),
 
   "U1.S3": lesson({
@@ -63,7 +63,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       ["Reading f(a) = b", r`The function $f(t) = 40 + 12t$ gives a savings balance, in dollars, $t$ weeks after the start. What does $f(5) = 100$ mean?`, [["f(5) = 100 is the point (5, 100): input 5, output 100."], ["The input is weeks and the output is dollars."], ["After 5 weeks the balance is $100. Check: 40 + 12(5) = 100."]]]
     ],
     traps: [["Swapping slope and intercept", r`In $C(t) = 25 + 0.10t$, the rate $0.10$ is per text. The $25$ is a one-time amount and does not grow.`, r`0.10\ \text{is the starting fee}`, r`25\ \text{is the starting fee}`]],
-    dbg: { prompt: "Find the first wrong line when reading f(t) = 40 + 12t.", lines: [r`f(t)=40+12t`, "~12 is the starting balance", "~So 40 dollars are added each week"], err: 1, reasons: ["12 multiplies t, so it is the weekly change, and 40 is the start", "12 should be negative", "t should be in dollars"], counter: "At t = 0 the balance is 40 + 12(0) = 40, so 40 is the start.", fixed: r`40\ \text{start},\ 12\ \text{per week}` },
+    dbg: { prompt: "The balance in dollars after t weeks is f(t) = 40 + 12t. Find the first wrong line.", lines: [r`f(t)=40+12t`, "~12 is the starting balance", "~So 40 dollars are added each week"], err: 1, reasons: ["12 multiplies t, so it is the weekly change", "The starting balance is 40 + 12, or 52 dollars", "The starting balance is found by setting f(t) to 0"], counter: "At t = 0 the balance is 40 + 12(0) = 40, so 40 is the start.", fixed: r`40\ \text{start},\ 12\ \text{per week}` },
     contrast: ["Two numbers in one model", "Rate m", r`12t`, "Changes with every unit of input. Units: output per input.", "Start b", r`40`, "The value at input 0. Units: output."],
     refresher: "REF.FUNC_NOTATION"
   }),
@@ -73,7 +73,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
     minutes: 14,
     why: r`Questions about the number of solutions of a linear equation test whether you understand what an equation says, not whether you can solve it. They are hard because the usual solving steps run into a contradiction or an identity, and the SAT asks which constant makes that happen.`,
     intuition: r`Simplify both sides. If the variable terms match and the constants match, the sides are always equal: infinitely many solutions. If the variable terms match but the constants differ, the sides can never be equal: no solution. If the variable terms differ, you get exactly one solution. So to build a particular outcome, match the x coefficients first, then decide whether the constants agree.`,
-    rule: { label: "Compare after simplifying", latex: r`ax+b=cx+d`, summary: "a = c and b = d: infinitely many. a = c and b != d: none. a != c: exactly one." },
+    rule: { label: "Compare after simplifying", latex: r`ax+b=cx+d`, summary: "a = c and b = d: infinitely many. a = c and b ≠ d: none. a ≠ c: exactly one." },
     steps: [
       ["Simplify", "Distribute and combine so each side is mx + n."],
       ["Match the coefficients", "Set the x coefficients equal first. If they cannot match, there is one solution."],
@@ -84,7 +84,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       ["Finding the constant", r`$2(3x - 5) = 6x + k$ has infinitely many solutions. What is $k$?`, [["Distribute.", r`6x - 10 = 6x + k`], ["The x terms match, so the constants must match for every x.", r`k = -10`], ["If k were any other number, the sides would differ by a fixed amount: no solution."]]]
     ],
     traps: [["Mixing up none and infinite", r`Same slope with different constants gives no solution. Same slope with the same constant gives infinitely many.`, r`6x-10=6x+3\ \text{has infinitely many}`, r`6x-10=6x+3\ \text{has none}`]],
-    dbg: { prompt: "Find the first wrong line.", lines: [r`4(x+2)=ax+8`, r`4x+2=ax+8`, r`a=4`], err: 1, reasons: ["The 4 was not distributed to the 2", "The 8 should be on the left", "a should be 8"], counter: "At x = 1 the original left side is 4(3) = 12, but 4(1) + 2 = 6.", fixed: r`4x+8=ax+8` },
+    dbg: { prompt: "How many solutions does 4(x + 2) = ax + 8 have when a = 4? Find the first wrong line.", lines: ["4(x+2)=ax+8", "4x+2=ax+8", "4x+2=4x+8", "~2 = 8 is false, so there is no solution"], err: 1, reasons: ["The 4 was not distributed to the 2", "The 4 should multiply the right side too", "ax and 8 should be combined to make 8ax"], counter: "At x = 1 the original left side is 4(3) = 12, but 4(1) + 2 = 6. With a = 4, both sides are 4x + 8, so there are infinitely many solutions.", fixed: r`4x+8=4x+8\ \text{(always true)}` },
     contrast: ["Same slope, two outcomes", "Same constant", r`6x-10=6x-10`, "True for every x: infinitely many solutions.", "Different constant", r`6x-10=6x+3`, "Never true: no solution."]
   }),
 
@@ -105,7 +105,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       fiveStep("Budget region", r`Notebooks cost $4 each and pens cost $2 each. A student can spend at most $60. Which inequality models the number of notebooks $x$ and pens $y$ they can buy?`, "The target is an inequality for notebooks x and pens y.", "$4 and $2 are rates per item, and $60 is the limit.", r`Try 10 notebooks and 10 pens: $4(10) + 2(10) = 60$, exactly the limit.`, [r`'At most' means less than or equal.`, r`4x + 2y \le 60`], r`The point (10, 10) lies on the boundary and the boundary is solid, so it is allowed. The point (0, 0) gives $0 \le 60$, true.`)
     ],
     traps: [["Forgetting to flip", r`Dividing by $-3$ reverses the inequality.`, r`-3x\ge12 \Rightarrow x\ge-4`, r`-3x\ge12 \Rightarrow x\le-4`]],
-    dbg: { prompt: "Find the first wrong line.", lines: [r`-3x+5\ge17`, r`-3x\ge12`, r`x\ge-4`], err: 2, reasons: ["Dividing by a negative must reverse the sign", "The 5 should be added", "x should equal 4"], counter: "x = 0 satisfies x >= -4, but -3(0) + 5 = 5 is not at least 17.", fixed: r`x\le-4` }
+    dbg: { prompt: "Find the first wrong line.", lines: [r`-3x+5\ge17`, r`-3x\ge12`, r`x\ge-4`], err: 2, reasons: ["Dividing by -3 must reverse the symbol", "12 divided by -3 should be 4, not -4", "5 should be added to 17, not subtracted"], counter: "x = 0 satisfies x >= -4, but -3(0) + 5 = 5 is not at least 17.", fixed: r`x\le-4` }
   }),
 
   "U1.S6": lesson({
@@ -124,7 +124,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       ["Isolate first", r`What are the solutions of $|x - 5| + 2 = 9$?`, [["Subtract 2: $|x - 5| = 7$."], ["Split: $x - 5 = 7$ or $x - 5 = -7$, so $x = 12$ or $x = -2$."], ["Desmos path: graph y=|x-5|+2 and y=9 and click both gray dots at x = 12 and x = -2."]]]
     ],
     traps: [["Stopping at one branch", r`$|2x-3|=7$ has two solutions. The second branch uses $-7$.`, r`x=5\ \text{only}`, r`x=5\ \text{or}\ x=-2`]],
-    dbg: { prompt: "Find the first line that loses a solution.", lines: [r`|2x-3|=7`, r`2x-3=7`, r`x=5`], err: 1, reasons: ["The branch 2x - 3 = -7 was dropped", "The 7 should be squared", "The bars should be removed with no change"], counter: "At x = -2: |2(-2) - 3| = |-7| = 7, so -2 is also a solution.", fixed: r`x=5\ \text{or}\ x=-2` },
+    dbg: { prompt: "Find the first wrong line.", lines: [r`|2x-3|=7`, r`2x-3=7`, r`x=5`], err: 1, reasons: ["The case 2x - 3 = -7 is missing", "The 7 should be squared when the bars are removed", "3 should be subtracted from both sides, not added"], counter: "At x = -2: |2(-2) - 3| = |-7| = 7, so -2 is also a solution.", fixed: r`x=5\ \text{or}\ x=-2` },
     contrast: ["One equation, two branches", "Positive branch", r`2x-3=7`, "The inside equals the distance: x = 5.", "Negative branch", r`2x-3=-7`, "The inside is the opposite: x = -2."]
   })
 };

@@ -3,8 +3,12 @@
  * gate actions — Unit Check / retake on a fresh form, Recovery Checklist, and the one-attempt 90% Test-Out.
  */
 import type { CourseConfig, MasteryStage, SyncStateV2, UnitAccess } from "@vdm/contracts";
-import { retakeForm, stageLabel } from "@vdm/math-kernel";
-import { onLinkClick, routePath } from "../router.ts";
+import { stageLabel } from "@vdm/math-kernel";
+import { onLinkClick } from "../router.ts";
+import { RichText } from "../../render/RichMath.tsx";
+import { examHref, gateHref } from "./next-step.ts";
+import { lockedSkills } from "../../learn/skill-lock.ts";
+import { unitList } from "../exam/ReviewScore.tsx";
 
 export interface UnitMapProps {
   config: CourseConfig;
@@ -23,18 +27,15 @@ const REASON_TEXT: Record<UnitAccess["reason"], string> = {
   "entry-unit": "Open",
   "prereqs-passed": "Open",
   "test-out-passed": "Opened by Test-Out",
+  "placement-opened": "Opened by placement",
   "prereqs-pending": "Locked",
   advisory: "Open, but finish the earlier check first if you can"
 };
 
-export function examHref(courseId: string, assessmentId: string, query: Record<string, string> = {}): string {
-  const q = new URLSearchParams(query).toString();
-  return routePath({ name: "exam", courseId, assessmentId }) + (q ? `?${q}` : "");
-}
-
 export function UnitMap(props: UnitMapProps) {
   const { config, access } = props;
   const byUnit = new Map(access.map((a) => [a.unitId, a]));
+  const held = lockedSkills(config, access);
   const assessments = new Set(config.assessments.map((a) => a.id));
 
   return (
@@ -80,7 +81,7 @@ export function UnitMap(props: UnitMapProps) {
               {!locked && hasGate && !a?.gate.passed && a?.gate.retakeAvailable ? (
                 <a
                   class="btn btn-ghost btn-sm"
-                  href={examHref(config.id, gateId, { form: recovery?.nextForm ?? retakeForm((a?.gate.attempts ?? 0) + 1) })}
+                  href={gateHref(config.id, gateId, a, props.state, u.id)}
                   onClick={onLinkClick}
                   data-testid={`gate-${u.id}`}
                 >
@@ -90,18 +91,21 @@ export function UnitMap(props: UnitMapProps) {
             </div>
             {u.skills.map((s) => {
               const stage = (props.state.skills[s.id]?.stage ?? 0) as MasteryStage;
+              const unitsLeft = locked ? undefined : held.get(s.id);
               return (
                 <button
                   key={s.id}
                   type="button"
                   class={`skill-nav-item${s.id === props.activeSkillId ? " active" : ""}`}
-                  disabled={locked}
+                  disabled={locked || !!unitsLeft}
                   aria-current={s.id === props.activeSkillId ? "true" : undefined}
                   onClick={() => props.onSelectSkill(s.id, u.id)}
                   data-skill={s.id}
                 >
                   <span>
-                    {s.id} {s.title}
+                    {unitsLeft ? "🔒 " : ""}
+                    {s.id} <RichText text={s.title} />
+                    {unitsLeft ? <span class="muted" style={{ display: "block", fontSize: "0.85rem" }}>Opens after you pass {unitList(unitsLeft)}</span> : null}
                   </span>
                   <span class={`status-dot s${stage}`} title={stageLabel(stage)} aria-label={stageLabel(stage)} />
                 </button>

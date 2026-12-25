@@ -1,7 +1,7 @@
 /** Unit 4 generators: functions, inverses, graph reading, exponential models, asymptotes and piecewise rules, logarithms. */
 import { pickDistinct, tracesMatch, type SkillGen } from "./kit.ts";
 import { attempt, numDraft, polyTex, readItem, textDraft } from "./build.ts";
-import { derangement, exact, frac, lin, nonzero, sgn, xm } from "./util.ts";
+import { at, derangement, exact, frac, lin, nonzero, num, par, sgn, sumTex, undo, xm } from "./util.ts";
 
 /* ---------- U4.S1 · function notation, tables, composition, domain ---------- */
 
@@ -46,20 +46,21 @@ export const u4s1: SkillGen = {
         return numDraft({
           variant: "compose", level: 3, steps: 2, closer: "value", key, params: q, errs: s1Comp,
           specs: [
-            { why: "rev", tag: "composition_order_reversed", trace: "Applied $g$ first and then $f$." },
-            { why: "fk", tag: "answered_intermediate_value", trace: "Stopped after evaluating the inner function $f$.", recipe: "stop-early" },
-            { why: "gk", tag: "wrong_target_quantity", trace: "Applied only $g$ to the input and skipped $f$.", recipe: "read-input" },
-            { why: "prod", tag: "wrong_target_quantity", trace: "Multiplied $f$ and $g$ instead of composing them.", recipe: "wrong-operation" },
-            { why: "noSq", tag: "answered_intermediate_value", trace: "Added the constant of $g$ without squaring $f$ of the input.", recipe: "not-powered" },
-            { why: "negC", tag: "composition_order_reversed", trace: "Subtracted the constant of $g$ instead of adding it.", recipe: "sign-slip" },
-            { why: "sqSum", tag: "composition_order_reversed", trace: "Squared the sum of $f$ of the input and the constant.", recipe: "wrong-base" }
+            { why: "rev", tag: "composition_order_reversed", trace: `This is $f(g(${q.k}))$. The question asks for $g(f(${q.k}))$, so use $f$ first.` },
+            { why: "fk", tag: "answered_intermediate_value", trace: `This is $f(${q.k})$. Put it into $g$ to finish.`, recipe: "stop-early" },
+            { why: "gk", tag: "wrong_target_quantity", trace: `This is $g(${q.k})$. The input of $g$ is $f(${q.k})$, not ${q.k}.`, recipe: "read-input" },
+            { why: "prod", tag: "wrong_target_quantity", trace: `This multiplies $f(${q.k})$ by $g(${q.k})$. The notation $g(f(${q.k}))$ means to put one result into the other function.`, recipe: "wrong-operation" },
+            { why: "noSq", tag: "answered_intermediate_value", trace: `This does not square $f(${q.k})$. The rule for $g$ squares its input first.`, recipe: "not-powered" },
+            { why: "negC", tag: "composition_order_reversed", trace: `This has the wrong sign on ${Math.abs(q.c)}. The rule is $g(x) = ${polyTex([1, 0, q.c])}$.`, recipe: "sign-slip" },
+            { why: "sqSum", tag: "composition_order_reversed", trace: `This combines $f(${q.k})$ with the ${Math.abs(q.c)} before squaring. The rule for $g$ squares only its input.`, recipe: "wrong-base" }
           ],
           stem: `The functions $f$ and $g$ are defined by $f(x) = ${lin(q.a, q.b)}$ and $g(x) = ${polyTex([1, 0, q.c])}$. What is the value of $g(f(${q.k}))$?`,
           solution: [
-            { latex: `f(${q.k}) = ${q.a * q.k + q.b}`, annotation: "Work from the inside out: evaluate $f$ first." },
-            { latex: `g(${q.a * q.k + q.b}) = (${q.a * q.k + q.b})^2 ${sgn(q.c)} ${Math.abs(q.c)} = ${key}`, annotation: "Use that value as the input of $g$." }
-          ],
-          hints: ["In $g(f(k))$, the inner function $f$ is evaluated first."]
+              { latex: `f(${q.k}) = ${at([q.a, q.b], q.k)} = ${q.a * q.k + q.b}`, annotation: `Work from the inside out. Put ${q.k} into $f$ first.` },
+              { latex: `g(${q.a * q.k + q.b}) = (${q.a * q.k + q.b})^2 ${sgn(q.c)} ${Math.abs(q.c)}`, annotation: "Use that value as the input of $g$." },
+              { latex: `${(q.a * q.k + q.b) ** 2} ${sgn(q.c)} ${Math.abs(q.c)} = ${key}`, annotation: "Square first, and then finish." }
+            ],
+          hints: ["In $g(f(k))$, the inner function $f$ is evaluated first.", `Start inside: $f(${q.k}) = ${at([q.a, q.b], q.k)}$. Then put that result into $g$.`]
         });
       }, { a: 2, b: 1, c: 3, k: 2 });
     }
@@ -71,18 +72,18 @@ export const u4s1: SkillGen = {
         return numDraft({
           variant: "table", level: 2, steps: 2, closer: "value", key, params: q, errs: s1Tab,
           specs: [
-            { why: "fk", tag: "answered_intermediate_value", trace: "Stopped after reading $f$ and never applied $g$.", recipe: "stop-early" },
-            { why: "gk", tag: "composition_order_reversed", trace: "Read $g$ at the original input and skipped $f$." },
-            { why: "sum", tag: "wrong_target_quantity", trace: "Added $f$ and $g$ at the input instead of composing.", recipe: "wrong-operation" },
-            { why: "prod", tag: "wrong_target_quantity", trace: "Multiplied $f$ and $g$ at the input.", recipe: "wrong-base" },
-            { why: "next", tag: "answered_intermediate_value", trace: "Read $g$ one row below the value $f$ gave.", recipe: "off-by-one" }
+            { why: "fk", tag: "answered_intermediate_value", trace: `This is $f(${q.k})$. Now find $g$ of that number.`, recipe: "stop-early" },
+            { why: "gk", tag: "composition_order_reversed", trace: `This is $g(${q.k})$. The input of $g$ is $f(${q.k})$, not ${q.k}.` },
+            { why: "sum", tag: "wrong_target_quantity", trace: `This adds $f(${q.k})$ and $g(${q.k})$. The notation $g(f(${q.k}))$ means to put one result into the other function.`, recipe: "wrong-operation" },
+            { why: "prod", tag: "wrong_target_quantity", trace: `This multiplies $f(${q.k})$ and $g(${q.k})$. The notation $g(f(${q.k}))$ means to put one result into the other function.`, recipe: "wrong-base" },
+            { why: "next", tag: "answered_intermediate_value", trace: `This is $g(${fk + 1})$. The value of $f(${q.k})$ is ${fk}, so read $g(${fk})$.`, recipe: "off-by-one" }
           ],
           stem: `Some values of the functions $f$ and $g$ are $${q.f.map((v: number, i: number) => `f(${i + 1}) = ${v}`).join(",\\ ")}$ and $${q.g.map((v: number, i: number) => `g(${i + 1}) = ${v}`).join(",\\ ")}$. What is the value of $g(f(${q.k}))$?`,
           solution: [
-            { latex: `f(${q.k}) = ${fk}`, annotation: "Find the inner value first." },
-            { latex: `g(${fk}) = ${key}`, annotation: "Use that value as the input of $g$." }
-          ],
-          hints: ["Find $f$ at the input, then look up $g$ at that result."]
+              { latex: `f(${q.k}) = ${fk}`, annotation: `Start inside: read $f(${q.k})$.` },
+              { latex: `g(${fk}) = ${key}`, annotation: `So $g(f(${q.k}))$ is $g(${fk})$.` }
+            ],
+          hints: ["Find $f$ at the input, then look up $g$ at that result.", `Find $f(${q.k})$ first. Then use that number as the input of $g$.`]
         });
       }, { f: [3, 1, 4, 2], g: [7, 12, 9, 15], k: 1 });
     }
@@ -91,40 +92,42 @@ export const u4s1: SkillGen = {
         if (q.r === q.a) return null;
         const num = polyTex([q.p, -q.p * q.r]);
         return numDraft({
-          variant: "domain", level: 4, steps: 2, closer: "what", key: q.a, params: q, errs: s1Dom,
+          variant: "domain", level: 2, steps: 2, closer: "what", key: q.a, params: q, errs: s1Dom,
           specs: [
-            { why: "neg", tag: "domain_exclusion_forgotten", trace: "Used the opposite of the value that makes the denominator zero.", recipe: "sign-slip" },
-            { why: "zero", tag: "domain_exclusion_forgotten", trace: "Assumed zero is the only excluded value.", recipe: "overgeneralize" },
-            { why: "numZero", tag: "wrong_target_quantity", trace: "Gave the value that makes the numerator zero.", recipe: "wrong-side" },
-            { why: "numConst", tag: "wrong_target_quantity", trace: "Reported the constant in the numerator.", recipe: "read-input" }
+            { why: "neg", tag: "domain_exclusion_forgotten", trace: `This has the wrong sign. At $x = ${-q.a}$, the denominator is ${-2 * q.a}, not 0.`, recipe: "sign-slip" },
+            { why: "zero", tag: "domain_exclusion_forgotten", trace: `At $x = 0$, the denominator is ${-q.a}. That is allowed.`, recipe: "overgeneralize" },
+            { why: "numZero", tag: "wrong_target_quantity", trace: "This makes the numerator 0. The function equals 0 there, which is allowed.", recipe: "wrong-side" },
+            { why: "numConst", tag: "wrong_target_quantity", trace: "This is the constant in the numerator. Only the denominator limits the domain.", recipe: "read-input" }
           ],
           stem: `What value of $x$ is not in the domain of the function $f(x) = ${frac(num, xm(q.a))}$?`,
           solution: [
-            { latex: `${xm(q.a)} = 0`, annotation: "A fraction is undefined when its denominator is zero." },
-            { latex: `x = ${q.a}`, annotation: "Solve for $x$." }
-          ],
-          hints: ["Set the denominator equal to zero."]
+              { latex: `${xm(q.a)} = 0`, annotation: "A fraction is undefined when its denominator is 0." },
+              { latex: `x = ${q.a}`, annotation: `${undo(-q.a)}` },
+              { annotation: "The numerator does not matter here. It can be any number, even 0." }
+            ],
+          hints: ["Set the denominator equal to zero.", `Set the denominator equal to 0: $${xm(q.a)} = 0$. Which value of $x$ makes that true?`]
         });
       }, { p: 2, r: 3, a: -2 });
     }
     return attempt(() => ({ a: rng.int(1, 4), b: nonzero(-6, 6, rng), c: nonzero(-9, 9, rng), k: rng.int(1, 4) }), (q) => {
       const key = q.a * q.k * q.k - q.b * q.k + q.c;
       return numDraft({
-        variant: "negInput", level: 3, steps: 2, closer: "value", key, params: q, errs: s1Neg,
+        variant: "negInput", level: 2, steps: 2, closer: "value", key, params: q, errs: s1Neg,
         specs: [
-          { why: "pos", tag: "answered_intermediate_value", trace: "Evaluated $f$ at the positive input.", recipe: "read-input" },
-          { why: "negSq", tag: "answered_intermediate_value", trace: "Read $(-k)^2$ as $-k^2$.", recipe: "sign-slip" },
-          { why: "negAll", tag: "answered_intermediate_value", trace: "Evaluated at the positive input and negated the result.", recipe: "wrong-operation" },
-          { why: "times2", tag: "answered_intermediate_value", trace: "Replaced $x^2$ with $2x$ in the first term.", recipe: "not-powered" },
-          { why: "negC", tag: "answered_intermediate_value", trace: "Subtracted the constant term.", recipe: "wrong-base" },
-          { why: "dropC", tag: "answered_intermediate_value", trace: "Left off the constant term.", recipe: "missing-term" }
+          { why: "pos", tag: "answered_intermediate_value", trace: `This is $f(${q.k})$. The input is $-${q.k}$.`, recipe: "read-input" },
+          { why: "negSq", tag: "answered_intermediate_value", trace: `This uses $-${q.k * q.k}$ for $(-${q.k})^2$. Squaring a negative number gives a positive number.`, recipe: "sign-slip" },
+          { why: "negAll", tag: "answered_intermediate_value", trace: `This is the opposite of $f(${q.k})$. Put $-${q.k}$ into the rule instead.`, recipe: "wrong-operation" },
+          { why: "times2", tag: "answered_intermediate_value", trace: `This uses $2(-${q.k})$ for $(-${q.k})^2$. Squaring means multiplying the number by itself.`, recipe: "not-powered" },
+          { why: "negC", tag: "answered_intermediate_value", trace: `This has the wrong sign on the constant, ${q.c}. The constant does not change with the input.`, recipe: "wrong-base" },
+          { why: "dropC", tag: "answered_intermediate_value", trace: `This leaves out the constant, ${q.c}.`, recipe: "missing-term" }
         ],
         stem: `The function $f$ is defined by $f(x) = ${polyTex([q.a, q.b, q.c])}$. What is the value of $f(-${q.k})$?`,
         solution: [
-          { latex: `f(-${q.k}) = ${q.a}(-${q.k})^2 ${sgn(q.b)} ${Math.abs(q.b)}(-${q.k}) ${sgn(q.c)} ${Math.abs(q.c)}`, annotation: "Substitute the negative input, keeping the parentheses." },
-          { latex: `= ${q.a * q.k * q.k} ${sgn(-q.b * q.k)} ${Math.abs(q.b * q.k)} ${sgn(q.c)} ${Math.abs(q.c)} = ${key}`, annotation: "A negative number squared is positive." }
-        ],
-        hints: ["Put the negative input in parentheses before squaring."]
+              { latex: `f(-${q.k}) = ${sumTex([[q.a, `(-${q.k})^2`], [q.b, `(-${q.k})`], [q.c, '']])}`, annotation: `Put $-${q.k}$ in for $x$, and keep the parentheses.` },
+              { latex: `(-${q.k})^2 = ${q.k * q.k}`, annotation: "Square first. A negative number squared is positive." },
+              { latex: `${sumTex([[q.a * q.k * q.k, ''], [-q.b * q.k, ''], [q.c, '']])} = ${key}`, annotation: "Work out each term, and then combine." }
+            ],
+        hints: ["Put the negative input in parentheses before squaring.", `Put $-${q.k}$ in parentheses: $${sumTex([[q.a, `(-${q.k})^2`], [q.b, `(-${q.k})`], [q.c, '']])}$. What is $(-${q.k})^2$?`]
       });
     }, { a: 2, b: -3, c: 5, k: 2 });
   },
@@ -169,19 +172,20 @@ export const u4s2: SkillGen = {
         return numDraft({
           variant: "eval", level: 3, steps: 2, closer: "value", key: q.x0, params: q, errs: s2Eval,
           specs: [
-            { why: "applyF", tag: "inverse_swap_missed", trace: "Evaluated $f$ at the number instead of finding the input that gives it." },
-            { why: "plusB", tag: "inverse_swap_missed", trace: "Added $b$ instead of subtracting it when undoing the function.", recipe: "sign-slip" },
-            { why: "noDiv", tag: "answered_intermediate_value", trace: "Subtracted $b$ and forgot to divide by $a$.", recipe: "stop-early" },
-            { why: "divFirst", tag: "composition_order_reversed", trace: "Divided first and subtracted second, the wrong order for undoing $ax + b$." }
+            { why: "applyF", tag: "inverse_swap_missed", trace: `This is $f(${q.k})$. The inverse asks which input gives an output of ${q.k}.` },
+            { why: "plusB", tag: "inverse_swap_missed", trace: `This does not undo the ${q.b < 0 ? `subtraction of ${-q.b}` : `addition of ${q.b}`}. ${undo(q.b)}`, recipe: "sign-slip" },
+            { why: "noDiv", tag: "answered_intermediate_value", trace: `This stops too soon. Divide by ${q.a} as well.`, recipe: "stop-early" },
+            { why: "divFirst", tag: "composition_order_reversed", trace: `This divides by ${q.a} first. Undo the ${Math.abs(q.b)} first, and then divide.` }
           ],
           stem: `The function $f$ is defined by $f(x) = ${lin(q.a, q.b)}$. What is the value of $f^{-1}(${q.k})$?`,
           solution: [
-            { latex: `${lin(q.a, q.b)} = ${q.k}`, annotation: "$f^{-1}(k)$ is the input that $f$ sends to $k$." },
-            { latex: `x = ${q.x0}`, annotation: "Solve for $x$." }
-          ],
-          hints: ["Find the $x$ with $f(x) = k$."]
+              { latex: `${lin(q.a, q.b)} = ${q.k}`, annotation: `$f^{-1}(${q.k})$ is the input that $f$ turns into ${q.k}.` },
+              { latex: `${q.a}x = ${q.k - q.b}`, annotation: `${undo(q.b)}` },
+              { latex: `x = ${q.k - q.b} \\div ${q.a} = ${q.x0}`, annotation: `Divide both sides by ${q.a}.` }
+            ],
+          hints: ["Find the $x$ with $f(x) = k$.", `Set $${lin(q.a, q.b)}$ equal to ${q.k}. ${undo(q.b)} What comes next?`]
         });
-      }, { a: 3, b: 2, x0: 4 });
+      }, { a: 4, b: 8, x0: 5 });
     }
     if (which === 1) {
       return attempt(() => ({ f: derangement(rng, 5), x0: rng.int(1, 5) }), (q) => {
@@ -189,38 +193,38 @@ export const u4s2: SkillGen = {
         return numDraft({
           variant: "table", level: 2, steps: 1, closer: "value", key: q.x0, params: q, errs: s2Tab,
           specs: [
-            { why: "fv", tag: "inverse_swap_missed", trace: "Applied $f$ to the given number instead of finding which input gives it." },
-            { why: "v", tag: "wrong_target_quantity", trace: "Reported the number given in the question.", recipe: "read-input" },
-            { why: "up", tag: "answered_intermediate_value", trace: "Read the input one row below the correct one.", recipe: "off-by-one" },
-            { why: "down", tag: "answered_intermediate_value", trace: "Read the input one row above the correct one.", recipe: "wrong-side" }
+            { why: "fv", tag: "inverse_swap_missed", trace: `This is $f(${v})$. The inverse works backward, from the output ${v} to its input.` },
+            { why: "v", tag: "wrong_target_quantity", trace: "This is the output given in the question. Find the input that goes with it.", recipe: "read-input" },
+            { why: "up", tag: "answered_intermediate_value", trace: `This input gives $f(${q.x0 + 1}) = ${q.f[q.x0] ?? ''}$, not ${v}.`, recipe: "off-by-one" },
+            { why: "down", tag: "answered_intermediate_value", trace: `This input gives $f(${q.x0 - 1}) = ${q.f[q.x0 - 2] ?? ''}$, not ${v}.`, recipe: "wrong-side" }
           ],
           stem: `The function $f$ has an inverse. Its values are $${q.f.map((w: number, i: number) => `f(${i + 1}) = ${w}`).join(",\\ ")}$. What is the value of $f^{-1}(${v})$?`,
           solution: [
-            { latex: `f(${q.x0}) = ${v}`, annotation: "Find the row whose output is the given number." },
-            { latex: `f^{-1}(${v}) = ${q.x0}`, annotation: "The inverse sends that output back to its input." }
-          ],
-          hints: ["Look for the output in the table, then read its input."]
+              { latex: `f(${q.x0}) = ${v}`, annotation: `$f^{-1}(${v})$ is the input that gives an output of ${v}. Find ${v} among the outputs.` },
+              { latex: `f^{-1}(${v}) = ${q.x0}`, annotation: "The inverse turns that output back into its input." }
+            ],
+          hints: ["Look for the output in the table, then read its input.", `Look at the outputs of $f$. Which input gives the output ${v}?`]
         });
       }, { f: [3, 5, 1, 2, 4], x0: 2 });
     }
     return attempt(() => ({ a: rng.int(2, 5), b: nonzero(-9, 9, rng) }), (q) => {
     const key = invText(q.b, q.a);
     return textDraft({
-      variant: "form", level: 4, steps: 2, closer: "which", kind: "latex", keyText: key, params: q, errs: s2Form,
+      variant: "form", level: 3, steps: 2, closer: "which", kind: "latex", keyText: key, params: q, errs: s2Form,
       specs: [
-        { why: "signB", tag: "inverse_swap_missed", trace: "Used the wrong sign on the constant when undoing it.", recipe: "sign-slip" },
-        { why: "recip", tag: "inverse_swap_missed", trace: "Took the reciprocal of $f(x)$.", recipe: "inverted" },
-        { why: "bOut", tag: "composition_order_reversed", trace: "Divided only the $x$ and subtracted the constant afterward, the wrong order." },
-        { why: "mult", tag: "inverse_swap_missed", trace: "Used the inverse operation on the constant but kept multiplying by $a$.", recipe: "wrong-operation" },
-        { why: "negKey", tag: "inverse_swap_missed", trace: "Negated the inverse.", recipe: "wrong-base" }
+        { why: "signB", tag: "inverse_swap_missed", trace: `This does not undo the ${q.b < 0 ? `subtraction of ${-q.b}` : `addition of ${q.b}`}. ${undo(q.b)}`, recipe: "sign-slip" },
+        { why: "recip", tag: "inverse_swap_missed", trace: "This is 1 divided by $f(x)$. An inverse function undoes $f$. It is not a reciprocal.", recipe: "inverted" },
+        { why: "bOut", tag: "composition_order_reversed", trace: `This divides only the $x$ by ${q.a}. Undo the ${Math.abs(q.b)} first, and then divide everything by ${q.a}.` },
+        { why: "mult", tag: "inverse_swap_missed", trace: `This still multiplies by ${q.a}. To undo multiplying by ${q.a}, divide.`, recipe: "wrong-operation" },
+        { why: "negKey", tag: "inverse_swap_missed", trace: "This is the opposite of the inverse. No step changes every sign.", recipe: "wrong-base" }
       ],
       stem: `Which of the following is the inverse function of $f(x) = ${lin(q.a, q.b)}$?`,
       solution: [
-        { latex: `y = ${lin(q.a, q.b)}`, annotation: "Swap $x$ and $y$." },
-        { latex: `x = ${lin(q.a, q.b, "y")}`, annotation: "Solve for $y$: subtract the constant, then divide." },
-        { latex: `f^{-1}(x) = ${key}`, annotation: "This undoes both steps in reverse order." }
-      ],
-      hints: ["Undo the operations in the reverse order."]
+              { latex: `y = ${lin(q.a, q.b)} \\to x = ${lin(q.a, q.b, 'y')}`, annotation: "Write $y$ for $f(x)$, and then switch $x$ and $y$." },
+              { latex: `x ${sgn(-q.b)} ${Math.abs(q.b)} = ${q.a}y`, annotation: `${undo(q.b)}` },
+              { latex: `y = ${key}`, annotation: `Divide both sides by ${q.a}. This gives the inverse.` }
+            ],
+      hints: ["Undo the operations in the reverse order.", `The function multiplies by ${q.a}, and then ${q.b < 0 ? 'subtracts' : 'adds'} ${Math.abs(q.b)}. Which step do you undo first?`]
     });
     }, { a: 3, b: 5 });
   },
@@ -266,20 +270,22 @@ export const u4s3: SkillGen = {
         return numDraft({
           variant: "formula", level: 4, steps: 3, closer: "what", key, params: q, errs: s3Rate,
           specs: [
-            { why: "diff", tag: "rate_of_change_vs_value", trace: "Found the change in $f$ and never divided by the change in $x$.", recipe: "stop-early" },
-            { why: "endVal", tag: "rate_of_change_vs_value", trace: "Reported the value of $f$ at the right endpoint.", recipe: "read-input" },
-            { why: "neg", tag: "rate_of_change_vs_value", trace: "Subtracted the endpoints in the wrong order for one of the two changes.", recipe: "sign-slip" },
-            { why: "avgVal", tag: "rate_of_change_vs_value", trace: "Averaged the two function values instead of finding a rate.", recipe: "wrong-operation" },
-            { why: "slope0", tag: "rate_of_change_vs_value", trace: "Found the rate from $x = 0$ rather than from the left endpoint.", recipe: "wrong-base" },
-            { why: "diffX", tag: "rate_of_change_vs_value", trace: "Used the difference of the endpoints where the sum belongs after simplifying.", recipe: "rule-almost-right" },
-            { why: "noLin", tag: "rate_of_change_vs_value", trace: "Dropped the linear term's contribution to the rate.", recipe: "missing-term" }
+            { why: "diff", tag: "rate_of_change_vs_value", trace: `This is the change in $f$. Divide it by the change in $x$, ${q.n - q.m}.`, recipe: "stop-early" },
+            { why: "endVal", tag: "rate_of_change_vs_value", trace: `This is $f(${q.n})$, the value at one end. A rate of change compares both ends.`, recipe: "read-input" },
+            { why: "neg", tag: "rate_of_change_vs_value", trace: "This has the wrong sign. Subtract in the same order on the top and the bottom.", recipe: "sign-slip" },
+            { why: "avgVal", tag: "rate_of_change_vs_value", trace: "This is the average of the two function values. A rate of change uses their difference.", recipe: "wrong-operation" },
+            { why: "slope0", tag: "rate_of_change_vs_value", trace: `This divides $f(${q.n})$ by ${q.n}. Use the change in $f$ and the change in $x$ from ${q.m} to ${q.n}.`, recipe: "wrong-base" },
+            { why: "diffX", tag: "rate_of_change_vs_value", trace: `This does not match the change in $f$, ${f2(q, q.n) - f2(q, q.m)}, divided by the change in $x$, ${q.n - q.m}.`, recipe: "rule-almost-right" },
+            { why: "noLin", tag: "rate_of_change_vs_value", trace: `This leaves out the $${sumTex([[q.b, 'x']])}$ term, which also changes from $x = ${q.m}$ to $x = ${q.n}$.`, recipe: "missing-term" }
           ],
           stem: `The function $f$ is defined by $f(x) = ${polyTex([q.a, q.b, q.c])}$. What is the average rate of change of $f$ over the interval from $x = ${q.m}$ to $x = ${q.n}$?`,
           solution: [
-            { latex: `f(${q.n}) - f(${q.m}) = ${f2(q, q.n)} - (${f2(q, q.m)}) = ${f2(q, q.n) - f2(q, q.m)}`, annotation: "Find the change in $f$." },
-            { latex: `\\frac{${f2(q, q.n) - f2(q, q.m)}}{${q.n - q.m}} = ${key}`, annotation: "Divide by the change in $x$." }
-          ],
-          hints: ["Average rate of change is the change in $f$ divided by the change in $x$."]
+              { latex: `f(${q.m}) = ${at([q.a, q.b, q.c], q.m)} = ${f2(q, q.m)}`, annotation: `Put ${q.m} into the function.` },
+              { latex: `f(${q.n}) = ${at([q.a, q.b, q.c], q.n)} = ${f2(q, q.n)}`, annotation: `Put ${q.n} into the function.` },
+              { latex: `${f2(q, q.n)} - ${par(f2(q, q.m))} = ${f2(q, q.n) - f2(q, q.m)}`, annotation: "Find the change in $f$." },
+              { latex: `\\frac{${f2(q, q.n) - f2(q, q.m)}}{${q.n} - ${par(q.m)}} = \\frac{${f2(q, q.n) - f2(q, q.m)}}{${q.n - q.m}} = ${key}`, annotation: "Divide by the change in $x$." }
+            ],
+          hints: ["Average rate of change is the change in $f$ divided by the change in $x$.", `Find $f(${q.m})$ and $f(${q.n})$. How much does $f$ change while $x$ goes from ${q.m} to ${q.n}?`]
         });
       }, { a: 1, b: 2, c: 1, m: 1, n: 4 });
     }
@@ -289,14 +295,17 @@ export const u4s3: SkillGen = {
         return numDraft({
           variant: "parity", level: 2, steps: 1, closer: "value", key, params: q, errs: s3Sym,
           specs: [
-            { why: "opp", tag: "transformation_direction_flip", trace: `Used the rule for ${q.even ? "an odd" : "an even"} function.`, recipe: "rule-almost-right" },
-            { why: "zero", tag: "rate_of_change_vs_value", trace: "Assumed the two values cancel.", recipe: "overgeneralize" },
-            { why: "input", tag: "wrong_target_quantity", trace: "Reported the input instead of the output.", recipe: "read-input" },
-            { why: "twice", tag: "rate_of_change_vs_value", trace: "Added the two matching values.", recipe: "wrong-operation" }
+            { why: "opp", tag: "transformation_direction_flip", trace: `This follows the rule for ${q.even ? 'an odd' : 'an even'} function. This function is ${q.even ? 'even' : 'odd'}.`, recipe: "rule-almost-right" },
+            { why: "zero", tag: "rate_of_change_vs_value", trace: `This would be the ${q.even ? 'difference' : 'sum'} of the two outputs. The question asks for one output.`, recipe: "overgeneralize" },
+            { why: "input", tag: "wrong_target_quantity", trace: `This is the input, ${q.a}. The question asks for an output.`, recipe: "read-input" },
+            { why: "twice", tag: "rate_of_change_vs_value", trace: `This is 2 times $f(${q.a})$. The question asks for one output.`, recipe: "wrong-operation" }
           ],
           stem: `The function $f$ is ${q.even ? "even" : "odd"}. If $f(${q.a}) = ${q.v}$, what is the value of $f(-${q.a})$?`,
-          solution: [{ annotation: q.even ? "An even function satisfies $f(-x) = f(x)$." : "An odd function satisfies $f(-x) = -f(x)$." }, { latex: `f(-${q.a}) = ${key}`, annotation: "Apply the symmetry rule." }],
-          hints: ["Even: $f(-x) = f(x)$. Odd: $f(-x) = -f(x)$."]
+          solution: [
+              { latex: `f(-x) = ${q.even ? '' : '-'}f(x)`, annotation: `${q.even ? 'An even function gives the same output for opposite inputs.' : 'An odd function gives opposite outputs for opposite inputs.'}` },
+              { latex: `f(-${q.a}) = ${q.even ? '' : '-'}f(${q.a}) = ${q.even ? q.v : q.v < 0 ? `-(${q.v}) = ${-q.v}` : -q.v}`, annotation: `Use $x = ${q.a}$ and $f(${q.a}) = ${q.v}$.` }
+            ],
+          hints: ["Even: $f(-x) = f(x)$. Odd: $f(-x) = -f(x)$.", `You know the value at ${q.a} and need the value at $-${q.a}$. For an ${q.even ? 'even' : 'odd'} function, do opposite inputs give the same output or opposite outputs?`]
         });
       }, { even: true, a: 3, v: 7 });
     }
@@ -307,41 +316,42 @@ export const u4s3: SkillGen = {
         return numDraft({
           variant: "both", level: 4, steps: 2, closer: "value", key, params: q, errs: s3Both,
           specs: [
-            { why: "sum", tag: "transformation_direction_flip", trace: "Used the odd function's value at $-a$ without flipping its sign.", recipe: "sign-slip" },
-            { why: "swap", tag: "transformation_direction_flip", trace: "Flipped the even function's value instead of the odd one's.", recipe: "wrong-side" },
-            { why: "negBoth", tag: "transformation_direction_flip", trace: "Flipped both values.", recipe: "wrong-operation" },
-            { why: "evenOnly", tag: "answered_intermediate_value", trace: "Found only the even function's value.", recipe: "stop-early" },
-            { why: "oddOnly", tag: "answered_intermediate_value", trace: "Found only the odd function's value.", recipe: "read-input" },
-            { why: "zero", tag: "rate_of_change_vs_value", trace: "Assumed the symmetric values cancel.", recipe: "overgeneralize" }
+            { why: "sum", tag: "transformation_direction_flip", trace: `This uses ${q.w} for $g(${q.a})$. Because $g$ is odd, $g(${q.a})$ is the opposite of $g(-${q.a})$.`, recipe: "sign-slip" },
+            { why: "swap", tag: "transformation_direction_flip", trace: "This changes the sign of $f$ and keeps the sign of $g$. The even function keeps its sign, and the odd function changes.", recipe: "wrong-side" },
+            { why: "negBoth", tag: "transformation_direction_flip", trace: "This changes both signs. Only the odd function, $g$, changes its sign.", recipe: "wrong-operation" },
+            { why: "evenOnly", tag: "answered_intermediate_value", trace: `This is only $f(${q.a})$. Add $g(${q.a})$.`, recipe: "stop-early" },
+            { why: "oddOnly", tag: "answered_intermediate_value", trace: `This is only $g(${q.a})$. Add $f(${q.a})$.`, recipe: "read-input" },
+            { why: "zero", tag: "rate_of_change_vs_value", trace: "The two values do not cancel. They come from two different functions.", recipe: "overgeneralize" }
           ],
           stem: `The function $f$ is even and the function $g$ is odd. If $f(-${q.a}) = ${q.v}$ and $g(-${q.a}) = ${q.w}$, what is the value of $f(${q.a}) + g(${q.a})$?`,
           solution: [
-            { latex: `f(${q.a}) = f(-${q.a}) = ${q.v}`, annotation: "An even function takes the same value at $a$ and $-a$." },
-            { latex: `g(${q.a}) = -g(-${q.a}) = ${-q.w}`, annotation: "An odd function changes sign." },
-            { latex: `${q.v} + (${-q.w}) = ${key}`, annotation: "Add the two values." }
-          ],
-          hints: ["Apply the even rule to $f$ and the odd rule to $g$."]
+              { latex: `f(${q.a}) = f(-${q.a}) = ${q.v}`, annotation: "An even function gives the same output for opposite inputs." },
+              { latex: `g(${q.a}) = -g(-${q.a}) = ${-q.w}`, annotation: "An odd function gives opposite outputs for opposite inputs." },
+              { latex: `${q.v} + ${par(-q.w)} = ${key}`, annotation: "Add the two values." }
+            ],
+          hints: ["Apply the even rule to $f$ and the odd rule to $g$.", `$f$ is even, so $f(${q.a})$ is the same as $f(-${q.a}) = ${q.v}$. $g$ is odd. How does $g(${q.a})$ compare with $g(-${q.a}) = ${q.w}$?`]
         });
       }, { a: 4, v: 6, w: 2 });
     }
     return attempt(() => ({ p: nonzero(-6, 6, rng), q: nonzero(-6, 6, rng), h: nonzero(-5, 5, rng), k: nonzero(-5, 5, rng) }), (q) => {
       const key = q.p + q.h + q.q + q.k;
       return numDraft({
-        variant: "shift", level: 3, steps: 2, closer: "what", key, params: q, errs: s3Shift,
+        variant: "shift", level: 4, steps: 2, closer: "what", key, params: q, errs: s3Shift,
         specs: [
-          { why: "xFlip", tag: "transformation_direction_flip", trace: "Moved the point the wrong way horizontally.", recipe: "sign-slip" },
-          { why: "yFlip", tag: "transformation_direction_flip", trace: "Moved the point the wrong way vertically.", recipe: "wrong-side" },
-          { why: "both", tag: "transformation_direction_flip", trace: "Moved the point the wrong way in both directions.", recipe: "inverted" },
-          { why: "none", tag: "answered_intermediate_value", trace: "Gave the coordinate sum of the original point.", recipe: "stop-early" },
-          { why: "xOnly", tag: "answered_intermediate_value", trace: "Applied the horizontal shift and skipped the vertical one.", recipe: "missing-term" },
-          { why: "yOnly", tag: "answered_intermediate_value", trace: "Applied the vertical shift and skipped the horizontal one.", recipe: "read-input" }
+          { why: "xFlip", tag: "transformation_direction_flip", trace: `This moves the point ${q.h > 0 ? 'left' : 'right'}. Inside the parentheses, $x ${shiftTxt(q.h)}$ moves the graph ${q.h > 0 ? 'right' : 'left'}.`, recipe: "sign-slip" },
+          { why: "yFlip", tag: "transformation_direction_flip", trace: `This moves the point ${q.k > 0 ? 'down' : 'up'}. Outside the parentheses, $${shiftTxt(-q.k)}$ moves the graph ${q.k > 0 ? 'up' : 'down'}.`, recipe: "wrong-side" },
+          { why: "both", tag: "transformation_direction_flip", trace: "This moves the point the wrong way in both directions.", recipe: "inverted" },
+          { why: "none", tag: "answered_intermediate_value", trace: `This adds the coordinates of the original point, $(${q.p}, ${q.q})$. Move the point first.`, recipe: "stop-early" },
+          { why: "xOnly", tag: "answered_intermediate_value", trace: `This moves the point ${q.h > 0 ? 'right' : 'left'} but not ${q.k > 0 ? 'up' : 'down'}.`, recipe: "missing-term" },
+          { why: "yOnly", tag: "answered_intermediate_value", trace: `This moves the point ${q.k > 0 ? 'up' : 'down'} but not ${q.h > 0 ? 'right' : 'left'}.`, recipe: "read-input" }
         ],
         stem: `The point $(${q.p}, ${q.q})$ is on the graph of $y = f(x)$. The function $g$ is defined by $g(x) = f(x ${shiftTxt(q.h)}) ${shiftTxt(-q.k)}$. What is the sum of the coordinates of the corresponding point on the graph of $y = g(x)$?`,
         solution: [
-          { latex: `x ${shiftTxt(q.h)}`, annotation: `Inside the function, $x ${shiftTxt(q.h)}$ moves the graph ${q.h > 0 ? "right" : "left"} by ${Math.abs(q.h)}: the new $x$ is ${q.p + q.h}.` },
-          { latex: `${q.p + q.h} + ${q.q + q.k < 0 ? `(${q.q + q.k})` : q.q + q.k} = ${key}`, annotation: `Outside, the ${-q.k < 0 ? "minus" : "plus"} ${Math.abs(q.k)} moves it ${q.k > 0 ? "up" : "down"}: the new $y$ is ${q.q + q.k}.` }
-        ],
-        hints: ["A change inside the parentheses works opposite to the sign; a change outside works with the sign."]
+              { latex: `${q.p} ${sgn(q.h)} ${Math.abs(q.h)} = ${q.p + q.h}`, annotation: `Inside the parentheses, $x ${shiftTxt(q.h)}$ moves the graph ${q.h > 0 ? 'right' : 'left'} ${Math.abs(q.h)}. Find the new $x$-coordinate.` },
+              { latex: `${q.q} ${sgn(q.k)} ${Math.abs(q.k)} = ${q.q + q.k}`, annotation: `Outside, $${shiftTxt(-q.k)}$ moves the graph ${q.k > 0 ? 'up' : 'down'} ${Math.abs(q.k)}. Find the new $y$-coordinate.` },
+              { latex: `${q.p + q.h} + ${par(q.q + q.k)} = ${key}`, annotation: "Add the new coordinates." }
+            ],
+        hints: ["A change inside the parentheses works opposite to the sign; a change outside works with the sign.", `Inside, $x ${shiftTxt(q.h)}$ moves the graph ${Math.abs(q.h)} to the ${q.h > 0 ? 'right' : 'left'}. What does the $${shiftTxt(-q.k)}$ outside do to the $y$-coordinate?`]
       });
     }, { p: 2, q: 3, h: 4, k: -1 });
   },
@@ -395,20 +405,20 @@ export const u4s4: SkillGen = {
         return numDraft({
           variant: "double", level: 4, steps: 3, closer: "howmany", modeling: true, key, params: q, errs: s4Dbl, fade: true,
           specs: [
-            { why: "mult", tag: "exponent_period_mult_vs_div", trace: "Multiplied the time by the period when finding the exponent.", recipe: "inverted" },
-            { why: "noPeriod", tag: "exponent_period_mult_vs_div", trace: "Used the number of hours as the exponent and ignored the period.", recipe: "scale-unit" },
-            { why: "times", tag: "growth_factor_vs_rate", trace: "Multiplied by the number of periods instead of raising to that power.", recipe: "not-powered" },
-            { why: "oneLess", tag: "growth_factor_vs_rate", trace: "Counted one fewer growth period.", recipe: "off-by-one" },
-            { why: "newOnly", tag: "growth_factor_vs_rate", trace: "Reported only the amount of growth, not the total.", recipe: "stop-early" },
-            { why: "oneMore", tag: "growth_factor_vs_rate", trace: "Counted one extra growth period.", recipe: "wrong-side" }
+            { why: "mult", tag: "exponent_period_mult_vs_div", trace: `This multiplies ${q.t} by ${q.k} to get the exponent. Divide, because each ${q.b === 2 ? 'doubling' : 'tripling'} takes ${q.k} hours.`, recipe: "inverted" },
+            { why: "noPeriod", tag: "exponent_period_mult_vs_div", trace: `This ${q.b === 2 ? 'doubles' : 'triples'} the number every hour. It happens only every ${q.k} hours.`, recipe: "scale-unit" },
+            { why: "times", tag: "growth_factor_vs_rate", trace: `This multiplies by $${q.b} \\times ${q.n}$. The number is multiplied by ${q.b} again each time, which is $${q.b}^${q.n}$.`, recipe: "not-powered" },
+            { why: "oneLess", tag: "growth_factor_vs_rate", trace: `This ${word} the number ${q.n - 1} ${q.n - 1 === 1 ? 'time' : 'times'}. It happens ${q.n} times in ${q.t} hours.`, recipe: "off-by-one" },
+            { why: "newOnly", tag: "growth_factor_vs_rate", trace: `This is only the number of new bacteria. The total includes the ${q.P} at the start.`, recipe: "stop-early" },
+            { why: "oneMore", tag: "growth_factor_vs_rate", trace: `This ${word} the number ${q.n + 1} times. It happens ${q.n} times in ${q.t} hours.`, recipe: "wrong-side" }
           ],
           stem: `A culture contains ${q.P} bacteria at the start of an experiment, and the number of bacteria ${word} every ${q.k} hours. How many bacteria are in the culture after ${q.t} hours?`,
           solution: [
-            { latex: `${q.t} \\div ${q.k} = ${q.n}`, annotation: `The number of bacteria ${word} ${q.n} times in ${q.t} hours.` },
-            { latex: `${q.P}(${q.b})^{${q.n}}`, annotation: "Each period multiplies the amount by the growth factor." },
-            { latex: `${q.P} \\cdot ${q.b ** q.n} = ${key}`, annotation: "Evaluate." }
-          ],
-          hints: ["Divide the total time by the length of one period to count the periods."],
+              { latex: `${q.t} \\div ${q.k} = ${q.n}`, annotation: `Find how many times the number of bacteria ${word}.` },
+              { latex: `${q.P} \\cdot ${q.b}^${q.n}`, annotation: `Each time, the number is multiplied by ${q.b}.` },
+              { latex: `${q.P} \\cdot ${q.b ** q.n} = ${key}`, annotation: "Work out the power, and then multiply." }
+            ],
+          hints: ["Divide the total time by the length of one period to count the periods.", `How many times does the number ${q.b === 2 ? 'double' : 'triple'} in ${q.t} hours, if it happens every ${q.k} hours?`],
           scaffold: {
             target: "the number of bacteria after the given time", units: "bacteria",
             clues: [{ text: `${q.P} bacteria at the start`, role: "starting amount", math: String(q.P) }, { text: `${word} every ${q.k} hours`, role: "growth factor and period", math: `${q.b}^{t/${q.k}}` }, { text: `after ${q.t} hours`, role: "time", math: String(q.t) }],
@@ -431,21 +441,21 @@ export const u4s4: SkillGen = {
         const key = q0.m * fac.p ** q0.t;
         const what = q.up ? "increases" : "decreases";
         return numDraft({
-          variant: "rate", level: 5, steps: 3, closer: "value", modeling: true, key, params: q, errs: s4Rate, fade: true,
+          variant: "rate", level: 4, steps: 3, closer: "value", modeling: true, key, params: q, errs: s4Rate, fade: true,
           specs: [
-            { why: "oneYear", tag: "growth_factor_vs_rate", trace: "Applied the yearly change only once.", recipe: "stop-early" },
-            { why: "linear", tag: "growth_factor_vs_rate", trace: `Took ${r}% of the starting value for each year instead of compounding.`, recipe: "wrong-operation" },
-            { why: "rateFactor", tag: "growth_factor_vs_rate", trace: "Used the percent rate itself as the yearly factor.", recipe: "wrong-base" },
-            { why: "wrongDir", tag: "growth_factor_vs_rate", trace: `Used the factor for a ${q.up ? "decrease" : "increase"} instead.`, recipe: "sign-slip" },
-            { why: "times", tag: "exponent_period_mult_vs_div", trace: "Multiplied by the number of years instead of raising to that power.", recipe: "not-powered" }
+            { why: "oneYear", tag: "growth_factor_vs_rate", trace: `This is the value after 1 year. The question asks for ${q.t} years.`, recipe: "stop-early" },
+            { why: "linear", tag: "growth_factor_vs_rate", trace: `This takes ${r}% of \\$${q.V} every year. Each year's change is ${r}% of the value the year before.`, recipe: "wrong-operation" },
+            { why: "rateFactor", tag: "growth_factor_vs_rate", trace: `This multiplies by ${num(r / 100)} each year, which keeps only ${r}% of the value.`, recipe: "wrong-base" },
+            { why: "wrongDir", tag: "growth_factor_vs_rate", trace: `This ${q.up ? 'decreases' : 'increases'} the value by ${r}% each year. The value ${what}.`, recipe: "sign-slip" },
+            { why: "times", tag: "exponent_period_mult_vs_div", trace: `This finds the value after 1 year and multiplies it by ${q.t}. Multiply by ${num(q.p / q.q)} once for each year instead.`, recipe: "not-powered" }
           ],
           stem: `The value of a piece of equipment is \\$${q.V} today. Each year its value ${what} by ${r}% of its value the year before. What is the value of the equipment, in dollars, after ${q.t} years?`,
           solution: [
-            { latex: `1 ${q.up ? "+" : "-"} ${r / 100} = ${q.p / q.q}`, annotation: "Write the yearly change as a factor." },
-            { latex: `${q.V}(${q.p / q.q})^{${q.t}}`, annotation: "Apply the factor once for each year." },
-            { latex: `${q.V} \\cdot ${(q.p / q.q) ** q.t} = ${key}`, annotation: "Evaluate." }
-          ],
-          hints: ["The yearly factor is $1 + r$ for growth and $1 - r$ for decay, with $r$ as a decimal."],
+              { latex: `1 ${q.up ? '+' : '-'} ${num(r / 100)} = ${num(q.p / q.q)}`, annotation: "Write one year's change as a number to multiply by." },
+              { latex: `${q.V}(${num(q.p / q.q)})^${q.t}`, annotation: `Multiply by it once for each of the ${q.t} years.` },
+              { latex: `${q.V} \\cdot ${num((q.p / q.q) ** q.t)} = ${key}`, annotation: "Work out the power, and then multiply." }
+            ],
+          hints: ["The yearly factor is $1 + r$ for growth and $1 - r$ for decay, with $r$ as a decimal.", `After each year, the value is ${100 + (q.up ? r : -r)}% of what it was. What decimal do you multiply by, and how many times?`],
           scaffold: {
             target: "the value of the equipment after the given years", units: "dollars",
             clues: [{ text: `\\$${q.V} today`, role: "starting value", math: String(q.V) }, { text: `${what} by ${r}% each year`, role: "yearly factor", math: `${q.up ? "1 + " : "1 - "}${r / 100}` }, { text: `after ${q.t} years`, role: "time", math: String(q.t) }],
@@ -463,18 +473,19 @@ export const u4s4: SkillGen = {
       return numDraft({
         variant: "solve", level: 5, steps: 3, closer: "value", key: q.b, params: q, errs: s4Solve, fade: true,
         specs: [
-          { why: "ratio", tag: "exponent_period_mult_vs_div", trace: "Divided the two values and stopped, giving $b^2$.", recipe: "stop-early" },
-          { why: "halfRatio", tag: "exponent_period_mult_vs_div", trace: "Divided the exponent difference into the ratio instead of taking a root.", recipe: "inverted" },
-          { why: "start", tag: "answered_intermediate_value", trace: "Reported the starting value $a$.", recipe: "read-input" },
-          { why: "first", tag: "growth_factor_vs_rate", trace: "Reported the first table value.", recipe: "wrong-base" },
-          { why: "rate", tag: "growth_factor_vs_rate", trace: "Reported the growth rate $b - 1$ instead of the factor.", recipe: "wrong-operation" }
+          { why: "ratio", tag: "exponent_period_mult_vs_div", trace: "This is $b^2$. Take the square root to get $b$.", recipe: "stop-early" },
+          { why: "halfRatio", tag: "exponent_period_mult_vs_div", trace: "This divides $b^2$ by 2. To undo a square, take the square root.", recipe: "inverted" },
+          { why: "start", tag: "answered_intermediate_value", trace: "This is the value of $a$. The question asks for $b$.", recipe: "read-input" },
+          { why: "first", tag: "growth_factor_vs_rate", trace: "This is $f(1)$, which equals $ab$.", recipe: "wrong-base" },
+          { why: "rate", tag: "growth_factor_vs_rate", trace: "This is $b - 1$, the growth rate. The question asks for $b$.", recipe: "wrong-operation" }
         ],
         stem: `The function $f$ is defined by $f(x) = a \\cdot b^x$, where $a$ and $b$ are positive constants. If $f(1) = ${v1}$ and $f(3) = ${v3}$, what is the value of $b$?`,
         solution: [
-          { latex: `\\frac{f(3)}{f(1)} = \\frac{${v3}}{${v1}} = ${q.b * q.b} = b^2`, annotation: "Divide to cancel $a$; the exponents differ by 2." },
-          { latex: `b = \\sqrt{${q.b * q.b}} = ${q.b}`, annotation: "Take the positive square root." }
-        ],
-        hints: ["Divide $f(3)$ by $f(1)$ so that $a$ cancels."]
+              { latex: `ab = ${v1}, \\quad ab^3 = ${v3}`, annotation: "Write both values with $a$ and $b$." },
+              { latex: `\\frac{ab^3}{ab} = b^2 = \\frac{${v3}}{${v1}} = ${q.b * q.b}`, annotation: "Divide, so that $a$ cancels." },
+              { latex: `b = \\sqrt{${q.b * q.b}} = ${q.b}`, annotation: "Take the positive square root, because $b$ is positive." }
+            ],
+        hints: ["Divide $f(3)$ by $f(1)$ so that $a$ cancels.", `From $f(1)$ to $f(3)$, the value is multiplied by $b$ twice. What is $${v3} \\div ${v1}$?`]
       });
     }, { a: 2, b: 3 });
   },
@@ -532,18 +543,18 @@ export const u4s5: SkillGen = {
         return textDraft({
           variant: "vertical", level: 4, steps: 2, closer: "which", kind: "latex", keyText: `x = ${z.a}`, params: z, errs: s5V,
           specs: [
-            { why: "hole", tag: "asymptote_vs_hole", trace: "Chose the factor that cancels, which gives a hole rather than an asymptote." },
-            { why: "neg", tag: "domain_exclusion_forgotten", trace: "Used the opposite of the value that makes the factor zero.", recipe: "sign-slip" },
-            { why: "zero", tag: "wrong_target_quantity", trace: "Gave a zero of the function instead of an asymptote.", recipe: "stop-early" },
-            { why: "horiz", tag: "wrong_target_quantity", trace: "Gave the horizontal asymptote.", recipe: "wrong-side" }
+            { why: "hole", tag: "asymptote_vs_hole", trace: `The factor $(${xm(z.h)})$ cancels, so the graph has a hole here, not an asymptote.` },
+            { why: "neg", tag: "domain_exclusion_forgotten", trace: `This has the wrong sign. The factor $(${xm(z.a)})$ is not 0 when $x = ${-z.a}$.`, recipe: "sign-slip" },
+            { why: "zero", tag: "wrong_target_quantity", trace: "This makes the numerator 0, so the graph crosses the $x$-axis here.", recipe: "stop-early" },
+            { why: "horiz", tag: "wrong_target_quantity", trace: "This is the horizontal asymptote. The question asks for the vertical one.", recipe: "wrong-side" }
           ],
           stem: `Which of the following is the equation of the vertical asymptote of the graph of $f(x) = ${frac(`(${xm(z.h)})(${xm(z.p)})`, `(${xm(z.h)})(${xm(z.a)})`)}$?`,
           solution: [
-            { latex: `f(x) = ${frac(xm(z.p), xm(z.a))}, \\ x \\ne ${z.h}`, annotation: `The factor $(${xm(z.h)})$ cancels, which leaves a hole at $x = ${z.h}$.` },
-            { latex: `${xm(z.a)} = 0`, annotation: "A factor that stays in the denominator gives a vertical asymptote." },
-            { latex: `x = ${z.a}`, annotation: "Solve for $x$." }
-          ],
-          hints: ["Cancel common factors first; a canceled factor leaves a hole."]
+              { latex: `f(x) = ${frac(xm(z.p), xm(z.a))}, \\quad x \\ne ${z.h}`, annotation: `The factor $(${xm(z.h)})$ cancels, which leaves a hole at $x = ${z.h}$.` },
+              { latex: `${xm(z.a)} = 0`, annotation: "The factor still in the denominator gives the vertical asymptote. Set it equal to 0." },
+              { latex: `x = ${z.a}`, annotation: `${undo(-z.a)}` }
+            ],
+          hints: ["Cancel common factors first; a canceled factor leaves a hole.", `The factor $(${xm(z.h)})$ is on the top and the bottom, so it cancels. What makes the factor that is left in the denominator equal to 0?`]
         });
       }, { h: 2, p: -3, a: 4 });
     }
@@ -551,20 +562,20 @@ export const u4s5: SkillGen = {
       return attempt(() => ({ r: rng.int(2, 4), m: nonzero(-5, 5, rng), q: nonzero(-9, 9, rng), t: nonzero(-5, 5, rng), s: 0 }), (z0) => {
         const z = { ...z0, s: z0.r * z0.t };
         return numDraft({
-          variant: "horizontal", level: 4, steps: 2, closer: "value", key: z.m, params: z, errs: s5H,
+          variant: "horizontal", level: 2, steps: 2, closer: "value", key: z.m, params: z, errs: s5H,
           specs: [
-            { why: "lead", tag: "answered_intermediate_value", trace: "Reported the numerator's coefficient without dividing.", recipe: "stop-early" },
-            { why: "vert", tag: "asymptote_vs_hole", trace: "Gave the vertical asymptote's $x$-value.", recipe: "wrong-side" },
-            { why: "neg", tag: "asymptote_vs_hole", trace: "Used the opposite sign for the ratio of leading coefficients.", recipe: "sign-slip" },
-            { why: "den", tag: "wrong_target_quantity", trace: "Reported the denominator's leading coefficient.", recipe: "read-input" },
-            { why: "consts", tag: "asymptote_vs_hole", trace: "Divided the constant terms instead of the leading coefficients.", recipe: "wrong-base" }
+            { why: "lead", tag: "answered_intermediate_value", trace: `This is the number multiplied by $x$ on the top. Divide it by ${z.r}.`, recipe: "stop-early" },
+            { why: "vert", tag: "asymptote_vs_hole", trace: "This makes the denominator 0, so it gives the vertical asymptote.", recipe: "wrong-side" },
+            { why: "neg", tag: "asymptote_vs_hole", trace: `This has the wrong sign. Divide ${z.r * z.m} by ${z.r}.`, recipe: "sign-slip" },
+            { why: "den", tag: "wrong_target_quantity", trace: "This is the number multiplied by $x$ on the bottom. Divide the top number by it.", recipe: "read-input" },
+            { why: "consts", tag: "asymptote_vs_hole", trace: "This divides the constants. For large values of $x$, the $x$ terms decide the height.", recipe: "wrong-base" }
           ],
           stem: `The graph of $f(x) = ${frac(lin(z.r * z.m, z.q), lin(z.r, z.s))}$ has the horizontal asymptote $y = c$. What is the value of $c$?`,
           solution: [
-            { annotation: "For large $|x|$, only the highest-power terms matter." },
-            { latex: `c = ${frac(String(z.r * z.m), String(z.r))} = ${z.m}`, annotation: "Divide the leading coefficients." }
-          ],
-          hints: ["Compare the highest-power terms in the numerator and denominator."]
+              { latex: `f(x) \\approx \\frac{${lin(z.r * z.m, 0)}}{${lin(z.r, 0)}}`, annotation: "For very large values of $x$, the constants hardly matter. Compare the $x$ terms." },
+              { latex: `c = ${frac(String(z.r * z.m), String(z.r))} = ${z.m}`, annotation: "Divide the numbers multiplied by $x$." }
+            ],
+          hints: ["Compare the highest-power terms in the numerator and denominator.", `When $x$ is very large, $${lin(z.r * z.m, 0)}$ and $${lin(z.r, 0)}$ matter much more than the constants. What is $${lin(z.r * z.m, 0)} \\div ${lin(z.r, 0)}$?`]
         });
       }, { r: 2, m: 3, q: 5, t: 1, s: 2 });
     }
@@ -578,20 +589,20 @@ export const u4s5: SkillGen = {
         return numDraft({
           variant: "piece", level: 4, steps: 3, closer: "value", key, params: q, errs: s5P,
           specs: [
-            { why: "wrongBoundary", tag: "domain_exclusion_forgotten", trace: "Used the other rule at the boundary value." },
-            { why: "otherRule", tag: "domain_exclusion_forgotten", trace: "Used one rule for both inputs, the one that does not apply to the boundary.", recipe: "overgeneralize" },
-            { why: "swapped", tag: "domain_exclusion_forgotten", trace: "Used each rule for the wrong input.", recipe: "wrong-side" },
-            { why: "second", tag: "answered_intermediate_value", trace: "Found only the value at the larger input.", recipe: "stop-early" }
+            { why: "wrongBoundary", tag: "domain_exclusion_forgotten", trace: `This uses the ${q.strict ? 'first' : 'second'} rule at $x = ${q.a}$. The ${q.strict ? 'second' : 'first'} rule is the one that includes ${q.a}.` },
+            { why: "otherRule", tag: "domain_exclusion_forgotten", trace: `This uses the ${q.strict ? 'second' : 'first'} rule for both inputs. The two inputs need different rules.`, recipe: "overgeneralize" },
+            { why: "swapped", tag: "domain_exclusion_forgotten", trace: "This uses each rule for the wrong input. Check which inequality each input fits.", recipe: "wrong-side" },
+            { why: "second", tag: "answered_intermediate_value", trace: `This is only $f(${x1 + 1})$. Add $f(${x1})$.`, recipe: "stop-early" }
           ],
           stem: `The function $f$ is defined by $f(x) = ${first}$ for $x ${q.strict ? "<" : "\\le"} ${q.a}$ and $f(x) = ${second}$ for $x ${q.strict ? "\\ge" : ">"} ${q.a}$. What is the value of $f(${x1}) + f(${x1 + 1})$?`,
           solution: [
-            { latex: `f(${x1}) = ${r1(q, x1)}`, annotation: `$x = ${x1}$ is in the first piece, ${q.strict ? "less than" : "at most"} ${q.a}.` },
-            { latex: `f(${x1 + 1}) = ${r2(q, x1 + 1)}`, annotation: `$x = ${x1 + 1}$ is in the second piece${q.strict ? ", since the boundary belongs to it" : ", greater than " + q.a}.` },
-            { latex: `${r1(q, x1)} + ${neg(r2(q, x1 + 1))} = ${key}`, annotation: "Add." }
-          ],
-          hints: ["Check which inequality includes the boundary value."]
+              { latex: `f(${x1}) = ${at([q.m1, 0, q.c1], x1)} = ${r1(q, x1)}`, annotation: `${x1} is ${q.strict ? `less than ${q.a}` : `equal to ${q.a}, and the first rule includes ${q.a}`}. Use the first rule.` },
+              { latex: `f(${x1 + 1}) = ${at([q.m2, q.c2], x1 + 1)} = ${r2(q, x1 + 1)}`, annotation: `${x1 + 1} is ${q.strict ? `equal to ${q.a}, and the second rule includes ${q.a}` : `greater than ${q.a}`}. Use the second rule.` },
+              { latex: `${r1(q, x1)} + ${neg(r2(q, x1 + 1))} = ${key}`, annotation: "Add the two values." }
+            ],
+          hints: ["Check which inequality includes the boundary value.", `The rule changes at $x = ${q.a}$. Is ${x1} ${q.strict ? 'less than' : 'less than or equal to'} ${q.a}? Is ${x1 + 1}? Pick a rule for each input.`]
         });
-      }, { a: 2, m1: 1, c1: 3, m2: 4, c2: -1, strict: true });
+      }, { a: 4, m1: 3, c1: 6, m2: -2, c2: 7, strict: false });
     }
     return attempt(() => ({ base: rng.int(2, 6), extra: rng.int(1, 4), min: 0 }), (q0) => {
       const hrs = rng.int(2, 6);
@@ -600,18 +611,19 @@ export const u4s5: SkillGen = {
       return numDraft({
         variant: "step", level: 4, steps: 2, closer: "howmany", modeling: true, key, params: q, errs: s5S,
         specs: [
-          { why: "floor", tag: "domain_exclusion_forgotten", trace: "Counted only the full hours.", recipe: "off-by-one" },
-          { why: "nearest", tag: "domain_exclusion_forgotten", trace: "Rounded to the nearest hour instead of up.", recipe: "rule-almost-right" },
-          { why: "noBase", tag: "fixed_vs_rate_swapped", trace: "Charged every hour at the additional-hour rate.", recipe: "missing-term" },
-          { why: "allBase", tag: "fixed_vs_rate_swapped", trace: "Charged every hour at the first-hour rate.", recipe: "wrong-base" },
-          { why: "oneMore", tag: "fixed_vs_rate_swapped", trace: "Charged the first hour at the additional-hour rate as well.", recipe: "scale-unit" }
+          { why: "floor", tag: "domain_exclusion_forgotten", trace: `This leaves out the last ${q.min % 60} minutes. Part of an hour is charged as a full hour.`, recipe: "off-by-one" },
+          { why: "nearest", tag: "domain_exclusion_forgotten", trace: `This rounds the ${q.min % 60} minutes down. Part of an hour is always rounded up.`, recipe: "rule-almost-right" },
+          { why: "noBase", tag: "fixed_vs_rate_swapped", trace: `This charges \\$${q.extra} for every hour. The first hour costs \\$${q.base}.`, recipe: "missing-term" },
+          { why: "allBase", tag: "fixed_vs_rate_swapped", trace: `This charges \\$${q.base} for every hour. Only the first hour costs that much.`, recipe: "wrong-base" },
+          { why: "oneMore", tag: "fixed_vs_rate_swapped", trace: `This charges for ${Math.ceil(q.min / 60)} additional hours. The first hour is not an additional hour.`, recipe: "scale-unit" }
         ],
         stem: `A parking garage charges \\$${q.base} for the first hour or any part of the first hour, and \\$${q.extra} for each additional hour or any part of an additional hour. How many dollars does it cost to park for ${Math.floor(q.min / 60)} hours and ${q.min % 60} minutes?`,
         solution: [
-          { latex: `${Math.floor(q.min / 60)} \\text{ h } ${q.min % 60} \\text{ min} \\to ${Math.ceil(q.min / 60)} \\text{ hours charged}`, annotation: "Any part of an hour is charged as a full hour." },
-          { latex: `${q.base} + ${q.extra}(${Math.ceil(q.min / 60) - 1}) = ${key}`, annotation: "Charge the first hour, then each additional hour." }
-        ],
-        hints: ["Round the time up to the next whole hour."]
+              { latex: `${Math.floor(q.min / 60)} + 1 = ${Math.ceil(q.min / 60)}`, annotation: `Any part of an hour costs as much as a full hour, so the ${q.min % 60} minutes count as 1 more hour.` },
+              { latex: `${Math.ceil(q.min / 60)} - 1 = ${Math.ceil(q.min / 60) - 1}`, annotation: "The first hour has its own price. Count the additional hours." },
+              { latex: `${q.base} + ${q.extra} \\cdot ${Math.ceil(q.min / 60) - 1} = ${key}`, annotation: "Add the cost of the first hour and the cost of the additional hours." }
+            ],
+        hints: ["Round the time up to the next whole hour.", `The extra ${q.min % 60} minutes count as a full hour. How many hours are charged? How many of them are additional hours?`]
       });
     }, { base: 3, extra: 2, min: 200 });
   },
@@ -656,17 +668,20 @@ export const u4s6: SkillGen = {
         const key = q.b ** q.y;
         if (key > 700) return null;
         return numDraft({
-          variant: "convert", level: 3, steps: 1, closer: "value", key, params: q, errs: s6Conv,
+          variant: "convert", level: 2, steps: 1, closer: "value", key, params: q, errs: s6Conv,
           specs: [
-            { why: "prod", tag: "log_rule_misapplied", trace: "Multiplied the base and the logarithm.", recipe: "wrong-operation" },
-            { why: "flip", tag: "log_rule_misapplied", trace: "Swapped the base and the exponent.", recipe: "wrong-side" },
-            { why: "sum", tag: "log_rule_misapplied", trace: "Added the base and the logarithm.", recipe: "wrong-base" },
-            { why: "expOnly", tag: "answered_intermediate_value", trace: "Reported the logarithm itself.", recipe: "read-input" },
-            { why: "up1", tag: "log_rule_misapplied", trace: "Raised the base to one power too many.", recipe: "off-by-one" }
+            { why: "prod", tag: "log_rule_misapplied", trace: `This multiplies ${q.b} by ${q.y}. A logarithm is an exponent, so find $${q.b}^${q.y}$.`, recipe: "wrong-operation" },
+            { why: "flip", tag: "log_rule_misapplied", trace: `This is $${q.y}^${q.b}$. The base is ${q.b}, and the exponent is ${q.y}.`, recipe: "wrong-side" },
+            { why: "sum", tag: "log_rule_misapplied", trace: `This adds ${q.b} and ${q.y}. A logarithm is an exponent, so find $${q.b}^${q.y}$.`, recipe: "wrong-base" },
+            { why: "expOnly", tag: "answered_intermediate_value", trace: "This is the exponent. The question asks for $x$, the result of the power.", recipe: "read-input" },
+            { why: "up1", tag: "log_rule_misapplied", trace: `This is $${q.b}^${q.y + 1}$, one power too many.`, recipe: "off-by-one" }
           ],
           stem: `If $\\log_{${q.b}} x = ${q.y}$, what is the value of $x$?`,
-          solution: [{ latex: `x = ${q.b}^{${q.y}} = ${key}`, annotation: "A logarithm is an exponent: $\\log_b x = y$ means $b^y = x$." }],
-          hints: ["Rewrite the equation in exponent form."]
+          solution: [
+              { latex: `\\log_{${q.b}} x = ${q.y} \\Rightarrow x = ${q.b}^${q.y}`, annotation: "A logarithm is an exponent. $\\log_b x = y$ means $b^y = x$." },
+              { latex: `x = ${Array(q.y).fill(q.b).join(' \\cdot ')} = ${key}`, annotation: "Work out the power." }
+            ],
+          hints: ["Rewrite the equation in exponent form.", `$\\log_{${q.b}} x = ${q.y}$ says that ${q.y} is the exponent on ${q.b} that gives $x$. Write that as a power.`]
         });
       }, { b: 2, y: 5 });
     }
@@ -675,21 +690,22 @@ export const u4s6: SkillGen = {
         if (q.i === q.j) return null;
         const key = q.i + q.j;
         return numDraft({
-          variant: "laws", level: 4, steps: 2, closer: "value", key, params: q, errs: s6Law,
+          variant: "laws", level: 3, steps: 2, closer: "value", key, params: q, errs: s6Law,
           specs: [
-            { why: "prod", tag: "log_rule_misapplied", trace: "Multiplied the two logarithms instead of adding them." },
-            { why: "argProd", tag: "log_rule_misapplied", trace: "Reported the product of the two numbers rather than its logarithm.", recipe: "stop-early" },
-            { why: "argSum", tag: "log_rule_misapplied", trace: "Added the two numbers inside the logarithms.", recipe: "wrong-base" },
-            { why: "diff", tag: "log_rule_misapplied", trace: "Subtracted the logarithms.", recipe: "sign-slip" },
-            { why: "first", tag: "answered_intermediate_value", trace: "Evaluated only the first logarithm.", recipe: "stop-early" },
-            { why: "second", tag: "answered_intermediate_value", trace: "Evaluated only the second logarithm.", recipe: "read-input" }
+            { why: "prod", tag: "log_rule_misapplied", trace: "This multiplies the two logarithms. The question asks for their sum." },
+            { why: "argProd", tag: "log_rule_misapplied", trace: `This is $${q.b ** q.i} \\times ${q.b ** q.j}$. The logarithm of that product still has to be found.`, recipe: "stop-early" },
+            { why: "argSum", tag: "log_rule_misapplied", trace: `This is $${q.b ** q.i} + ${q.b ** q.j}$. Find each logarithm first, and then add.`, recipe: "wrong-base" },
+            { why: "diff", tag: "log_rule_misapplied", trace: "This subtracts the two logarithms. The question asks for their sum.", recipe: "sign-slip" },
+            { why: "first", tag: "answered_intermediate_value", trace: `This is only $\\log_{${q.b}} ${q.b ** q.i}$. Add the other logarithm.`, recipe: "stop-early" },
+            { why: "second", tag: "answered_intermediate_value", trace: `This is only $\\log_{${q.b}} ${q.b ** q.j}$. Add the other logarithm.`, recipe: "read-input" }
           ],
           stem: `What is the value of $\\log_{${q.b}} ${q.b ** q.i} + \\log_{${q.b}} ${q.b ** q.j}$?`,
           solution: [
-            { latex: `\\log_{${q.b}} ${q.b ** q.i} = ${q.i}, \\quad \\log_{${q.b}} ${q.b ** q.j} = ${q.j}`, annotation: "Evaluate each logarithm as an exponent." },
-            { latex: `${q.i} + ${q.j} = ${key}`, annotation: "Add the two values." }
-          ],
-          hints: ["Ask: what power of the base gives each number?"]
+              { latex: `${q.b}^${q.i} = ${q.b ** q.i} \\Rightarrow \\log_{${q.b}} ${q.b ** q.i} = ${q.i}`, annotation: "Each logarithm asks for an exponent. Find the first one." },
+              { latex: `${q.b}^${q.j} = ${q.b ** q.j} \\Rightarrow \\log_{${q.b}} ${q.b ** q.j} = ${q.j}`, annotation: "Find the second one." },
+              { latex: `${q.i} + ${q.j} = ${key}`, annotation: "Add the two values." }
+            ],
+          hints: ["Ask: what power of the base gives each number?", `What power of ${q.b} gives ${q.b ** q.i}? What power of ${q.b} gives ${q.b ** q.j}?`]
         });
       }, { b: 2, i: 2, j: 3 });
     }
@@ -697,19 +713,20 @@ export const u4s6: SkillGen = {
       const key = q.b ** q.d - q.c;
       if (key <= 0 || key > 200) return null;
       return numDraft({
-        variant: "solve", level: 4, steps: 2, closer: "value", key, params: q, errs: s6Solve,
+        variant: "solve", level: 3, steps: 2, closer: "value", key, params: q, errs: s6Solve,
         specs: [
-          { why: "prod", tag: "log_rule_misapplied", trace: "Multiplied the base and the right side to undo the logarithm." },
-          { why: "plusC", tag: "log_rule_misapplied", trace: "Added the constant instead of subtracting it.", recipe: "sign-slip" },
-          { why: "noC", tag: "answered_intermediate_value", trace: "Stopped after finding the argument and never removed the constant.", recipe: "stop-early" },
-          { why: "dMinusC", tag: "log_rule_misapplied", trace: "Subtracted the constant from the right side without using the base.", recipe: "wrong-base" }
+          { why: "prod", tag: "log_rule_misapplied", trace: `This uses $${q.b} \\times ${q.d}$. The logarithm means $${q.b}^${q.d}$.` },
+          { why: "plusC", tag: "log_rule_misapplied", trace: `This moves the ${Math.abs(q.c)} without changing its sign. ${undo(q.c)}`, recipe: "sign-slip" },
+          { why: "noC", tag: "answered_intermediate_value", trace: `This is the value of $${lin(1, q.c)}$, not $x$. ${undo(q.c)}`, recipe: "stop-early" },
+          { why: "dMinusC", tag: "log_rule_misapplied", trace: `This treats $${lin(1, q.c)}$ as equal to ${q.d}. It equals $${q.b}^${q.d}$.`, recipe: "wrong-base" }
         ],
         stem: `What is the value of $x$ that satisfies $\\log_{${q.b}} (x ${sgn(q.c)} ${Math.abs(q.c)}) = ${q.d}$?`,
         solution: [
-          { latex: `x ${sgn(q.c)} ${Math.abs(q.c)} = ${q.b}^{${q.d}} = ${q.b ** q.d}`, annotation: "Rewrite in exponent form." },
-          { latex: `x = ${key}`, annotation: "Solve for $x$. The value must make the argument positive." }
-        ],
-        hints: ["Rewrite the logarithm as an exponent first."]
+              { latex: `${lin(1, q.c)} = ${q.b}^${q.d}`, annotation: "Rewrite the logarithm as a power." },
+              { latex: `${lin(1, q.c)} = ${q.b ** q.d}`, annotation: "Work out the power." },
+              { latex: `x = ${q.b ** q.d} ${sgn(-q.c)} ${Math.abs(q.c)} = ${key}`, annotation: `${undo(q.c)}` }
+            ],
+        hints: ["Rewrite the logarithm as an exponent first.", `The logarithm says that $${lin(1, q.c)}$ is ${q.b} to the power ${q.d}. What is $${q.b}^${q.d}$?`]
       });
     }, { b: 2, d: 3, c: -2 });
   },

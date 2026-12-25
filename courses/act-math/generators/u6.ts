@@ -2,7 +2,7 @@
 import { Rational } from "@vdm/math-kernel";
 import { tex, tracesMatch, type SkillGen } from "./kit.ts";
 import { attempt, numDraft, readItem, textDraft } from "./build.ts";
-import { TRIPLES, exact, nonzero, piText } from "./util.ts";
+import { TRIPLES, exact, nonzero, par, piText, sgn } from "./util.ts";
 
 const ne = (v: number | null, key: number): number | null => (v === null || v === key ? null : v);
 const noteBox = "(Note: The surface area of a rectangular box with length $l$, width $w$ and height $h$ is $2lw + 2lh + 2wh$.)";
@@ -39,72 +39,80 @@ export const u6s1: SkillGen = {
       return attempt(() => ({ r: rng.pick([6, 9, 12]) }), (q) => textDraft({
         variant: "sphere", level: 4, steps: 2, closer: "what", kind: "latex", keyText: piText((4 * q.r ** 3) / 3), params: q, errs: s1Sph,
         specs: [
-          { why: "diamAsR", tag: "diameter_used_as_radius", trace: "Used the edge of the cube as the radius of the sphere." },
-          { why: "noThird", tag: "cone_forgot_one_third", trace: "Used $4\\pi r^3$, leaving out the factor of $\\frac{1}{3}$.", recipe: "missing-term" },
-          { why: "area", tag: "wrong_target_quantity", trace: "Found the surface area instead of the volume.", recipe: "wrong-operation" },
-          { why: "cube", tag: "wrong_target_quantity", trace: "Reported the volume of the cube.", recipe: "read-input" }
+          { why: "diamAsR", tag: "diameter_used_as_radius", trace: `This uses ${2 * q.r} as the radius. That is the diameter.` },
+          { why: "noThird", tag: "cone_forgot_one_third", trace: "This uses $4\\pi r^3$. The formula is $\\frac{4}{3}\\pi r^3$.", recipe: "missing-term" },
+          { why: "area", tag: "wrong_target_quantity", trace: "This is the surface area of the sphere. The question asks for its volume.", recipe: "wrong-operation" },
+          { why: "cube", tag: "wrong_target_quantity", trace: "This is the volume of the cube. The sphere does not fill the corners.", recipe: "read-input" }
         ],
         stem: `A sphere is inscribed in a cube with edge length ${2 * q.r}. What is the volume of the sphere?`,
         solution: [
-          { latex: `r = ${2 * q.r} \\div 2 = ${q.r}`, annotation: "The sphere touches opposite faces, so the cube's edge is the sphere's diameter." },
-          { latex: `\\frac{4}{3}\\pi (${q.r})^3 = ${piText((4 * q.r ** 3) / 3)}`, annotation: "Use the volume formula for a sphere." }
-        ],
-        hints: ["The edge of the cube equals the diameter of the sphere."]
+              { latex: `r = ${2 * q.r} \\div 2 = ${q.r}`, annotation: "The edge of the cube equals the diameter of the sphere. Divide by 2 to get the radius." },
+              { latex: `\\frac{4}{3}\\pi r^3 = \\frac{4}{3}\\pi(${q.r})^3`, annotation: "Put the radius into the volume formula." },
+              { latex: `\\frac{4}{3}\\pi(${q.r ** 3}) = ${piText((4 * q.r ** 3) / 3)}`, annotation: "Work out the power, and then multiply." }
+            ],
+        hints: ["The edge of the cube equals the diameter of the sphere.", `The sphere touches opposite faces of the cube, so it is ${2 * q.r} across. What is its radius?`]
       }), { r: 6 });
     }
     if (which === 1) {
       return attempt(() => ({ r: rng.int(2, 9), h: rng.int(2, 12) }), (q) => {
         if ((q.r * q.r * q.h) % 3 !== 0) return null;
         return textDraft({
-          variant: "cone", level: 4, steps: 2, closer: "what", kind: "latex", keyText: piText((q.r * q.r * q.h) / 3), params: q, errs: s1Cone,
+          variant: "cone", level: 3, steps: 2, closer: "what", kind: "latex", keyText: piText((q.r * q.r * q.h) / 3), params: q, errs: s1Cone,
           specs: [
-            { why: "noThird", tag: "cone_forgot_one_third", trace: "Used the volume of a cylinder." },
-            { why: "diamAsR", tag: "diameter_used_as_radius", trace: "Used the diameter as the radius.", recipe: "radius-diameter" },
-            { why: "twoThirds", tag: "cone_forgot_one_third", trace: "Used two thirds instead of one third.", recipe: "rule-almost-right" },
-            { why: "half", tag: "cone_forgot_one_third", trace: "Used one half instead of one third.", recipe: "wrong-base" }
+            { why: "noThird", tag: "cone_forgot_one_third", trace: "This is the volume of a cylinder. A cone holds $\\frac{1}{3}$ as much." },
+            { why: "diamAsR", tag: "diameter_used_as_radius", trace: `This uses ${2 * q.r} as the radius. That is the diameter.`, recipe: "radius-diameter" },
+            { why: "twoThirds", tag: "cone_forgot_one_third", trace: "This uses $\\frac{2}{3}$. The formula has $\\frac{1}{3}$.", recipe: "rule-almost-right" },
+            { why: "half", tag: "cone_forgot_one_third", trace: "This uses $\\frac{1}{2}$. The formula has $\\frac{1}{3}$.", recipe: "wrong-base" }
           ],
           stem: `A pile of gravel is in the shape of a cone with a base diameter of ${2 * q.r} feet and a height of ${q.h} feet. What is the volume, in cubic feet, of the pile?`,
           solution: [
-            { latex: `r = ${2 * q.r} \\div 2 = ${q.r}`, annotation: "Halve the diameter to get the radius." },
-            { latex: `\\frac{1}{3}\\pi (${q.r})^2 (${q.h}) = ${piText((q.r * q.r * q.h) / 3)}`, annotation: "A cone holds one third of the cylinder with the same base and height." }
-          ],
-          hints: ["Use the radius, not the diameter, and remember the one third."]
+              { latex: `r = ${2 * q.r} \\div 2 = ${q.r}`, annotation: "Divide the diameter by 2 to get the radius." },
+              { latex: `\\frac{1}{3}\\pi r^2 h = \\frac{1}{3}\\pi(${q.r})^2(${q.h})`, annotation: "Put the radius and the height into the volume formula." },
+              { latex: `\\frac{1}{3}\\pi(${q.r * q.r})(${q.h}) = ${piText((q.r * q.r * q.h) / 3)}`, annotation: "Work out the power, and then multiply." }
+            ],
+          hints: ["Use the radius, not the diameter, and remember the one third.", `The base is ${2 * q.r} feet across, so what is the radius? Then use $\\frac{1}{3}\\pi r^2 h$ with $h = ${q.h}$.`]
         });
       }, { r: 3, h: 4 });
     }
     if (which === 2) {
       return attempt(() => ({ m: rng.int(2, 40) }), (q) => numDraft({
-        variant: "ratio", level: 3, steps: 1, closer: "value", key: q.m, params: q, errs: s1Rat,
+        variant: "ratio", level: 2, steps: 1, closer: "value", key: q.m, params: q, errs: s1Rat,
         specs: [
-          { why: "triple", tag: "cone_forgot_one_third", trace: "Multiplied by 3 instead of dividing by 3.", recipe: "inverted" },
-          { why: "same", tag: "cone_forgot_one_third", trace: "Used the cylinder's volume as the cone's.", recipe: "missing-term" },
-          { why: "half", tag: "cone_forgot_one_third", trace: "Divided by 2 instead of 3.", recipe: "wrong-base" },
-          { why: "twoThirds", tag: "cone_forgot_one_third", trace: "Took two thirds of the cylinder's volume.", recipe: "rule-almost-right" },
-          { why: "halfM", tag: "cone_forgot_one_third", trace: "Divided by 3 and then by 2.", recipe: "scale-unit" },
-          { why: "thirdM", tag: "cone_forgot_one_third", trace: "Divided by 3 twice.", recipe: "not-powered" }
+          { why: "triple", tag: "cone_forgot_one_third", trace: "This multiplies by 3. The cone is smaller than the cylinder, so divide.", recipe: "inverted" },
+          { why: "same", tag: "cone_forgot_one_third", trace: "This is the volume of the cylinder. The cone holds less.", recipe: "missing-term" },
+          { why: "half", tag: "cone_forgot_one_third", trace: "This divides by 2. A cone holds $\\frac{1}{3}$ as much as the cylinder.", recipe: "wrong-base" },
+          { why: "twoThirds", tag: "cone_forgot_one_third", trace: "This is the space in the cylinder that is left outside the cone.", recipe: "rule-almost-right" },
+          { why: "halfM", tag: "cone_forgot_one_third", trace: "This divides by 6. A cone holds $\\frac{1}{3}$ as much as the cylinder.", recipe: "scale-unit" },
+          { why: "thirdM", tag: "cone_forgot_one_third", trace: "This divides by 3 twice. A cone holds $\\frac{1}{3}$ as much as the cylinder.", recipe: "not-powered" }
         ],
         stem: `A right circular cylinder has a volume of ${3 * q.m} cubic inches. A right circular cone has the same base radius and the same height as the cylinder. What is the value of the cone's volume, in cubic inches?`.replace("What is the value of the cone's volume, in cubic inches?", "What is the value of the cone's volume, in cubic inches?"),
-        solution: [{ latex: `\\frac{1}{3}(${3 * q.m}) = ${q.m}`, annotation: "The cone's volume is one third of the cylinder's." }],
-        hints: ["Compare the cone and cylinder formulas."]
+        solution: [
+              { annotation: "The cone's formula, $\\frac{1}{3}\\pi r^2 h$, is $\\frac{1}{3}$ of the cylinder's formula, $\\pi r^2 h$." },
+              { latex: `${3 * q.m} \\div 3 = ${q.m}`, annotation: "Take $\\frac{1}{3}$ of the cylinder's volume." }
+            ],
+        hints: ["Compare the cone and cylinder formulas.", `The formulas are $\\pi r^2 h$ for the cylinder and $\\frac{1}{3}\\pi r^2 h$ for the cone. So what do you do to ${3 * q.m}?`]
       }), { m: 12 });
     }
     return attempt(() => ({ l: rng.int(2, 9), w: rng.int(2, 9), h: rng.int(2, 9) }), (q) => {
       if (new Set([q.l, q.w, q.h]).size < 3) return null;
       const key = 2 * (q.l * q.w + q.l * q.h + q.w * q.h);
       return numDraft({
-        variant: "surface", level: 3, steps: 2, closer: "what", noteGiven: true, key, params: q, errs: s1Box,
+        variant: "surface", level: 2, steps: 2, closer: "what", noteGiven: true, key, params: q, errs: s1Box,
         specs: [
-          { why: "vol", tag: "wrong_target_quantity", trace: "Found the volume instead of the surface area." },
-          { why: "noTwo", tag: "composite_area_double_count", trace: "Left out the factor of 2 in the formula.", recipe: "missing-term" },
-          { why: "edges", tag: "wrong_target_quantity", trace: "Added up the lengths of all the edges.", recipe: "wrong-operation" },
-          { why: "sum", tag: "composite_area_double_count", trace: "Doubled the sum of the dimensions.", recipe: "wrong-base" },
-          { why: "oneFace", tag: "answered_intermediate_value", trace: "Found the area of the top and bottom only.", recipe: "stop-early" },
-          { why: "dupFace", tag: "composite_area_double_count", trace: "Counted the top and bottom faces twice.", recipe: "scale-unit" },
-          { why: "faces3", tag: "composite_area_double_count", trace: "Multiplied the face areas by 3 instead of 2.", recipe: "rule-almost-right" }
+          { why: "vol", tag: "wrong_target_quantity", trace: `This is $${q.l} \\times ${q.w} \\times ${q.h}$, the volume. The question asks for the surface area.` },
+          { why: "noTwo", tag: "composite_area_double_count", trace: "This counts only one face of each pair. Every face has a matching face across from it.", recipe: "missing-term" },
+          { why: "edges", tag: "wrong_target_quantity", trace: "This is the total length of the 12 edges. The question asks for the area of the faces.", recipe: "wrong-operation" },
+          { why: "sum", tag: "composite_area_double_count", trace: `This doubles $${q.l} + ${q.w} + ${q.h}$. The area of a face comes from multiplying two of the lengths.`, recipe: "wrong-base" },
+          { why: "oneFace", tag: "answered_intermediate_value", trace: "This is only the top and the bottom. Add the other four faces.", recipe: "stop-early" },
+          { why: "dupFace", tag: "composite_area_double_count", trace: "This counts the top and the bottom twice.", recipe: "scale-unit" },
+          { why: "faces3", tag: "composite_area_double_count", trace: "This counts three faces of each size. A box has two of each.", recipe: "rule-almost-right" }
         ],
         stem: `A rectangular box has a length of ${q.l} inches, a width of ${q.w} inches and a height of ${q.h} inches. What is the surface area, in square inches, of the box? ${noteBox}`,
-        solution: [{ latex: `2(${q.l}\\cdot${q.w} + ${q.l}\\cdot${q.h} + ${q.w}\\cdot${q.h}) = ${key}`, annotation: "Substitute the dimensions into the formula in the note." }],
-        hints: ["The formula is in the note: substitute carefully."]
+        solution: [
+              { latex: `2(${q.l})(${q.w}) + 2(${q.l})(${q.h}) + 2(${q.w})(${q.h})`, annotation: "Put the three measurements into the formula in the note." },
+              { latex: `${2 * q.l * q.w} + ${2 * q.l * q.h} + ${2 * q.w * q.h} = ${key}`, annotation: "Multiply. Each part is a pair of matching faces." }
+            ],
+        hints: ["The formula is in the note: substitute carefully.", `Use $l = ${q.l}$, $w = ${q.w}$ and $h = ${q.h}$ in the note. The first part is $2(${q.l})(${q.w})$. What are the other two?`]
       });
     }, { l: 3, w: 4, h: 5 });
   },
@@ -165,19 +173,20 @@ export const u6s2: SkillGen = {
       return attempt(() => ({ A: rng.int(20, 60), B: rng.int(40, 85), a: rng.int(5, 30) }), (q) => {
         if (q.A + q.B >= 170 || q.A === q.B || 180 - q.A - q.B === q.B || 180 - q.A - q.B === q.A) return null;
         return textDraft({
-          variant: "sines", level: 4, steps: 2, closer: "which", noteGiven: true, kind: "latex", keyText: sinKey(q), params: q, errs: s2Sin,
+          variant: "sines", level: 3, steps: 2, closer: "which", noteGiven: true, kind: "latex", keyText: sinKey(q), params: q, errs: s2Sin,
           specs: [
-            { why: "inv", tag: "law_choice_wrong", trace: "Put the sines in the wrong places in the proportion.", recipe: "inverted" },
-            { why: "prod", tag: "law_choice_wrong", trace: "Multiplied the sines instead of forming a ratio.", recipe: "wrong-operation" },
-            { why: "cos", tag: "law_choice_wrong", trace: "Used cosines in the law of sines.", recipe: "rule-almost-right" },
-            { why: "third", tag: "law_choice_wrong", trace: "Used the third angle instead of angle $A$.", recipe: "wrong-side" }
+            { why: "inv", tag: "law_choice_wrong", trace: `This switches the two sines. Side $b$ goes with $\\sin ${q.B}^\\circ$, so that sine belongs on top.`, recipe: "inverted" },
+            { why: "prod", tag: "law_choice_wrong", trace: `This multiplies by $\\sin ${q.A}^\\circ$. To get $b$ alone, divide by it.`, recipe: "wrong-operation" },
+            { why: "cos", tag: "law_choice_wrong", trace: "This uses cosines. The law of sines in the note uses sines.", recipe: "rule-almost-right" },
+            { why: "third", tag: "law_choice_wrong", trace: `This uses the third angle, ${180 - q.A - q.B}°. Side $a$ is across from the ${q.A}° angle.`, recipe: "wrong-side" }
           ],
           stem: `In triangle $ABC$, angle $A$ measures $${q.A}^\\circ$, angle $B$ measures $${q.B}^\\circ$, and side $a$, opposite angle $A$, has length ${q.a}. Which of the following expressions gives the length of side $b$? ${lawNote}`,
           solution: [
-            { latex: `\\frac{\\sin ${q.A}^\\circ}{${q.a}} = \\frac{\\sin ${q.B}^\\circ}{b}`, annotation: "Each side pairs with the sine of its opposite angle." },
-            { latex: `b = ${sinKey(q)}`, annotation: "Solve for $b$." }
-          ],
-          hints: ["Pair side $a$ with angle $A$ and side $b$ with angle $B$."]
+              { latex: `\\frac{\\sin ${q.A}^\\circ}{${q.a}} = \\frac{\\sin ${q.B}^\\circ}{b}`, annotation: "Each side goes with the angle across from it." },
+              { latex: `b \\sin ${q.A}^\\circ = ${q.a}\\sin ${q.B}^\\circ`, annotation: "Cross-multiply." },
+              { latex: `b = ${sinKey(q)}`, annotation: `Divide both sides by $\\sin ${q.A}^\\circ$.` }
+            ],
+          hints: ["Pair side $a$ with angle $A$ and side $b$ with angle $B$.", `Side $a = ${q.a}$ is across from $${q.A}^\\circ$, and side $b$ is across from $${q.B}^\\circ$. Put those four into $\\frac{\\sin A}{a} = \\frac{\\sin B}{b}$.`]
         });
       }, { A: 40, B: 65, a: 12 });
     }
@@ -185,19 +194,20 @@ export const u6s2: SkillGen = {
       return attempt(() => ({ a: rng.int(4, 20), b: rng.int(4, 20), C: rng.int(25, 125) }), (q) => {
         if (q.a === q.b) return null;
         return textDraft({
-          variant: "cosines", level: 4, steps: 2, closer: "which", noteGiven: true, kind: "latex", keyText: cosKey(q), params: q, errs: s2Cos,
+          variant: "cosines", level: 3, steps: 2, closer: "which", noteGiven: true, kind: "latex", keyText: cosKey(q), params: q, errs: s2Cos,
           specs: [
-            { why: "plus", tag: "law_choice_wrong", trace: "Used a plus sign in front of the cosine term.", recipe: "sign-slip" },
-            { why: "noRoot", tag: "law_choice_wrong", trace: "Found $c^2$ and left out the square root.", recipe: "stop-early" },
-            { why: "noCos", tag: "law_choice_wrong", trace: "Dropped the cosine from the last term.", recipe: "missing-term" },
-            { why: "pyth", tag: "law_choice_wrong", trace: "Used the Pythagorean theorem for a triangle that is not a right triangle.", recipe: "overgeneralize" }
+            { why: "plus", tag: "law_choice_wrong", trace: "This adds the last term. The law of cosines subtracts it.", recipe: "sign-slip" },
+            { why: "noRoot", tag: "law_choice_wrong", trace: "This is $c^2$. Take the square root to get $c$.", recipe: "stop-early" },
+            { why: "noCos", tag: "law_choice_wrong", trace: `This leaves out $\\cos ${q.C}^\\circ$ from the last term.`, recipe: "missing-term" },
+            { why: "pyth", tag: "law_choice_wrong", trace: `This uses the Pythagorean theorem, which works only when the angle is 90°. Angle $C$ is ${q.C}°.`, recipe: "overgeneralize" }
           ],
           stem: `In triangle $ABC$, sides $a$ and $b$ have lengths ${q.a} and ${q.b}, and the angle between them, angle $C$, measures $${q.C}^\\circ$. Which of the following expressions gives the length of side $c$? ${lawNote}`,
           solution: [
-            { latex: `c^2 = ${q.a}^2 + ${q.b}^2 - 2(${q.a})(${q.b})\\cos ${q.C}^\\circ`, annotation: "The law of cosines applies because two sides and the angle between them are known." },
-            { latex: `c = ${cosKey(q)}`, annotation: "Take the square root." }
-          ],
-          hints: ["Two sides and the included angle call for the law of cosines."]
+              { latex: `c^2 = ${q.a}^2 + ${q.b}^2 - 2(${q.a})(${q.b})\\cos ${q.C}^\\circ`, annotation: "Two sides and the angle between them are known, so use the law of cosines from the note." },
+              { latex: `c^2 = ${q.a * q.a} + ${q.b * q.b} - 2(${q.a})(${q.b})\\cos ${q.C}^\\circ`, annotation: "Square the two sides." },
+              { latex: `c = ${cosKey(q)}`, annotation: "Take the square root." }
+            ],
+          hints: ["Two sides and the included angle call for the law of cosines.", `In $c^2 = a^2 + b^2 - 2ab\\cos C$, use $a = ${q.a}$, $b = ${q.b}$ and $C = ${q.C}^\\circ$. What is the last step to get $c$?`]
         });
       }, { a: 7, b: 9, C: 50 });
     }
@@ -211,18 +221,19 @@ export const u6s2: SkillGen = {
         return numDraft({
           variant: "unitCircle", level: 4, steps: 2, closer: "value", key, params: q, errs: s2Uc,
           specs: [
-            { why: "flip", tag: "law_choice_wrong", trace: "Used the wrong sign for the quadrant.", recipe: "sign-slip" },
-            { why: "given", tag: "wrong_target_quantity", trace: "Reported the cosine that was given.", recipe: "read-input" },
-            { why: "tan", tag: "wrong_target_quantity", trace: "Found the tangent instead of the sine.", recipe: "wrong-operation" },
-            { why: "recip", tag: "law_choice_wrong", trace: "Reported the reciprocal of the sine.", recipe: "inverted" },
-            { why: "adj", tag: "law_choice_wrong", trace: "Used the cosine's size with the sine's sign.", recipe: "wrong-side" }
+            { why: "flip", tag: "law_choice_wrong", trace: `This has the wrong sign. Check whether sine is positive or negative in Quadrant ${q.quad}.`, recipe: "sign-slip" },
+            { why: "given", tag: "wrong_target_quantity", trace: "This is $\\cos\\theta$, which the question gives.", recipe: "read-input" },
+            { why: "tan", tag: "wrong_target_quantity", trace: "This is $\\tan\\theta$. The question asks for $\\sin\\theta$.", recipe: "wrong-operation" },
+            { why: "recip", tag: "law_choice_wrong", trace: "This fraction is upside down. The value of sine is always from $-1$ to 1.", recipe: "inverted" },
+            { why: "adj", tag: "law_choice_wrong", trace: `This uses ${q.cn}, the side that goes with cosine. Sine uses the other side.`, recipe: "wrong-side" }
           ],
           stem: `Angle $\\theta$ is in Quadrant ${q.quad}, and $\\cos\\theta = ${tex(Rational.of(q.cosSign * q.cn, q.c))}$. What is the value of $\\sin\\theta$?`,
           solution: [
-            { latex: `\\sin^2\\theta = 1 - \\left(${tex(Rational.of(q.cn, q.c))}\\right)^2 = ${tex(Rational.of(q.sn * q.sn, q.c * q.c))}`, annotation: "Use $\\sin^2\\theta + \\cos^2\\theta = 1$." },
-            { latex: `\\sin\\theta = ${tex(key)}`, annotation: `Sine is ${q.sinSign > 0 ? "positive" : "negative"} in Quadrant ${q.quad}.` }
-          ],
-          hints: ["Find the size of the sine, then choose the sign from the quadrant."]
+              { latex: `\\sin^2\\theta = 1 - \\left(${tex(Rational.of(q.cosSign * q.cn, q.c))}\\right)^2`, annotation: "Use $\\sin^2\\theta + \\cos^2\\theta = 1$." },
+              { latex: `\\sin^2\\theta = 1 - ${tex(Rational.of(q.cn * q.cn, q.c * q.c))} = ${tex(Rational.of(q.sn * q.sn, q.c * q.c))}`, annotation: "Square, and then subtract." },
+              { latex: `\\sin\\theta = ${tex(key)}`, annotation: `Take the square root. Sine is ${q.sinSign > 0 ? 'positive' : 'negative'} in Quadrant ${q.quad}.` }
+            ],
+          hints: ["Find the size of the sine, then choose the sign from the quadrant.", `Draw a right triangle with a side of ${q.cn} and a hypotenuse of ${q.c}. How long is the other side? Is sine positive or negative in Quadrant ${q.quad}?`]
         });
       }, { t: 0, qd: "II" });
     }
@@ -235,28 +246,34 @@ export const u6s2: SkillGen = {
         return numDraft({
           variant: "identity", level: 3, steps: 2, closer: "value", key, params: q, errs: s2Id,
           specs: [
-            { why: "notSq", tag: "answered_intermediate_value", trace: "Found $\\cos\\theta$ and did not square it.", recipe: "stop-early" },
-            { why: "oneMinus", tag: "law_choice_wrong", trace: "Subtracted $\\sin\\theta$ from 1 instead of $\\sin^2\\theta$.", recipe: "not-powered" },
-            { why: "sinSq", tag: "wrong_target_quantity", trace: "Reported $\\sin^2\\theta$.", recipe: "read-input" },
-            { why: "plus", tag: "law_choice_wrong", trace: "Added $\\sin^2\\theta$ to 1.", recipe: "sign-slip" }
+            { why: "notSq", tag: "answered_intermediate_value", trace: "This is $\\cos\\theta$. The question asks for $\\cos^2\\theta$.", recipe: "stop-early" },
+            { why: "oneMinus", tag: "law_choice_wrong", trace: "This subtracts $\\sin\\theta$ from 1. Square the sine first.", recipe: "not-powered" },
+            { why: "sinSq", tag: "wrong_target_quantity", trace: "This is $\\sin^2\\theta$. Subtract it from 1.", recipe: "read-input" },
+            { why: "plus", tag: "law_choice_wrong", trace: "This adds $\\sin^2\\theta$ to 1. The two squares add to 1, so subtract.", recipe: "sign-slip" }
           ],
           stem: `For an acute angle $\\theta$, $\\sin\\theta = ${tex(Rational.of(q.sn, q.c))}$. What is the value of $\\cos^2\\theta$?`,
-          solution: [{ latex: `\\cos^2\\theta = 1 - \\sin^2\\theta = 1 - ${tex(Rational.of(q.sn * q.sn, q.c * q.c))} = ${tex(key)}`, annotation: "Use $\\sin^2\\theta + \\cos^2\\theta = 1$." }],
-          hints: ["Square the sine before subtracting from 1."]
+          solution: [
+              { latex: `\\sin^2\\theta = \\left(${tex(Rational.of(q.sn, q.c))}\\right)^2 = ${tex(Rational.of(q.sn * q.sn, q.c * q.c))}`, annotation: "Square the sine." },
+              { latex: `\\cos^2\\theta = 1 - ${tex(Rational.of(q.sn * q.sn, q.c * q.c))} = ${tex(key)}`, annotation: "Use $\\sin^2\\theta + \\cos^2\\theta = 1$. Subtract $\\sin^2\\theta$ from 1." }
+            ],
+          hints: ["Square the sine before subtracting from 1.", `Square the sine first: what is $\\left(${tex(Rational.of(q.sn, q.c))}\\right)^2$? Then use $\\sin^2\\theta + \\cos^2\\theta = 1$.`]
         });
       }, { t: 0 });
     }
     return attempt(() => ({ th: rng.int(8, 82) }), (q) => numDraft({
-      variant: "cofunction", level: 3, steps: 1, closer: "value", key: 90 - q.th, params: q, errs: s2Co,
+      variant: "cofunction", level: 2, steps: 1, closer: "value", key: 90 - q.th, params: q, errs: s2Co,
       specs: [
-        { why: "same", tag: "law_choice_wrong", trace: "Matched sine and cosine of the same angle.", recipe: "read-input" },
-        { why: "supp", tag: "law_choice_wrong", trace: "Used 180° instead of 90°.", recipe: "wrong-base" },
-        { why: "plus", tag: "law_choice_wrong", trace: "Added 90° instead of subtracting.", recipe: "sign-slip" },
-        { why: "comp2", tag: "law_choice_wrong", trace: "Subtracted twice the angle from 90°.", recipe: "wrong-operation" }
+        { why: "same", tag: "law_choice_wrong", trace: `This uses the same angle, ${q.th}°. Sine and cosine match for two angles that add to 90°.`, recipe: "read-input" },
+        { why: "supp", tag: "law_choice_wrong", trace: "This subtracts from 180°. The two angles add to 90°.", recipe: "wrong-base" },
+        { why: "plus", tag: "law_choice_wrong", trace: `This adds 90° and ${q.th}°. The two angles add to 90°, so subtract.`, recipe: "sign-slip" },
+        { why: "comp2", tag: "law_choice_wrong", trace: `This subtracts ${q.th} twice. Subtract it from 90 once.`, recipe: "wrong-operation" }
       ],
       stem: `If $\\sin ${q.th}^\\circ = \\cos x^\\circ$, where $0 < x < 90$, what is the value of $x$?`,
-      solution: [{ latex: `x = 90 - ${q.th} = ${90 - q.th}`, annotation: "The sine of an angle equals the cosine of its complement." }],
-      hints: ["Sine and cosine of complementary angles are equal."]
+      solution: [
+              { latex: `${q.th} + x = 90`, annotation: "The sine of an acute angle equals the cosine of the other acute angle in the same right triangle. Those two angles add to 90°." },
+              { latex: `x = 90 - ${q.th} = ${90 - q.th}`, annotation: `Subtract ${q.th} from both sides.` }
+            ],
+      hints: ["Sine and cosine of complementary angles are equal.", `The two acute angles of a right triangle add to 90°. If one is ${q.th}°, what is the other?`]
     }), { th: 25 });
   },
   verify(p) {
@@ -294,16 +311,19 @@ export const u6s3: SkillGen = {
       return attempt(() => ({ A: nonzero(-5, 5, rng), B: rng.int(2, 6), D: rng.int(-3, 4) }), (q) => {
         const key = periodKey(q.B);
         return textDraft({
-          variant: "period", level: 3, steps: 1, closer: "what", kind: "latex", keyText: key, params: q, errs: s3Per,
+          variant: "period", level: 2, steps: 1, closer: "what", kind: "latex", keyText: key, params: q, errs: s3Per,
           specs: [
-            { why: "mult", tag: "amplitude_period_swap", trace: "Multiplied $2\\pi$ by $B$ instead of dividing.", recipe: "inverted" },
-            { why: "flip", tag: "amplitude_period_swap", trace: "Divided $B$ by $2\\pi$.", recipe: "wrong-side" },
-            { why: "noTwo", tag: "amplitude_period_swap", trace: "Used $\\pi$ instead of $2\\pi$ in the numerator.", recipe: "missing-term" },
-            { why: "b", tag: "amplitude_period_swap", trace: "Multiplied $B$ by $\\pi$.", recipe: "wrong-operation" }
+            { why: "mult", tag: "amplitude_period_swap", trace: `This multiplies $2\\pi$ by ${q.B}. The ${q.B} makes the graph repeat sooner, so divide.`, recipe: "inverted" },
+            { why: "flip", tag: "amplitude_period_swap", trace: `This fraction is upside down. Divide $2\\pi$ by ${q.B}.`, recipe: "wrong-side" },
+            { why: "noTwo", tag: "amplitude_period_swap", trace: `This divides $\\pi$ by ${q.B}. The sine repeats every $2\\pi$.`, recipe: "missing-term" },
+            { why: "b", tag: "amplitude_period_swap", trace: `This multiplies $\\pi$ by ${q.B}. Divide $2\\pi$ by ${q.B} instead.`, recipe: "wrong-operation" }
           ],
           stem: `What is the period, in radians, of the function $y = ${q.A === 1 ? "" : q.A === -1 ? "-" : q.A}\\sin(${q.B}x)${q.D === 0 ? "" : ` ${q.D < 0 ? "-" : "+"} ${Math.abs(q.D)}`}$?`,
-          solution: [{ latex: `\\frac{2\\pi}{${q.B}} = ${key}`, annotation: "The period of $\\sin(Bx)$ is $2\\pi$ divided by $|B|$." }],
-          hints: ["$A$ stretches the graph up and down; $B$ squeezes it left and right."]
+          solution: [
+              { latex: `${q.B}x = 2\\pi`, annotation: `The graph of $\\sin x$ repeats every $2\\pi$. So this graph repeats when $${q.B}x$ grows by $2\\pi$.` },
+              { latex: `x = ${key}`, annotation: `Divide both sides by ${q.B}.` }
+            ],
+          hints: ["$A$ stretches the graph up and down; $B$ squeezes it left and right.", `The sine repeats each time the part in parentheses, $${q.B}x$, grows by $2\\pi$. How much does $x$ have to grow?`]
         });
       }, { A: 3, B: 2, D: 1 });
     }
@@ -312,17 +332,20 @@ export const u6s3: SkillGen = {
         if ((q.M - q.m) % 2 !== 0 || q.M - q.m < 4) return null;
         const key = (q.M - q.m) / 2;
         return numDraft({
-          variant: "amplitude", level: 3, steps: 1, closer: "what", key, params: q, errs: s3Amp,
+          variant: "amplitude", level: 2, steps: 1, closer: "what", key, params: q, errs: s3Amp,
           specs: [
-            { why: "range", tag: "amplitude_period_swap", trace: "Reported the full distance from minimum to maximum.", recipe: "stop-early" },
-            { why: "max", tag: "amplitude_period_swap", trace: "Reported the maximum value.", recipe: "read-input" },
-            { why: "mid", tag: "amplitude_period_swap", trace: "Reported the midline instead of the amplitude.", recipe: "wrong-side" },
-            { why: "sum", tag: "amplitude_period_swap", trace: "Added the maximum and minimum.", recipe: "wrong-operation" },
-            { why: "min", tag: "amplitude_period_swap", trace: "Reported the minimum value.", recipe: "wrong-base" }
+            { why: "range", tag: "amplitude_period_swap", trace: "This is the whole distance from the minimum to the maximum. The amplitude is half of it.", recipe: "stop-early" },
+            { why: "max", tag: "amplitude_period_swap", trace: "This is the maximum value. The amplitude is measured from the middle of the graph, not from 0.", recipe: "read-input" },
+            { why: "mid", tag: "amplitude_period_swap", trace: "This is the height of the midline. The amplitude is a distance from it.", recipe: "wrong-side" },
+            { why: "sum", tag: "amplitude_period_swap", trace: "This adds the maximum and the minimum. Subtract to find the distance between them.", recipe: "wrong-operation" },
+            { why: "min", tag: "amplitude_period_swap", trace: "This is the minimum value, not a distance.", recipe: "wrong-base" }
           ],
           stem: `The function $f(x) = a\\sin(bx) + d$, where $a$ is positive, has a maximum value of ${q.M} and a minimum value of ${q.m}. What is the amplitude of the function?`,
-          solution: [{ latex: `\\frac{${q.M} - (${q.m})}{2} = ${key}`, annotation: "The amplitude is half the distance from the minimum to the maximum." }],
-          hints: ["The amplitude is measured from the midline to the peak."]
+          solution: [
+              { latex: `${q.M} - ${par(q.m)} = ${q.M - q.m}`, annotation: "Find the distance from the minimum to the maximum." },
+              { latex: `${q.M - q.m} \\div 2 = ${key}`, annotation: "The amplitude is half of that distance." }
+            ],
+          hints: ["The amplitude is measured from the midline to the peak.", `How far is it from ${q.m} up to ${q.M}? The amplitude is half of that distance.`]
         });
       }, { M: 7, m: -1 });
     }
@@ -331,38 +354,41 @@ export const u6s3: SkillGen = {
         if ((q.M + q.m) % 2 !== 0 || q.M - q.m < 4) return null;
         const key = (q.M + q.m) / 2;
         return numDraft({
-          variant: "midline", level: 3, steps: 1, closer: "what", key, params: q, errs: s3Mid,
+          variant: "midline", level: 2, steps: 1, closer: "what", key, params: q, errs: s3Mid,
           specs: [
-            { why: "amp", tag: "amplitude_period_swap", trace: "Reported the amplitude instead of the midline.", recipe: "wrong-side" },
-            { why: "range", tag: "amplitude_period_swap", trace: "Reported the full distance from minimum to maximum.", recipe: "stop-early" },
-            { why: "max", tag: "amplitude_period_swap", trace: "Reported the maximum value.", recipe: "read-input" },
-            { why: "sum", tag: "amplitude_period_swap", trace: "Added the maximum and minimum and did not halve.", recipe: "wrong-operation" },
-            { why: "min", tag: "amplitude_period_swap", trace: "Reported the minimum value.", recipe: "wrong-base" },
-            { why: "halfMid", tag: "amplitude_period_swap", trace: "Halved the midline.", recipe: "scale-unit" }
+            { why: "amp", tag: "amplitude_period_swap", trace: "This is the amplitude, the distance from the midline to the maximum.", recipe: "wrong-side" },
+            { why: "range", tag: "amplitude_period_swap", trace: "This is the whole distance from the minimum to the maximum.", recipe: "stop-early" },
+            { why: "max", tag: "amplitude_period_swap", trace: "This is the maximum value, the top of the graph.", recipe: "read-input" },
+            { why: "sum", tag: "amplitude_period_swap", trace: "This adds the maximum and the minimum. Divide by 2 to get the height halfway between them.", recipe: "wrong-operation" },
+            { why: "min", tag: "amplitude_period_swap", trace: "This is the minimum value, the bottom of the graph.", recipe: "wrong-base" },
+            { why: "halfMid", tag: "amplitude_period_swap", trace: `This divides $${q.M} + ${par(q.m)}$ by 4. Divide by 2.`, recipe: "scale-unit" }
           ],
           stem: `The graph of $y = \\cos x$ is transformed to a new graph whose maximum value is ${q.M} and whose minimum value is ${q.m}. What is the equation of the midline of the new graph, written as $y = k$? What is the value of $k$?`.replace("What is the equation of the midline of the new graph, written as $y = k$? What is the value of $k$?", "The midline of the new graph is the line $y = k$. What is the value of $k$?"),
-          solution: [{ latex: `\\frac{${q.M} + (${q.m})}{2} = ${key}`, annotation: "The midline is halfway between the maximum and the minimum." }],
-          hints: ["The midline is the average of the maximum and minimum."]
+          solution: [
+              { latex: `${q.M} + ${par(q.m)} = ${q.M + q.m}`, annotation: "The midline is halfway between the maximum and the minimum. Add them." },
+              { latex: `k = ${q.M + q.m} \\div 2 = ${key}`, annotation: "Divide by 2." }
+            ],
+          hints: ["The midline is the average of the maximum and minimum.", `The midline is halfway between ${q.m} and ${q.M}. What is their average?`]
         });
       }, { M: 6, m: 2 });
     }
     return attempt(() => ({ A: nonzero(-6, 6, rng), B: rng.int(2, 5), D: nonzero(-5, 6, rng) }), (q) => {
       const key = Math.abs(q.A) + q.D;
       return numDraft({
-        variant: "max", level: 4, steps: 2, closer: "what", key, params: q, errs: s3Max,
+        variant: "max", level: 3, steps: 2, closer: "what", key, params: q, errs: s3Max,
         specs: [
-          { why: "amp", tag: "amplitude_period_swap", trace: "Reported the amplitude and ignored the vertical shift.", recipe: "stop-early" },
-          { why: "d", tag: "amplitude_period_swap", trace: "Reported the vertical shift.", recipe: "read-input" },
-          { why: "ad", tag: "amplitude_period_swap", trace: "Multiplied the amplitude by the vertical shift.", recipe: "wrong-operation" },
-          { why: "minus", tag: "amplitude_period_swap", trace: "Subtracted the vertical shift from the amplitude.", recipe: "sign-slip" },
-          { why: "ab", tag: "amplitude_period_swap", trace: "Added the amplitude and the frequency.", recipe: "wrong-base" }
+          { why: "amp", tag: "amplitude_period_swap", trace: `This is the amplitude. The $${q.D < 0 ? '-' : '+'} ${Math.abs(q.D)}$ moves the graph ${q.D < 0 ? 'down' : 'up'}, so use it too.`, recipe: "stop-early" },
+          { why: "d", tag: "amplitude_period_swap", trace: "This is the height of the midline. The graph goes above it.", recipe: "read-input" },
+          { why: "ad", tag: "amplitude_period_swap", trace: `This multiplies ${q.A} by ${q.D}. The ${Math.abs(q.D)} is ${q.D < 0 ? 'subtracted' : 'added'}, not multiplied.`, recipe: "wrong-operation" },
+          { why: "minus", tag: "amplitude_period_swap", trace: `This moves the graph ${q.D < 0 ? 'up' : 'down'}. The $${q.D < 0 ? '-' : '+'} ${Math.abs(q.D)}$ moves it ${q.D < 0 ? 'down' : 'up'}.`, recipe: "sign-slip" },
+          { why: "ab", tag: "amplitude_period_swap", trace: `This adds ${q.B}, which changes how often the graph repeats, not how high it goes.`, recipe: "wrong-base" }
         ],
         stem: `What is the maximum value of the function $f(x) = ${q.A}\\cos(${q.B}x) ${q.D < 0 ? "-" : "+"} ${Math.abs(q.D)}$?`,
         solution: [
-          { latex: `|${q.A}| = ${Math.abs(q.A)}`, annotation: "The cosine part ranges from $-|A|$ to $|A|$." },
-          { latex: `${Math.abs(q.A)} + (${q.D}) = ${key}`, annotation: "The vertical shift moves the whole range." }
-        ],
-        hints: ["The maximum is the midline plus the amplitude."]
+              { latex: `|${q.A}| = ${Math.abs(q.A)}`, annotation: `The cosine goes from $-1$ to 1, so the greatest value of the first part is $|${q.A}|$.` },
+              { latex: `${Math.abs(q.A)} ${sgn(q.D)} ${Math.abs(q.D)} = ${key}`, annotation: `The $${q.D < 0 ? '-' : '+'} ${Math.abs(q.D)}$ moves the whole graph ${q.D < 0 ? 'down' : 'up'}.` }
+            ],
+        hints: ["The maximum is the midline plus the amplitude.", `The cosine goes from $-1$ to 1. What is the greatest value of $${q.A === 1 ? '' : q.A === -1 ? '-' : q.A}\\cos(${q.B}x)$ by itself?`]
       });
     }, { A: -3, B: 2, D: 4 });
   },
@@ -402,19 +428,20 @@ export const u6s4: SkillGen = {
         return numDraft({
           variant: "magnitude", level: 3, steps: 2, closer: "what", key, params: q, errs: s4Mag,
           specs: [
-            { why: "sum", tag: "vector_component_slip", trace: "Added the absolute values of the components.", recipe: "wrong-operation" },
-            { why: "sq", tag: "answered_intermediate_value", trace: "Found the sum of the squares of the components and did not take the square root.", recipe: "stop-early" },
-            { why: "longer", tag: "vector_component_slip", trace: "Reported the larger component.", recipe: "wrong-side" },
-            { why: "shorter", tag: "vector_component_slip", trace: "Reported the smaller component.", recipe: "read-input" },
-            { why: "legGap", tag: "vector_component_slip", trace: "Subtracted the two components.", recipe: "sign-slip" },
-            { why: "dbl", tag: "vector_component_slip", trace: "Doubled the sum of the components.", recipe: "wrong-base" }
+            { why: "sum", tag: "vector_component_slip", trace: `This is $${Math.abs(dx)} + ${Math.abs(dy)}$. The straight length is the hypotenuse, which is shorter.`, recipe: "wrong-operation" },
+            { why: "sq", tag: "answered_intermediate_value", trace: "This is the square of the length. Take the square root.", recipe: "stop-early" },
+            { why: "longer", tag: "vector_component_slip", trace: `This is only the longer component, ${Math.max(Math.abs(dx), Math.abs(dy))}. The vector is the hypotenuse.`, recipe: "wrong-side" },
+            { why: "shorter", tag: "vector_component_slip", trace: `This is only the shorter component, ${Math.min(Math.abs(dx), Math.abs(dy))}. The vector is the hypotenuse.`, recipe: "read-input" },
+            { why: "legGap", tag: "vector_component_slip", trace: "This subtracts one component from the other. Square them, add, and then take the square root.", recipe: "sign-slip" },
+            { why: "dbl", tag: "vector_component_slip", trace: `This is twice the sum $${Math.abs(dx)} + ${Math.abs(dy)}$. Square them, add, and then take the square root.`, recipe: "wrong-base" }
           ],
           stem: `What is the magnitude of the vector from point $P${pr(q.x1, q.y1)}$ to point $Q${pr(q.x2, q.y2)}$?`.replace("What is", "What is"),
           solution: [
-            { latex: `\\langle ${dx}, ${dy} \\rangle`, annotation: "The components are the changes in $x$ and $y$." },
-            { latex: `\\sqrt{${dx * dx} + ${dy * dy}} = ${key}`, annotation: "The magnitude is the length of the vector." }
-          ],
-          hints: ["Subtract the coordinates to get the components first."]
+              { latex: `${q.x2} - ${par(q.x1)} = ${dx}, \\quad ${q.y2} - ${par(q.y1)} = ${dy}`, annotation: "Find the components, the change in $x$ and the change in $y$." },
+              { latex: `${par(dx)}^2 + ${par(dy)}^2 = ${dx * dx} + ${dy * dy} = ${dx * dx + dy * dy}`, annotation: "Square each one, and then add." },
+              { latex: `\\sqrt{${dx * dx + dy * dy}} = ${key}`, annotation: "The magnitude is the length of the vector. Take the square root." }
+            ],
+          hints: ["Subtract the coordinates to get the components first.", `From $P$ to $Q$, $x$ changes by ${dx} and $y$ changes by ${dy}. Those are the legs of a right triangle. What is its hypotenuse?`]
         });
       }, { t: 0, m: 1, x1: 1, y1: 2, sx: 1, sy: 1, swap: false });
     }
@@ -425,17 +452,18 @@ export const u6s4: SkillGen = {
         return numDraft({
           variant: "equilibrium", level: 4, steps: 2, closer: "value", key, params: q, errs: s4Eq,
           specs: [
-            { why: "pos", tag: "vector_component_slip", trace: "Added the components of the two known forces and did not reverse the sign.", recipe: "sign-slip" },
-            { why: "xOnly", tag: "vector_component_slip", trace: "Found only the missing horizontal component.", recipe: "stop-early" },
-            { why: "yOnly", tag: "vector_component_slip", trace: "Found only the missing vertical component.", recipe: "read-input" },
-            { why: "diff", tag: "vector_component_slip", trace: "Subtracted the vertical components when combining.", recipe: "wrong-operation" }
+            { why: "pos", tag: "vector_component_slip", trace: "This is the total of the two known forces. The third force has to cancel it, so the sign is opposite.", recipe: "sign-slip" },
+            { why: "xOnly", tag: "vector_component_slip", trace: "This is only $x$. Add $y$.", recipe: "stop-early" },
+            { why: "yOnly", tag: "vector_component_slip", trace: "This is only $y$. Add $x$.", recipe: "read-input" },
+            { why: "diff", tag: "vector_component_slip", trace: "This is $x - y$. The question asks for $x + y$.", recipe: "wrong-operation" }
           ],
           stem: `Three forces act on an object, and the object is in equilibrium. The first two forces are $\\langle ${q.a}, ${q.b} \\rangle$ and $\\langle ${q.c}, ${q.d} \\rangle$, and the third force is $\\langle x, y \\rangle$. What is the value of $x + y$?`,
           solution: [
-            { latex: `${q.a} + ${q.c} + x = 0, \\quad ${q.b} + ${q.d} + y = 0`, annotation: "In equilibrium the forces add to the zero vector, component by component." },
-            { latex: `x + y = ${-(q.a + q.c)} + ${-(q.b + q.d)} = ${key}`, annotation: "Solve each equation and add." }
-          ],
-          hints: ["Equilibrium means the sum of the forces is $\\langle 0, 0 \\rangle$."]
+              { latex: `${q.a} + ${par(q.c)} + x = 0 \\Rightarrow x = ${-(q.a + q.c)}`, annotation: "In equilibrium, the first components add to 0. Solve for $x$." },
+              { latex: `${q.b} + ${par(q.d)} + y = 0 \\Rightarrow y = ${-(q.b + q.d)}`, annotation: "The second components add to 0 too. Solve for $y$." },
+              { latex: `x + y = ${-(q.a + q.c)} + ${par(-(q.b + q.d))} = ${key}`, annotation: "Add." }
+            ],
+          hints: ["Equilibrium means the sum of the forces is $\\langle 0, 0 \\rangle$.", `The three forces add to 0. For the first components, $${q.a} + ${par(q.c)} + x = 0$. Write the same kind of equation for $y$.`]
         });
       }, { a: 3, b: -2, c: 4, d: 5 });
     }
@@ -444,17 +472,21 @@ export const u6s4: SkillGen = {
         const key = q.a * q.d - q.b * q.c;
         if (key === 0) return null;
         return numDraft({
-          variant: "determinant", level: 3, steps: 2, closer: "value", key, params: q, errs: s4Det,
+          variant: "determinant", level: 2, steps: 2, closer: "value", key, params: q, errs: s4Det,
           specs: [
-            { why: "plus", tag: "vector_component_slip", trace: "Added the two products instead of subtracting.", recipe: "sign-slip" },
-            { why: "rev", tag: "vector_component_slip", trace: "Subtracted the products in the wrong order.", recipe: "wrong-side" },
-            { why: "cols", tag: "vector_component_slip", trace: "Multiplied down the columns instead of along the diagonals.", recipe: "wrong-operation" },
-            { why: "rows", tag: "vector_component_slip", trace: "Multiplied along the rows instead of the diagonals.", recipe: "wrong-base" },
-            { why: "diag", tag: "answered_intermediate_value", trace: "Found only the main diagonal's product.", recipe: "stop-early" }
+            { why: "plus", tag: "vector_component_slip", trace: "This adds the two products. The determinant subtracts them.", recipe: "sign-slip" },
+            { why: "rev", tag: "vector_component_slip", trace: "This subtracts in the wrong order. The formula is $ad - bc$.", recipe: "wrong-side" },
+            { why: "cols", tag: "vector_component_slip", trace: `This multiplies down the columns, $(${q.a})(${q.c})$ and $(${q.b})(${q.d})$. Use the diagonals.`, recipe: "wrong-operation" },
+            { why: "rows", tag: "vector_component_slip", trace: `This multiplies across the rows, $(${q.a})(${q.b})$ and $(${q.c})(${q.d})$. Use the diagonals.`, recipe: "wrong-base" },
+            { why: "diag", tag: "answered_intermediate_value", trace: `This is only $(${q.a})(${q.d})$. Subtract the other diagonal's product.`, recipe: "stop-early" }
           ],
           stem: `What is the value of the determinant of the matrix $\\begin{bmatrix} ${q.a} & ${q.b} \\\\ ${q.c} & ${q.d} \\end{bmatrix}$?`,
-          solution: [{ latex: `(${q.a})(${q.d}) - (${q.b})(${q.c}) = ${key}`, annotation: "For a 2 × 2 matrix, the determinant is $ad - bc$." }],
-          hints: ["Multiply the main diagonal and subtract the other diagonal's product."]
+          solution: [
+              { latex: `(${q.a})(${q.d}) = ${q.a * q.d}`, annotation: "Multiply from the top left to the bottom right." },
+              { latex: `(${q.b})(${q.c}) = ${q.b * q.c}`, annotation: "Multiply from the top right to the bottom left." },
+              { latex: `${q.a * q.d} - ${par(q.b * q.c)} = ${key}`, annotation: "The determinant is $ad - bc$. Subtract the second product from the first." }
+            ],
+          hints: ["Multiply the main diagonal and subtract the other diagonal's product.", `Multiply along the diagonals: $(${q.a})(${q.d})$ and $(${q.b})(${q.c})$. Which product do you subtract?`]
         });
       }, { a: 3, b: 2, c: 1, d: 4 });
     }
@@ -463,14 +495,17 @@ export const u6s4: SkillGen = {
       return textDraft({
         variant: "dimension", level: 2, steps: 1, closer: "which", kind: "latex", keyText: dimKey(q), params: q, errs: s4Dim,
         specs: [
-          { why: "outer", tag: "vector_component_slip", trace: "Kept the dimensions of the first matrix.", recipe: "stop-early" },
-          { why: "inner", tag: "vector_component_slip", trace: "Used the matching inner dimension twice.", recipe: "wrong-base" },
-          { why: "second", tag: "vector_component_slip", trace: "Kept the dimensions of the second matrix.", recipe: "read-input" },
-          { why: "flip", tag: "vector_component_slip", trace: "Reversed the rows and columns.", recipe: "wrong-side" }
+          { why: "outer", tag: "vector_component_slip", trace: "This is the size of $A$. The number of columns comes from $B$.", recipe: "stop-early" },
+          { why: "inner", tag: "vector_component_slip", trace: `This uses the inside number, ${q.n}, twice. The outside numbers give the size.`, recipe: "wrong-base" },
+          { why: "second", tag: "vector_component_slip", trace: "This is the size of $B$. The number of rows comes from $A$.", recipe: "read-input" },
+          { why: "flip", tag: "vector_component_slip", trace: "This switches the rows and the columns. The rows come from $A$, and the columns come from $B$.", recipe: "wrong-side" }
         ],
         stem: `Matrix $A$ has ${q.m} rows and ${q.n} columns, and matrix $B$ has ${q.n} rows and ${q.p} columns. Which of the following is the dimension, in rows $\\times$ columns, of the product $AB$?`,
-        solution: [{ latex: dimKey(q), annotation: `The inner dimensions (${q.n} and ${q.n}) match and drop out; the product keeps the rows of $A$ and the columns of $B$.` }],
-        hints: ["The product has the number of rows of $A$ and the number of columns of $B$."]
+        solution: [
+              { latex: `(${q.m} \\times ${q.n})(${q.n} \\times ${q.p})`, annotation: "Write the sizes side by side." },
+              { latex: `${dimKey(q)}`, annotation: `The two inside numbers, ${q.n} and ${q.n}, match, so the product exists. The outside numbers give its size.` }
+            ],
+        hints: ["The product has the number of rows of $A$ and the number of columns of $B$.", `Write the sizes side by side: $(${q.m} \\times ${q.n})(${q.n} \\times ${q.p})$. Which numbers match and drop out?`]
       });
     }, { m: 2, n: 3, p: 4 });
   },

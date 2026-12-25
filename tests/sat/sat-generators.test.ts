@@ -1,8 +1,9 @@
 /** S1b: the 23 Unit 0–3 generators: schema, determinism, independent verify(), drill rules and choice quality. */
 import { describe, expect, it } from "vitest";
-import type { Surface } from "@vdm/contracts";
+import type { ProblemObject, Surface } from "@vdm/contracts";
 import { SATGridVal } from "../../courses/sat-math/sat-grid-val.ts";
 import { SAT_SKILLS } from "../../courses/sat-math/curriculum.ts";
+import { FULL_VARIANT, HARD_VARIANT, STRATEGY_VARIANT, TEST_VARIANT, fullSeed, hardSeed, ownUnitSeed } from "../../courses/sat-math/generators/index.ts";
 import { WATCHOUT_LABELS } from "../../courses/sat-math/watchouts.ts";
 import { config, UNIT_CHECK_DIST } from "../../courses/sat-math/config.ts";
 import { engine, scorer, IMPLEMENTED_SKILLS, generateSkill, verifyItem } from "../../courses/sat-math/engine.ts";
@@ -11,6 +12,9 @@ const SURFACES: Surface[] = ["study", "drill", "exam", "print", "sprint"];
 const SKILLS = SAT_SKILLS.filter((s) => IMPLEMENTED_SKILLS.has(s.id));
 const SEEDS = Array.from({ length: 100 }, (_, i) => 1000 + i * 7919);
 const tags = new Set(Object.keys(WATCHOUT_LABELS));
+/** Wrong choices with no known mistake tag, or with no feedback sentence. */
+const untagged = (p: ProblemObject): string[] =>
+  (p.choices ?? []).filter((c) => !c.isCorrect && (!tags.has(c.misconceptionTag ?? "") || !c.feedback?.trim())).map((c) => `${c.label} [${c.misconceptionTag}] ${c.feedback}`);
 
 describe("coverage", () => {
   it("implements all 56 skills", () => {
@@ -22,10 +26,21 @@ describe("coverage", () => {
 
 for (const skill of SKILLS) {
   describe(skill.id, () => {
+    it("names the mistake behind every wrong choice on test-only questions too", () => {
+      for (let i = 1; i <= 100; i++) {
+        const seed = i * 65536;
+        for (const [variant, s] of [[HARD_VARIANT, hardSeed(seed)], [TEST_VARIANT, seed], [FULL_VARIANT, fullSeed(seed)], [STRATEGY_VARIANT, ownUnitSeed(seed)]] as const) {
+          const p = generateSkill(skill.id, s, { surface: "study", variant });
+          expect(untagged(p), `${skill.id} ${variant} seed ${s} (${p.variant})`).toEqual([]);
+        }
+      }
+    });
+
     it("passes the schema, verify() and quality rules on 100 seeds × every surface", () => {
       for (const seed of SEEDS) {
         for (const surface of SURFACES) {
-          const p = generateSkill(skill.id, seed, { surface });
+          // Pacing questions appear on the exam surface only in their own unit check; elsewhere U0.S3 stands in.
+          const p = generateSkill(skill.id, skill.id === "U0.S1" && surface === "exam" ? ownUnitSeed(seed) : seed, { surface });
           const where = `${skill.id} seed ${seed} ${surface} (${p.variant})`;
           expect(verifyItem(p), `verify ${where}\n${p.promptText}`).toBe(true);
           expect(p.skillId).toBe(skill.id);
@@ -40,7 +55,7 @@ for (const skill of SKILLS) {
           expect(p.hints.length, where).toBeGreaterThan(0);
           expect(p.steps.length, where).toBeGreaterThan(0);
           for (const m of p.misconceptions) expect(tags.has(m.tag), `${where} tag ${m.tag}`).toBe(true);
-          for (const c of p.choices ?? []) if (c.misconceptionTag) expect(tags.has(c.misconceptionTag), `${where} tag ${c.misconceptionTag}`).toBe(true);
+          expect(untagged(p), where).toEqual([]);
           if (p.itemType === "sat_spr") {
             // The key fits the Bluebook box, scores itself, and no listed trap entry is accidentally right.
             expect(SATGridVal.isValid(p.answer.canonical), `${where} box ${p.answer.canonical}`).toBe(true);
@@ -118,7 +133,7 @@ describe("all 18 assessments", () => {
   const FORMS = ["A", "B"] as const;
   const domainOf = (id: string) => SAT_SKILLS.find((s) => s.id === id)!.domain;
 
-  it("the config declares 18 assessments", () => expect(config.assessments).toHaveLength(18));
+  it("the config declares 17 assessments", () => expect(config.assessments).toHaveLength(17));
 
   for (const a of config.assessments) {
     it(`${a.id}: deterministic, forms differ, every item verifies, no neighbouring duplicates`, () => {
@@ -168,7 +183,26 @@ describe("all 18 assessments", () => {
     }
   });
 
-  for (const id of ["MOCK1", "MOCK2", "FINAL"]) {
+  it("MOD1A has a real module's mix: 16 multiple choice and 6 typed", () => {
+    for (const form of FORMS) for (const seed of [3, 11, 29, 57]) {
+      const items = engine.generateAssessment(byId.MOD1A!, form, seed, "exam").items;
+      expect(items.filter((i) => i.problem.itemType === "sat_spr")).toHaveLength(6);
+      expect(items.filter((i) => i.problem.itemType === "choice")).toHaveLength(16);
+    }
+  });
+
+  it("puts the similar-solids answer in every place about equally often", () => {
+    const places = [0, 0, 0, 0];
+    for (let seed = 1; seed <= 6000; seed++) {
+      const p = generateSkill("U9.S4", seed, { surface: "study" });
+      if (p.variant === "math-similar") places[p.choices!.findIndex((c) => c.isCorrect)]!++;
+    }
+    const total = places.reduce((a, b) => a + b, 0);
+    expect(total).toBeGreaterThan(100);
+    for (const n of places) expect(n / total).toBeGreaterThan(0.15);
+  });
+
+  for (const id of ["MOCK1", "MOCK2"]) {
     it(`${id}: 3 pools of 22 (M1, M2E, M2H) with the 15/15/7/7 domain mix and 33 MCQ / 11 SPR on every route`, () => {
       const g = engine.generateAssessment(byId[id]!, "A", 5, "exam");
       expect(g.items).toHaveLength(66);
@@ -193,9 +227,9 @@ describe("all 18 assessments", () => {
     });
   }
 
-  it("DIAG: 12 + 12 on either route, never META, routes at 7 of 12", () => {
+  it("DIAG: 12 then 16 on either route, never META, routes at 7 of 12", () => {
     const g = engine.generateAssessment(byId.DIAG!, "A", 9, "exam");
-    expect([g.items.filter((i) => i.sectionId === "S1").length, g.items.filter((i) => i.sectionId === "S2E").length, g.items.filter((i) => i.sectionId === "S2H").length]).toEqual([12, 12, 12]);
+    expect([g.items.filter((i) => i.sectionId === "S1").length, g.items.filter((i) => i.sectionId === "S2E").length, g.items.filter((i) => i.sectionId === "S2H").length]).toEqual([12, 16, 16]);
     for (const i of g.items) expect(domainOf(i.problem.skillId)).not.toBe("META");
     const out = (ok: boolean) => ({ assessmentId: "DIAG", completedSectionId: "S1", correct: ok ? 7 : 6, total: 12, outcomes: [] });
     expect(scorer.routeNextSection!(out(true))).toBe("S2H");

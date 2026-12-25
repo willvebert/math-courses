@@ -4,6 +4,22 @@
  * while preserving exact PRNG call order for 100% golden-seed parity.
  */
 
+import { LITERAL_FAMILIES } from "./literal-bank.js";
+import {
+  BOUNDARY_SETTINGS,
+  CHANGE_PAIRS,
+  CHANGE_SETTINGS,
+  DISCOUNT_SETTINGS,
+  MARKUP_SETTINGS,
+  MORE_RADICALS_HYP,
+  MORE_RADICALS_LEG,
+  MORE_TRIPLES_HYP,
+  MORE_TRIPLES_LEG,
+  MULTIPLIER_RATES,
+  SALE_CASES,
+  SALE_ITEMS
+} from "./variety-bank.js";
+
   const VERSION = "1.0.0";
 
   // =========================================================================
@@ -871,6 +887,20 @@
     return n < 0 ? `(${n})` : String(n);
   }
 
+  /** Variable term with an unwritten 1: x, -x, 3x. */
+  function fmtTerm(n, v = "x") {
+    return n === 1 ? v : n === -1 ? `-${v}` : `${n}${v}`;
+  }
+
+  /** Coefficient times a substituted value: 3(-2), -(5), and just 5 when the coefficient is 1. */
+  function fmtSubstituted(n, value) {
+    return n === 1 ? String(value) : n === -1 ? `-(${value})` : `${n}(${value})`;
+  }
+
+  function fmtOrdinal(n) {
+    return n === 2 ? "2nd" : n === 3 ? "3rd" : `${n}th`;
+  }
+
   function fmtLinearLatex(a, b, v = "x") {
     const e = new LinearExpr(a === 0 ? new Map() : new Map([[v, Fraction.from(a)]]), Fraction.from(b));
     return e.toLatex();
@@ -879,6 +909,181 @@
   function fmtLinearCanon(a, b, v = "x") {
     const e = new LinearExpr(a === 0 ? new Map() : new Map([[v, Fraction.from(a)]]), Fraction.from(b));
     return e.toCanonical();
+  }
+
+  /** `+ 3` or `- 3`, for continuing a sum. */
+  function signed(n) {
+    return n < 0 ? `- ${-n}` : `+ ${n}`;
+  }
+
+  // ---- Worked-solution helpers: each one shows the arithmetic with the question's own numbers. ----
+
+  /** Undoes a constant that is added to one side of an equation. */
+  function undo(b) {
+    return b > 0 ? `Subtract ${b} from both sides.` : `Add ${-b} to both sides.`;
+  }
+
+  /** `\frac{n}{d}`, followed by its reduced form when that is different. */
+  function fracChain(n, d) {
+    const raw = `\\frac{${n}}{${d}}`;
+    const reduced = new Fraction(n, d).toLatex();
+    return raw === reduced ? raw : `${raw} = ${reduced}`;
+  }
+
+  /** The step that turns \frac{n}{d} into its final form, or nothing when it is already there. */
+  function reduceSteps(n, d) {
+    const ans = new Fraction(n, d).toLatex();
+    if (ans === `\\frac{${n}}{${d}}`) return [];
+    if (n === 0) return [{ latex: `\\frac{0}{${d}} = 0`, annotation: `0 divided by ${d} is 0.` }];
+    const g = gcd(n, d);
+    return g === 1
+      ? [{ latex: `\\frac{${n}}{${d}} = ${ans}`, annotation: "The fraction is in lowest terms. Write the negative sign in front." }]
+      : [{ latex: `\\frac{${n} \\div ${g}}{${d} \\div ${g}} = ${ans}`, annotation: `Reduce to lowest terms. Divide the top and bottom by their GCF, ${g}.` }];
+  }
+
+  /** Solves ax + b = cx + d one move at a time. */
+  function solveLinearSteps(a, b, c, d) {
+    const k = a - c;
+    const steps = [];
+    if (c !== 0) steps.push({ latex: `${fmtLinearLatex(k, b)} = ${d}`, annotation: `Collect x-terms on the left. ${c > 0 ? `Subtract ${fmtTerm(c)} from` : `Add ${fmtTerm(-c)} to`} both sides.` });
+    if (b !== 0) steps.push({ latex: `${fmtTerm(k)} = ${d} ${signed(-b)} = ${d - b}`, annotation: undo(b) });
+    if (k !== 1) steps.push({ latex: `x = ${fracChain(d - b, k)}`, annotation: `Divide both sides by ${k}${(d - b) % k === 0 ? "" : " and reduce"}.` });
+    return steps;
+  }
+
+  /** "2x + 3x = 5x", or the same for plain numbers. */
+  function sumText(list, v = "") {
+    const term = (n) => (v ? fmtTerm(n, v) : String(n));
+    return `${list.map((n, i) => (i === 0 ? term(n) : n < 0 ? `- ${term(-n)}` : `+ ${term(n)}`)).join(" ")} = ${term(list.reduce((s, n) => s + n, 0))}`;
+  }
+
+  /** `(3)` or `(-3)`, for a product written with parentheses. */
+  function fmtFactor(n) {
+    return `(${n})`;
+  }
+
+  function factorsOf(n) {
+    return Array.from({ length: n }, (_, i) => i + 1).filter((k) => n % k === 0);
+  }
+
+  /** The part of a times-table fact to do first: 10, or 5. */
+  function easyPart(n) {
+    return n > 10 ? 10 : 5;
+  }
+
+  function multiplicationSteps(a, b) {
+    const [group, count] = b > 5 || a <= 5 ? [a, b] : [b, a];
+    const prod = a * b;
+    const first = { latex: `${a} \\times ${b}`, annotation: `Multiply ${a} and ${b}. This means ${count} groups of ${group}.` };
+    if (count <= 5) {
+      return [first, { latex: `${Array(count).fill(group).join(" + ")} = ${prod}`, annotation: "Add the groups." }, { latex: `${prod}`, annotation: `Exact product is ${prod}.` }];
+    }
+    const easy = easyPart(count);
+    return [
+      first,
+      { latex: `${group} \\cdot ${easy} = ${group * easy},\\quad ${group} \\cdot ${count - easy} = ${group * (count - easy)}`, annotation: `Split ${count} into ${easy} + ${count - easy}, and multiply each part.` },
+      { latex: `${group * easy} + ${group * (count - easy)} = ${prod}`, annotation: `Add the parts. Exact product is ${prod}.` }
+    ];
+  }
+
+  function factorTreeSteps(n, finalLatex) {
+    const steps = [];
+    const found = [];
+    let left = n;
+    while (!isPrime(left)) {
+      const p = [2, 3, 5, 7, 11].find((q) => left % q === 0);
+      found.push(p);
+      steps.push({ latex: `${n} = ${[...found, left / p].join(" \\cdot ")}`, annotation: `Pull out prime factor ${p}: ${left} ÷ ${p} = ${left / p}.` });
+      left /= p;
+    }
+    steps.push({ latex: `${n} = ${finalLatex}`, annotation: new Set([...found, left]).size === found.length + 1 ? "Every factor is prime now, so this is finished." : "Every factor is prime now. Combine repeated prime factors with exponents." });
+    return steps;
+  }
+
+  function signRule(a, b, name) {
+    if (a > 0 && b > 0) return `Both numbers are positive, so the ${name} is positive.`;
+    if (a < 0 && b < 0) return `Both numbers are negative, so the ${name} is positive.`;
+    return `One number is negative and one is positive, so the ${name} is negative.`;
+  }
+
+  /** Multiplies out (-base)^n two factors at a time. */
+  function powerSteps(base, n) {
+    const sq = base * base;
+    const rule = n % 2 === 0 ? "Even power of a negative base is positive." : "Odd power of a negative base is negative.";
+    if (n === 2) return [{ latex: `(-${base})(-${base}) = ${sq}`, annotation: rule }];
+    return [
+      { latex: `(-${base})(-${base}) = ${sq}`, annotation: "Multiply the first two factors. A negative times a negative is positive." },
+      n === 3
+        ? { latex: `${sq}(-${base}) = ${-sq * base}`, annotation: `Multiply by the third factor. ${rule}` }
+        : { latex: `${sq} \\cdot ${sq} = ${sq * sq}`, annotation: `The last two factors also make ${sq}. ${rule}` }
+    ];
+  }
+
+  /** Multiplies two fractions: the sign, then cross-canceling, then tops and bottoms. */
+  function fractionProductSteps(f1, f2) {
+    const neg = f1.n < 0 !== f2.n < 0;
+    const s = neg ? "-" : "";
+    const [n1, d1, n2, d2] = [Math.abs(f1.n), f1.d, Math.abs(f2.n), f2.d];
+    const [g1, g2] = [gcd(n1, d2), gcd(n2, d1)];
+    const group = (a, b, c, d) => (neg ? `-\\left(\\frac{${a}}{${b}} \\cdot \\frac{${c}}{${d}}\\right)` : `\\frac{${a}}{${b}} \\cdot \\frac{${c}}{${d}}`);
+    const steps = [];
+    if (f1.n < 0 || f2.n < 0) steps.push({ latex: group(n1, d1, n2, d2), annotation: neg ? "Decide the sign first. One fraction is negative, so the answer is negative." : "Decide the sign first. Both fractions are negative, so the answer is positive." });
+    const cancels = [
+      ...(g1 > 1 ? [`Divide ${n1} and ${d2} by ${g1}.`] : []),
+      ...(g2 > 1 ? [`Divide ${n2} and ${d1} by ${g2}.`] : [])
+    ];
+    const [a, b, c, d] = [n1 / g1, d1 / g2, n2 / g2, d2 / g1];
+    if (cancels.length) steps.push({ latex: group(a, b, c, d), annotation: `Cross-cancel any shared factors between top and bottom. ${cancels.join(" ")}` });
+    steps.push({ latex: `${s}\\frac{${a} \\cdot ${c}}{${b} \\cdot ${d}} = ${new Fraction((neg ? -1 : 1) * a * c, b * d).toLatex()}`, annotation: `Multiply ${cancels.length ? "remaining " : ""}numerators and denominators.` });
+    return steps;
+  }
+
+  /** Combines the two fractions on top of a complex fraction. */
+  function numeratorSteps(a, b, isSub) {
+    const L = lcm(a.d, b.d);
+    const [x, y] = [a.n * (L / a.d), b.n * (L / b.d)];
+    const op = isSub ? "-" : "+";
+    const total = isSub ? x - y : x + y;
+    return [
+      { latex: `${a.toLatex()} = \\frac{${x}}{${L}},\\quad ${b.toLatex()} = \\frac{${y}}{${L}}`.replace(/\\frac\{(\d+)\}\{(\d+)\} = \\frac\{\1\}\{\2\}(?:,\\quad )?/, "").replace(/,\\quad $/, ""), annotation: `Work on the numerator. The LCD of ${a.d} and ${b.d} is ${L}, so write both fractions with denominator ${L}.` },
+      { latex: `\\frac{${x}}{${L}} ${op} \\frac{${y}}{${L}} = \\frac{${x} ${op} ${y}}{${L}} = \\frac{${total}}{${L}}`, annotation: "Combine the numerator into a single fraction." },
+      ...reduceSteps(total, L)
+    ];
+  }
+
+  function decimalToFractionSteps(bm, neg) {
+    const places = bm.dec.length - 2;
+    const bottom = 10 ** places;
+    const top = (bm.f.n * bottom) / bm.f.d;
+    const s = neg ? "-" : "";
+    return [
+      { latex: `${s}${bm.dec} = ${s}\\frac{${top}}{${bottom}}`, annotation: `Read the place value. The last digit is in the ${["tenths", "hundredths", "thousandths"][places - 1]} place, so write ${top} over ${bottom}.` },
+      { latex: `${s}\\frac{${top} \\div ${bottom / bm.f.d}}{${bottom} \\div ${bottom / bm.f.d}} = ${s}${bm.f.toLatex()}`, annotation: `Divide the top and bottom by their GCF, ${bottom / bm.f.d}. This is a benchmark fraction worth remembering.` }
+    ];
+  }
+
+  function decimalSumSteps(a, b, equation) {
+    const size = (f) => Math.abs(f.n / f.d);
+    const [x, y] = [size(a), size(b)];
+    const align = { latex: `${a.n < 0 ? "-" : ""}${x.toFixed(2)} ${b.n < 0 ? "-" : "+"} ${y.toFixed(2)}`, annotation: "Align decimal places. Write both numbers with two decimal places." };
+    if (a.n < 0 === b.n < 0) {
+      const done = a.n < 0 ? "Both numbers are negative, so the answer is negative." : "Both numbers are positive, so the answer is positive.";
+      return [align, { latex: `${x.toFixed(2)} + ${y.toFixed(2)} = ${(x + y).toFixed(2)}`, annotation: "Apply signed-number rules. The signs are the same, so add the sizes." }, { latex: equation, annotation: done }];
+    }
+    const [big, small] = [Math.max(x, y), Math.min(x, y)];
+    const sign = x === y ? "The two numbers are opposites, so the answer is 0." : `The number with the larger size is ${(x > y ? a.n : b.n) < 0 ? "negative, so the answer is negative" : "positive, so the answer is positive"}.`;
+    return [align, { latex: `${big.toFixed(2)} - ${small.toFixed(2)} = ${(big - small).toFixed(2)}`, annotation: "Apply signed-number rules. The signs are different, so subtract the smaller size from the larger size." }, { latex: equation, annotation: sign }];
+  }
+
+  /** What a boundary phrase says about the limit and the numbers beside it. */
+  function boundarySteps(sc, ansLatex) {
+    const more = sc.op[0] === ">";
+    const included = sc.op.length === 2;
+    return [
+      { annotation: `Decide which values work. "${sc.phrase} ${sc.limit}" allows numbers ${more ? "greater" : "less"} than ${sc.limit}, such as ${sc.limit + (more ? 1 : -1)}. It does not allow ${sc.limit + (more ? -1 : 1)}.` },
+      { annotation: `Decide whether ${sc.limit} itself works. ${included ? `It does, so the symbol includes "or equal to".` : `It does not, so the symbol has no "or equal to".`}` },
+      { latex: ansLatex, annotation: `"${sc.phrase} ${sc.limit}" translates directly to ${sc.v} ${sc.op} ${sc.limit}.` }
+    ];
   }
 
   function buildChoices(rng, correctObj, distractorObjs) {
@@ -917,8 +1122,10 @@
   function cleanPlainMath(str) {
     if (typeof str !== "string" || !str) return "";
     let out = str
-      .replace(/^Hint 1 \(First Move\):/, "Hint 1:")
-      .replace(/^Hint 2 \(Halfway Checkpoint\):/, "Hint 2:")
+      // The app prints its own "Hint 1:" label, so the stored prefix is dropped here.
+      .replace(/^Hint \d \([^)]*\):\s*/, "")
+      // A fraction in front of a letter or group needs its own parentheses once it is written inline: (1/3)x.
+      .replace(/\\frac\{(\d+)\}\{(\d+)\}(?=[a-zA-Z(]|\\left\()/g, "($1/$2)")
       .replace(/\\text\{([^{}]*)\}/g, "$1")
       .replace(/\\left\(/g, "(")
       .replace(/\\right\)/g, ")")
@@ -991,6 +1198,8 @@
       misconceptions: (spec.misconceptions || []).map((m) => ({ ...m, feedback: cleanPlainMath(m.feedback) })),
       choices: choices ? choices.map((c) => ({ ...c, feedback: cleanPlainMath(c.feedback) })) : null,
       wordScaffold: spec.wordScaffold || null,
+      phoneDistractors: spec.phoneDistractors || null,
+      phoneLabel: spec.phoneLabel || null,
       proofCheck: spec.proofCheck || null,
       brokenIndex: spec.brokenIndex !== undefined ? spec.brokenIndex : null,
       readinessDomain: meta.readinessDomain
@@ -1002,6 +1211,15 @@
   // =========================================================================
 
   const GENERATORS = {};
+
+  /**
+   * A random stream of its own for skills with extra questions, so drawing one never disturbs the numbers behind an
+   * original question. Returns null when the original should be kept.
+   */
+  function extraQuestions(skillId, seed, share) {
+    const more = createRng(hashSeed(`more:${skillId}:${seed}`));
+    return more.next() < share ? more : null;
+  }
 
   // ---- UNIT 0: Fluency Skill Check ----
 
@@ -1022,10 +1240,18 @@
           `Hint 1 (First Move): Ask yourself: ${a} times what number equals ${prod}?`,
           `Hint 2 (Halfway Checkpoint): Since ${a} \\cdot ${b} = ${prod}, the quotient is ${b}.`
         ],
-        steps: [
-          { latex: `${prod} \\div ${a}`, annotation: `Find the missing factor that multiplies with ${a} to give ${prod}.` },
-          { latex: `${b}`, annotation: `Because ${a} \\cdot ${b} = ${prod}, we get ${b}.` }
-        ],
+        steps: b <= 5
+          ? [
+              { latex: `${prod} \\div ${a}`, annotation: `Find the missing factor that multiplies with ${a} to give ${prod}.` },
+              { annotation: `Count by ${a} until you reach ${prod}: ${Array.from({ length: b }, (_, i) => a * (i + 1)).join(", ")}. That is ${b} numbers.` },
+              { latex: `${b}`, annotation: `Because ${a} \\cdot ${b} = ${prod}, we get ${b}.` }
+            ]
+          : [
+              { latex: `${prod} \\div ${a}`, annotation: `Find the missing factor that multiplies with ${a} to give ${prod}.` },
+              { latex: `${a} \\cdot ${easyPart(b)} = ${a * easyPart(b)}`, annotation: "Start with a fact that is easy to remember." },
+              { latex: `${prod} - ${a * easyPart(b)} = ${a * (b - easyPart(b))}`, annotation: `Subtract to see what is left. That is ${b - easyPart(b)} more ${b - easyPart(b) === 1 ? "group" : "groups"} of ${a}.` },
+              { latex: `${b}`, annotation: `Add the groups: ${easyPart(b)} + ${b - easyPart(b)} = ${b}. Because ${a} \\cdot ${b} = ${prod}, we get ${b}.` }
+            ],
         misconceptions: [
           { tag: "operation_swap", match: String(prod - a), feedback: "This is division, not subtraction." },
           { tag: "fact_cluster_miss", match: String(b + 1), feedback: `Check your multiplication fact: ${a} × ${b + 1} = ${a * (b + 1)}, not ${prod}.` },
@@ -1042,10 +1268,7 @@
         `Hint 1 (First Move): Break one factor into an easier pair (for example, ${a} \\times ${b} = ${a} \\times ${b - 1} + ${a}).`,
         `Hint 2 (Halfway Checkpoint): ${a} \\times ${b - 1} = ${a * (b - 1)}; add one more ${a}.`
       ],
-      steps: [
-        { latex: `${a} \\times ${b}`, annotation: `Multiply ${a} and ${b}.` },
-        { latex: `${prod}`, annotation: `Exact product is ${prod}.` }
-      ],
+      steps: multiplicationSteps(a, b),
       misconceptions: [
         { tag: "operation_swap", match: String(a + b), feedback: "Multiply the two numbers instead of adding them." },
         { tag: "fact_cluster_miss", match: String(prod + a), feedback: `Off by one group of ${a}: ${a} × ${b} = ${prod}.` },
@@ -1078,7 +1301,9 @@
         `Hint 2 (Halfway Checkpoint): The digit sum of ${n} is ${digitSum} (${digitSum % 3 === 0 ? "divisible by 3" : "not divisible by 3"}).`
       ],
       steps: [
-        { latex: `${n}`, annotation: `Last digit is ${n % 10}; digit sum is ${digitSum}.` },
+        { latex: `${n}`, annotation: `Look at the last digit, ${n % 10}. ${n % 2 === 0 ? "It is even, so 2 divides" : "It is odd, so 2 does not divide"} ${n}. ${n % 5 === 0 ? `It is ${n % 10}, so 5 divides ${n}` : `It is not 0 or 5, so 5 does not divide ${n}`}. ${n % 10 === 0 ? `It is 0, so 10 divides ${n}` : `It is not 0, so 10 does not divide ${n}`}.` },
+        { latex: `${String(n).split("").join(" + ")} = ${digitSum}`, annotation: "Add the digits to test 3 and 9." },
+        { annotation: `${digitSum % 3 === 0 ? `3 divides ${digitSum} (${digitSum} ÷ 3 = ${digitSum / 3}), so 3 divides ${n}` : `3 does not divide ${digitSum}, so 3 does not divide ${n}`}. ${digitSum % 9 === 0 ? `9 divides ${digitSum} (${digitSum} ÷ 9 = ${digitSum / 9}), so 9 divides ${n}` : `9 does not divide ${digitSum}, so 9 does not divide ${n}`}.` },
         { latex: ansLatex, annotation: divisors.length ? `${n} is divisible by ${divisors.join(", ")}.` : `None of {2, 3, 5, 9, 10} divide ${n}.` }
       ],
       misconceptions: [
@@ -1128,10 +1353,7 @@
         `Hint 1 (First Move): Start by dividing ${chosen.n} by its smallest prime factor, ${firstP}.`,
         `Hint 2 (Halfway Checkpoint): ${chosen.n} = ${firstP} \\cdot ${chosen.n / firstP}. Keep splitting every composite factor until only primes remain.`
       ],
-      steps: [
-        { latex: `${chosen.n} = ${firstP} \\cdot ${chosen.n / firstP}`, annotation: `Pull out prime factor ${firstP}.` },
-        { latex: `${chosen.n} = ${latex}`, annotation: "Combine repeated prime factors with exponents." }
-      ],
+      steps: factorTreeSteps(chosen.n, latex),
       misconceptions: [
         { tag: "composite_leaf_unsplit", match: `${firstP} * ${chosen.n / firstP}`, feedback: "Keep splitting composite factors until every base is prime." }
       ]
@@ -1178,10 +1400,19 @@
           ? `Hint 2 (Halfway Checkpoint): Both ${pair.a} and ${pair.b} divide cleanly by ${pair.g}, leaving coprime quotients ${pair.a / pair.g} and ${pair.b / pair.g}.`
           : `Hint 2 (Halfway Checkpoint): Use \\text{LCM}(a,b) = \\frac{a \\cdot b}{\\text{GCF}(a,b)} = \\frac{${pair.a} \\cdot ${pair.b}}{${pair.g}}.`
       ],
-      steps: [
-        { latex: `${pair.a} = ${pair.g} \\cdot ${pair.a / pair.g},\\; ${pair.b} = ${pair.g} \\cdot ${pair.b / pair.g}`, annotation: `Factor out the greatest common factor ${pair.g}.` },
-        { latex: `${ans}`, annotation: wantGcf ? `GCF is ${pair.g}.` : `LCM = ${pair.g} · ${pair.a / pair.g} · ${pair.b / pair.g} = ${pair.L}.` }
-      ],
+      steps: wantGcf
+        ? [
+            { annotation: `List the factors of ${pair.a}: ${factorsOf(pair.a).join(", ")}.` },
+            { annotation: `List the factors of ${pair.b}: ${factorsOf(pair.b).join(", ")}.` },
+            { latex: `${pair.a} = ${pair.g} \\cdot ${pair.a / pair.g},\\; ${pair.b} = ${pair.g} \\cdot ${pair.b / pair.g}`, annotation: `The numbers on both lists are ${factorsOf(pair.g).join(", ")}. The greatest is ${pair.g}.` },
+            { latex: `${ans}`, annotation: `GCF is ${pair.g}.` }
+          ]
+        : [
+            { latex: `${pair.a} = ${pair.g} \\cdot ${pair.a / pair.g},\\; ${pair.b} = ${pair.g} \\cdot ${pair.b / pair.g}`, annotation: `Factor out the greatest common factor ${pair.g}.` },
+            { latex: `${pair.g} \\cdot ${pair.a / pair.g} \\cdot ${pair.b / pair.g} = ${pair.a} \\cdot ${pair.b / pair.g} = ${pair.L}`, annotation: "Multiply the common factor by both of the factors that are left." },
+            { latex: `${pair.L} \\div ${pair.a} = ${pair.b / pair.g},\\; ${pair.L} \\div ${pair.b} = ${pair.a / pair.g}`, annotation: `Check that both numbers divide into ${pair.L} evenly.` },
+            { latex: `${ans}`, annotation: `LCM is ${pair.L}.` }
+          ],
       misconceptions: [
         {
           tag: "gcf_lcm_inversion",
@@ -1270,7 +1501,8 @@
         ],
         steps: [
           { latex: `-${a} - ${b} = -${a} + (-${b})`, annotation: "Rewrite subtraction as adding a negative." },
-          { latex: `${ans}`, annotation: "Combine two negative vectors moving further left." }
+          { latex: `${a} + ${b} = ${a + b}`, annotation: "Both numbers are negative vectors that point left on the number line, so add their lengths." },
+          { latex: `-${a} + (-${b}) = ${ans}`, annotation: "Keep the negative sign, because both moves go left." }
         ],
         misconceptions: [
           { tag: "double_neg_add_trap", match: String(a + b), feedback: "Two negatives make a positive only when multiplying/dividing, not when adding two negatives!" },
@@ -1293,7 +1525,8 @@
         ],
         steps: [
           { latex: `${a} - (-${b}) = ${a} + ${b}`, annotation: "Subtracting a negative is equivalent to adding its opposite." },
-          { latex: `${ans}`, annotation: `Sum is ${ans}.` }
+          ...(a < 0 && ans !== 0 ? [{ latex: `${Math.max(-a, b)} - ${Math.min(-a, b)} = ${Math.abs(ans)}`, annotation: `The signs are different, so subtract the smaller size from the larger size. ${ans > 0 ? `${b} is larger and positive, so the sum is positive.` : `${-a} is larger and has the negative sign, so the sum is negative.`}` }] : []),
+          { latex: `${a} + ${b} = ${ans}`, annotation: ans === 0 ? "Opposites add to 0." : `Sum is ${ans}.` }
         ],
         misconceptions: [
           { tag: "sub_neg_sign_miss", match: String(a - b), feedback: "Subtracting a negative adds the positive value: a - (-b) = a + b." }
@@ -1318,7 +1551,8 @@
       steps: [
         { latex: `${a} - ${b} + ${c} + ${d}`, annotation: `Rewrite -(-${d}) as + ${d}.` },
         { latex: `${a - b} + ${c} + ${d}`, annotation: `Compute ${a} - ${b} = ${a - b}.` },
-        { latex: `${ans}`, annotation: `Finish adding left to right to get ${ans}.` }
+        { latex: `${a - b + c} + ${d}`, annotation: `Compute ${a - b} + ${c} = ${a - b + c}.` },
+        { latex: `${a - b + c} + ${d} = ${ans}`, annotation: "Add the last two numbers." }
       ],
       misconceptions: [
         { tag: "sub_neg_sign_miss", match: String(a - b + c - d), feedback: `Remember that -(-${d}) becomes + ${d}, not - ${d}.` }
@@ -1346,6 +1580,7 @@
           `Hint 2 (Halfway Checkpoint): Since ${k} \\cdot 0 = 0, the quotient is 0.`
         ],
         steps: [
+          { latex: `${k} \\cdot 0 = 0`, annotation: `0 ÷ ${fmtSignedNum(k)} asks which number times ${k} gives 0. That number is 0.` },
           { latex: `0 \\div ${fmtSignedNum(k)} = 0`, annotation: "Zero in the numerator (with nonzero denominator) always equals 0." }
         ],
         misconceptions: [
@@ -1366,6 +1601,7 @@
           "Hint 2 (Halfway Checkpoint): No number multiplied by 0 gives a nonzero result, so division by 0 is Undefined."
         ],
         steps: [
+          { latex: `0 \\cdot n = 0 \\ne ${k}`, annotation: `${k} ÷ 0 asks which number n times 0 gives ${k}. Every number times 0 is 0, never ${k}, so no number works.` },
           { latex: `${fmtSignedNum(k)} \\div 0 = \\text{Undefined}`, annotation: "Division by zero is always undefined." }
         ],
         misconceptions: [
@@ -1388,7 +1624,8 @@
           `Hint 2 (Halfway Checkpoint): Magnitude is ${Math.abs(a)} \\cdot ${Math.abs(b)} = ${Math.abs(ans)}.`
         ],
         steps: [
-          { latex: `${fmtSignedNum(a)} \\cdot ${fmtSignedNum(b)} = ${ans}`, annotation: "Multiply magnitudes and apply the sign rule." }
+          { latex: `${Math.abs(a)} \\cdot ${Math.abs(b)} = ${Math.abs(ans)}`, annotation: "Multiply the magnitudes, without the signs." },
+          { latex: `${fmtSignedNum(a)} \\cdot ${fmtSignedNum(b)} = ${ans}`, annotation: `Apply the sign rule. ${signRule(a, b, "product")}` }
         ],
         misconceptions: [
           { tag: "sign_product_err", match: String(-ans), feedback: "Check the sign rule: same signs → positive, opposite signs → negative." }
@@ -1407,7 +1644,8 @@
         `Hint 2 (Halfway Checkpoint): |${dividend}| \\div |${a}| = ${Math.abs(b)}.`
       ],
       steps: [
-        { latex: `${dividend} \\div ${fmtSignedNum(a)} = ${b}`, annotation: "Divide magnitudes and apply the sign rule." }
+        { latex: `${Math.abs(dividend)} \\div ${Math.abs(a)} = ${Math.abs(b)}`, annotation: `Divide the magnitudes, without the signs. It works because ${Math.abs(a)} \\cdot ${Math.abs(b)} = ${Math.abs(dividend)}.` },
+        { latex: `${dividend} \\div ${fmtSignedNum(a)} = ${b}`, annotation: `Apply the sign rule. ${signRule(dividend, a, "quotient")}` }
       ],
       misconceptions: [
         { tag: "sign_product_err", match: String(-b), feedback: "Check the sign of your quotient." }
@@ -1418,7 +1656,9 @@
   GENERATORS["U1.S4"] = function (rng, seed, mode, variant) {
     const a = rng.int(2, 6);
     const n = rng.next() < 0.7 ? rng.pick([2, 4]) : 3;
-    const base = a > 4 && n === 4 ? rng.int(2, 3) : a;
+    const firstBase = a > 4 && n === 4 ? rng.int(2, 3) : a;
+    const more = n === 2 ? extraQuestions("U1.S4", seed, 0.6) : null;
+    const base = more ? more.int(7, 12) : firstBase;
     const kind = rng.pick(["neg_bare", "neg_paren", "neg_neg_paren"]);
     const mag = Math.pow(base, n);
     let promptLatex, ans, steps, misc;
@@ -1428,7 +1668,8 @@
       ans = -mag;
       steps = [
         { latex: `-${base}^{${n}} = -(${base}^{${n}})`, annotation: `Exponent ${n} applies only to ${base}, not the leading minus sign.` },
-        { latex: `-${mag}`, annotation: `Evaluate ${base}^${n} = ${mag}, then negate.` }
+        { latex: `${base}^{${n}} = ${Array(n).fill(base).join(" \\cdot ")} = ${mag}`, annotation: `Multiply ${n} factors of ${base}.` },
+        { latex: `-(${mag}) = -${mag}`, annotation: "Then apply the minus sign in front." }
       ];
       misc = [
         { tag: "neg_base_paren_trap", match: String(mag), feedback: `Without parentheses, -${base}^${n} means -(${base}^${n}) = -${mag}.` },
@@ -1438,20 +1679,21 @@
       promptLatex = `(-${base})^{${n}}`;
       ans = n % 2 === 0 ? mag : -mag;
       steps = [
-        { latex: `(-${base})^{${n}}`, annotation: `Parentheses include the minus sign in the base (-${base}).` },
-        { latex: `${ans}`, annotation: n % 2 === 0 ? "Even power of a negative base is positive." : "Odd power of a negative base is negative." }
+        { latex: `(-${base})^{${n}} = ${`(-${base})`.repeat(n)}`, annotation: `Parentheses include the minus sign in the base (-${base}), so write ${n} factors of -${base}.` },
+        ...powerSteps(base, n)
       ];
       misc = [
         { tag: "neg_base_paren_trap", match: String(-ans), feedback: n % 2 === 0 ? "An even power of a negative base inside parentheses is positive." : "An odd power of a negative base stays negative." },
-        { tag: "base_times_exponent", match: String(-base * n), feedback: `Raise -${base} to the ${n}th power by repeated multiplication.` }
+        { tag: "base_times_exponent", match: String(-base * n), feedback: `Raise -${base} to the ${fmtOrdinal(n)} power by repeated multiplication.` }
       ];
     } else {
       promptLatex = `-(-${base})^{${n}}`;
       const inner = n % 2 === 0 ? mag : -mag;
       ans = -inner;
       steps = [
-        { latex: `-(-${base})^{${n}} = -(${inner})`, annotation: `First evaluate (-${base})^${n} = ${inner}.` },
-        { latex: `${ans}`, annotation: "Then apply the outer negative sign." }
+        { latex: `(-${base})^{${n}} = ${`(-${base})`.repeat(n)}`, annotation: `Evaluate the power first. Write ${n} factors of -${base}.` },
+        ...powerSteps(base, n),
+        { latex: `-(-${base})^{${n}} = -(${inner}) = ${ans}`, annotation: "Then apply the outer negative sign." }
       ];
       misc = [
         { tag: "neg_base_paren_trap", match: String(inner), feedback: "Evaluate the power first, then apply the outer negative sign." }
@@ -1467,7 +1709,8 @@
         `Hint 2 (Halfway Checkpoint): ${base}^{${n}} = ${mag}; now apply the sign rule carefully.`
       ],
       steps,
-      misconceptions: misc
+      // For a base and exponent of 2, multiplying them gives the right size by luck.
+      misconceptions: misc.filter((m) => m.match !== String(ans))
     });
   };
 
@@ -1506,9 +1749,9 @@
           `Hint 2 (Halfway Checkpoint): The numerator equals ${tuple.a + tuple.b}. Divide by ${tuple.den} before adding ${tuple.c}.`
         ],
         steps: [
-          { latex: `\\frac{${tuple.a + tuple.b}}{${tuple.den}}${tailLatex}`, annotation: "Simplify the numerator grouped above the fraction bar." },
-          { latex: `${tuple.q}${tailLatex}`, annotation: `Divide: (${tuple.a + tuple.b}) ÷ (${tuple.den}) = ${tuple.q}.` },
-          { latex: `${tuple.ans}`, annotation: "Finish the addition/subtraction." }
+          { latex: `\\frac{${tuple.a + tuple.b}}{${tuple.den}}${tailLatex}`, annotation: `Simplify the numerator grouped above the fraction bar: ${numLatex} = ${tuple.a + tuple.b}.` },
+          { latex: `${tuple.q}${tailLatex}`, annotation: `Divide: ${tuple.a + tuple.b} ÷ ${fmtSignedNum(tuple.den)} = ${tuple.q}.` },
+          { latex: `${tuple.q}${tailLatex} = ${tuple.ans}`, annotation: `Finish by ${tuple.c > 0 ? "adding" : "subtracting"}.` }
         ],
         misconceptions: [
           { tag: "frac_bar_grouping_miss", match: String(tuple.a + Math.trunc(tuple.b / tuple.den) + tuple.c), feedback: "A fraction bar groups the entire numerator—combine the top before dividing." }
@@ -1544,7 +1787,8 @@
         steps: [
           { latex: `${tuple.c} - ${tuple.m}|${tuple.inner}|`, annotation: `Subtract inside the absolute value bars: ${tuple.x} - ${tuple.y} = ${tuple.inner}.` },
           { latex: `${tuple.c} - ${tuple.m}(${Math.abs(tuple.inner)})`, annotation: `Take the absolute value: |${tuple.inner}| = ${Math.abs(tuple.inner)}.` },
-          { latex: `${tuple.c} - ${tuple.m * Math.abs(tuple.inner)} = ${tuple.ans}`, annotation: "Multiply before subtracting." }
+          { latex: `${tuple.c} - ${tuple.m * Math.abs(tuple.inner)}`, annotation: `Multiply before subtracting: ${tuple.m} \\cdot ${Math.abs(tuple.inner)} = ${tuple.m * Math.abs(tuple.inner)}.` },
+          { latex: `${tuple.c} - ${tuple.m * Math.abs(tuple.inner)} = ${tuple.ans}`, annotation: "Subtract." }
         ],
         misconceptions: [
           { tag: "left_to_right_gems", match: String(tuple.leftToRight), feedback: `Do not subtract ${tuple.c} - ${tuple.m} first—multiplication happens before subtraction.` }
@@ -1579,9 +1823,10 @@
         `Hint 2 (Halfway Checkpoint): Square (${tuple.inner})^2 = ${tuple.inner * tuple.inner}, then multiply by ${tuple.b} before subtracting from ${tuple.a}.`
       ],
       steps: [
-        { latex: `${tuple.a} - ${tuple.b}(${tuple.inner})^2`, annotation: "Evaluate inside parentheses first." },
-        { latex: `${tuple.a} - ${tuple.b}(${tuple.inner * tuple.inner})`, annotation: `Square the result: (${tuple.inner})^2 = ${tuple.inner * tuple.inner}.` },
-        { latex: `${tuple.a} - ${tuple.b * tuple.inner * tuple.inner} = ${tuple.ans}`, annotation: "Multiply, then subtract." }
+        { latex: `${tuple.a} - ${tuple.b}(${tuple.inner})^2`, annotation: `Evaluate inside parentheses first: -${tuple.base} + ${tuple.d} = ${tuple.inner}.` },
+        { latex: `${tuple.a} - ${tuple.b}(${tuple.inner * tuple.inner})`, annotation: `Square the result: (${tuple.inner})(${tuple.inner}) = ${tuple.inner * tuple.inner}.` },
+        { latex: `${tuple.a} - ${tuple.b * tuple.inner * tuple.inner}`, annotation: `Multiply before subtracting: ${tuple.b} \\cdot ${tuple.inner * tuple.inner} = ${tuple.b * tuple.inner * tuple.inner}.` },
+        { latex: `${tuple.a} - ${tuple.b * tuple.inner * tuple.inner} = ${tuple.ans}`, annotation: "Subtract." }
       ],
       misconceptions: [
         { tag: "left_to_right_gems", match: String(tuple.ltr), feedback: `Do not subtract ${tuple.a} - ${tuple.b} before multiplying.` },
@@ -1619,8 +1864,9 @@
           `Hint 2 (Halfway Checkpoint): The numerator magnitude is ${whole * d + r} over ${d}${neg ? ", then attach the negative sign" : ""}.`
         ],
         steps: [
-          { latex: `${signStr}\\frac{${whole} \\cdot ${d} + ${r}}{${d}}`, annotation: "Multiply whole part by denominator and add numerator." },
-          { latex: ans.toLatex(), annotation: "Write as a reduced improper fraction." }
+          { latex: `${signStr}\\frac{${whole} \\cdot ${d} + ${r}}{${d}}`, annotation: "Multiply whole part by denominator and add numerator. Keep the same denominator." },
+          { latex: `${whole} \\cdot ${d} + ${r} = ${whole * d} + ${r} = ${whole * d + r}`, annotation: "Work out the new numerator." },
+          { latex: ans.toLatex(), annotation: neg ? "Write as a reduced improper fraction, and keep the negative sign in front." : "Write as a reduced improper fraction." }
         ],
         misconceptions: [
           { tag: "mixed_to_improper_err", match: new Fraction((whole * d - r) * (neg ? -1 : 1), d).toCanonical(), feedback: "Convert the magnitude first (whole × denom + numer), then apply the negative sign." }
@@ -1654,8 +1900,9 @@
         "Hint 2 (Halfway Checkpoint): Negative divided by negative is positive; a single negative belongs in front."
       ],
       steps: [
-        { latex: `\\frac{${rawN} \\div ${g}}{${rawD} \\div ${g}}`, annotation: `Divide top and bottom by GCF = ${g}.` },
-        { latex: ans.toLatex(), annotation: "Normalize the sign." }
+        { latex: `${Math.abs(rawN)} = ${g} \\cdot ${pair.n},\\; ${Math.abs(rawD)} = ${g} \\cdot ${pair.d}`, annotation: `Find the GCF of ${Math.abs(rawN)} and ${Math.abs(rawD)}. It is ${g}.` },
+        { latex: `\\frac{${rawN} \\div ${g}}{${rawD} \\div ${g}} = \\frac{${rawN / g}}{${rawD / g}}`, annotation: `Divide top and bottom by GCF = ${g}.` },
+        { latex: ans.toLatex(), annotation: signCase === "neg_neg" ? "Normalize the sign. A negative divided by a negative is positive." : "Normalize the sign. One negative makes the fraction negative, so write the minus sign in front." }
       ],
       misconceptions: [
         { tag: "double_neg_frac_err", match: ans.neg().toCanonical(), feedback: "Check the sign: negative divided by negative is positive." }
@@ -1689,8 +1936,9 @@
           `Hint 2 (Halfway Checkpoint): Combine numerators: ${k * d} ${opLatex} ${n} over ${d}.`
         ],
         steps: [
-          { latex: `\\frac{${k * d}}{${d}} ${opLatex} ${f2.toLatex()}`, annotation: `Convert ${k} to denominator ${d}.` },
-          { latex: ans.toLatex(), annotation: "Combine numerators and reduce." }
+          { latex: `${k} = \\frac{${k} \\cdot ${d}}{${d}} = \\frac{${k * d}}{${d}}`, annotation: `Convert ${k} to denominator ${d}.` },
+          { latex: `\\frac{${k * d}}{${d}} ${opLatex} ${f2.toLatex()} = \\frac{${k * d} ${opLatex} ${n}}{${d}} = \\frac{${isSub ? k * d - n : k * d + n}}{${d}}`, annotation: `${isSub ? "Subtract" : "Add"} the numerators and keep the denominator.` },
+          ...reduceSteps(isSub ? k * d - n : k * d + n, d)
         ],
         misconceptions: [
           { tag: "sign_combine_err", match: (isSub ? f1.add(f2) : f1.sub(f2)).toCanonical(), feedback: "Watch the sign when combining the numerators." }
@@ -1733,14 +1981,19 @@
       promptText: "Compute and write in lowest terms:",
       promptLatex: `${tuple.f1.toLatex()} ${op} ${tuple.f2.toLatex()}`,
       answer: { type: "fraction", canonical: tuple.ans.toCanonical(), latex: tuple.ans.toLatex(), variables: [], meta: {} },
-      hints: [
+      hints: tuple.d1 === tuple.d2 ? [
+        `Hint 1 (First Move): The denominators are already the same, so keep ${tuple.L} as the denominator.`,
+        `Hint 2 (Halfway Checkpoint): Combine the numerators over ${tuple.L}: ${s1} ${op} ${s2}.`
+      ] : [
         `Hint 1 (First Move): Find the LCD of ${tuple.d1} and ${tuple.d2}, which is ${tuple.L}.`,
         `Hint 2 (Halfway Checkpoint): Scale both fractions to denominator ${tuple.L}: \\frac{${s1}}{${tuple.L}} ${op} \\frac{${s2}}{${tuple.L}}.`
       ],
       steps: [
-        { latex: `\\frac{${s1}}{${tuple.L}} ${op} \\frac{${s2}}{${tuple.L}}`, annotation: `Scale both fractions to LCD = ${tuple.L}.` },
-        { latex: `\\frac{${tuple.isSub ? s1 - s2 : s1 + s2}}{${tuple.L}}`, annotation: "Combine the scaled numerators." },
-        { latex: tuple.ans.toLatex(), annotation: "Reduce to lowest terms." }
+        ...(tuple.d1 === tuple.d2 ? [{ annotation: `Compare the denominators. Both are ${tuple.d1}, so the fractions already have a common denominator and do not need scaling.` }] : [{ annotation: `Find the LCD. The smallest number that ${tuple.d1} and ${tuple.d2} both divide into is ${tuple.L}.` }]),
+        ...(tuple.d1 === tuple.L ? [] : [{ latex: `\\frac{${tuple.n1} \\cdot ${tuple.L / tuple.d1}}{${tuple.d1} \\cdot ${tuple.L / tuple.d1}} = \\frac{${s1}}{${tuple.L}}`, annotation: `Scale the first fraction to LCD = ${tuple.L}.` }]),
+        ...(tuple.d2 === tuple.L ? [] : [{ latex: `\\frac{${tuple.n2} \\cdot ${tuple.L / tuple.d2}}{${tuple.d2} \\cdot ${tuple.L / tuple.d2}} = \\frac{${s2}}{${tuple.L}}`, annotation: `Scale the second fraction to LCD = ${tuple.L}.` }]),
+        { latex: `\\frac{${s1}}{${tuple.L}} ${op} \\frac{${s2}}{${tuple.L}} = \\frac{${s1} ${op} ${s2}}{${tuple.L}} = \\frac{${tuple.isSub ? s1 - s2 : s1 + s2}}{${tuple.L}}`, annotation: `${tuple.isSub ? "Subtract" : "Add"} the ${tuple.d1 === tuple.d2 ? "" : "scaled "}numerators and keep the denominator.` },
+        ...reduceSteps(tuple.isSub ? s1 - s2 : s1 + s2, tuple.L)
       ],
       misconceptions: [
         { tag: "add_denominators_across", match: tuple.buggyAcross.toCanonical(), feedback: "Never add or subtract denominators straight across—find a common denominator first." },
@@ -1804,12 +2057,9 @@
       steps: isDiv
         ? [
             { latex: `${tuple.f1.toLatex()} \\cdot \\left(${Fraction.ONE.div(tuple.f2).toLatex()}\\right)`, annotation: "Multiply by the reciprocal of the divisor." },
-            { latex: tuple.ans.toLatex(), annotation: "Pre-cancel common factors and multiply." }
+            ...fractionProductSteps(tuple.f1, Fraction.ONE.div(tuple.f2))
           ]
-        : [
-            { latex: `${tuple.f1.toLatex()} \\cdot ${f2Disp}`, annotation: "Cross-cancel any shared factors between top and bottom." },
-            { latex: tuple.ans.toLatex(), annotation: "Multiply remaining numerators and denominators." }
-          ],
+        : fractionProductSteps(tuple.f1, tuple.f2),
       misconceptions: misc
     });
   };
@@ -1840,7 +2090,7 @@
         ],
         steps: [
           { latex: `${tuple.f1.toLatex()} \\cdot \\left(${Fraction.ONE.div(tuple.f2).toLatex()}\\right)`, annotation: "Rewrite complex fraction as top times reciprocal of bottom." },
-          { latex: tuple.ans.toLatex(), annotation: "Cancel common factors and simplify." }
+          ...fractionProductSteps(tuple.f1, Fraction.ONE.div(tuple.f2))
         ],
         misconceptions: [
           { tag: "complex_frac_flip_top", match: Fraction.ONE.div(tuple.f1).mul(tuple.f2).toCanonical(), feedback: "Flip the bottom fraction (divisor), not the top fraction." }
@@ -1881,8 +2131,10 @@
         `Hint 2 (Halfway Checkpoint): The numerator simplifies to ${tuple.top.toLatex()}. Now divide by ${tuple.bot.toLatex()}.`
       ],
       steps: [
-        { latex: `\\dfrac{${tuple.top.toLatex()}}{${tuple.bot.toLatex()}}`, annotation: "Combine the numerator into a single reduced fraction." },
-        { latex: `${tuple.top.toLatex()} \\cdot \\left(${Fraction.ONE.div(tuple.bot).toLatex()}\\right) = ${tuple.ans.toLatex()}`, annotation: "Multiply by the reciprocal of the denominator." }
+        ...numeratorSteps(tuple.a, tuple.b, tuple.isSub),
+        { latex: `\\dfrac{${tuple.top.toLatex()}}{${tuple.bot.toLatex()}}`, annotation: "Put that single fraction on top of the complex fraction." },
+        { latex: `${tuple.top.toLatex()} \\cdot \\left(${Fraction.ONE.div(tuple.bot).toLatex()}\\right)`, annotation: "Multiply by the reciprocal of the denominator." },
+        ...fractionProductSteps(tuple.top, Fraction.ONE.div(tuple.bot))
       ],
       misconceptions: [
         { tag: "order_of_ops_complex", match: tuple.a.add(tuple.b.div(tuple.bot)).toCanonical(), feedback: "Combine the entire numerator before dividing by the denominator." }
@@ -1920,9 +2172,7 @@
           "Hint 1 (First Move): Recognize common eighth, quarter, and fifth decimal benchmarks.",
           `Hint 2 (Halfway Checkpoint): ${bm.dec} corresponds to ${bm.f.toLatex()}.`
         ],
-        steps: [
-          { latex: `${promptDec} = ${ans.toLatex()}`, annotation: "Recall the exact FDP benchmark fraction." }
-        ],
+        steps: decimalToFractionSteps(bm, neg),
         misconceptions: [
           { tag: "fdp_benchmark_miss", match: ans.neg().toCanonical(), feedback: "Keep the negative sign when converting." }
         ]
@@ -1941,7 +2191,8 @@
           `Hint 2 (Halfway Checkpoint): Multiply the unit benchmark by ${bm.f.n}.`
         ],
         steps: [
-          { latex: `${bm.f.toLatex()} = ${bm.dec}`, annotation: "Convert benchmark fraction to its exact decimal." }
+          { latex: `\\frac{${bm.f.n} \\cdot ${10 ** (bm.dec.length - 2) / bm.f.d}}{${bm.f.d} \\cdot ${10 ** (bm.dec.length - 2) / bm.f.d}} = \\frac{${bm.f.n * (10 ** (bm.dec.length - 2) / bm.f.d)}}{${10 ** (bm.dec.length - 2)}}`, annotation: `Scale the fraction so its denominator is ${10 ** (bm.dec.length - 2)}, because ${bm.f.d} \\cdot ${10 ** (bm.dec.length - 2) / bm.f.d} = ${10 ** (bm.dec.length - 2)}.` },
+          { latex: `${bm.f.toLatex()} = ${bm.dec}`, annotation: `Read the number of ${["tenths", "hundredths", "thousandths"][bm.dec.length - 3]} as an exact decimal. This is a benchmark fraction worth remembering.` }
         ],
         misconceptions: [
           { tag: "decimal_place_shift", match: String(Number(bm.dec) * 10), feedback: "Check your decimal place value—this fraction is less than 1." }
@@ -1969,9 +2220,7 @@
         "Hint 1 (First Move): Align the decimal points and determine whether the two numbers have the same or opposite signs.",
         `Hint 2 (Halfway Checkpoint): Combine ${aStr} and ${b.toExactDecimalString()} carefully.`
       ],
-      steps: [
-        { latex: `${aStr} ${op} ${bAbsStr} = ${ansStr}`, annotation: "Align decimal places and apply signed-number rules." }
-      ],
+      steps: decimalSumSteps(a, b, `${aStr} ${op} ${bAbsStr} = ${ansStr}`),
       misconceptions: [
         { tag: "decimal_place_shift", match: ans.neg().toExactDecimalString(), feedback: "Check the sign of your final decimal." }
       ]
@@ -1998,7 +2247,8 @@
         ],
         steps: [
           { latex: `-(${x})^{2}${tail}`, annotation: `Substitute x = ${x} inside parentheses.` },
-          { latex: `-${x * x}${tail} = ${ans}`, annotation: "Square first, then apply the leading minus sign." }
+          { latex: `-(${x * x})${tail}`, annotation: `Square first: (${x})(${x}) = ${x * x}.` },
+          { latex: `-${x * x}${tail} = ${ans}`, annotation: `Apply the leading minus sign. Then ${c > 0 ? "add" : "subtract"} ${Math.abs(c)}.` }
         ],
         misconceptions: [
           { tag: "bare_neg_substitution", match: String(x * x + c), feedback: `Careful: -x² at x = ${x} is -(${x})² = -${x * x}, not +${x * x}.` }
@@ -2020,7 +2270,8 @@
         ],
         steps: [
           { latex: `${a} - (${b})^{2}`, annotation: "Wrap the negative value of b in parentheses." },
-          { latex: `${a} - ${b * b} = ${ans}`, annotation: "Square before subtracting." }
+          { latex: `(${b})^{2} = (${b})(${b}) = ${b * b}`, annotation: "Square before subtracting." },
+          { latex: `${a} - ${b * b} = ${ans}`, annotation: "Subtract." }
         ],
         misconceptions: [
           { tag: "bare_neg_substitution", match: String(a + b * b), feedback: `Do not turn -(${b})² into +${b * b}; square ${b} first to get ${b * b}, then subtract.` }
@@ -2043,7 +2294,9 @@
         ],
         steps: [
           { latex: `${k}(${x})^{2} - ${m}(${x})`, annotation: "Wrap negative substitutions in parentheses." },
-          { latex: `${k * x * x} + ${-m * x} = ${ans}`, annotation: "Compute each term carefully, watching double negatives." }
+          { latex: `${k}(${x})^{2} = ${k}(${x * x}) = ${k * x * x}`, annotation: "Work out the first term. Square before multiplying." },
+          { latex: `${m}(${x}) = ${m * x}`, annotation: "Work out the product in the second term." },
+          { latex: `${k * x * x} - (${m * x}) = ${k * x * x} + ${-m * x} = ${ans}`, annotation: "Put the terms together, watching double negatives." }
         ],
         misconceptions: [
           { tag: "sign_eval_err", match: String(k * x * x + m * x), feedback: `Watch the second term: -${m}(${x}) = +${-m * x}.` }
@@ -2069,7 +2322,13 @@
       ],
       steps: [
         { latex: `${a}\\left(${xVal.toLatex()}\\right)${tail}`, annotation: "Substitute the fraction for x." },
-        { latex: `${Fraction.from(a).mul(xVal).toLatex()}${tail} = ${ans.toLatex()}`, annotation: "Multiply and combine." }
+        { latex: `${a}\\left(${xVal.toLatex()}\\right) = ${fracChain(a * xVal.n, xVal.d)}`, annotation: `Multiply ${a} by the numerator and keep the denominator.` },
+        ...(Fraction.from(a).mul(xVal).d === 1
+          ? [{ latex: `${(a * xVal.n) / xVal.d}${tail} = ${ans.toLatex()}`, annotation: `${b > 0 ? "Add" : "Subtract"} ${Math.abs(b)}.` }]
+          : [
+              { latex: `${b} = \\frac{${b * xVal.d}}{${xVal.d}}`, annotation: `Write ${b} with denominator ${xVal.d}.` },
+              { latex: `\\frac{${a * xVal.n} ${signed(b * xVal.d)}}{${xVal.d}} = ${fracChain(a * xVal.n + b * xVal.d, xVal.d)}`, annotation: "Combine the numerators." }
+            ])
       ],
       misconceptions: [
         { tag: "sign_eval_err", match: Fraction.from(a).mul(xVal.neg()).add(Fraction.from(b)).toCanonical(), feedback: "Check the sign when multiplying by a negative fraction." }
@@ -2108,10 +2367,11 @@
         answer: { type: "expression", canonical: res.toCanonical(), latex: res.toLatex(), variables: ["x", "y"], meta: {} },
         hints: [
           "Hint 1 (First Move): Group terms with identical variable-exponent parts: x²y terms together, xy terms together.",
-          `Hint 2 (Halfway Checkpoint): The x²y terms combine to ${a1 + a2}x²y and the xy terms combine to ${b1 + b2}xy.`
+          `Hint 2 (Halfway Checkpoint): The x²y terms combine to ${fmtTerm(a1 + a2, "x²y")} and the xy terms combine to ${fmtTerm(b1 + b2, "xy")}.`
         ],
         steps: [
           { latex: `(${a1} ${a2 >= 0 ? "+" : "-"} ${Math.abs(a2)})x^{2}y + (${b1} ${b2 >= 0 ? "+" : "-"} ${Math.abs(b2)})xy${t5}`, annotation: "Group like terms while keeping each term's leading sign." },
+          { latex: `${a1} ${signed(a2)} = ${a1 + a2},\\quad ${b1} ${signed(b2)} = ${b1 + b2}`, annotation: "Combine the coefficients of the x²y terms. Then combine the coefficients of the xy terms." },
           { latex: res.toLatex(), annotation: "Do not combine unlike terms (x²y, xy, and constants stay separate)." }
         ],
         misconceptions: [
@@ -2145,11 +2405,13 @@
         answer: { type: "expression", canonical: res.toCanonical(), latex: res.toLatex(), variables: ["x"], meta: {} },
         hints: [
           `Hint 1 (First Move): Combine the x-coefficients (${f1.toLatex()} and ${f2.toLatex()}) separately from the constants (${c1} and ${c2}).`,
-          `Hint 2 (Halfway Checkpoint): The x-term is ${xCoeff.toLatex()}x and the constant is ${c1 + c2}.`
+          `Hint 2 (Halfway Checkpoint): The x-term is ${fmtLinearLatex(xCoeff, 0, "x")} and the constant is ${c1 + c2}.`
         ],
         steps: [
           { latex: `\\left(${f1.toLatex()} ${f2.n >= 0 ? "+" : "-"} ${f2.abs().toLatex()}\\right)x + (${c1} ${c2 >= 0 ? "+" : "-"} ${Math.abs(c2)})`, annotation: "Group x-terms and constant terms." },
-          { latex: res.toLatex(), annotation: "Simplify each group and reduce fractions." }
+          { latex: `${f1.toLatex()} ${f2.n >= 0 ? "+" : "-"} ${f2.abs().toLatex()} = \\frac{${n1} ${signed(n2)}}{${d}} = ${fracChain(n1 + n2, d)}`, annotation: `Combine the x-coefficients over the denominator ${d}, and reduce.` },
+          { latex: `${c1} ${signed(c2)} = ${c1 + c2}`, annotation: "Combine the constants." },
+          { latex: res.toLatex(), annotation: "Write the x-term and the constant together." }
         ],
         misconceptions: []
       });
@@ -2181,10 +2443,11 @@
       answer: { type: "expression", canonical: res.toCanonical(), latex: res.toLatex(), variables: ["x"], meta: {} },
       hints: [
         "Hint 1 (First Move): Keep the leading sign attached to every term as you group x-terms together and constants together.",
-        `Hint 2 (Halfway Checkpoint): ${tuple.a1}x + (${tuple.a2}x) = ${tuple.a1 + tuple.a2}x; constants combine to ${tuple.c1 + tuple.c2}.`
+        `Hint 2 (Halfway Checkpoint): ${fmtTerm(tuple.a1)} + ${tuple.a2 < 0 ? `(${fmtTerm(tuple.a2)})` : fmtTerm(tuple.a2)} = ${fmtLinearLatex(tuple.a1 + tuple.a2, 0, "x")}; constants combine to ${tuple.c1 + tuple.c2}.`
       ],
       steps: [
         { latex: `(${tuple.a1} ${tuple.a2 >= 0 ? "+" : "-"} ${Math.abs(tuple.a2)})x + (${tuple.c1} ${tuple.c2 >= 0 ? "+" : "-"} ${Math.abs(tuple.c2)})`, annotation: "Group like terms with their signs." },
+        { latex: `${tuple.a1} ${signed(tuple.a2)} = ${tuple.a1 + tuple.a2},\\quad ${tuple.c1} ${signed(tuple.c2)} = ${tuple.c1 + tuple.c2}`, annotation: "Combine the x-coefficients. Then combine the constants." },
         { latex: res.toLatex(), annotation: "Leave x-terms and constants separate." }
       ],
       misconceptions: [
@@ -2220,8 +2483,8 @@
           `Hint 2 (Halfway Checkpoint): (-1)(${a}x) = -${a}x and (-1)(-${b}) = +${b}.`
         ],
         steps: [
-          { latex: `-(${a}x - ${b})`, annotation: "Distribute -1 to both terms inside parentheses." },
-          { latex: res.toLatex(), annotation: "Both signs flip." }
+          { latex: `(-1)(${a}x) + (-1)(-${b})`, annotation: "The minus sign in front means multiply by -1. Distribute -1 to both terms inside parentheses." },
+          { latex: res.toLatex(), annotation: `Multiply: (-1)(${a}x) = -${a}x and (-1)(-${b}) = ${b}. Both signs flip.` }
         ],
         misconceptions: [
           { tag: "partial_distribution_sign", match: `-${a}x - ${b}`, feedback: `Distribute the negative to -${b} as well: -(-${b}) = +${b}.` }
@@ -2247,11 +2510,13 @@
         answer: { type: "expression", canonical: res.toCanonical(), latex: res.toLatex(), variables: ["x"], meta: {} },
         hints: [
           `Hint 1 (First Move): Distribute -\\frac{${p}}{${q}} to both ${m}x and -${n}, pre-canceling the denominator ${q}.`,
-          `Hint 2 (Halfway Checkpoint): -\\frac{${p}}{${q}}(${m}x) = -${p * k1}x, and -\\frac{${p}}{${q}}(-${n}) = +${p * k2}.`
+          `Hint 2 (Halfway Checkpoint): -\\frac{${p}}{${q}}(${m}x) = ${fmtTerm(-p * k1)}, and -\\frac{${p}}{${q}}(-${n}) = +${p * k2}.`
         ],
         steps: [
           { latex: `-\\frac{${p}}{${q}}(${m}x) - \\frac{${p}}{${q}}(-${n})`, annotation: "Distribute the negative fraction to both terms." },
-          { latex: res.toLatex(), annotation: "Pre-cancel cleanly and watch the double negative on the second term." }
+          { latex: `-\\frac{${p}}{${q}}(${m}x) = -\\frac{${p * m}}{${q}}x = ${fmtTerm(-p * k1)}`, annotation: `Multiply the first term: ${p} \\cdot ${m} = ${p * m}, and ${p * m} ÷ ${q} = ${p * k1}.` },
+          { latex: `-\\frac{${p}}{${q}}(-${n}) = \\frac{${p * n}}{${q}} = ${p * k2}`, annotation: "Multiply the second term. A negative times a negative is positive." },
+          { latex: res.toLatex(), annotation: "Write the two results together." }
         ],
         misconceptions: [
           { tag: "partial_distribution_sign", match: `-${p * k1}x - ${p * k2}`, feedback: "Negative times negative gives a positive second term." }
@@ -2282,8 +2547,9 @@
           `Hint 2 (Halfway Checkpoint): You should have ${a}x ${a * b >= 0 ? "+" : "-"} ${Math.abs(a * b)} - ${c * d}x + ${c * e}. Now combine like terms.`
         ],
         steps: [
-          { latex: `${a}x ${a * b >= 0 ? "+" : "-"} ${Math.abs(a * b)} - ${c * d}x + ${c * e}`, annotation: `Distribute ${a} and -${c} to every term inside their parentheses.` },
-          { latex: res.toLatex(), annotation: "Combine like terms." }
+          { latex: `${a}x ${a * b >= 0 ? "+" : "-"} ${Math.abs(a * b)} - ${c * d}x + ${c * e}`, annotation: `Distribute ${a} and -${c} to every term inside their parentheses. The last product is (-${c})(-${e}) = ${c * e}.` },
+          { latex: `${a}x - ${c * d}x = ${fmtTerm(xCoeff)},\\quad ${a * b} + ${c * e} = ${constTerm}`, annotation: "Combine like terms: first the x-terms, then the constants." },
+          { latex: res.toLatex(), annotation: "Write the result." }
         ],
         misconceptions: [
           { tag: "partial_distribution_sign", match: new LinearExpr(new Map([["x", Fraction.from(xCoeff)]]), Fraction.from(a * b - c * e)).toCanonical(), feedback: `Check the sign: (-${c})(-${e}) = +${c * e}, not -${c * e}.` }
@@ -2366,8 +2632,10 @@
         `Hint 2 (Halfway Checkpoint): Divide each term by ${outer} to find the expression inside the parentheses.`
       ],
       steps: [
-        { latex: expanded.toLatex(), annotation: `GCF of ${Math.abs(leadCoeff)} and ${Math.abs(constCoeff)} is ${g}.` },
-        { latex: ansLatex, annotation: `Divide each term by ${outer} and check by distributing back.` }
+        { latex: `${Math.abs(leadCoeff)} = ${g} \\cdot ${pair.a},\\quad ${Math.abs(constCoeff)} = ${g} \\cdot ${pair.b}`, annotation: `GCF of ${Math.abs(leadCoeff)} and ${Math.abs(constCoeff)} is ${g}.${negGcf ? ` The first term is negative, so factor out ${outer}.` : ""}` },
+        { latex: `\\frac{${leadCoeff}x}{${outer}} = ${innerA}x,\\quad \\frac{${constCoeff}}{${outer}} = ${innerB}`, annotation: `Divide each term by ${outer}.` },
+        { latex: ansLatex, annotation: `Write ${outer} outside the parentheses and the quotients inside.` },
+        { latex: `${outer}(${innerA}x) ${negGcf ? `+ (${outer})(${innerB})` : `+ ${outer}(${innerB})`} = ${expanded.toLatex()}`, annotation: "Check by distributing back." }
       ],
       misconceptions: [
         { tag: "neg_gcf_inner_sign_err", match: `${outer}(${innerA}x ${innerB > 0 ? "-" : "+"} ${Math.abs(innerB)})`, feedback: `Check the inner sign when dividing ${constCoeff} by ${outer}.` }
@@ -2399,13 +2667,15 @@
         promptLatex: `\\text{“}${k}\\text{ less than ${mult.word} }n\\text{”}`,
         answer: { type: "expression", canonical: `${mult.m}n - ${k}`, latex: `${mult.m}n - ${k}`, variables: ["n"], meta: {} },
         choices: isDrill ? choices : null,
+        phoneDistractors: choices.filter((c) => !c.isCorrect),
         hints: [
           `Hint 1 (First Move): "less than" reverses the order—start with "${mult.word} n" (${mult.m}n).`,
           `Hint 2 (Halfway Checkpoint): Subtract ${k} from ${mult.m}n.`
         ],
         steps: [
           { latex: `${mult.m}n`, annotation: `"${mult.word} a number n" translates to ${mult.m}n.` },
-          { latex: `${mult.m}n - ${k}`, annotation: `"${k} less than ${mult.m}n" subtracts ${k} at the end.` }
+          { latex: `${mult.m}n - ${k}`, annotation: `"${k} less than ${mult.m}n" subtracts ${k} at the end.` },
+          { latex: `${mult.m}(10) - ${k} = ${mult.m * 10} - ${k} = ${mult.m * 10 - k}`, annotation: `Test it with n = 10. ${mult.word[0].toUpperCase() + mult.word.slice(1)} 10 is ${mult.m * 10}, and ${k} less than ${mult.m * 10} is ${mult.m * 10 - k}.` }
         ],
         misconceptions: [
           { tag: "subtraction_reversal", match: `${k} - ${mult.m}n`, feedback: `"${k} less than ${mult.m}n" means ${mult.m}n - ${k}, not ${k} - ${mult.m}n.` },
@@ -2430,13 +2700,15 @@
         promptLatex: `\\text{“half the sum of }n\\text{ and }${k}\\text{”}`,
         answer: { type: "expression", canonical: canon, latex: displayLatex, variables: ["n"], meta: {} },
         choices: isDrill ? choices : null,
+        phoneDistractors: choices.filter((c) => !c.isCorrect),
         hints: [
           `Hint 1 (First Move): "the sum of n and ${k}" must be grouped as (n + ${k}).`,
           `Hint 2 (Halfway Checkpoint): Take half of the grouped sum: (1/2)(n + ${k}).`
         ],
         steps: [
           { latex: `n + ${k}`, annotation: `Translate "the sum of n and ${k}".` },
-          { latex: displayLatex, annotation: "Multiply the entire sum by 1/2." }
+          { latex: displayLatex, annotation: "Multiply the entire sum by 1/2." },
+          { latex: `\\frac{1}{2}(${k} + ${k}) = \\frac{1}{2}(${2 * k}) = ${k}`, annotation: `Test it with n = ${k}. The sum of ${k} and ${k} is ${2 * k}, and half of ${2 * k} is ${k}.` }
         ],
         misconceptions: [
           { tag: "grouping_omission", match: `(1/2)n + ${k}`, feedback: `Wrap (n + ${k}) in parentheses before taking half.` }
@@ -2459,12 +2731,15 @@
       promptLatex: `\\text{“}${k}\\text{ decreased by ${mult.word} }n\\text{”}`,
       answer: { type: "expression", canonical: `${k} - ${mult.m}n`, latex: `${k} - ${mult.m}n`, variables: ["n"], meta: {} },
       choices: isDrill ? choices : null,
+      phoneDistractors: choices.filter((c) => !c.isCorrect),
       hints: [
         `Hint 1 (First Move): "decreased by" keeps the left-to-right order—start with ${k}.`,
         `Hint 2 (Halfway Checkpoint): Subtract ${mult.m}n from ${k}.`
       ],
       steps: [
-        { latex: `${k} - ${mult.m}n`, annotation: `Start with ${k} and subtract ${mult.m}n.` }
+        { latex: `${mult.m}n`, annotation: `"${mult.word} a number n" translates to ${mult.m}n.` },
+        { latex: `${k} - ${mult.m}n`, annotation: `Start with ${k} and subtract ${mult.m}n.` },
+        { latex: `${k} - ${mult.m}(1) = ${k - mult.m}`, annotation: `Test it with n = 1. ${mult.word[0].toUpperCase() + mult.word.slice(1)} 1 is ${mult.m}, and ${k} decreased by ${mult.m} is ${k - mult.m}.` }
       ],
       misconceptions: [
         { tag: "subtraction_reversal", match: `${mult.m}n - ${k}`, feedback: `"${k} decreased by ${mult.m}n" keeps the order: ${k} - ${mult.m}n.` }
@@ -2498,8 +2773,9 @@
           `Hint 2 (Halfway Checkpoint): You get -\\frac{${p}}{${q}}x = ${c - b}. Multiply both sides by the reciprocal -\\frac{${q}}{${p}}.`
         ],
         steps: [
-          { latex: `-\\frac{${p}}{${q}}x = ${c - b}`, annotation: "Undo the constant term first." },
-          { latex: `x = ${c - b} \\cdot \\left(-\\frac{${q}}{${p}}\\right) = ${xAns}`, annotation: "Multiply both sides by the negative reciprocal." }
+          { latex: `-\\frac{${p}}{${q}}x = ${c} ${signed(-b)} = ${c - b}`, annotation: `Undo the constant term first. ${undo(b)}` },
+          { latex: `x = ${c - b} \\cdot \\left(-\\frac{${q}}{${p}}\\right) = \\frac{${(b - c) * q}}{${p}} = ${xAns}`, annotation: "Multiply both sides by the negative reciprocal." },
+          { latex: `-\\frac{${p}}{${q}}(${xAns})${bStr} = ${c - b}${bStr} = ${c}`, annotation: "Check it in the equation." }
         ],
         misconceptions: [
           { tag: "sign_divide_err", match: String(-xAns), feedback: "Watch the sign when multiplying by a negative reciprocal." }
@@ -2523,8 +2799,9 @@
           `Hint 2 (Halfway Checkpoint): ${numStr} = ${b * c}. Now isolate x.`
         ],
         steps: [
-          { latex: `${numStr} = ${b * c}`, annotation: `Multiply both sides by ${b}.` },
-          { latex: `x = ${xAns}`, annotation: a > 0 ? `Add ${a} to both sides.` : `Subtract ${-a} from both sides.` }
+          { latex: `${numStr} = ${c} \\cdot ${fmtSignedNum(b)} = ${b * c}`, annotation: `Multiply both sides by ${b}.` },
+          { latex: `x = ${b * c} ${signed(a)} = ${xAns}`, annotation: a > 0 ? `Add ${a} to both sides.` : `Subtract ${-a} from both sides.` },
+          { latex: `\\frac{${xAns} ${signed(-a)}}{${b}} = \\frac{${b * c}}{${b}} = ${c}`, annotation: "Check it in the equation." }
         ],
         misconceptions: [
           { tag: "wrong_inverse_op", match: String(b * c - a), feedback: "Check the inverse operation for the constant term." }
@@ -2548,8 +2825,9 @@
         `Hint 2 (Halfway Checkpoint): -${a}x = ${c - b}. Divide both sides by -${a}.`
       ],
       steps: [
-        { latex: `-${a}x = ${c - b}`, annotation: "Isolate the variable term." },
-        { latex: `x = ${xAns}`, annotation: `Divide both sides by -${a}.` }
+        { latex: `-${a}x = ${c} ${signed(-b)} = ${c - b}`, annotation: `Isolate the variable term. ${undo(b)}` },
+        { latex: `x = \\frac{${c - b}}{-${a}} = ${xAns}`, annotation: `Divide both sides by -${a}.` },
+        { latex: `-${a}(${xAns})${bStr} = ${-a * xAns}${bStr} = ${c}`, annotation: "Check it in the equation." }
       ],
       misconceptions: [
         { tag: "sign_divide_err", match: String(-xAns), feedback: `Divide by -${a}, keeping track of the negative sign.` }
@@ -2595,10 +2873,10 @@
         `Hint 2 (Halfway Checkpoint): After distributing and combining constants, you should have -${d * a}x + ${constSum} = ${e}.`
       ],
       steps: [
-        { latex: `${c} - ${d * a}x + ${d * b} = ${e}`, annotation: `Distribute -${d} to both ${a}x and -${b}.` },
+        { latex: `${c} - ${d * a}x + ${d * b} = ${e}`, annotation: `Distribute -${d} to both ${a}x and -${b}. The last product is (-${d})(-${b}) = ${d * b}.` },
         { latex: `-${d * a}x + ${constSum} = ${e}`, annotation: `Combine constants: ${c} + ${d * b} = ${constSum}.` },
-        { latex: `-${d * a}x = ${e - constSum}`, annotation: `Subtract ${constSum} from both sides.` },
-        { latex: `x = ${ans.toLatex()}`, annotation: `Divide by -${d * a} and reduce.` }
+        { latex: `-${d * a}x = ${e} - ${constSum} = ${e - constSum}`, annotation: `Subtract ${constSum} from both sides.` },
+        { latex: `x = ${fracChain(e - constSum, -d * a)}`, annotation: `Divide by -${d * a} and reduce.` }
       ],
       misconceptions: [
         { tag: "partial_distribution_sign", match: new Fraction(e - (c - d * b), -d * a).toCanonical(), feedback: `Check the distribution sign: (-${d})(-${b}) = +${d * b}.` },
@@ -2619,6 +2897,14 @@
             { value: "contradiction", weight: 15 }
           ]);
 
+    /**
+     * Phone choices: two numbers, "No Solution" and "All Real Numbers" on every question, so the list itself says
+     * nothing about which kind of equation it is.
+     */
+    const numberChoice = (v, feedback, misconceptionTag = "same_side_sign_flip") => ({ value: v, label: `x = ${v}`, latex: `x = ${v}`, misconceptionTag, feedback });
+    const noneChoice = (feedback, misconceptionTag = "identity_contradiction_swap") => ({ label: "No Solution", latex: null, misconceptionTag, feedback });
+    const allChoice = (feedback) => ({ label: "All Real Numbers", latex: null, misconceptionTag: "identity_contradiction_swap", feedback });
+
     if (kind === "identity") {
       const a = rng.int(2, 5);
       const b = rng.nonZeroInt(-6, 6);
@@ -2637,8 +2923,20 @@
           "Hint 2 (Halfway Checkpoint): Both sides simplify to the exact same expression—subtracting the x-terms gives a true identity."
         ],
         steps: [
-          { latex: `${rhsStr} = ${rhsStr}`, annotation: "Distribute and combine like terms on the left." },
-          { latex: `${rhsConst} = ${rhsConst} \\implies \\text{All Real Numbers}`, annotation: "A true statement with no variable means every real number is a solution." }
+          { latex: `${a}x ${signed(a * b)}${cStr} = ${rhsStr}`, annotation: `Distribute ${a} on the left: ${a} \\cdot ${fmtSignedNum(b)} = ${a * b}.` },
+          { latex: `${rhsStr} = ${rhsStr}`, annotation: `Combine the constants on the left: ${a * b} ${signed(c)} = ${rhsConst}.` },
+          { latex: `${rhsConst} = ${rhsConst}`, annotation: `Subtract ${a}x from both sides. The variable is gone, and the statement is true.` },
+          { latex: "\\text{All Real Numbers}", annotation: "A true statement with no variable means every real number is a solution." }
+        ],
+        phoneLabel: "All Real Numbers",
+        phoneDistractors: [
+          noneChoice("The last line is true, not false, so every real number works."),
+          ...(rhsConst !== 0 && rng.next() < 0.5
+            ? [rhsConst, -rhsConst].map((v) => numberChoice(v, `${v} works, but so does every other number. The x-terms cancel, so x is not equal to one constant.`, "identity_contradiction_swap"))
+            : [
+                numberChoice(0, "0 works, but so does every other number. When the x-terms cancel, look at what is left.", "identity_contradiction_swap"),
+                numberChoice(rhsConst || 1, `${rhsConst || 1} works, but so does every other number. The x-terms cancel, so x is not equal to one constant.`, "identity_contradiction_swap")
+              ])
         ],
         misconceptions: [
           { tag: "identity_contradiction_swap", match: "NO_SOLUTION", feedback: "Both sides are identical (true for all x), so the answer is All Real Numbers, not No Solution." }
@@ -2663,8 +2961,16 @@
           `Hint 2 (Halfway Checkpoint): Subtract ${a}x from both sides to get ${a * b} = ${rhsConst}, which is false.`
         ],
         steps: [
-          { latex: `${a}x ${a * b >= 0 ? "+" : "-"} ${Math.abs(a * b)} = ${rhsStr}`, annotation: `Distribute ${a}.` },
-          { latex: `${a * b} = ${rhsConst} \\implies \\text{No Solution}`, annotation: "A false statement means no value of x can satisfy the equation." }
+          { latex: `${a}x ${a * b >= 0 ? "+" : "-"} ${Math.abs(a * b)} = ${rhsStr}`, annotation: `Distribute ${a} on the left: ${a} \\cdot ${fmtSignedNum(b)} = ${a * b}.` },
+          { latex: `${a * b} = ${rhsConst}`, annotation: `Subtract ${a}x from both sides. The variable is gone, and the statement is false.` },
+          { latex: "\\text{No Solution}", annotation: "A false statement means no value of x can satisfy the equation." }
+        ],
+        phoneLabel: "No Solution",
+        phoneDistractors: [
+          allChoice(`${a * b} = ${rhsConst} is false, so no number works.`),
+          ...(rng.next() < 0.5 ? [diff, -diff] : [0, diff]).map((v) =>
+            numberChoice(v, `The x-terms cancel and leave ${a * b} = ${rhsConst}, which is false. No value of x can fix that.`, "identity_contradiction_swap")
+          )
         ],
         misconceptions: [
           { tag: "identity_contradiction_swap", match: "INFINITE", feedback: `${a * b} = ${rhsConst} is false, so there is No Solution.` }
@@ -2684,14 +2990,23 @@
         answer: { type: "equation", canonical: "x = 0", latex: "x = 0", variables: ["x"], meta: {} },
         hints: [
           `Hint 1 (First Move): Subtract ${c === 1 ? "" : c}x from both sides and cancel ${b}.`,
-          `Hint 2 (Halfway Checkpoint): You get ${a - c}x = 0. Dividing 0 by ${a - c} gives x = 0 (a valid unique solution!).`
+          `Hint 2 (Halfway Checkpoint): ${a - c === 1 ? "You get x = 0, which is a valid unique solution!" : `You get ${fmtTerm(a - c)} = 0. Dividing 0 by ${a - c} gives x = 0 (a valid unique solution!).`}`
         ],
         steps: [
-          { latex: `${fmtLinearLatex(a - c, 0, "x")} = 0`, annotation: "Collect x-terms on the left and constants on the right." },
+          { latex: `${fmtLinearLatex(a - c, b, "x")} = ${b}`, annotation: `Subtract ${fmtTerm(c)} from both sides.` },
+          { latex: `${fmtLinearLatex(a - c, 0, "x")} = ${b} ${signed(-b)} = 0`, annotation: undo(b) },
+          ...(a - c === 1 ? [] : [{ latex: `x = \\frac{0}{${a - c}} = 0`, annotation: `Divide both sides by ${a - c}.` }]),
           { latex: `x = 0`, annotation: "0 is a real number—this is NOT No Solution." }
         ],
+        phoneDistractors: [
+          noneChoice("x = 0 is a number that works, so there is a solution.", "zero_solution_as_none"),
+          allChoice(`Only the constants cancel. The x-terms are different, so just one number works.`),
+          (2 * b) % (a - c) === 0
+            ? numberChoice((-2 * b) / (a - c), `${b > 0 ? "Subtract " + b + " from" : "Add " + -b + " to"} both sides, and the constants cancel.`)
+            : numberChoice(-(a - c), `${fmtTerm(a - c)} = 0 means divide by ${a - c}, not subtract it.`)
+        ],
         misconceptions: [
-          { tag: "zero_solution_as_none", match: "NO_SOLUTION", feedback: `${a - c}x = 0 has the valid solution x = 0; it is NOT No Solution.` }
+          { tag: "zero_solution_as_none", match: "NO_SOLUTION", feedback: a - c === 1 ? "The equation simplifies to x = 0. That is a valid solution; it is NOT No Solution." : `${fmtTerm(a - c)} = 0 has the valid solution x = 0; it is NOT No Solution.` }
         ]
       });
     }
@@ -2713,19 +3028,28 @@
     );
     const lhs = fmtLinearLatex(tuple.a, tuple.b, "x");
     const rhs = fmtLinearLatex(tuple.c, tuple.d, "x");
+    const { a: ta, b: tb, c: tc, d: td, xAns } = tuple;
+    const slips = [
+      numberChoice((td - tb) / (ta + tc), `Use the inverse operation when moving ${fmtTerm(tc)} across the equals sign.`),
+      numberChoice((td + tb) / (ta - tc), `Use the inverse operation when moving ${tb} across the equals sign.`)
+    ].filter((d) => Number.isInteger(d.value) && d.value !== xAns);
+    const wrongNumber = rng.next() < 0.2
+      ? numberChoice(0, `Try x = 0: the left side is ${tb} and the right side is ${td}. They are not equal.`)
+      : slips.length > 0 ? rng.pick(slips) : numberChoice(-xAns, `Check the signs when you divide ${td - tb} by ${ta - tc}.`);
     return makeProblem("U4.S3", seed, mode, "unique", {
       inputType: "equation",
       promptText: "Solve for x (or state No Solution / All Real Numbers):",
       promptLatex: `${lhs} = ${rhs}`,
       answer: { type: "equation", canonical: `x = ${tuple.xAns}`, latex: `x = ${tuple.xAns}`, variables: ["x"], meta: {} },
       hints: [
-        `Hint 1 (First Move): Move the x-terms to one side by ${tuple.c > 0 ? "subtracting " + tuple.c + "x" : "adding " + (-tuple.c) + "x"} on both sides.`,
-        `Hint 2 (Halfway Checkpoint): ${tuple.a - tuple.c}x = ${tuple.d - tuple.b}.`
+        `Hint 1 (First Move): Move the x-terms to one side by ${tuple.c > 0 ? "subtracting " + fmtTerm(tuple.c) : "adding " + fmtTerm(-tuple.c)} on both sides.`,
+        `Hint 2 (Halfway Checkpoint): ${fmtTerm(tuple.a - tuple.c)} = ${tuple.d - tuple.b}.`
       ],
-      steps: [
-        { latex: `${tuple.a - tuple.c}x ${tuple.b >= 0 ? "+" : "-"} ${Math.abs(tuple.b)} = ${tuple.d}`, annotation: "Collect x-terms on the left." },
-        { latex: `${tuple.a - tuple.c}x = ${tuple.d - tuple.b}`, annotation: "Collect constants on the right." },
-        { latex: `x = ${tuple.xAns}`, annotation: `Divide both sides by ${tuple.a - tuple.c}.` }
+      steps: solveLinearSteps(ta, tb, tc, td),
+      phoneDistractors: [
+        wrongNumber,
+        noneChoice("The x-terms do not cancel, so there is one solution.", "zero_solution_as_none"),
+        allChoice("The x-terms do not cancel, so only one number works.")
       ],
       misconceptions: tuple.a + tuple.c !== 0 ? [
         { tag: "same_side_sign_flip", match: new Fraction(tuple.d - tuple.b, tuple.a + tuple.c).toCanonical(), feedback: "Use the inverse operation when moving a term across the equals sign." }
@@ -2762,12 +3086,11 @@
         answer: { type: "equation", canonical: `x = ${tuple.xAns}`, latex: `x = ${tuple.xAns}`, variables: ["x"], meta: {} },
         hints: [
           `Hint 1 (First Move): Multiply EVERY term—including the standalone integer ${tuple.k}—by 10.`,
-          `Hint 2 (Halfway Checkpoint): After multiplying by 10: ${tuple.a}x ${tuple.k >= 0 ? "+" : "-"} ${Math.abs(tuple.k * 10)} = ${tuple.c}x ${tuple.d >= 0 ? "+" : "-"} ${Math.abs(tuple.d)}.`
+          `Hint 2 (Halfway Checkpoint): After multiplying by 10: ${fmtTerm(tuple.a)} ${tuple.k >= 0 ? "+" : "-"} ${Math.abs(tuple.k * 10)} = ${fmtTerm(tuple.c)} ${tuple.d >= 0 ? "+" : "-"} ${Math.abs(tuple.d)}.`
         ],
         steps: [
-          { latex: `${fmtLinearLatex(tuple.a, tuple.k * 10, "x")} = ${fmtLinearLatex(tuple.c, tuple.d, "x")}`, annotation: "Multiply every term by 10 to clear tenths." },
-          { latex: `${fmtLinearLatex(tuple.a - tuple.c, 0, "x")} = ${tuple.d - tuple.k * 10}`, annotation: "Collect x-terms and constants." },
-          { latex: `x = ${tuple.xAns}`, annotation: `Divide by ${tuple.a - tuple.c}.` }
+          { latex: `${fmtLinearLatex(tuple.a, tuple.k * 10, "x")} = ${fmtLinearLatex(tuple.c, tuple.d, "x")}`, annotation: `Multiply every term by 10 to clear tenths. The constant ${tuple.k} becomes ${tuple.k * 10}.` },
+          ...solveLinearSteps(tuple.a, tuple.k * 10, tuple.c, tuple.d)
         ],
         misconceptions: [
           { tag: "forgot_scale_constant", match: new Fraction(tuple.d - tuple.k, tuple.a - tuple.c).toCanonical(), feedback: `Don't forget to multiply the standalone integer ${tuple.k} by 10 too!` }
@@ -2812,17 +3135,17 @@
     const k2Str = k2 > 0 ? ` + ${k2}` : ` - ${-k2}`;
     return makeProblem("U4.S4", seed, mode, "fraction", {
       inputType: "equation",
-      promptText: "Clear the fractions using the LCD and solve for x:",
+      promptText: "Clear the fractions using the LCD and solve for x. If your answer is a fraction, write it in lowest terms.",
       promptLatex: `${f1.toLatex()}x${k1Str} = ${f2.toLatex()}x${k2Str}`,
       answer: { type: "equation", canonical: `x = ${ans.toCanonical()}`, latex: `x = ${ans.toLatex()}`, variables: ["x"], meta: {} },
       hints: [
         `Hint 1 (First Move): Multiply EVERY term—including ${k1} and ${k2}—by the LCD = ${cfg.lcd}.`,
-        `Hint 2 (Halfway Checkpoint): Clearing gives ${m1}x ${k1 >= 0 ? "+" : "-"} ${Math.abs(k1 * cfg.lcd)} = ${m2}x ${k2 >= 0 ? "+" : "-"} ${Math.abs(k2 * cfg.lcd)}.`
+        `Hint 2 (Halfway Checkpoint): Clearing gives ${fmtTerm(m1)} ${k1 >= 0 ? "+" : "-"} ${Math.abs(k1 * cfg.lcd)} = ${fmtTerm(m2)} ${k2 >= 0 ? "+" : "-"} ${Math.abs(k2 * cfg.lcd)}.`
       ],
       steps: [
-        { latex: `${fmtLinearLatex(m1, k1 * cfg.lcd, "x")} = ${fmtLinearLatex(m2, k2 * cfg.lcd, "x")}`, annotation: `Multiply every term by LCD = ${cfg.lcd}.` },
-        { latex: `${fmtLinearLatex(m1 - m2, 0, "x")} = ${(k2 - k1) * cfg.lcd}`, annotation: "Collect x-terms and constants." },
-        { latex: `x = ${ans.toLatex()}`, annotation: `Divide by ${m1 - m2} and reduce.` }
+        { latex: `${cfg.lcd} \\cdot ${f1.toLatex()} = ${m1},\\quad ${cfg.lcd} \\cdot ${f2.toLatex()} = ${m2}`, annotation: `The LCD of the fractions is ${cfg.lcd}. Multiply each fraction by ${cfg.lcd}.` },
+        { latex: `${fmtLinearLatex(m1, k1 * cfg.lcd, "x")} = ${fmtLinearLatex(m2, k2 * cfg.lcd, "x")}`, annotation: `Multiply every term by LCD = ${cfg.lcd}. The constants become ${cfg.lcd} \\cdot ${fmtSignedNum(k1)} = ${k1 * cfg.lcd} and ${cfg.lcd} \\cdot ${fmtSignedNum(k2)} = ${k2 * cfg.lcd}.` },
+        ...solveLinearSteps(m1, k1 * cfg.lcd, m2, k2 * cfg.lcd)
       ],
       misconceptions: [
         { tag: "forgot_scale_constant", match: new Fraction(k2 - k1, m1 - m2).toCanonical(), feedback: `You must multiply standalone integer constants (${k1} and ${k2}) by the LCD (${cfg.lcd}) too!` }
@@ -2869,7 +3192,10 @@
           "Hint 1 (First Move): r is multiplied by t; use the inverse operation.",
           "Hint 2 (Halfway Checkpoint): Divide both sides by r."
         ],
-        steps: [{ latex: "t = \\frac{d}{r}", annotation: "Divide both sides by r." }],
+        steps: [
+          { latex: "\\frac{d}{r} = \\frac{rt}{r}", annotation: "Divide both sides by r." },
+          { latex: "t = \\frac{d}{r}", annotation: "On the right, r divided by r is 1, so only t is left." }
+        ],
         distractors: [
           { label: "t = r/d", latex: "t = \\frac{r}{d}", misconceptionTag: "literal_wrong_inverse", feedback: "Divide d by r, not r by d." },
           { label: "t = d - r", latex: "t = d - r", misconceptionTag: "literal_wrong_inverse", feedback: "r and t are multiplied, so divide rather than subtract." },
@@ -2935,7 +3261,10 @@
           "Hint 1 (First Move): Both P and t are multiplied by r.",
           "Hint 2 (Halfway Checkpoint): Divide both sides by Pt."
         ],
-        steps: [{ latex: "r = \\frac{I}{Pt}", annotation: "Divide both sides by Pt." }],
+        steps: [
+          { latex: "\\frac{I}{Pt} = \\frac{Prt}{Pt}", annotation: "Divide both sides by Pt." },
+          { latex: "r = \\frac{I}{Pt}", annotation: "On the right, Pt divided by Pt is 1, so only r is left." }
+        ],
         distractors: [
           { label: "r = (It)/P", latex: "r = \\frac{It}{P}", misconceptionTag: "literal_wrong_inverse", feedback: "Divide by both P and t." },
           { label: "r = I - Pt", latex: "r = I - Pt", misconceptionTag: "literal_wrong_inverse", feedback: "Use division, not subtraction." },
@@ -2967,10 +3296,9 @@
       }
     ];
 
-    const f =
-      variant === "std_linear"
-        ? formulas[0]
-        : rng.weightedPick(formulas.map((item) => ({ value: item, weight: item.weight })));
+    // Choose a kind of rearranging with the original weights, then one formula of that kind.
+    const family = variant === "std_linear" ? formulas[0] : rng.weightedPick(formulas.map((item) => ({ value: item, weight: item.weight })));
+    const f = rng.pick([family, ...LITERAL_FAMILIES[family.id]]);
     const isDrill = mode === "drill";
     const choices = buildChoices(rng, { label: f.canonical, latex: f.latex }, f.distractors);
 
@@ -2985,12 +3313,28 @@
         variables: f.variables,
         meta: { targetVar: f.targetVar }
       },
+      phoneDistractors: f.distractors,
       choices: isDrill ? choices : null,
       hints: f.hints,
       steps: f.steps,
       misconceptions: f.distractors.map((d) => ({ tag: d.misconceptionTag, match: d.label, feedback: d.feedback }))
     });
   };
+
+  /** Whole-number wrong answers to "find v" for the phone, each checked in the question's own equation. */
+  function wrongValues(v, ans, check, candidates) {
+    const slips = [-3, -2, -1, 1, 2, 3].map((k) => ({ value: ans + k, misconceptionTag: "arithmetic_slip", feedback: `Check ${v} = ${ans + k} in the equation: ${check(ans + k)}.` }));
+    return [...candidates, ...slips]
+      .filter((c) => Number.isInteger(c.value) && c.value > 0 && c.value !== ans)
+      .map((c) => ({ value: c.value, label: `${v} = ${c.value}`, latex: `${v} = ${c.value}`, misconceptionTag: c.misconceptionTag, feedback: c.feedback }));
+  }
+
+  /** A worked trial for the word-problem help. It never uses the answer, and never prints the answer's number by chance. */
+  function trialValue(ans, build) {
+    const trials = [2, 3, 4, 5, 6, 7].filter((k) => k !== ans);
+    const clean = trials.find((k) => !new RegExp(`(?<!\\d)${ans}(?!\\d)`).test(Object.values(build(k)).join(" ")));
+    return build(clean ?? trials[0]);
+  }
 
   GENERATORS["U4.S6"] = function (rng, seed, mode, variant) {
     const kind = rng.pick(["flat_rate", "break_even", "perimeter", "consecutive"]);
@@ -3012,8 +3356,12 @@
       return makeProblem("U4.S6", seed, mode, variant || kind, {
         inputType: isDrill ? "choice4" : "equation",
         promptText,
-        promptLatex: isDrill ? "\\text{Choose the break-even equation for } m" : eqLatex,
+        promptLatex: isDrill ? "\\text{Choose the break-even equation for } m" : null,
         answer: { type: "equation", canonical: `m = ${mAns}`, latex: `m = ${mAns}`, variables: ["m"], meta: {} },
+        phoneDistractors: wrongValues("m", mAns, (m) => `Plan A costs $${f1 + r1 * m} and Plan B costs $${f2 + r2 * m}`, [
+          { value: f1 - f2, misconceptionTag: "combined_rate_and_fee", feedback: `${f1 - f2} is the difference in the upfront fees. Divide it by the difference in the monthly rates.` },
+          { value: (f1 + f2) / (r2 - r1), misconceptionTag: "rate_constant_swap", feedback: "Subtract the upfront fees instead of adding them." }
+        ]),
         choices: isDrill ? choices : null,
         wordScaffold: {
           cluePhrases: [
@@ -3027,8 +3375,12 @@
           modelCanonical: eqLatex,
           modelLatex: eqLatex,
           unitLabel: "months",
-          sanityQuestion: `Does ${f1} + ${r1}(${mAns}) equal ${f2} + ${r2}(${mAns})?`,
-          sanityAnswer: `Yes, both equal $${f1 + r1 * mAns}.`
+          ...trialValue(mAns, (k) => ({
+            exampleQuestion: `Try m = ${k}: does ${f1} + ${r1}(${k}) equal ${f2} + ${r2}(${k})?`,
+            exampleAnswer: `No. Plan A costs $${f1 + r1 * k} and Plan B costs $${f2 + r2 * k}, so m is not ${k}.`
+          })),
+          sanityQuestion: `Put your value of m into ${f1} + ${r1}m and into ${f2} + ${r2}m. Do the two totals match?`,
+          sanityAnswer: "If they match, your answer is right. If not, check your steps."
         },
         hints: [
           `Hint 1 (First Move): Set Plan A's total (${f1} + ${r1}m) equal to Plan B's total (${f2} + ${r2}m).`,
@@ -3036,8 +3388,10 @@
         ],
         steps: [
           { latex: eqLatex, annotation: "Set both total cost expressions equal." },
-          { latex: `${f1 - f2} = ${r2 - r1}m`, annotation: "Collect constants on the left and m-terms on the right." },
-          { latex: `m = ${mAns}`, annotation: `Divide by ${r2 - r1}.` }
+          { latex: `${f1 - f2} + ${r1}m = ${r2}m`, annotation: `Subtract ${f2} from both sides: ${f1} - ${f2} = ${f1 - f2}.` },
+          { latex: `${f1 - f2} = ${r2}m - ${r1}m = ${r2 - r1}m`, annotation: `Subtract ${r1}m from both sides.` },
+          { latex: `m = \\frac{${f1 - f2}}{${r2 - r1}} = ${mAns}`, annotation: `Divide by ${r2 - r1}.` },
+          { latex: `${f1} + ${r1}(${mAns}) = ${f1 + r1 * mAns},\\quad ${f2} + ${r2}(${mAns}) = ${f2 + r2 * mAns}`, annotation: `Check: after ${mAns} months both plans cost $${f1 + r1 * mAns}.` }
         ],
         misconceptions: []
       });
@@ -3057,8 +3411,13 @@
       return makeProblem("U4.S6", seed, mode, variant || kind, {
         inputType: isDrill ? "choice4" : "equation",
         promptText,
-        promptLatex: isDrill ? `\\text{Perimeter } P = ${P}\\text{ cm}` : eqLatex,
+        promptLatex: isDrill ? `\\text{Perimeter } P = ${P}\\text{ cm}` : null,
         answer: { type: "equation", canonical: `w = ${w}`, latex: `w = ${w}`, variables: ["w"], meta: {} },
+        phoneDistractors: wrongValues("w", w, (v) => `2(${v}) + 2(${v + extra}) = ${4 * v + 2 * extra}, not ${P}`, [
+          { value: w + extra, misconceptionTag: "perimeter_half_trap", feedback: `${w + extra} cm is the length. The question asks for the width.` },
+          { value: (P - extra) / 2, misconceptionTag: "perimeter_half_trap", feedback: "Perimeter includes BOTH lengths and BOTH widths." },
+          { value: P / 4, misconceptionTag: "perimeter_half_trap", feedback: `The sides are not all equal: each length is ${extra} cm more than the width.` }
+        ]),
         choices: isDrill ? choices : null,
         wordScaffold: {
           cluePhrases: [
@@ -3070,8 +3429,12 @@
           modelCanonical: eqLatex,
           modelLatex: eqLatex,
           unitLabel: "cm",
-          sanityQuestion: `Check: 2(${w}) + 2(${w + extra}) = ${P}?`,
-          sanityAnswer: `Yes, ${2 * w} + ${2 * (w + extra)} = ${P}.`
+          ...trialValue(w, (k) => ({
+            exampleQuestion: `Try w = ${k}: does 2(${k}) + 2(${k} + ${extra}) equal ${P}?`,
+            exampleAnswer: `No. ${2 * k} + ${2 * (k + extra)} = ${4 * k + 2 * extra}, so w is not ${k}.`
+          })),
+          sanityQuestion: `Put your value of w into 2w + 2(w + ${extra}). Do you get ${P}?`,
+          sanityAnswer: "If you do, your answer is right. If not, check your steps."
         },
         hints: [
           `Hint 1 (First Move): Use P = 2l + 2w with l = w + ${extra}: ${eqLatex}.`,
@@ -3079,8 +3442,10 @@
         ],
         steps: [
           { latex: eqLatex, annotation: "Substitute l = w + " + extra + " into P = 2w + 2l." },
-          { latex: `4w + ${2 * extra} = ${P}`, annotation: "Distribute and combine like terms." },
-          { latex: `w = ${w}`, annotation: "Subtract " + 2 * extra + " and divide by 4." }
+          { latex: `2w + 2w + ${2 * extra} = ${P}`, annotation: `Distribute 2: 2 \\cdot ${extra} = ${2 * extra}.` },
+          { latex: `4w + ${2 * extra} = ${P}`, annotation: "Combine like terms." },
+          { latex: `4w = ${P} - ${2 * extra} = ${P - 2 * extra}`, annotation: `Subtract ${2 * extra} from both sides.` },
+          { latex: `w = \\frac{${P - 2 * extra}}{4} = ${w}`, annotation: "Divide both sides by 4." }
         ],
         misconceptions: [
           { tag: "perimeter_half_trap", match: String((P - extra) / 2), feedback: "Remember a rectangle has 2 widths and 2 lengths." }
@@ -3101,8 +3466,12 @@
       return makeProblem("U4.S6", seed, mode, variant || kind, {
         inputType: isDrill ? "choice4" : "equation",
         promptText,
-        promptLatex: isDrill ? `\\text{Sum of 3 consecutive integers} = ${sum}` : eqLatex,
+        promptLatex: isDrill ? `\\text{Sum of 3 consecutive integers} = ${sum}` : null,
         answer: { type: "equation", canonical: `n = ${n}`, latex: `n = ${n}`, variables: ["n"], meta: {} },
+        phoneDistractors: wrongValues("n", n, (v) => `${v} + ${v + 1} + ${v + 2} = ${3 * v + 3}, not ${sum}`, [
+          { value: n + 1, misconceptionTag: "combined_rate_and_fee", feedback: `${n + 1} is the middle integer. The question asks for the smallest.` },
+          { value: n + 2, misconceptionTag: "combined_rate_and_fee", feedback: `${n + 2} is the largest integer. The question asks for the smallest.` }
+        ]),
         choices: isDrill ? choices : null,
         wordScaffold: {
           cluePhrases: [
@@ -3114,16 +3483,23 @@
           modelCanonical: eqLatex,
           modelLatex: eqLatex,
           unitLabel: "",
-          sanityQuestion: `Does ${n} + ${n + 1} + ${n + 2} = ${sum}?`,
-          sanityAnswer: `Yes, ${n} + ${n + 1} + ${n + 2} = ${sum}.`
+          ...trialValue(n, (k) => ({
+            exampleQuestion: `Try n = ${k}: does ${k} + ${k + 1} + ${k + 2} equal ${sum}?`,
+            exampleAnswer: `No. ${k} + ${k + 1} + ${k + 2} = ${3 * k + 3}, so n is not ${k}.`
+          })),
+          sanityQuestion: `Add your integer and the next two integers. Do you get ${sum}?`,
+          sanityAnswer: "If you do, your answer is right. If not, check your steps."
         },
         hints: [
           `Hint 1 (First Move): Represent the three integers as n, n + 1, and n + 2.`,
           `Hint 2 (Halfway Checkpoint): 3n + 3 = ${sum}, so 3n = ${sum - 3}.`
         ],
         steps: [
-          { latex: eqLatex, annotation: "Write the sum of three consecutive integers." },
-          { latex: `3n + 3 = ${sum} \\implies n = ${n}`, annotation: "Combine like terms and solve." }
+          { latex: eqLatex, annotation: "Write the sum of three consecutive integers. They are n, n + 1 and n + 2." },
+          { latex: `3n + 3 = ${sum}`, annotation: "Combine like terms." },
+          { latex: `3n = ${sum} - 3 = ${sum - 3}`, annotation: "Subtract 3 from both sides." },
+          { latex: `n = \\frac{${sum - 3}}{3} = ${n}`, annotation: "Divide both sides by 3." },
+          { latex: `${n} + ${n + 1} + ${n + 2} = ${sum}`, annotation: "Check the sum." }
         ],
         misconceptions: []
       });
@@ -3144,8 +3520,13 @@
     return makeProblem("U4.S6", seed, mode, variant || "flat_rate", {
       inputType: isDrill ? "choice4" : "equation",
       promptText,
-      promptLatex: isDrill ? `\\text{Total bill} = \\$${total}` : eqLatex,
+      promptLatex: isDrill ? `\\text{Total bill} = \\$${total}` : null,
       answer: { type: "equation", canonical: `h = ${hAns}`, latex: `h = ${hAns}`, variables: ["h"], meta: {} },
+      phoneDistractors: wrongValues("h", hAns, (h) => `${flat} + ${rate}(${h}) = ${flat + rate * h}, not ${total}`, [
+        { value: Math.round(total / rate), misconceptionTag: "rate_constant_swap", feedback: `Subtract the $${flat} flat fee before you divide by ${rate}.` },
+        { value: Math.round(total / (flat + rate)), misconceptionTag: "combined_rate_and_fee", feedback: "The flat fee is charged only once, not every hour." },
+        { value: total - flat, misconceptionTag: "combined_rate_and_fee", feedback: `${total - flat} is the cost of the hours in dollars. Divide it by ${rate}.` }
+      ]),
       choices: isDrill ? choices : null,
       wordScaffold: {
         cluePhrases: [
@@ -3158,8 +3539,12 @@
         modelCanonical: eqLatex,
         modelLatex: eqLatex,
         unitLabel: "hours",
-        sanityQuestion: `Check: ${flat} + ${rate}(${hAns}) = ${total}?`,
-        sanityAnswer: `Yes, ${flat} + ${rate * hAns} = ${total}.`
+        ...trialValue(hAns, (k) => ({
+          exampleQuestion: `Try h = ${k}: does ${flat} + ${rate}(${k}) equal ${total}?`,
+          exampleAnswer: `No. ${flat} + ${rate * k} = ${flat + rate * k}, so h is not ${k}.`
+        })),
+        sanityQuestion: `Put your value of h into ${flat} + ${rate}h. Do you get ${total}?`,
+        sanityAnswer: "If you do, your answer is right. If not, check your steps."
       },
       hints: [
         `Hint 1 (First Move): Write Flat Fee + (Rate)(h) = Total: ${eqLatex}.`,
@@ -3167,7 +3552,9 @@
       ],
       steps: [
         { latex: eqLatex, annotation: "Model flat fee plus hourly rate." },
-        { latex: `${rate}h = ${total - flat} \\implies h = ${hAns}`, annotation: `Subtract ${flat}, then divide by ${rate}.` }
+        { latex: `${rate}h = ${total} - ${flat} = ${total - flat}`, annotation: `Subtract ${flat} from both sides.` },
+        { latex: `h = \\frac{${total - flat}}{${rate}} = ${hAns}`, annotation: `Divide both sides by ${rate}.` },
+        { latex: `${flat} + ${rate}(${hAns}) = ${flat} + ${rate * hAns} = ${total}`, annotation: "Check the total bill." }
       ],
       misconceptions: []
     });
@@ -3192,30 +3579,50 @@
     const dir = op === ">" || op === ">=" ? "right" : "left";
 
     const isDrill = mode === "drill";
-    const choices = buildChoices(rng, { label: canon, latex: ansLatex }, [
+    const distractors = [
       { label: `x ${flippedOp} ${boundary}`, latex: `x ${opLatexMap[flippedOp]} ${boundary}`, misconceptionTag: "arrow_tip_shading", feedback: "Read from the variable x, not from the direction the arrow points when x is on the right." },
       { label: `x ${inclusive ? op[0] : op + "="} ${boundary}`, latex: `x ${opLatexMap[inclusive ? op[0] : op + "="]} ${boundary}`, misconceptionTag: "open_closed_circle_swap", feedback: "Closed circle = ≤ or ≥; open circle = < or >." },
       { label: `x ${inclusive ? flippedOp[0] : flippedOp + "="} ${boundary}`, latex: `x ${opLatexMap[inclusive ? flippedOp[0] : flippedOp + "="]} ${boundary}`, misconceptionTag: "arrow_tip_shading", feedback: "Check both the circle type and shading direction." }
-    ]);
+    ];
+    const choices = buildChoices(rng, { label: canon, latex: ansLatex }, distractors);
+    // The graph is the whole question here, so several wordings keep one graph from looking like a repeat of another.
+    const graphPrompts = [
+      "Write the inequality matching this number-line graph:",
+      "Write an inequality in x for the values shaded on this number line:",
+      "What inequality in x does this number-line graph show?",
+      "This number line shows every solution of an inequality in x. Write the inequality:"
+    ];
 
     return makeProblem("U5.S1", seed, mode, variant || (varOnRight ? "var_right" : "var_left"), {
       inputType: isDrill ? "choice4" : "inequality",
       promptText: varOnRight
         ? "Rewrite the inequality with x on the left:"
-        : "Write the inequality matching this number-line graph:",
-      promptLatex,
-      svgData: { type: "numberLine", params: { min: -10, max: 10, boundary, inclusive, direction: dir } },
+        : graphPrompts[seed % graphPrompts.length],
+      promptLatex: varOnRight ? promptLatex : null,
+      // Rewriting gets an empty number line, because a shaded one would show the answer.
+      svgData: { type: "numberLine", params: varOnRight ? { min: -10, max: 10, blank: true } : { min: -10, max: 10, boundary, inclusive, direction: dir } },
       answer: { type: "inequality", canonical: canon, latex: ansLatex, variables: ["x"], meta: {} },
+      phoneDistractors: distractors,
       choices: isDrill ? choices : null,
       hints: [
-        "Hint 1 (First Move): Read the inequality starting from x (if you swap sides, flip the symbol).",
-        `Hint 2 (Halfway Checkpoint): The boundary is ${boundary} with a ${inclusive ? "closed" : "open"} circle, shaded ${dir}.`
+        varOnRight
+          ? "Hint 1 (First Move): Read the inequality starting from x (if you swap sides, flip the symbol)."
+          : "Hint 1 (First Move): Find the boundary number, then check whether its circle is open (not included) or closed (included).",
+        `Hint 2 (Halfway Checkpoint): The boundary is ${boundary} with ${inclusive ? "a closed" : "an open"} circle, shaded ${dir}.`
       ],
-      steps: [
-        { latex: `${promptLatex} \\iff ${ansLatex}`, annotation: "Always read the inequality from the variable's perspective." }
-      ],
+      steps: varOnRight
+        ? [
+            { latex: promptLatex, annotation: "Always read the inequality from the variable's perspective. The variable is on the right here." },
+            { latex: ansLatex, annotation: `Trade the two sides and turn the symbol around, so it still opens toward the same side.` },
+            { annotation: `Test x = ${boundary + (dir === "right" ? 1 : -1)}. Both ways of writing it are true: ${boundary} ${flippedOp[0]} ${boundary + (dir === "right" ? 1 : -1)} and ${boundary + (dir === "right" ? 1 : -1)} ${op[0]} ${boundary}.${inclusive ? ` Both also include ${boundary} itself.` : ""}` }
+          ]
+        : [
+            { annotation: `The circle at ${boundary} is ${inclusive ? "closed, so " + boundary + " is included and the symbol has an equals bar" : "open, so " + boundary + " is not included and the symbol has no equals bar"}.` },
+            { annotation: `The shading goes ${dir}, toward ${dir === "right" ? "greater" : "lesser"} values. For example, ${boundary + (dir === "right" ? 1 : -1)} is shaded, and ${boundary + (dir === "right" ? 1 : -1)} ${op[0]} ${boundary}.` },
+            { latex: ansLatex, annotation: "Write the inequality with both facts." }
+          ],
       misconceptions: [
-        { tag: "arrow_tip_shading", match: `x ${flippedOp} ${boundary}`, feedback: "When x is on the right, swapping x to the left flips the inequality symbol." }
+        { tag: "arrow_tip_shading", match: `x ${flippedOp} ${boundary}`, feedback: varOnRight ? "When x is on the right, swapping x to the left flips the inequality symbol." : `The shading goes ${dir} from ${boundary}. Test a shaded number in your inequality.` }
       ]
     });
   };
@@ -3249,8 +3656,9 @@
         `Hint 2 (Halfway Checkpoint): You get ${coeff}x ${opLatex[op]} ${rhs - b}. Now divide by ${coeff} (${shouldFlip ? "NEGATIVE → flip symbol!" : "POSITIVE → keep symbol!"}).`
       ],
       steps: [
-        { latex: `${coeff}x ${opLatex[op]} ${rhs - b}`, annotation: "Isolate the variable term." },
-        { latex: ansLatex, annotation: shouldFlip ? `Divide by negative ${coeff} and FLIP the inequality sign.` : `Divide by positive ${coeff}; KEEP the inequality sign.` }
+        { latex: `${coeff}x ${opLatex[op]} ${rhs} ${signed(-b)} = ${rhs - b}`, annotation: `Isolate the variable term. ${undo(b)}` },
+        { latex: `x ${opLatex[finalOp]} \\frac{${rhs - b}}{${coeff}} = ${realBound.toLatex()}`, annotation: shouldFlip ? `Divide by negative ${coeff} and FLIP the inequality sign.` : `Divide by positive ${coeff}; KEEP the inequality sign.` },
+        { latex: ansLatex, annotation: `Test x = ${realBound.n + (finalOp[0] === ">" ? 1 : -1)}, which should work: ${coeff}(${realBound.n + (finalOp[0] === ">" ? 1 : -1)})${bStr} = ${coeff * (realBound.n + (finalOp[0] === ">" ? 1 : -1)) + b}, and ${coeff * (realBound.n + (finalOp[0] === ">" ? 1 : -1)) + b} ${op[0]} ${rhs} is true.` }
       ],
       misconceptions: [
         {
@@ -3299,9 +3707,10 @@
         `Hint 2 (Halfway Checkpoint): Simplify to ${tuple.coeff}x + ${tuple.constSum} ${opLatex[tuple.op]} ${tuple.e}, then remember to flip when dividing by ${tuple.coeff}.`
       ],
       steps: [
-        { latex: `${tuple.c} - ${tuple.d * tuple.a}x + ${tuple.d * tuple.b} ${opLatex[tuple.op]} ${tuple.e}`, annotation: `Distribute -${tuple.d}.` },
-        { latex: `${tuple.coeff}x ${opLatex[tuple.op]} ${tuple.e - tuple.constSum}`, annotation: `Combine constants (${tuple.constSum}) and subtract from both sides.` },
-        { latex: ansLatex, annotation: `Divide by ${tuple.coeff} and flip the inequality sign.` }
+        { latex: `${tuple.c} - ${tuple.d * tuple.a}x + ${tuple.d * tuple.b} ${opLatex[tuple.op]} ${tuple.e}`, annotation: `Distribute -${tuple.d}. The last product is (-${tuple.d})(-${tuple.b}) = ${tuple.d * tuple.b}.` },
+        { latex: `${tuple.coeff}x + ${tuple.constSum} ${opLatex[tuple.op]} ${tuple.e}`, annotation: `Combine constants: ${tuple.c} + ${tuple.d * tuple.b} = ${tuple.constSum}.` },
+        { latex: `${tuple.coeff}x ${opLatex[tuple.op]} ${tuple.e} - ${tuple.constSum} = ${tuple.e - tuple.constSum}`, annotation: `Subtract ${tuple.constSum} from both sides.` },
+        { latex: `x ${opLatex[finalOp]} ${fracChain(tuple.e - tuple.constSum, tuple.coeff)}`, annotation: `Divide by ${tuple.coeff} and flip the inequality sign.` }
       ],
       misconceptions: [
         { tag: "forgot_sign_flip", match: `x ${tuple.op} ${tuple.bound.toCanonical()}`, feedback: `You divided by negative ${tuple.coeff}, so the inequality symbol must flip.` }
@@ -3312,6 +3721,17 @@
   GENERATORS["U5.S4"] = function (rng, seed, mode, variant) {
     const isAnd = variant === "and_neg" || variant === "and" ? true : variant === "or" ? false : rng.next() < 0.6;
     const opLatex = { "<": "<", "<=": "\\le", ">": ">", ">=": "\\ge" };
+
+    // Phone choices: mistakes on this same inequality.
+    const swapStrict = { "<": "<=", "<=": "<", ">": ">=", ">=": ">" };
+    const between = (lo, o1, o2, hi) => ({ label: `${lo} ${o1} x ${o2} ${hi}`, latex: `${lo} ${opLatex[o1]} x ${opLatex[o2]} ${hi}` });
+    const either = (o1, lo, o2, hi) => ({ label: `$x ${opLatex[o1]} ${lo}$ or $x ${opLatex[o2]} ${hi}$`, latex: null });
+    const andMistakes = (lo, o1, o2, hi, m) => [
+      { ...between(lo, swapStrict[o1], swapStrict[o2], hi), misconceptionTag: "strict_vs_inclusive_err", feedback: "Check which end is included (≤) and which is not (<)." },
+      { ...either(o1, lo, flipInequalityOp(o2), hi), misconceptionTag: "and_or_swap", feedback: "x is between the two numbers, so this is one AND statement, not OR." },
+      ...(hi > 0 ? [{ ...between(lo, o1, o2, m * hi), misconceptionTag: "compound_half_flip", feedback: `Divide all three parts by ${m}, including the right side.` }] : []),
+      ...(lo < 0 ? [{ ...between(m * lo, o1, o2, hi), misconceptionTag: "compound_half_flip", feedback: `Divide all three parts by ${m}, including the left side.` }] : [])
+    ];
 
     if (isAnd) {
       // Mandatory: on negative middle-coeff AND, force asymmetric bounds (one strict <, one inclusive <=)
@@ -3340,13 +3760,21 @@
           promptLatex: `${leftNum} ${opLatex[op1]} -${m}x${bStr} ${opLatex[op2]} ${rightNum}`,
           answer: { type: "compound_inequality", canonical: canon, latex: ansLatex, variables: ["x"], meta: { asymmetric: true } },
           hints: [
-            `Hint 1 (First Move): ${b > 0 ? "Subtract " + b : "Add " + (-b)} from ALL THREE parts.`,
+            `Hint 1 (First Move): ${b > 0 ? "Subtract " + b + " from" : "Add " + (-b) + " to"} ALL THREE parts.`,
             `Hint 2 (Halfway Checkpoint): Divide all three parts by -${m}, flipping BOTH inequality symbols and rewriting least-to-greatest.`
           ],
           steps: [
-            { latex: `${leftNum - b} ${opLatex[op1]} -${m}x ${opLatex[op2]} ${rightNum - b}`, annotation: "Isolate -mx in the middle by operating on all three parts." },
-            { latex: `${highX} ${opLatex[flipInequalityOp(op1)]} x ${opLatex[flipInequalityOp(op2)]} ${lowX}`, annotation: `Divide all three parts by -${m} and flip BOTH symbols.` },
+            { latex: `${leftNum} ${signed(-b)} ${opLatex[op1]} -${m}x${bStr} ${signed(-b)} ${opLatex[op2]} ${rightNum} ${signed(-b)}`, annotation: `Isolate -${m}x in the middle by operating on all three parts. ${b > 0 ? `Subtract ${b} from` : `Add ${-b} to`} each part.` },
+            { latex: `${leftNum - b} ${opLatex[op1]} -${m}x ${opLatex[op2]} ${rightNum - b}`, annotation: "Simplify each part." },
+            { latex: `\\frac{${leftNum - b}}{-${m}} ${opLatex[flipInequalityOp(op1)]} x ${opLatex[flipInequalityOp(op2)]} \\frac{${rightNum - b}}{-${m}}`, annotation: `Divide all three parts by -${m} and flip BOTH symbols.` },
+            { latex: `${highX} ${opLatex[flipInequalityOp(op1)]} x ${opLatex[flipInequalityOp(op2)]} ${lowX}`, annotation: "Simplify each part." },
             { latex: ansLatex, annotation: "Rewrite from smallest to largest." }
+          ],
+          phoneDistractors: [
+            ...andMistakes(lowX, ansOp1, ansOp2, highX, m).slice(0, 2),
+            lowX + highX !== 0
+              ? { ...between(-highX, op1, op2, -lowX), misconceptionTag: "compound_half_flip", feedback: `Divide by -${m}, not ${m}, and flip both symbols.` }
+              : { ...between(m * lowX, ansOp1, ansOp2, highX), misconceptionTag: "compound_half_flip", feedback: `Divide all three parts by -${m}.` }
           ],
           misconceptions: [
             { tag: "compound_half_flip", match: `${lowX} ${op1} x ${op2} ${highX}`, feedback: "Track both strict (<) and inclusive (≤) symbols carefully when flipping both signs." }
@@ -3371,9 +3799,12 @@
           `Hint 2 (Halfway Checkpoint): Divide all three parts by ${m}.`
         ],
         steps: [
-          { latex: `${leftNum - b} ${opLatex[op1]} ${m}x ${opLatex[op2]} ${rightNum - b}`, annotation: "Operate on all three parts." },
-          { latex: ansLatex, annotation: `Divide all three parts by ${m}.` }
+          { latex: `${leftNum} ${signed(-b)} ${opLatex[op1]} ${m}x${bStr} ${signed(-b)} ${opLatex[op2]} ${rightNum} ${signed(-b)}`, annotation: `Operate on all three parts. ${b > 0 ? `Subtract ${b} from` : `Add ${-b} to`} each part.` },
+          { latex: `${leftNum - b} ${opLatex[op1]} ${m}x ${opLatex[op2]} ${rightNum - b}`, annotation: "Simplify each part." },
+          { latex: `\\frac{${leftNum - b}}{${m}} ${opLatex[op1]} x ${opLatex[op2]} \\frac{${rightNum - b}}{${m}}`, annotation: `Divide all three parts by ${m}. It is positive, so the symbols stay the same.` },
+          { latex: ansLatex, annotation: "Simplify each part." }
         ],
+        phoneDistractors: andMistakes(lowX, op1, op2, highX, m),
         misconceptions: []
       });
     }
@@ -3403,8 +3834,16 @@
         `Hint 2 (Halfway Checkpoint): The left clause gives x ${op1} ${lowX}; now solve the right clause.`
       ],
       steps: [
-        { latex: `${a1}x ${opLatex[op1]} ${c1 - b1} \\text{ or } ${a2}x ${opLatex[op2]} ${c2 - b2}`, annotation: "Isolate x-terms in both clauses." },
-        { latex: ansLatex, annotation: "Divide each clause by its positive coefficient." }
+        { latex: `${a1}x ${opLatex[op1]} ${c1} ${signed(-b1)} = ${c1 - b1} \\text{ or } ${a2}x ${opLatex[op2]} ${c2} ${signed(-b2)} = ${c2 - b2}`, annotation: `Isolate x-terms in both clauses. ${undo(b1).replace(".", "")} on the left clause, and ${undo(b2)[0].toLowerCase() + undo(b2).slice(1).replace(".", "")} on the right clause.` },
+        { latex: `x ${opLatex[op1]} \\frac{${c1 - b1}}{${a1}} = ${lowX} \\text{ or } x ${opLatex[op2]} \\frac{${c2 - b2}}{${a2}} = ${highX}`, annotation: `Divide each clause by its positive coefficient, ${a1 === a2 ? a1 : `${a1} on the left and ${a2} on the right`}. The symbols stay the same.` },
+        { latex: ansLatex, annotation: "Keep the word OR. A number is a solution when either clause is true." }
+      ],
+      phoneLabel: either(op1, lowX, op2, highX).label,
+      phoneDistractors: [
+        { ...either(swapStrict[op1], lowX, swapStrict[op2], highX), misconceptionTag: "strict_vs_inclusive_err", feedback: "The symbols keep their type: < stays strict, and ≤ stays inclusive." },
+        { ...between(lowX, op1, flipInequalityOp(op2), highX), misconceptionTag: "and_or_swap", feedback: "OR means x is in either piece, not between the two numbers." },
+        { ...either(flipInequalityOp(op1), lowX, flipInequalityOp(op2), highX), misconceptionTag: "phantom_sign_flip", feedback: "Both divisors are positive, so neither symbol flips." },
+        { ...either(op1, a1 * lowX, op2, highX), misconceptionTag: "inverted_final_division", feedback: `Divide by ${a1} to finish the first inequality.` }
       ],
       misconceptions: []
     });
@@ -3418,7 +3857,13 @@
       { phrase: "exceeds", op: ">", v: "h", limit: rng.pick([48, 52, 54, 60]), text: (L) => `A rider's height h must exceed ${L} inches. Write an inequality for h.` },
       { phrase: "fewer than", op: "<", v: "n", limit: rng.pick([12, 15, 20, 25]), text: (L) => `A box holds fewer than ${L} items. Write an inequality for count n.` }
     ];
-    const sc = rng.pick(scenarios);
+    const first = rng.pick(scenarios);
+    const more = extraQuestions("U5.S5", seed, 0.75);
+    let sc = first;
+    if (more) {
+      const setting = more.pick(BOUNDARY_SETTINGS[first.phrase]);
+      sc = { ...setting, limit: more.pick(setting.limits) };
+    }
     const opLatex = { "<": "<", "<=": "\\le", ">": ">", ">=": "\\ge" };
     const allOps = ["<", "<=", ">", ">="];
     const canon = `${sc.v} ${sc.op} ${sc.limit}`;
@@ -3444,14 +3889,13 @@
       promptText: sc.text(sc.limit),
       promptLatex: `\\text{“${sc.phrase} }${sc.limit}\\text{”}`,
       answer: { type: "inequality", canonical: canon, latex: ansLatex, variables: [sc.v], meta: {} },
+      phoneDistractors: distractors,
       choices: isDrill ? choices : null,
       hints: [
         `Hint 1 (First Move): Decide whether ${sc.limit} itself is allowed (inclusive ≤/≥) or excluded (strict </>).`,
         `Hint 2 (Halfway Checkpoint): "${sc.phrase}" corresponds to ${opLatex[sc.op]}.`
       ],
-      steps: [
-        { latex: ansLatex, annotation: `"${sc.phrase} ${sc.limit}" translates directly to ${sc.v} ${sc.op} ${sc.limit}.` }
-      ],
+      steps: boundarySteps(sc, ansLatex),
       misconceptions: distractors.map((d) => ({ tag: d.misconceptionTag, match: d.label, feedback: d.feedback }))
     });
   };
@@ -3478,11 +3922,18 @@
         answer: { type: "numeric", canonical: rate.toCanonical(), latex: ansStr, variables: [], meta: {} },
         hints: [
           `Hint 1 (First Move): Divide dollars by pounds: ${total} ÷ ${qty}.`,
-          `Hint 2 (Halfway Checkpoint): Reduce \\frac{${total}}{${qty}} = ${rate.toLatex()} = ${ansStr}.`
+          `Hint 2 (Halfway Checkpoint): Reduce \\frac{${total}}{${qty}} = ${rate.d === 1 ? ansStr : `${rate.toLatex()} = ${ansStr}`}.`
         ],
-        steps: [
-          { latex: `\\frac{${total}}{${qty}} = ${rate.toLatex()} = ${ansStr}`, annotation: "Divide total cost by quantity." }
-        ],
+        steps: rate.d === 1
+          ? [
+              { latex: `\\frac{${total}}{${qty}}`, annotation: "Dollars per pound means dollars divided by pounds. Divide total cost by quantity." },
+              { latex: `\\frac{${total}}{${qty}} = ${ansStr}`, annotation: `Divide. It works because ${qty} \\cdot ${ansStr} = ${total}. The rate is $${ansStr} for each pound.` }
+            ]
+          : [
+              { latex: `\\frac{${total}}{${qty}}`, annotation: "Dollars per pound means dollars divided by pounds. Divide total cost by quantity." },
+              { latex: `\\frac{${total} \\div ${mult}}{${qty} \\div ${mult}} = ${rate.toLatex()}`, annotation: `Reduce. Both numbers divide by ${mult}.` },
+              { latex: `${rate.toLatex()} = ${ansStr}`, annotation: `As a decimal, ${rate.n} ÷ ${rate.d} = ${ansStr}, so the rate is $${(rate.n / rate.d).toFixed(2)} for each pound.` }
+            ],
         misconceptions: [
           { tag: "unit_rate_inverted", match: Fraction.ONE.div(rate).toCanonical(), feedback: "Divide dollars by pounds (cost per 1 lb), not pounds by dollars." }
         ]
@@ -3525,7 +3976,8 @@
         `Hint 2 (Halfway Checkpoint): A table is proportional if and only if y/x is identical in every row.`
       ],
       steps: [
-        { latex: `\\frac{${ys[0]}}{${xs[0]}},\\; \\frac{${ys[1]}}{${xs[1]}},\\; \\frac{${ys[2]}}{${xs[2]}}`, annotation: isProp ? `All ratios equal ${k} → Proportional.` : "Ratios are not equal → Not Proportional." }
+        ...xs.map((x, i) => ({ latex: fracChain(ys[i], x), annotation: `Divide y by x in the ${["first", "second", "third"][i]} column.` })),
+        { annotation: isProp ? `All ratios equal ${k} → Proportional. The constant is k = ${k}.` : "Ratios are not equal → Not Proportional." }
       ]
     });
   };
@@ -3569,7 +4021,7 @@
 
     return makeProblem("U6.S2", seed, mode, variant || (tuple.twoBinom ? "two_binom" : "one_binom"), {
       inputType: "equation",
-      promptText: "Solve the proportion for x:",
+      promptText: "Solve the proportion for x. If your answer is a fraction, write it in lowest terms.",
       promptLatex: `\\frac{${num1}}{${tuple.b}} = \\frac{${num2}}{${tuple.d}}`,
       answer: { type: "equation", canonical: `x = ${tuple.ans.toCanonical()}`, latex: `x = ${tuple.ans.toLatex()}`, variables: ["x"], meta: {} },
       hints: [
@@ -3577,8 +4029,9 @@
         `Hint 2 (Halfway Checkpoint): Distribute ${tuple.d} to BOTH x and ${tuple.a}, then solve the linear equation.`
       ],
       steps: [
-        { latex: `${crossLeft} = ${crossRight}`, annotation: "Cross-multiply with parentheses protecting every binomial." },
-        { latex: `x = ${tuple.ans.toLatex()}`, annotation: "Distribute, isolate x, and reduce." }
+        { latex: `${crossLeft} = ${tuple.twoBinom ? crossRight : `${tuple.b}${fmtFactor(tuple.c)} = ${crossRight}`}`, annotation: "Cross-multiply with parentheses protecting every binomial." },
+        { latex: `${fmtLinearLatex(tuple.d, tuple.d * tuple.a, "x")} = ${tuple.twoBinom ? fmtLinearLatex(tuple.b, tuple.b * tuple.c, "x") : crossRight}`, annotation: tuple.twoBinom ? `Distribute on both sides: ${tuple.d}${fmtFactor(tuple.a)} = ${tuple.d * tuple.a} and ${tuple.b}${fmtFactor(tuple.c)} = ${tuple.b * tuple.c}.` : `Distribute: ${tuple.d}${fmtFactor(tuple.a)} = ${tuple.d * tuple.a}.` },
+        ...solveLinearSteps(tuple.d, tuple.d * tuple.a, tuple.twoBinom ? tuple.b : 0, tuple.b * tuple.c)
       ],
       misconceptions: [
         { tag: "unprotected_binomial_cross", match: unprotected.toCanonical(), feedback: `Wrap (${num1}) in parentheses when cross-multiplying—distribute ${tuple.d} to both terms!` }
@@ -3588,13 +4041,13 @@
 
   GENERATORS["U6.S3"] = function (rng, seed, mode, variant) {
     const conversions = [
-      { prompt: (v) => `Convert ${v} feet to inches:`, val: () => rng.int(3, 12), mult: new Fraction(12, 1), uFrom: "ft", uTo: "in", factor: "\\frac{12\\text{ in}}{1\\text{ ft}}" },
-      { prompt: (v) => `Convert ${v} inches to feet:`, val: () => rng.int(2, 9) * 12, mult: new Fraction(1, 12), uFrom: "in", uTo: "ft", factor: "\\frac{1\\text{ ft}}{12\\text{ in}}" },
-      { prompt: (v) => `Convert ${v} yards to feet:`, val: () => rng.int(4, 15), mult: new Fraction(3, 1), uFrom: "yd", uTo: "ft", factor: "\\frac{3\\text{ ft}}{1\\text{ yd}}" },
-      { prompt: (v) => `Convert ${v} minutes to hours:`, val: () => rng.pick([30, 45, 90, 120, 150, 180]), mult: new Fraction(1, 60), uFrom: "min", uTo: "hr", factor: "\\frac{1\\text{ hr}}{60\\text{ min}}" },
-      { prompt: (v) => `Convert ${v} ft/sec to ft/min:`, val: () => rng.int(2, 12), mult: new Fraction(60, 1), uFrom: "ft/sec", uTo: "ft/min", factor: "\\frac{60\\text{ sec}}{1\\text{ min}}" },
-      { prompt: (v) => `Convert ${v} mi/hr to ft/sec (1 mi = 5280 ft):`, val: () => rng.pick([15, 30, 45, 60, 75]), mult: new Fraction(5280, 3600), uFrom: "mi/hr", uTo: "ft/sec", factor: "\\frac{5280\\text{ ft}}{1\\text{ mi}} \\cdot \\frac{1\\text{ hr}}{3600\\text{ sec}}" },
-      { prompt: (v) => `Convert ${v} centimeters to meters:`, val: () => rng.pick([50, 125, 150, 250, 300, 450]), mult: new Fraction(1, 100), uFrom: "cm", uTo: "m", factor: "\\frac{1\\text{ m}}{100\\text{ cm}}" }
+      { prompt: (v) => `Convert ${v} feet to inches:`, val: () => rng.int(3, 12), mult: new Fraction(12, 1), uFrom: "ft", uTo: "in", factor: "\\frac{12\\text{ in}}{1\\text{ ft}}", setup: "One foot is 12 inches. Put ft on the bottom so it cancels.", work: (v) => `${v} \\cdot 12 = ${v * 12}` },
+      { prompt: (v) => `Convert ${v} inches to feet:`, val: () => rng.int(2, 9) * 12, mult: new Fraction(1, 12), uFrom: "in", uTo: "ft", factor: "\\frac{1\\text{ ft}}{12\\text{ in}}", setup: "One foot is 12 inches. Put in on the bottom so it cancels.", work: (v) => `\\frac{${v}}{12} = ${v / 12}` },
+      { prompt: (v) => `Convert ${v} yards to feet:`, val: () => rng.int(4, 15), mult: new Fraction(3, 1), uFrom: "yd", uTo: "ft", factor: "\\frac{3\\text{ ft}}{1\\text{ yd}}", setup: "One yard is 3 feet. Put yd on the bottom so it cancels.", work: (v) => `${v} \\cdot 3 = ${v * 3}` },
+      { prompt: (v) => `Convert ${v} minutes to hours:`, val: () => rng.pick([30, 45, 90, 120, 150, 180]), mult: new Fraction(1, 60), uFrom: "min", uTo: "hr", factor: "\\frac{1\\text{ hr}}{60\\text{ min}}", setup: "One hour is 60 minutes. Put min on the bottom so it cancels.", work: (v) => `${fracChain(v, 60)}${v % 60 ? ` = ${v / 60}` : ""}` },
+      { prompt: (v) => `Convert ${v} ft/sec to ft/min:`, val: () => rng.int(2, 12), mult: new Fraction(60, 1), uFrom: "ft/sec", uTo: "ft/min", factor: "\\frac{60\\text{ sec}}{1\\text{ min}}", setup: "One minute is 60 seconds. Seconds are on the bottom of ft/sec, so put sec on the top to cancel.", work: (v) => `${v} \\cdot 60 = ${v * 60}` },
+      { prompt: (v) => `Convert ${v} mi/hr to ft/sec (1 mi = 5280 ft):`, val: () => rng.pick([15, 30, 45, 60, 75]), mult: new Fraction(5280, 3600), uFrom: "mi/hr", uTo: "ft/sec", factor: "\\frac{5280\\text{ ft}}{1\\text{ mi}} \\cdot \\frac{1\\text{ hr}}{3600\\text{ sec}}", setup: "One mile is 5280 feet, and one hour is 3600 seconds. Place mi on the bottom and hr on the top so both cancel.", work: (v) => `\\frac{${v} \\cdot 5280}{3600} = \\frac{${v * 5280}}{3600} = ${(v * 5280) / 3600}` },
+      { prompt: (v) => `Convert ${v} centimeters to meters:`, val: () => rng.pick([50, 125, 150, 250, 300, 450]), mult: new Fraction(1, 100), uFrom: "cm", uTo: "m", factor: "\\frac{1\\text{ m}}{100\\text{ cm}}", setup: "One meter is 100 centimeters. Put cm on the bottom so it cancels.", work: (v) => `${fracChain(v, 100)}${v % 100 ? ` = ${v / 100}` : ""}` }
     ];
     const cfg = rng.pick(conversions);
     const v = cfg.val();
@@ -3611,7 +4064,9 @@
         `Hint 2 (Halfway Checkpoint): Pre-cancel common factors before multiplying.`
       ],
       steps: [
-        { latex: `${v} \\cdot ${cfg.factor} = ${ans.toLatex()}\\text{ ${cfg.uTo}}`, annotation: "Cancel diagonal units and simplify." }
+        { latex: `${v}\\text{ ${cfg.uFrom}} \\cdot ${cfg.factor}`, annotation: cfg.setup },
+        { latex: cfg.work(v), annotation: "Cancel diagonal units, and then work out the numbers that are left." },
+        { latex: `${v} \\cdot ${cfg.factor} = ${ans.toLatex()}\\text{ ${cfg.uTo}}`, annotation: "Write the answer with the unit that did not cancel." }
       ],
       misconceptions: [
         { tag: "upside_down_conversion", match: wrongInv.toCanonical(), feedback: "Your conversion factor was upside-down—match units diagonally so the starting unit cancels." }
@@ -3637,7 +4092,9 @@
           `Hint 2 (Halfway Checkpoint): Compute ${new Fraction(p, 100).toLatex()} \\cdot ${whole}.`
         ],
         steps: [
-          { latex: `\\text{Part} = \\frac{${p}}{100} \\cdot ${whole} = ${part}`, annotation: "Multiply rate by whole." }
+          { latex: `\\text{Part} = \\frac{${p}}{100} \\cdot ${whole}`, annotation: `Multiply rate by whole. Write ${p}% as a fraction over 100.` },
+          { latex: `${p} \\cdot ${whole} = ${p * whole}`, annotation: "Multiply the numerator by the whole." },
+          { latex: `\\text{Part} = \\frac{${p * whole}}{100} = ${part}`, annotation: "Divide by 100." }
         ],
         misconceptions: [
           { tag: "percent_decimal_shift", match: String(part * 10), feedback: `Convert ${p}% to a decimal (${p / 100}) by moving the decimal two places left.` }
@@ -3656,7 +4113,9 @@
           `Hint 2 (Halfway Checkpoint): Divide ${part} by ${new Fraction(p, 100).toLatex()} (multiply by its reciprocal).`
         ],
         steps: [
-          { latex: `W = ${part} \\div \\frac{${p}}{100} = ${whole}`, annotation: "Divide Part by Rate to recover Whole." }
+          { latex: `W = ${part} \\div \\frac{${p}}{100}`, annotation: "Divide Part by Rate to recover Whole." },
+          { latex: `W = ${part} \\cdot \\frac{100}{${p}} = \\frac{${part * 100}}{${p}} = ${whole}`, annotation: "Multiply by the reciprocal of the rate, and then divide." },
+          { latex: `\\frac{${p}}{100} \\cdot ${whole} = ${part}`, annotation: `Check: ${p}% of ${whole} is ${part}.` }
         ],
         misconceptions: [
           { tag: "part_whole_swap", match: new Fraction(p * part, 100).toCanonical(), feedback: `${part} is the Part, not the Whole—divide by ${p / 100} instead of multiplying.` }
@@ -3674,7 +4133,9 @@
         `Hint 2 (Halfway Checkpoint): Reduce \\frac{${part}}{${whole}} = ${new Fraction(part, whole).toLatex()} and convert to percent.`
       ],
       steps: [
-        { latex: `\\frac{${part}}{${whole}} = ${new Fraction(part, whole).toExactDecimalString()} = ${p}\\%`, annotation: "Divide Part by Whole, then multiply by 100." }
+        { latex: `\\frac{${part}}{${whole}} = ${new Fraction(part, whole).toExactDecimalString()}`, annotation: "Divide Part by Whole." },
+        { latex: `${new Fraction(part, whole).toExactDecimalString()} \\cdot 100 = ${p}`, annotation: "Then multiply by 100 to change the decimal to a percent." },
+        { latex: `\\frac{${part}}{${whole}} = ${p}\\%`, annotation: `${part} is ${p}% of ${whole}. Enter ${p}.` }
       ],
       misconceptions: [
         { tag: "percent_decimal_shift", match: new Fraction(p, 100).toExactDecimalString(), feedback: "Convert the decimal to a percent by multiplying by 100." }
@@ -3685,14 +4146,18 @@
   GENERATORS["U6.S5"] = function (rng, seed, mode, variant) {
     const isDrill = mode === "drill";
     const kind = variant === "reverse" ? "reverse_pct" : variant === "change" ? "pct_change" : rng.pick(["pct_change", "reverse_pct", "multiplier_id"]);
+    const more = extraQuestions("U6.S5", seed, 0.7);
 
     if (kind === "multiplier_id" || isDrill) {
-      const r = rng.pick([15, 20, 25, 30, 40]);
+      const firstRate = rng.pick([15, 20, 25, 30, 40]);
+      const r = more ? more.pick(MULTIPLIER_RATES) : firstRate;
       const isDisc = rng.next() < 0.6;
       const mult = isDisc ? new Fraction(100 - r, 100).toExactDecimalString() : new Fraction(100 + r, 100).toExactDecimalString();
       const decR = new Fraction(r, 100).toExactDecimalString();
       const oppMult = isDisc ? new Fraction(100 + r, 100).toExactDecimalString() : new Fraction(100 - r, 100).toExactDecimalString();
-      const promptText = isDisc
+      const promptText = more
+        ? more.pick(isDisc ? DISCOUNT_SETTINGS : MARKUP_SETTINGS)(r)
+        : isDisc
         ? `An item originally costing p dollars is discounted by ${r}%. Which expression gives the sale price?`
         : `An item originally costing p dollars is marked up by ${r}%. Which expression gives the new price?`;
       const choices = buildChoices(rng, { label: `${mult}p`, latex: `${mult}p` }, [
@@ -3711,6 +4176,8 @@
           `Hint 2 (Halfway Checkpoint): (1 ${isDisc ? "-" : "+"} ${decR})p = ${mult}p.`
         ],
         steps: [
+          { latex: `${r}\\% = \\frac{${r}}{100} = ${decR}`, annotation: "Write the percent change as a decimal." },
+          { latex: `1 ${isDisc ? "-" : "+"} ${decR} = ${mult}`, annotation: `The original price is 100% of p, or 1. ${isDisc ? "The price goes down, so subtract" : "The value goes up, so add"} the change.` },
           { latex: `(1 ${isDisc ? "-" : "+"} ${decR})p = ${mult}p`, annotation: "Combine the 100% base with the percent change." }
         ]
       });
@@ -3728,18 +4195,22 @@
         { oldVal: 50, newVal: 80, pct: 60, wrongPct: 37.5, dir: "increase" },
         { oldVal: 80, newVal: 60, pct: 25, wrongPct: 33.3, dir: "decrease" }
       ];
-      const p = rng.pick(pairs);
+      const first = rng.pick(pairs);
+      const p = more ? more.pick(CHANGE_PAIRS.filter((q) => q.pct === first.pct && q.dir === first.dir)) : first;
+      const setting = more ? more.pick(CHANGE_SETTINGS) : null;
       return makeProblem("U6.S5", seed, mode, "pct_change", {
         inputType: "numeric",
-        promptText: `A price changes from $${p.oldVal} to $${p.newVal}. Find the percent ${p.dir} (number without %):`,
-        promptLatex: `\\$${p.oldVal} \\to \\$${p.newVal}`,
+        promptText: `${setting ? setting.text(p.oldVal, p.newVal) : `A price changes from $${p.oldVal} to $${p.newVal}.`} Find the percent ${p.dir} (number without %):`,
+        promptLatex: setting ? setting.latex(p.oldVal, p.newVal) : `\\$${p.oldVal} \\to \\$${p.newVal}`,
         answer: { type: "numeric", canonical: String(p.pct), latex: `${p.pct}\\%`, variables: [], meta: {} },
         hints: [
           `Hint 1 (First Move): Always divide the amount of change (|${p.newVal} - ${p.oldVal}| = ${Math.abs(p.newVal - p.oldVal)}) by the ORIGINAL value (${p.oldVal}).`,
           `Hint 2 (Halfway Checkpoint): \\frac{${Math.abs(p.newVal - p.oldVal)}}{${p.oldVal}} = ${new Fraction(Math.abs(p.newVal - p.oldVal), p.oldVal).toExactDecimalString()}.`
         ],
         steps: [
-          { latex: `\\frac{|${p.newVal} - ${p.oldVal}|}{${p.oldVal}} = \\frac{${Math.abs(p.newVal - p.oldVal)}}{${p.oldVal}} = ${p.pct}\\%`, annotation: "Divide change by the original value." }
+          { latex: `|${p.newVal} - ${p.oldVal}| = ${Math.abs(p.newVal - p.oldVal)}`, annotation: "Find the amount of change." },
+          { latex: `\\frac{${Math.abs(p.newVal - p.oldVal)}}{${p.oldVal}} = ${new Fraction(p.pct, 100).toExactDecimalString()}`, annotation: `Divide change by the original value, ${p.oldVal}.` },
+          { latex: `${new Fraction(p.pct, 100).toExactDecimalString()} = ${p.pct}\\%`, annotation: `Multiply by 100 to write the decimal as a percent. The ${p.dir} is ${p.pct}%.` }
         ],
         misconceptions: [
           { tag: "wrong_percent_denom", match: String(p.wrongPct), feedback: `Divide by the ORIGINAL value (${p.oldVal}), not the new value (${p.newVal}).` }
@@ -3757,11 +4228,13 @@
       { disc: 25, sale: 120, orig: 160, trap: 150 },
       { disc: 40, sale: 60, orig: 100, trap: 84 }
     ];
-    const rc = rng.pick(revCases);
+    const first = rng.pick(revCases);
+    const rc = more ? more.pick(SALE_CASES.filter((q) => q.disc === first.disc)) : first;
+    const item = more ? more.pick(SALE_ITEMS) : "a jacket";
     const multStr = new Fraction(100 - rc.disc, 100).toExactDecimalString();
     return makeProblem("U6.S5", seed, mode, "reverse_pct", {
       inputType: "numeric",
-      promptText: `After a ${rc.disc}% discount, a jacket costs $${rc.sale}. Find the original price (in dollars):`,
+      promptText: `After a ${rc.disc}% discount, ${item} costs $${rc.sale}. Find the original price (in dollars):`,
       promptLatex: `${multStr}P = ${rc.sale}`,
       answer: { type: "numeric", canonical: String(rc.orig), latex: `${rc.orig}`, variables: [], meta: {} },
       hints: [
@@ -3769,8 +4242,10 @@
         `Hint 2 (Halfway Checkpoint): Divide ${rc.sale} by ${multStr} (do NOT add ${rc.disc}% of ${rc.sale}).`
       ],
       steps: [
+        { latex: `100\\% - ${rc.disc}\\% = ${100 - rc.disc}\\% = ${multStr}`, annotation: `A ${rc.disc}% discount keeps ${100 - rc.disc}% of the price.` },
         { latex: `${multStr}P = ${rc.sale}`, annotation: `Set retained multiplier (${multStr}) times P equal to $${rc.sale}.` },
-        { latex: `P = \\frac{${rc.sale}}{${multStr}} = ${rc.orig}`, annotation: `Divide by ${multStr}.` }
+        { latex: `P = \\frac{${rc.sale}}{${multStr}} = \\frac{${rc.sale * 100}}{${100 - rc.disc}} = ${rc.orig}`, annotation: `Divide by ${multStr}. Multiply the top and bottom by 100 to clear the decimal.` },
+        { latex: `${multStr}(${rc.orig}) = ${rc.sale}`, annotation: "Check the sale price." }
       ],
       misconceptions: [
         { tag: "reverse_percent_addback", match: String(rc.trap), feedback: `Do not add ${rc.disc}% of the sale price ($${rc.sale})—divide by ${multStr} instead!` }
@@ -3808,7 +4283,9 @@
           `Hint 2 (Halfway Checkpoint): ${base}^{${pair.a} + ${pair.b}} = ${base}^{${pair.a + pair.b}}.`
         ],
         steps: [
-          { latex: `${base}^{${pair.a} + ${pair.b}} = ${base}^{${pair.a + pair.b}}`, annotation: "Keep the same base and add exponents." }
+          { latex: `${pair.a} + ${pair.b} = ${pair.a + pair.b}`, annotation: `Both powers have base ${base}. Keep the same base and add exponents.` },
+          { latex: `${base}^{${pair.a}} \\cdot ${base}^{${pair.b}} = ${base}^{${pair.a + pair.b}}`, annotation: `There are ${pair.a} factors of ${base} and then ${pair.b} more, so there are ${pair.a + pair.b} factors in all.` },
+          { latex: `${base}^{${pair.a + pair.b}} = ${ansVal}`, annotation: "This is the exact value. Either form is correct." }
         ],
         misconceptions: [
           { tag: "mul_exponents_on_product", match: String(Math.pow(base, pair.a * pair.b)), feedback: "Add exponents when multiplying matching bases, do not multiply them." },
@@ -3842,7 +4319,9 @@
           `Hint 2 (Halfway Checkpoint): Result is ${mono.toLatex()}.`
         ],
         steps: [
-          { latex: `(${c1} \\cdot ${c2})x^{${pair.a} + ${pair.b}} = ${mono.toLatex()}`, annotation: "Multiply coefficients; add exponents of matching bases." }
+          { latex: `${fmtSignedNum(c1)} \\cdot ${fmtSignedNum(c2)} = ${c1 * c2}`, annotation: "Multiply coefficients." },
+          { latex: `x^{${pair.a}} \\cdot x^{${pair.b}} = x^{${pair.a} + ${pair.b}} = x^{${pair.a + pair.b}}`, annotation: "Add exponents of matching bases." },
+          { latex: mono.toLatex(), annotation: "Write the coefficient and the power together." }
         ],
         misconceptions: [
           { tag: "mul_exponents_on_product", match: `${c1 * c2}x^${pair.a * pair.b}`, feedback: "On a product of powers, ADD the exponents rather than multiplying them." }
@@ -3875,7 +4354,9 @@
           `Hint 2 (Halfway Checkpoint): Result is ${mono.toLatex()}.`
         ],
         steps: [
-          { latex: `${qStr}x^{${pair.a} - ${pair.b}} = ${mono.toLatex()}`, annotation: "Divide coefficients and subtract exponents." }
+          { latex: `\\frac{${k * q}}{${k}} = ${q}`, annotation: "Divide coefficients." },
+          { latex: `\\frac{x^{${pair.a}}}{x^{${pair.b}}} = x^{${pair.a} - ${pair.b}} = ${pair.a - pair.b === 1 ? "x" : `x^{${pair.a - pair.b}}`}`, annotation: "Subtract exponents of matching bases." },
+          { latex: mono.toLatex(), annotation: "Write the coefficient and the power together." }
         ],
         misconceptions: []
       });
@@ -3903,14 +4384,17 @@
       promptLatex: `(${tuple.c}x^{${tuple.a}}${yPart})^{${tuple.p}}`,
       answer: { type: "expression", canonical: mono.toCanonical(), latex: mono.toLatex(), variables: ["x", "y"], meta: { monomial: true, expPair: [tuple.a, tuple.p] } },
       hints: [
-        `Hint 1 (First Move): Raise the coefficient (${tuple.c}) to the ${tuple.p} power AND multiply every inner exponent by ${tuple.p}.`,
+        `Hint 1 (First Move): Raise the coefficient (${tuple.c}) to the ${fmtOrdinal(tuple.p)} power AND multiply every inner exponent by ${tuple.p}.`,
         `Hint 2 (Halfway Checkpoint): (${tuple.c})^{${tuple.p}} = ${Math.pow(tuple.c, tuple.p)}, x^{${tuple.a * tuple.p}}, y^{${tuple.b * tuple.p}}.`
       ],
       steps: [
-        { latex: `(${tuple.c})^{${tuple.p}} x^{${tuple.a}\\cdot ${tuple.p}} y^{${tuple.b}\\cdot ${tuple.p}} = ${mono.toLatex()}`, annotation: "Apply the outer exponent to the coefficient and multiply variable exponents." }
+        { latex: `(${tuple.c})^{${tuple.p}} = ${`(${tuple.c})`.repeat(tuple.p)} = ${Math.pow(tuple.c, tuple.p)}`, annotation: "Apply the outer exponent to the coefficient." },
+        { latex: `(x^{${tuple.a}})^{${tuple.p}} = x^{${tuple.a} \\cdot ${tuple.p}} = x^{${tuple.a * tuple.p}}`, annotation: "Multiply the exponents for x." },
+        { latex: `(${yPart})^{${tuple.p}} = y^{${tuple.b} \\cdot ${tuple.p}} = y^{${tuple.b * tuple.p}}`, annotation: `Multiply the exponents for y.${tuple.b === 1 ? " Here y means y to the first power." : ""}` },
+        { latex: mono.toLatex(), annotation: "Write the three parts together." }
       ],
       misconceptions: [
-        { tag: "dropped_coeff_power", match: `${tuple.c}x^${tuple.a * tuple.p}y^${tuple.b * tuple.p}`, feedback: `Don't forget to raise the coefficient (${tuple.c}) to the ${tuple.p} power as well!` },
+        { tag: "dropped_coeff_power", match: `${tuple.c}x^${tuple.a * tuple.p}y^${tuple.b * tuple.p}`, feedback: `Don't forget to raise the coefficient (${tuple.c}) to the ${fmtOrdinal(tuple.p)} power as well!` },
         { tag: "add_exponents_on_power", match: `${Math.pow(tuple.c, tuple.p)}x^${tuple.a + tuple.p}y^${tuple.b + tuple.p}`, feedback: "Multiply exponents for a power of a power, do not add them." }
       ]
     });
@@ -3935,9 +4419,16 @@
             : `Hint 1 (First Move): Without parentheses, the exponent 0 applies ONLY to x, not to ${c}.`,
           `Hint 2 (Halfway Checkpoint): Any nonzero base to the 0 power equals 1.`
         ],
-        steps: [
-          { latex: inside ? `(${c}x)^{0} = 1` : `${c}x^{0} = ${c} \\cdot 1 = ${c}`, annotation: "Check whether the coefficient is inside the parentheses." }
-        ],
+        steps: inside
+          ? [
+              { annotation: `Check whether the coefficient is inside the parentheses. Here ${c} is inside, so the exponent 0 applies to all of ${c}x.` },
+              { latex: `(${c}x)^{0} = ${c}^{0} \\cdot x^{0} = 1 \\cdot 1 = 1`, annotation: "Any number except 0, raised to the power 0, is 1." }
+            ]
+          : [
+              { annotation: `Check whether the coefficient is inside the parentheses. There are no parentheses here, so the exponent 0 applies only to x, not to ${c}.` },
+              { latex: `x^{0} = 1`, annotation: "Any number except 0, raised to the power 0, is 1." },
+              { latex: `${c}x^{0} = ${c} \\cdot 1 = ${c}`, annotation: `Multiply by the coefficient ${c}.` }
+            ],
         misconceptions: [
           { tag: "zero_exp_as_zero", match: "0", feedback: "A nonzero base raised to the 0 power equals 1, not 0." },
           { tag: "coeff_moved_with_neg_exp", match: String(inside ? c : 1), feedback: inside ? `Because ${c} is inside the parentheses, (${c}x)^0 = 1.` : `Only x has exponent 0, so ${c}x^0 = ${c}(1) = ${c}.` }
@@ -3961,7 +4452,9 @@
           `Hint 2 (Halfway Checkpoint): Rewrite as \\frac{1}{${negBase ? `(-${b})^{${n}}` : `${b}^{${n}}`}}.`
         ],
         steps: [
-          { latex: `\\frac{1}{${negBase ? `(-${b})^{${n}}` : `${b}^{${n}}`}} = ${ans.toLatex()}`, annotation: "Take the reciprocal and evaluate the positive power." }
+          { latex: `${promptLatex} = \\frac{1}{${negBase ? `(-${b})^{${n}}` : `${b}^{${n}}`}}`, annotation: "Take the reciprocal. The exponent becomes positive." },
+          { latex: negBase ? `(-${b})^{${n}} = ${`(-${b})`.repeat(n)} = ${Math.pow(-b, n)}` : `${b}^{${n}} = ${Array(n).fill(b).join(" \\cdot ")} = ${Math.pow(b, n)}`, annotation: "Evaluate the positive power." },
+          { latex: `${promptLatex} = ${fracChain(1, Math.pow(negBase ? -b : b, n))}`, annotation: `Put ${Math.pow(negBase ? -b : b, n)} in the denominator.${negBase && n % 2 ? " Write the negative sign in front." : ""}` }
         ],
         misconceptions: [
           { tag: "neg_exp_as_neg_number", match: String(-b * n), feedback: "A negative exponent creates a reciprocal fraction, not multiplication by -1." },
@@ -3988,12 +4481,14 @@
         meta: { monomial: true, requirePositiveExponents: true }
       },
       hints: [
-        `Hint 1 (First Move): Subtract exponents for each base: x^{${a1} - ${a2}} and y^{${b1} - (${b2})}.`,
+        `Hint 1 (First Move): Subtract exponents for each base: x^{${a1} - ${a2}} and y^{${b1} - ${fmtSignedNum(b2)}}.`,
         `Hint 2 (Halfway Checkpoint): Move any negative exponent across the fraction bar to make it positive.`
       ],
       steps: [
-        { latex: `x^{${a1 - a2}}y^{${b1 - b2}}`, annotation: "Apply quotient rule (subtract exponents)." },
-        { latex: mono.toPositiveLatex(), annotation: "Rewrite with positive exponents only." }
+        { latex: `${a1} - ${a2} = ${a1 - a2}`, annotation: "Apply quotient rule (subtract exponents). Start with x." },
+        { latex: `${b1} - (${b2}) = ${b1} + ${-b2} = ${b1 - b2}`, annotation: "Subtract the exponents of y. Subtracting a negative means adding." },
+        { latex: `x^{${a1 - a2}}y^{${b1 - b2}}`, annotation: "Write both powers." },
+        { latex: mono.toPositiveLatex(), annotation: `Rewrite with positive exponents only. The power x^{${a1 - a2}} moves to the denominator as x^{${a2 - a1}}.` }
       ],
       misconceptions: []
     });
@@ -4018,7 +4513,10 @@
           `Hint 1 (First Move): Find the positive integer whose square equals ${n}.`,
           `Hint 2 (Halfway Checkpoint): Check ${k} \\cdot ${k} = ${n}.`
         ],
-        steps: [{ latex: `\\sqrt{${n}} = ${k}`, annotation: `Because ${k}² = ${n}.` }],
+        steps: [
+          { latex: `${k} \\cdot ${k} = ${n}`, annotation: `Find the positive number that gives ${n} when you multiply it by itself.` },
+          { latex: `\\sqrt{${n}} = ${k}`, annotation: `Because ${k}² = ${n}.` }
+        ],
         misconceptions: [
           { tag: "sqrt_halving_err", match: String(n / 2), feedback: "Square root asks what number times ITSELF equals " + n + ", not dividing by 2." }
         ]
@@ -4037,7 +4535,10 @@
           `Hint 1 (First Move): Find the integer k such that k · k · k = ${n}.`,
           `Hint 2 (Halfway Checkpoint): ${k}^3 = ${n}.`
         ],
-        steps: [{ latex: `\\sqrt[3]{${n}} = ${k}`, annotation: `Because ${k}³ = ${n}.` }],
+        steps: [
+          { latex: `${k} \\cdot ${k} \\cdot ${k} = ${k * k} \\cdot ${k} = ${n}`, annotation: `Find the number that gives ${n} when you use it as a factor three times.` },
+          { latex: `\\sqrt[3]{${n}} = ${k}`, annotation: `Because ${k}³ = ${n}.` }
+        ],
         misconceptions: []
       });
     }
@@ -4048,7 +4549,7 @@
     const n = rng.int(low * low + 1, high * high - 1);
     return makeProblem("U7.S3", seed, mode, "bound", {
       inputType: "int_bound",
-      promptText: `Between which two consecutive integers does √${n} lie? (e.g., ${low} and ${high})`,
+      promptText: `Between which two consecutive integers does √${n} lie? Enter two whole numbers, such as 20 and 21.`,
       promptLatex: `\\sqrt{${n}}`,
       answer: { type: "int_bound", canonical: `${low} and ${high}`, latex: `${low} < \\sqrt{${n}} < ${high}`, variables: [], meta: { low, high, n } },
       hints: [
@@ -4056,8 +4557,9 @@
         `Hint 2 (Halfway Checkpoint): ${low}^2 = ${low * low} < ${n} < ${high * high} = ${high}^2.`
       ],
       steps: [
+        { latex: `${low}^{2} = ${low * low},\\quad ${high}^{2} = ${high * high}`, annotation: `Find the perfect squares just below and just above ${n}.` },
         { latex: `${low * low} < ${n} < ${high * high}`, annotation: `Trap ${n} between consecutive perfect squares.` },
-        { latex: `${low} < \\sqrt{${n}} < ${high}`, annotation: "Take square roots across all three parts." }
+        { latex: `${low} < \\sqrt{${n}} < ${high}`, annotation: `Take square roots across all three parts. The integers are ${low} and ${high}.` }
       ],
       misconceptions: []
     });
@@ -4094,8 +4596,10 @@
         `Hint 2 (Halfway Checkpoint): \\sqrt{${rad}} = \\sqrt{${kMax * kMax} \\cdot ${mLeft}} = ${kMax}\\sqrt{${mLeft}}${frontCoeff > 1 ? "; then multiply by the outer " + frontCoeff : ""}.`
       ],
       steps: [
-        { latex: frontCoeff === 1 ? `\\sqrt{${kMax * kMax} \\cdot ${mLeft}}` : `${frontCoeff}\\sqrt{${kMax * kMax} \\cdot ${mLeft}}`, annotation: `Factor out the largest perfect square ${kMax * kMax}.` },
-        { latex: simp.toLatex(), annotation: frontCoeff > 1 ? `Extract ${kMax} and multiply by ${frontCoeff}.` : `Extract √${kMax * kMax} = ${kMax}.` }
+        { latex: `${rad} = ${kMax * kMax} \\cdot ${mLeft}`, annotation: `Factor out the largest perfect square ${kMax * kMax}. It is ${kMax} \\cdot ${kMax}.` },
+        { latex: `${frontCoeff === 1 ? "" : frontCoeff}\\sqrt{${kMax * kMax} \\cdot ${mLeft}}`, annotation: "Write the product under the root." },
+        { latex: `${frontCoeff === 1 ? "" : `${frontCoeff} \\cdot `}\\sqrt{${kMax * kMax}} \\cdot \\sqrt{${mLeft}} = ${frontCoeff === 1 ? "" : `${frontCoeff} \\cdot `}${kMax}\\sqrt{${mLeft}}`, annotation: `Extract √${kMax * kMax} = ${kMax}.` },
+        { latex: simp.toLatex(), annotation: frontCoeff > 1 ? `Multiply the numbers outside the root: ${frontCoeff} \\cdot ${kMax} = ${frontCoeff * kMax}. No perfect square other than 1 divides ${mLeft}, so this is finished.` : `No perfect square other than 1 divides ${mLeft}, so this is finished.` }
       ],
       misconceptions: [
         { tag: "sqrt_halving_err", match: String(rad / 2), feedback: "Square root is not dividing by 2—extract perfect square factors instead." },
@@ -4129,7 +4633,9 @@
           `Hint 2 (Halfway Checkpoint): Count ${Math.abs(exp)} places (${exp > 0 ? "large number → positive exponent" : "small decimal → negative exponent"}).`
         ],
         steps: [
-          { latex: `${stdStr} = ${sci.toLatex()}`, annotation: "Place decimal after the first nonzero digit and count shifts." }
+          { annotation: `Place decimal after the first nonzero digit and count shifts. The number becomes ${mStr}, and the decimal point moves ${Math.abs(exp)} places to the ${exp > 0 ? "left" : "right"}.` },
+          { latex: exp > 0 ? `${stdStr} \\div ${10 ** exp} = ${mStr}` : `${stdStr} \\cdot ${10 ** -exp} = ${mStr}`, annotation: `Moving it ${Math.abs(exp)} places is the same as ${exp > 0 ? "dividing" : "multiplying"} by ${10 ** Math.abs(exp)}. ${exp > 0 ? "The original number is 10 or more, so the exponent is positive" : "The original number is less than 1, so the exponent is negative"}.` },
+          { latex: `${stdStr} = ${sci.toLatex()}`, annotation: `Write ${mStr} times the power of 10 that undoes the move.` }
         ],
         misconceptions: [
           { tag: "sci_sign_shift_err", match: new SciNumber(sci.mantissa, -exp).toCanonical(), feedback: exp > 0 ? "Numbers ≥ 10 have POSITIVE exponents of 10." : "Decimals between 0 and 1 have NEGATIVE exponents of 10." }
@@ -4157,12 +4663,15 @@
         promptLatex: `(${s1.toLatex()})(${s2.toLatex()})`,
         answer: { type: "sci_notation", canonical: ans.toCanonical(), latex: ans.toLatex(), variables: [], meta: {} },
         hints: [
-          `Hint 1 (First Move): Multiply mantissas (${m1} · ${m2} = ${rawM.toExactDecimalString()}) and ADD exponents (${e1} + ${e2} = ${rawE}).`,
+          `Hint 1 (First Move): Multiply mantissas (${m1} · ${m2} = ${rawM.toExactDecimalString()}) and ADD exponents (${e1} + ${fmtSignedNum(e2)} = ${rawE}).`,
           `Hint 2 (Halfway Checkpoint): Renormalize ${rawM.toExactDecimalString()} × 10^${rawE} so the mantissa is between 1 and 10.`
         ],
         steps: [
-          { latex: `${rawM.toExactDecimalString()} \\times 10^{${rawE}}`, annotation: "Multiply mantissas and add exponents." },
-          { latex: ans.toLatex(), annotation: "Mantissa got 10× smaller, so the power of 10 gets 10× bigger (+1)." }
+          { latex: `${m1} \\cdot ${m2} = ${rawM.toExactDecimalString()}`, annotation: "Multiply mantissas." },
+          { latex: `10^{${e1}} \\cdot 10^{${e2}} = 10^{${e1} + ${fmtSignedNum(e2)}} = 10^{${rawE}}`, annotation: "Add exponents." },
+          { latex: `${rawM.toExactDecimalString()} \\times 10^{${rawE}}`, annotation: `Put the parts together. The mantissa ${rawM.toExactDecimalString()} is not less than 10, so this is not normalized yet.` },
+          { latex: `${rawM.toExactDecimalString()} \\div 10 = ${ans.mantissa.toExactDecimalString()},\\quad ${rawE} + 1 = ${ans.exp}`, annotation: "Make the mantissa 10× smaller, so the power of 10 gets 10× bigger (+1)." },
+          { latex: ans.toLatex(), annotation: "Write the normalized answer." }
         ],
         misconceptions: [
           { tag: "renorm_exp_wrong_direction", match: wrongShift.toCanonical(), feedback: "When moving the decimal left to shrink the mantissa, ADD 1 to the exponent rather than subtracting." }
@@ -4189,12 +4698,15 @@
       promptLatex: `\\frac{${s1.toLatex()}}{${s2.toLatex()}}`,
       answer: { type: "sci_notation", canonical: ans.toCanonical(), latex: ans.toLatex(), variables: [], meta: {} },
       hints: [
-        `Hint 1 (First Move): Divide mantissas (${m1} ÷ ${m2} = ${rawM.toExactDecimalString()}) and SUBTRACT exponents (${e1} - (${e2}) = ${rawE}).`,
+        `Hint 1 (First Move): Divide mantissas (${m1} ÷ ${m2} = ${rawM.toExactDecimalString()}) and SUBTRACT exponents (${e1} - ${fmtSignedNum(e2)} = ${rawE}).`,
         `Hint 2 (Halfway Checkpoint): Renormalize ${rawM.toExactDecimalString()} × 10^${rawE} by shifting decimal right (+10×) and subtracting 1 from the exponent.`
       ],
       steps: [
-        { latex: `${rawM.toExactDecimalString()} \\times 10^{${rawE}}`, annotation: "Divide mantissas and subtract exponents." },
-        { latex: ans.toLatex(), annotation: "Mantissa got 10× bigger, so exponent drops by 1." }
+        { latex: `${m1} \\div ${m2} = ${rawM.toExactDecimalString()}`, annotation: "Divide mantissas." },
+        { latex: `${e1} - ${fmtSignedNum(e2)} = ${rawE}`, annotation: "Subtract exponents." },
+        { latex: `${rawM.toExactDecimalString()} \\times 10^{${rawE}}`, annotation: `Put the parts together. The mantissa ${rawM.toExactDecimalString()} is less than 1, so this is not normalized yet.` },
+        { latex: `${rawM.toExactDecimalString()} \\cdot 10 = ${ans.mantissa.toExactDecimalString()},\\quad ${rawE} - 1 = ${ans.exp}`, annotation: "Make the mantissa 10× bigger, so exponent drops by 1." },
+        { latex: ans.toLatex(), annotation: "Write the normalized answer." }
       ],
       misconceptions: [
         { tag: "renorm_exp_wrong_direction", match: wrongShift.toCanonical(), feedback: "When moving the decimal right to enlarge the mantissa, SUBTRACT 1 from the exponent." }
@@ -4220,17 +4732,27 @@
         y = rng.nonZeroInt(-8, 8);
         correctLabel = x > 0 && y > 0 ? "Quadrant I" : x < 0 && y > 0 ? "Quadrant II" : x < 0 && y < 0 ? "Quadrant III" : "Quadrant IV";
       }
-      const allLabels = ["Quadrant I", "Quadrant II", "Quadrant III", "Quadrant IV", "x-axis", "y-axis"];
-      const distractors = allLabels
-        .filter((l) => l !== correctLabel)
-        .slice(0, 3)
-        .map((l) => ({
-          label: l,
-          latex: `\\text{${l}}`,
-          misconceptionTag: axisPoint ? "axis_as_quadrant" : "xy_coord_swap",
-          feedback: axisPoint ? "Points with a 0 coordinate lie ON an axis, not inside a quadrant." : "Check the signs of (x, y): x moves left/right, y moves up/down."
-        }));
-      const choices = buildChoices(rng, { label: correctLabel, latex: `\\text{${correctLabel}}` }, distractors);
+      // All six places, always in the same order, so an axis is not offered only when it is the answer.
+      const choices = ["Quadrant I", "Quadrant II", "Quadrant III", "Quadrant IV", "x-axis", "y-axis"].map((label, i) => {
+        const isCorrect = label === correctLabel;
+        const isAxis = label.endsWith("axis");
+        return {
+          id: "ABCDEF"[i],
+          label,
+          latex: `\\text{${label}}`,
+          isCorrect,
+          misconceptionTag: isCorrect ? null : axisPoint !== isAxis ? "axis_as_quadrant" : "xy_coord_swap",
+          feedback: isCorrect
+            ? "Correct!"
+            : !axisPoint && isAxis
+              ? "A point is on an axis only when one of its coordinates is 0."
+              : !axisPoint
+                ? "Check the signs of (x, y): x moves left/right, y moves up/down."
+                : isAxis
+                  ? "When x = 0 the point is on the y-axis. When y = 0 it is on the x-axis."
+                  : "Points with a 0 coordinate lie ON an axis, not inside a quadrant."
+        };
+      });
       return makeProblem("U8.S1", seed, mode, variant || kind, {
         inputType: "choice4",
         promptText: `Where does the point (${x}, ${y}) lie on the coordinate plane?`,
@@ -4243,7 +4765,9 @@
           "Hint 2 (Halfway Checkpoint): If x = 0, the point is on the y-axis; if y = 0, it is on the x-axis."
         ],
         steps: [
-          { latex: `(${x}, ${y}) \\to \\text{${correctLabel}}`, annotation: "Locate horizontally by x, then vertically by y." }
+          { annotation: `Locate horizontally by x. ${x === 0 ? "Here x = 0, so do not move left or right." : `Here x = ${x}, so move ${Math.abs(x)} ${x > 0 ? "right" : "left"}.`}` },
+          { annotation: `Then vertically by y. ${y === 0 ? "Here y = 0, so do not move up or down." : `Here y = ${y}, so move ${Math.abs(y)} ${y > 0 ? "up" : "down"}.`}` },
+          { latex: `(${x}, ${y}) \\to \\text{${correctLabel}}`, annotation: x === 0 || y === 0 ? `The point is on the ${correctLabel}, so it is not in any quadrant.` : `${x > 0 ? "Right" : "Left"} and ${y > 0 ? "up" : "down"} is ${correctLabel}.` }
         ]
       });
     }
@@ -4261,15 +4785,24 @@
       answer: { type: "ordered_pair", canonical: `(${x}, ${y})`, latex: `(${x}, ${y})`, variables: [], meta: {} },
       hints: [
         `Hint 1 (First Move): Substitute x = (${x}) into ${eqLatex}.`,
-        `Hint 2 (Halfway Checkpoint): y = ${m}(${x}) ${b >= 0 ? "+" : "-"} ${Math.abs(b)} = ${y}. Write as (${x}, ${y}).`
+        `Hint 2 (Halfway Checkpoint): y = ${fmtSubstituted(m, x)} ${b >= 0 ? "+" : "-"} ${Math.abs(b)} = ${y}. Write as (${x}, ${y}).`
       ],
       steps: [
-        { latex: `y = ${m}(${x}) ${b >= 0 ? "+" : "-"} ${Math.abs(b)} = ${y}`, annotation: "Evaluate y carefully with parentheses around the negative x." },
+        { latex: `y = ${fmtSubstituted(m, x)} ${signed(b)}`, annotation: `Substitute x = ${x}. Use parentheses around the negative x.` },
+        ...(m === 1 ? [] : [{ latex: `y = ${m * x} ${signed(b)}`, annotation: `Multiply first: ${fmtSignedNum(m)} \\cdot (${x}) = ${m * x}.` }]),
+        { latex: `y = ${m * x} ${signed(b)} = ${y}`, annotation: `${b > 0 ? "Add" : "Subtract"} ${Math.abs(b)}.` },
         { latex: `(${x}, ${y})`, annotation: "Write in (x, y) order." }
       ],
+      phoneDistractors: [
+        { value: [y, x], misconceptionTag: "xy_coord_swap", feedback: "Write x first and y second: (x, y)." },
+        { value: [x, -m * x + b], misconceptionTag: "neg_sub_eval_err", feedback: `Watch the negative sign when substituting x = ${x}.` },
+        { value: [x, m * x - b], misconceptionTag: "neg_sub_eval_err", feedback: `Check the sign of the constant: ${b > 0 ? "add" : "subtract"} ${Math.abs(b)}.` },
+        { value: [x, m * x], misconceptionTag: "neg_sub_eval_err", feedback: `Don't forget to ${b > 0 ? "add" : "subtract"} ${Math.abs(b)}.` },
+        { value: [-x, y], misconceptionTag: "neg_sub_eval_err", feedback: `The question gives x = ${x}, so keep its negative sign.` }
+      ].map(({ value, ...d }) => ({ ...d, label: `(${value[0]}, ${value[1]})`, latex: `(${value[0]}, ${value[1]})` })),
       misconceptions: [
         { tag: "xy_coord_swap", match: `(${y}, ${x})`, feedback: "Write x first and y second: (x, y)." },
-        { tag: "neg_sub_eval_err", match: `(${x}, ${-m * x + b})`, feedback: `Watch the negative sign when computing ${m}(${x}).` }
+        { tag: "neg_sub_eval_err", match: `(${x}, ${-m * x + b})`, feedback: m === 1 ? `Watch the negative sign when substituting x = ${x}.` : `Watch the negative sign when computing ${fmtSubstituted(m, x)}.` }
       ]
     });
   };
@@ -4297,11 +4830,13 @@
         promptLatex: `(${x1}, ${y}) \\text{ and } (${x2}, ${y})`,
         answer: { type: "undefined_or_numeric", canonical: "0", latex: "0", variables: [], meta: { isTwoPoint: true } },
         hints: [
-          `Hint 1 (First Move): Use m = (y₂ - y₁)/(x₂ - x₁): (${y} - ${y})/(${x2} - (${x1})).`,
+          `Hint 1 (First Move): Use m = (y₂ - y₁)/(x₂ - x₁): (${y} - ${fmtSignedNum(y)})/(${x2} - ${fmtSignedNum(x1)}).`,
           "Hint 2 (Halfway Checkpoint): 0 divided by a nonzero run is 0 (horizontal line)."
         ],
         steps: [
-          { latex: `m = \\frac{${y} - ${y}}{${x2} - (${x1})} = \\frac{0}{${x2 - x1}} = 0`, annotation: "Zero rise over nonzero run gives slope 0." }
+          { latex: `${y} - ${fmtSignedNum(y)} = 0`, annotation: "Find the rise. Subtract the y-values." },
+          { latex: `${x2} - (${x1}) = ${x2} + ${-x1} = ${x2 - x1}`, annotation: "Find the run. Subtract the x-values in the same order." },
+          { latex: `m = \\frac{0}{${x2 - x1}} = 0`, annotation: "Zero rise over nonzero run gives slope 0. The line is horizontal." }
         ],
         misconceptions: [
           { tag: "zero_undefined_slope_swap", match: "undefined", feedback: "A horizontal line has rise 0, so its slope is 0 (not Undefined)." }
@@ -4319,11 +4854,13 @@
         promptLatex: `(${x}, ${y1}) \\text{ and } (${x}, ${y2})`,
         answer: { type: "undefined_or_numeric", canonical: "UNDEFINED", latex: "\\text{Undefined}", variables: [], meta: { isTwoPoint: true } },
         hints: [
-          `Hint 1 (First Move): Compute m = (${y2} - (${y1})) / (${x} - ${x}).`,
+          `Hint 1 (First Move): Compute m = (${y2} - ${fmtSignedNum(y1)}) / (${x} - ${fmtSignedNum(x)}).`,
           "Hint 2 (Halfway Checkpoint): The denominator (run) is 0, and division by 0 is Undefined."
         ],
         steps: [
-          { latex: `m = \\frac{${y2} - (${y1})}{${x} - ${x}} = \\frac{${y2 - y1}}{0} = \\text{Undefined}`, annotation: "Vertical lines have 0 run, so slope is Undefined." }
+          { latex: `${y2} - (${y1}) = ${y2} + ${-y1} = ${y2 - y1}`, annotation: "Find the rise. Subtract the y-values." },
+          { latex: `${x} - ${fmtSignedNum(x)} = 0`, annotation: "Find the run. Subtract the x-values in the same order." },
+          { latex: `m = \\frac{${y2 - y1}}{0} = \\text{Undefined}`, annotation: "Vertical lines have 0 run, and you cannot divide by 0, so slope is Undefined." }
         ],
         misconceptions: [
           { tag: "zero_undefined_slope_swap", match: "0", feedback: "A vertical line divides by 0, so its slope is Undefined (not 0)." }
@@ -4365,12 +4902,13 @@
         meta: { isTwoPoint: true, dx: tuple.dx, dy: tuple.dy }
       },
       hints: [
-        `Hint 1 (First Move): Put rise (Δy) over run (Δx) with parentheses around negatives: \\frac{${tuple.y2} - (${tuple.y1})}{${tuple.x2} - (${tuple.x1})}.`,
-        `Hint 2 (Halfway Checkpoint): Δy = ${tuple.dy} and Δx = ${tuple.dx}. Reduce \\frac{${tuple.dy}}{${tuple.dx}}.`
+        `Hint 1 (First Move): Put rise (Δy) over run (Δx) with parentheses around negatives: \\frac{${tuple.y2} - ${fmtSignedNum(tuple.y1)}}{${tuple.x2} - ${fmtSignedNum(tuple.x1)}}.`,
+        `Hint 2 (Halfway Checkpoint): Δy = ${tuple.dy} and Δx = ${tuple.dx}. Write \\frac{${tuple.dy}}{${tuple.dx}} in lowest terms.`
       ],
       steps: [
-        { latex: `m = \\frac{${tuple.y2} - (${tuple.y1})}{${tuple.x2} - (${tuple.x1})}`, annotation: "Substitute coordinates into rise over run." },
-        { latex: `m = \\frac{${tuple.dy}}{${tuple.dx}} = ${tuple.m.toLatex()}`, annotation: "Simplify double negatives and reduce to lowest terms." }
+        { latex: `m = \\frac{${tuple.y2} - ${fmtSignedNum(tuple.y1)}}{${tuple.x2} - ${fmtSignedNum(tuple.x1)}}`, annotation: "Substitute coordinates into rise over run." },
+        { latex: `${tuple.y2} - (${tuple.y1}) = ${tuple.y2} + ${-tuple.y1} = ${tuple.dy},\\quad ${tuple.x2} - (${tuple.x1}) = ${tuple.x2} + ${-tuple.x1} = ${tuple.dx}`, annotation: "Simplify double negatives. The rise comes first, and then the run." },
+        { latex: `m = ${fracChain(tuple.dy, tuple.dx)}`, annotation: gcd(tuple.dy, tuple.dx) === 1 ? "Write rise over run. The fraction is already in lowest terms." : `Write rise over run, and reduce to lowest terms. Both numbers divide by ${gcd(tuple.dy, tuple.dx)}.` }
       ],
       misconceptions: [
         { tag: "slope_inverted_run_over_rise", match: invSlope.toCanonical(), feedback: "Slope is rise over run (Δy / Δx), not run over rise (Δx / Δy)." },
@@ -4417,13 +4955,19 @@
           ? `Hint 2 (Halfway Checkpoint): ${tuple.A}x = ${tuple.C} → x = ${tuple.xInt}. Write as (${tuple.xInt}, 0).`
           : `Hint 2 (Halfway Checkpoint): ${tuple.B}y = ${tuple.C} → y = ${tuple.yInt}. Write as (0, ${tuple.yInt}).`
       ],
-      steps: [
-        {
-          latex: askX ? `${tuple.A}x = ${tuple.C} \\implies x = ${tuple.xInt}` : `${tuple.B}y = ${tuple.C} \\implies y = ${tuple.yInt}`,
-          annotation: askX ? "Substitute y = 0." : "Substitute x = 0."
-        },
-        { latex: ansPair, annotation: "Write the intercept as an ordered pair." }
-      ],
+      steps: askX
+        ? [
+            { latex: `${tuple.A}x ${tuple.B >= 0 ? "+" : "-"} ${Math.abs(tuple.B)}(0) = ${tuple.C}`, annotation: "Substitute y = 0, because every point on the x-axis has y = 0." },
+            { latex: `${tuple.A}x = ${tuple.C}`, annotation: "The y-term is 0, so it drops out." },
+            { latex: `x = \\frac{${tuple.C}}{${tuple.A}} = ${tuple.xInt}`, annotation: `Divide both sides by ${tuple.A}.` },
+            { latex: ansPair, annotation: "Write the intercept as an ordered pair." }
+          ]
+        : [
+            { latex: `${tuple.A}(0) ${tuple.B >= 0 ? "+" : "-"} ${Math.abs(tuple.B)}y = ${tuple.C}`, annotation: "Substitute x = 0, because every point on the y-axis has x = 0." },
+            { latex: `${tuple.B}y = ${tuple.C}`, annotation: "The x-term is 0, so it drops out." },
+            { latex: `y = \\frac{${tuple.C}}{${tuple.B}} = ${tuple.yInt}`, annotation: `Divide both sides by ${tuple.B}.` },
+            { latex: ansPair, annotation: "Write the intercept as an ordered pair." }
+          ],
       misconceptions: [
         { tag: "intercept_coord_swap", match: swapped, feedback: askX ? "An x-intercept has y = 0, so it is written (x, 0)." : "A y-intercept has x = 0, so it is written (0, y)." },
         { tag: "intercept_sign_err", match: signErr, feedback: "Watch the sign when dividing by a negative coefficient." }
@@ -4445,7 +4989,7 @@
       const wrongAxis = isVert ? `y = ${c}` : `x = ${c}`;
       const choices = buildChoices(rng, { label: eq, latex: eq }, [
         { label: wrongAxis, latex: wrongAxis, misconceptionTag: "horiz_vert_swap", feedback: isVert ? "Vertical lines have constant x (x = c), not y = c." : "Horizontal lines have constant y (y = c), not x = c." },
-        { label: `y = ${c}x`, latex: `y = ${c}x`, misconceptionTag: "horiz_vert_swap", feedback: `y = ${c}x is a slanted line through the origin with slope ${c}.` },
+        { label: `y = ${fmtLinearCanon(c, 0, "x")}`, latex: `y = ${fmtLinearLatex(c, 0, "x")}`, misconceptionTag: "horiz_vert_swap", feedback: `y = ${fmtLinearLatex(c, 0, "x")} is a slanted line through the origin with slope ${c}.` },
         { label: isVert ? `x = ${-c}` : `y = ${-c}`, latex: isVert ? `x = ${-c}` : `y = ${-c}`, misconceptionTag: "rearrange_slope_sign_err", feedback: `Check the sign of the constant (${c}).` }
       ]);
       return makeProblem("U8.S4", seed, mode, "special_line", {
@@ -4457,12 +5001,14 @@
         promptLatex: isVert ? `\\text{Vertical line through } (${c}, 0)` : `\\text{Horizontal line through } (0, ${c})`,
         svgData: { type: "coordGrid", params: { min: -8, max: 8, specialLine: isVert ? { vertical: c } : { horizontal: c } } },
         choices: isDrill ? choices : null,
+        phoneDistractors: choices.filter((c) => !c.isCorrect),
         answer: { type: "equation", canonical: eq, latex: eq, variables: ["x", "y"], meta: { linearEquation: true, targetVar: isVert ? "x" : "y" } },
         hints: [
           isVert ? "Hint 1 (First Move): Every point on a vertical line shares the same x-coordinate." : "Hint 1 (First Move): Every point on a horizontal line shares the same y-coordinate.",
           `Hint 2 (Halfway Checkpoint): The equation is ${eq}.`
         ],
         steps: [
+          { annotation: isVert ? `Every point on a vertical line has the same x-coordinate. The line passes through (${c}, 0), so that x-coordinate is ${c}. The points (${c}, 1) and (${c}, 2) are on it too.` : `Every point on a horizontal line has the same y-coordinate. The line passes through (0, ${c}), so that y-coordinate is ${c}. The points (1, ${c}) and (2, ${c}) are on it too.` },
           { latex: eq, annotation: isVert ? `Vertical lines have form x = c (here c = ${c}).` : `Horizontal lines have form y = c (here c = ${c}).` }
         ],
         misconceptions: [
@@ -4486,10 +5032,14 @@
     const partialDiv = new LinearExpr(new Map([["x", Fraction.from(-A)]]), Fraction.from(b));
     const swapped = new LinearExpr(new Map([["x", Fraction.from(b === 0 ? 1 : b)]]), m);
 
+    const wrongConst = new LinearExpr(new Map([["x", m]]), Fraction.from(-b));
+    const flipped = new LinearExpr(new Map([["x", new Fraction(-B, A)]]), Fraction.from(b));
     const choices = buildChoices(rng, { label: canon, latex: ansLatex }, [
-      { label: `y = ${wrongSign.toCanonical()}`, latex: `y = ${wrongSign.toLatex()}`, misconceptionTag: "rearrange_slope_sign_err", feedback: `Watch the sign when moving ${A}x to the right side and dividing by ${B}.` },
+      { label: `y = ${wrongSign.toCanonical()}`, latex: `y = ${wrongSign.toLatex()}`, misconceptionTag: "rearrange_slope_sign_err", feedback: `Watch the sign when moving ${fmtTerm(A)} to the right side and dividing by ${B}.` },
       { label: `y = ${partialDiv.toCanonical()}`, latex: `y = ${partialDiv.toLatex()}`, misconceptionTag: "rearrange_partial_divide", feedback: `Divide BOTH the x-term and the constant by ${B}.` },
-      { label: `y = ${swapped.toCanonical()}`, latex: `y = ${swapped.toLatex()}`, misconceptionTag: "rearrange_slope_sign_err", feedback: "Keep the slope m attached to x and the y-intercept b as the constant." }
+      { label: `y = ${swapped.toCanonical()}`, latex: `y = ${swapped.toLatex()}`, misconceptionTag: "rearrange_slope_sign_err", feedback: "Keep the slope m attached to x and the y-intercept b as the constant." },
+      { label: `y = ${wrongConst.toCanonical()}`, latex: `y = ${wrongConst.toLatex()}`, misconceptionTag: "rearrange_slope_sign_err", feedback: `Check the sign of the constant: ${C} divided by ${B} is ${b}.` },
+      { label: `y = ${flipped.toCanonical()}`, latex: `y = ${flipped.toLatex()}`, misconceptionTag: "rearrange_partial_divide", feedback: `Divide ${fmtTerm(-A)} by ${B}, not ${B} by ${-A}.` }
     ]);
 
     return makeProblem("U8.S4", seed, mode, variant || "rearrange", {
@@ -4499,14 +5049,16 @@
       promptLatex: stdLatex,
       svgData: { type: "coordGrid", params: { min: -8, max: 8, slope: m.toDecimal(), intercept: b } },
       choices: isDrill ? choices : null,
+      phoneDistractors: choices.filter((c) => !c.isCorrect),
       answer: { type: "equation", canonical: canon, latex: ansLatex, variables: ["x", "y"], meta: { linearEquation: true, targetVar: "y" } },
       hints: [
-        `Hint 1 (First Move): Move the x-term to the right side: ${B}y = ${-A}x ${C >= 0 ? "+" : "-"} ${Math.abs(C)}.`,
+        `Hint 1 (First Move): Move the x-term to the right side: ${B}y = ${fmtLinearLatex(-A, C, "x")}.`,
         `Hint 2 (Halfway Checkpoint): Divide EVERY term on the right side by ${B}.`
       ],
       steps: [
-        { latex: `${B}y = ${fmtLinearLatex(-A, C, "x")}`, annotation: `Subtract ${A}x from both sides.` },
-        { latex: ansLatex, annotation: `Divide every term by ${B} and reduce.` }
+        { latex: `${B}y = ${fmtLinearLatex(-A, C, "x")}`, annotation: A < 0 ? `Add ${fmtTerm(-A)} to both sides.` : `Subtract ${fmtTerm(A)} from both sides.` },
+        { latex: `y = \\frac{${fmtTerm(-A)}}{${B}}${C === 0 ? "" : ` + \\frac{${C}}{${B}}`}`, annotation: `Divide every term by ${B}.` },
+        { latex: ansLatex, annotation: C === 0 ? `Reduce the coefficient of x.` : `Reduce each term. The slope is ${m.toCanonical()}, and the constant is ${C} ÷ ${fmtSignedNum(B)} = ${b}.` }
       ],
       misconceptions: [
         { tag: "rearrange_slope_sign_err", match: `y = ${wrongSign.toCanonical()}`, feedback: `Check the sign of the slope after dividing by ${B}.` }
@@ -4536,13 +5088,22 @@
       promptLatex: tableLatex,
       answer: { type: "equation", canonical: canon, latex: ansLatex, variables: ["x", "y"], meta: { linearEquation: true, targetVar: "y", dx } },
       hints: [
-        `Hint 1 (First Move): Compute m = Δy / Δx = (${ys[1]} - ${ys[0]}) / (${xs[1]} - ${xs[0]}) = ${dy}/${dx} = ${mInt}.`,
+        `Hint 1 (First Move): Compute m = Δy / Δx = (${ys[1]} - ${fmtSignedNum(ys[0])}) / (${xs[1]} - ${fmtSignedNum(xs[0])}) = ${dx === 1 ? "" : `${dy}/${dx} = `}${mInt}.`,
         omitZero
-          ? `Hint 2 (Halfway Checkpoint): Plug (${xs[0]}, ${ys[0]}) into y = ${mInt}x + b to solve for b = ${b}.`
+          ? `Hint 2 (Halfway Checkpoint): Plug (${xs[0]}, ${ys[0]}) into y = ${fmtTerm(mInt)} + b to solve for b = ${b}.`
           : `Hint 2 (Halfway Checkpoint): Read the y-intercept directly at x = 0: b = ${b}.`
       ],
       steps: [
-        { latex: `m = \\frac{${dy}}{${dx}} = ${mInt}`, annotation: `Divide Δy by Δx (note Δx = ${dx}).` },
+        { latex: `${xs[1]} - ${fmtSignedNum(xs[0])} = ${dx},\\quad ${ys[1]} - ${fmtSignedNum(ys[0])} = ${dy}`, annotation: `Use the first two columns. The change in x is Δx = ${dx}, and the change in y is Δy = ${dy}.` },
+        dx === 1
+          ? { latex: `m = ${mInt}`, annotation: `Divide Δy by Δx. Here Δx = 1, so m equals Δy.` }
+          : { latex: `m = \\frac{${dy}}{${dx}} = ${mInt}`, annotation: `Divide Δy by Δx (note Δx = ${dx}).` },
+        ...(xs.includes(0)
+          ? [{ latex: `b = ${b}`, annotation: `Find b in the table. When x = 0, y = ${b}.` }]
+          : [
+              { latex: `${ys[0]} = ${fmtSubstituted(mInt, xs[0])} + b`, annotation: `The table has no x = 0, so put the point (${xs[0]}, ${ys[0]}) into y = mx + b.` },
+              { latex: `b = ${ys[0]} ${signed(-mInt * xs[0])} = ${b}`, annotation: undo(mInt * xs[0]) }
+            ]),
         { latex: ansLatex, annotation: `Combine m = ${mInt} and y-intercept b = ${b}.` }
       ],
       misconceptions: [
@@ -4596,9 +5157,18 @@
           ? `Hint 2 (Halfway Checkpoint): The minus sign on -${rate} means volume is DECREASING by ${rate} gallons per minute.`
           : `Hint 2 (Halfway Checkpoint): At t = 0, V = ${startVal} - ${rate}(0) = ${startVal}.`
       ],
-      steps: [
-        { latex: eqLatex, annotation: askSlope ? `Slope m = -${rate} means draining ${rate} gal/min.` : `Intercept b = ${startVal} is the starting volume at t = 0.` }
-      ]
+      steps: askSlope
+        ? [
+            { latex: `${startVal} - ${rate}(0) = ${startVal}`, annotation: "Find the volume at t = 0." },
+            { latex: `${startVal} - ${rate}(1) = ${startVal - rate}`, annotation: "Find the volume one minute later, at t = 1." },
+            { latex: `${startVal - rate} - ${startVal} = -${rate}`, annotation: `In one minute the volume changes by -${rate} gallons.` },
+            { latex: eqLatex, annotation: `Slope m = -${rate} means draining ${rate} gal/min.` }
+          ]
+        : [
+            { latex: `${startVal} - ${rate}(0) = ${startVal}`, annotation: "Find the volume at t = 0, before any water drains." },
+            { latex: `${startVal} - ${rate}(1) = ${startVal - rate}`, annotation: `Compare with t = 1. The volume is already less, so ${startVal} is only the amount at the start.` },
+            { latex: eqLatex, annotation: `Intercept b = ${startVal} is the starting volume at t = 0.` }
+          ]
     });
   };
 
@@ -4639,8 +5209,9 @@
           `Hint 2 (Halfway Checkpoint): Solving gives x = ${tuple.x}${askAngle ? "; substitute back to get " + tuple.angleVal + "°" : ""}.`
         ],
         steps: [
-          { latex: `${e1} = ${e2} \\implies x = ${tuple.x}`, annotation: "Vertical angles are congruent (equal)." },
-          ...(askAngle ? [{ latex: `${tuple.a}(${tuple.x}) ${tuple.b >= 0 ? "+" : "-"} ${Math.abs(tuple.b)} = ${tuple.angleVal}^\\circ`, annotation: "Substitute x to find the angle measure." }] : [])
+          { latex: `${e1} = ${e2}`, annotation: "Vertical angles are congruent (equal)." },
+          ...solveLinearSteps(tuple.a, tuple.b, tuple.c, tuple.d),
+          ...(askAngle ? [{ latex: `${fmtSubstituted(tuple.a, tuple.x)} ${tuple.b >= 0 ? "+" : "-"} ${Math.abs(tuple.b)} = ${tuple.angleVal}^\\circ`, annotation: "Substitute x to find the angle measure." }] : [])
         ],
         misconceptions: [
           ...(askAngle ? [{ tag: "stopped_at_x_not_angle", match: String(tuple.x), feedback: `x = ${tuple.x}, but the question asks for the ANGLE MEASURE (${tuple.angleVal}°).` }] : []),
@@ -4679,11 +5250,13 @@
         answer: { type: "numeric", canonical: String(tuple.x), latex: String(tuple.x), variables: [], meta: {} },
         hints: [
           "Hint 1 (First Move): The three interior angles of any triangle sum to 180°.",
-          `Hint 2 (Halfway Checkpoint): Combine like terms: ${tuple.a + tuple.b + tuple.c}x + (${tuple.k1 + tuple.k2 + tuple.k3}) = 180.`
+          `Hint 2 (Halfway Checkpoint): Combine like terms: ${fmtLinearLatex(tuple.a + tuple.b + tuple.c, tuple.k1 + tuple.k2 + tuple.k3, "x")} = 180.`
         ],
         steps: [
           { latex: `(${e1}) + (${e2}) + (${e3}) = 180`, annotation: "Sum of triangle interior angles equals 180°." },
-          { latex: `x = ${tuple.x}`, annotation: "Combine like terms and solve for x." }
+          { latex: `${fmtLinearLatex(tuple.a + tuple.b + tuple.c, tuple.k1 + tuple.k2 + tuple.k3, "x")} = 180`, annotation: `Combine like terms. ${sumText([tuple.a, tuple.b, tuple.c], "x")}, and ${sumText([tuple.k1, tuple.k2, tuple.k3])}.` },
+          ...solveLinearSteps(tuple.a + tuple.b + tuple.c, tuple.k1 + tuple.k2 + tuple.k3, 0, 180),
+          { latex: `${tuple.ang1} + ${tuple.ang2} + ${tuple.ang3} = 180`, annotation: "Check: put x into each expression and add the three angles." }
         ],
         misconceptions: []
       });
@@ -4728,8 +5301,10 @@
         `Hint 2 (Halfway Checkpoint): (${e1}) + (${e2}) = ${targetSum} gives x = ${tuple.x}.`
       ],
       steps: [
-        { latex: `(${e1}) + (${e2}) = ${targetSum} \\implies x = ${tuple.x}`, annotation: `${label} angles sum to ${targetSum}°.` },
-        ...(askAngle ? [{ latex: `${tuple.a}(${tuple.x}) ${tuple.b >= 0 ? "+" : "-"} ${Math.abs(tuple.b)} = ${tuple.ang1}^\\circ`, annotation: "Substitute x into the first angle expression." }] : [])
+        { latex: `(${e1}) + (${e2}) = ${targetSum}`, annotation: `${label[0].toUpperCase() + label.slice(1)} angles sum to ${targetSum}°.` },
+        { latex: `${fmtLinearLatex(tuple.a + tuple.c, tuple.b + tuple.d, "x")} = ${targetSum}`, annotation: `Combine like terms. ${sumText([tuple.a, tuple.c], "x")}, and ${sumText([tuple.b, tuple.d])}.` },
+        ...solveLinearSteps(tuple.a + tuple.c, tuple.b + tuple.d, 0, targetSum),
+        ...(askAngle ? [{ latex: `${fmtSubstituted(tuple.a, tuple.x)} ${tuple.b >= 0 ? "+" : "-"} ${Math.abs(tuple.b)} = ${tuple.ang1}^\\circ`, annotation: "Substitute x into the first angle expression." }] : [])
       ],
       misconceptions: [
         { tag: "comp_supp_swap", match: new Fraction(wrongSum - tuple.b - tuple.d, tuple.a + tuple.c).toCanonical(), feedback: `Complementary angles sum to 90°; supplementary angles sum to 180°.` },
@@ -4768,6 +5343,8 @@
         ],
         steps: [
           ...(giveDiam ? [{ latex: `r = \\frac{${d}}{2} = ${r}`, annotation: "Convert diameter to radius." }] : []),
+          { latex: `A = \\pi(${r})^{2}`, annotation: `Substitute r = ${r} into A = πr².` },
+          { latex: `${r}^{2} = ${r} \\cdot ${r} = ${r * r}`, annotation: "Square the radius." },
           { latex: `A = \\pi(${r})^{2} = ${ans.toLatex()}`, annotation: "Leave the answer exact in terms of π." }
         ],
         misconceptions: [
@@ -4796,7 +5373,9 @@
           `Hint 2 (Halfway Checkpoint): C = ${d}π.`
         ],
         steps: [
-          { latex: giveDiam ? `C = \\pi d = ${ans.toLatex()}` : `C = 2\\pi(${r}) = ${ans.toLatex()}`, annotation: "Leave exact in terms of π." }
+          { latex: giveDiam ? `C = \\pi(${d})` : `C = 2\\pi(${r})`, annotation: giveDiam ? `The question gives the diameter, so substitute d = ${d} into C = πd.` : `Substitute r = ${r} into C = 2πr.` },
+          ...(giveDiam ? [] : [{ latex: `2 \\cdot ${r} = ${d}`, annotation: "Multiply the numbers." }]),
+          { latex: giveDiam ? `C = \\pi(${d}) = ${ans.toLatex()}` : `C = 2\\pi(${r}) = ${ans.toLatex()}`, annotation: "Leave exact in terms of π." }
         ],
         misconceptions: [
           { tag: "area_perimeter_swap", match: new PiTerm(Fraction.from(r * r)).toCanonical(), feedback: "πr² is area; circumference is 2πr = πd." }
@@ -4820,7 +5399,9 @@
           `Hint 2 (Halfway Checkpoint): (1/2)(${bEven})(${h}) = ${bEven / 2} · ${h}.`
         ],
         steps: [
-          { latex: `A = \\frac{1}{2}(${bEven})(${h}) = ${area}`, annotation: "Multiply base by height and divide by 2." }
+          { latex: `A = \\frac{1}{2}(${bEven})(${h})`, annotation: "Substitute the base and height into A = (1/2)bh." },
+          { latex: `${bEven} \\cdot ${h} = ${bEven * h}`, annotation: "Multiply base by height." },
+          { latex: `A = \\frac{${bEven * h}}{2} = ${area}`, annotation: "Divide by 2." }
         ],
         misconceptions: [
           { tag: "forgot_half_triangle", match: String(bEven * h), feedback: "A triangle's area is HALF of base × height: A = (1/2)bh." }
@@ -4843,8 +5424,9 @@
         `Hint 2 (Halfway Checkpoint): ${area} = ${b / 2}h, so divide ${area} by ${b / 2}.`
       ],
       steps: [
-        { latex: `${area} = \\frac{1}{2}(${b})h \\implies ${area} = ${b / 2}h`, annotation: "Substitute known values into A = (1/2)bh." },
-        { latex: `h = ${h}`, annotation: `Divide both sides by ${b / 2}.` }
+        { latex: `${area} = \\frac{1}{2}(${b})h`, annotation: "Substitute known values into A = (1/2)bh." },
+        { latex: `${area} = ${b / 2}h`, annotation: `Take half of the base: ${b} ÷ 2 = ${b / 2}.` },
+        { latex: `h = \\frac{${area}}{${b / 2}} = ${h}`, annotation: `Divide both sides by ${b / 2}.` }
       ],
       misconceptions: [
         { tag: "forgot_half_triangle", match: new Fraction(area, b).toCanonical(), feedback: "Remember the 1/2 in A = (1/2)bh—multiply area by 2 before dividing by base!" }
@@ -4881,7 +5463,10 @@
         ],
         steps: [
           ...(giveDiam ? [{ latex: `r = \\frac{${d}}{2} = ${r}`, annotation: "Convert diameter to radius." }] : []),
-          { latex: `V = \\pi(${r})^{2}(${h}) = ${vol.toLatex()}`, annotation: "Square the radius, multiply by height, and keep exact π." }
+          { latex: `V = \\pi(${r})^{2}(${h})`, annotation: "Substitute the radius and height into V = πr²h." },
+          { latex: `${r}^{2} = ${r} \\cdot ${r} = ${r * r}`, annotation: "Square the radius." },
+          { latex: `${r * r} \\cdot ${h} = ${r * r * h}`, annotation: "Multiply by height." },
+          { latex: `V = \\pi(${r})^{2}(${h}) = ${vol.toLatex()}`, annotation: "Keep exact π in the answer." }
         ],
         misconceptions: [
           ...(giveDiam ? [{ tag: "diameter_used_as_radius", match: new PiTerm(Fraction.from(d * d * h)).toCanonical(), feedback: `Use radius r = ${r} (half of diameter ${d}), not ${d}.` }] : []),
@@ -4905,7 +5490,11 @@
           "Hint 1 (First Move): Use V = lwh.",
           `Hint 2 (Halfway Checkpoint): Base area B = ${l} · ${w} = ${l * w}; multiply by height ${h}.`
         ],
-        steps: [{ latex: `V = (${l})(${w})(${h}) = ${V}`, annotation: "Multiply length × width × height." }],
+        steps: [
+          { latex: `V = (${l})(${w})(${h})`, annotation: "Multiply length × width × height." },
+          { latex: `${l} \\cdot ${w} = ${l * w}`, annotation: "Multiply length by width. This is the area of the base." },
+          { latex: `V = ${l * w} \\cdot ${h} = ${V}`, annotation: "Multiply the base area by the height." }
+        ],
         misconceptions: []
       });
     }
@@ -4926,14 +5515,37 @@
         `Hint 2 (Halfway Checkpoint): Divide both sides by ${r * r}π.`
       ],
       steps: [
-        { latex: `${volCoeff}\\pi = ${r * r}\\pi h`, annotation: "Square the radius." },
-        { latex: `h = \\frac{${volCoeff}}{${r * r}} = ${h}`, annotation: `Cancel π and divide by ${r * r}.` }
+        { latex: `${volCoeff}\\pi = \\pi(${r})^{2}h`, annotation: "Substitute the volume and radius into V = πr²h." },
+        { latex: `${volCoeff}\\pi = ${r * r}\\pi h`, annotation: `Square the radius: ${r} \\cdot ${r} = ${r * r}.` },
+        { latex: `${volCoeff} = ${r * r}h`, annotation: "Divide both sides by π, so π cancels." },
+        { latex: `h = \\frac{${volCoeff}}{${r * r}} = ${h}`, annotation: `Divide both sides by ${r * r}.` }
       ],
       misconceptions: [
         { tag: "cylinder_forgot_square_r", match: new Fraction(volCoeff, r).toCanonical(), feedback: `Divide by r² (${r * r}), not r (${r}).` }
       ]
     });
   };
+
+  /** Wrong answers for one right triangle, each from a real mistake on that triangle. The right length is never among them. */
+  function triangleMistakes({ leg, other, hyp }) {
+    const findLeg = hyp !== undefined;
+    const given = findLeg ? hyp : other;
+    const [square, wrongSquare] = findLeg ? [hyp * hyp - leg * leg, hyp * hyp + leg * leg] : [leg * leg + other * other, Math.abs(other * other - leg * leg)];
+    const root = (n) => new Radical(Fraction.ONE, n).simplify();
+    const right = root(square);
+    const outside = right.coeff.n;
+    const list = [
+      { value: new Radical(Fraction.from(square), 1), misconceptionTag: "pyth_forgot_sqrt", feedback: `${square} is the square of the missing side. Take the square root to find the side.` },
+      ...(wrongSquare > 0
+        ? [{ value: root(wrongSquare), misconceptionTag: "pyth_always_add_hypotenuse", feedback: findLeg ? `${hyp} is the hypotenuse, so subtract: ${hyp}² - ${leg}².` : `${leg} and ${other} are both legs, so add their squares: ${leg}² + ${other}².` }]
+        : []),
+      { value: new Radical(Fraction.from(findLeg ? given - leg : given + leg), 1), misconceptionTag: "radical_add_distribute", feedback: `Square each side before you ${findLeg ? "subtract" : "add"}. The sides themselves do not ${findLeg ? "subtract" : "add"} to the missing length.` },
+      ...(right.rad > 1 ? [{ value: new Radical(Fraction.from(outside * outside), right.rad), misconceptionTag: "incomplete_square_extract", feedback: `√${outside * outside} = ${outside}, so ${outside} goes outside the root, not ${outside * outside}.` }] : [])
+    ];
+    return list
+      .filter((d) => !d.value.equals(right))
+      .map(({ value, misconceptionTag, feedback }) => ({ label: value.toCanonical(), latex: value.toLatex(), misconceptionTag, feedback: cleanPlainMath(feedback) }));
+  }
 
   GENERATORS["U9.S4"] = function (rng, seed, mode, variant) {
     const isDrill = mode === "drill";
@@ -4966,8 +5578,10 @@
           p.leg ? `Hint 2 (Halfway Checkpoint): x = √(${p.c * p.c} - ${p.a * p.a}) = √${p.c * p.c - p.a * p.a}.` : `Hint 2 (Halfway Checkpoint): c = √(${p.a * p.a} + ${p.b * p.b}) = √${p.a * p.a + p.b * p.b}.`
         ],
         steps: [
-          { latex: p.leg ? `x^{2} = ${p.c}^{2} - ${p.a}^{2} = ${p.c * p.c - p.a * p.a}` : `c^{2} = ${p.a}^{2} + ${p.b}^{2} = ${p.a * p.a + p.b * p.b}`, annotation: "Solve for the squared unknown." },
-          { latex: `\\approx ${ansStr}`, annotation: "Take the square root and round to the nearest tenth." }
+          { latex: p.leg ? `x^{2} = ${p.c}^{2} - ${p.a}^{2}` : `c^{2} = ${p.a}^{2} + ${p.b}^{2}`, annotation: p.leg ? `Solve for the squared unknown. The ladder, ${p.c} ft, is the hypotenuse, so subtract the square of the leg.` : "Solve for the squared unknown. Both given sides are legs, so add their squares." },
+          { latex: p.leg ? `x^{2} = ${p.c * p.c} - ${p.a * p.a} = ${p.c * p.c - p.a * p.a}` : `c^{2} = ${p.a * p.a} + ${p.b * p.b} = ${p.a * p.a + p.b * p.b}`, annotation: "Square each side length first." },
+          { latex: `\\sqrt{${p.leg ? p.c * p.c - p.a * p.a : p.a * p.a + p.b * p.b}} \\approx ${rawVal.toFixed(3)}`, annotation: "Take the square root." },
+          { latex: `\\approx ${ansStr}`, annotation: "Round to the nearest tenth." }
         ]
       });
     }
@@ -5003,9 +5617,15 @@
           "Hint 1 (First Move): Locate the hypotenuse (longest side, opposite the 90° angle)—it always goes alone as c².",
           `Hint 2 (Halfway Checkpoint): Substitute into a² + b² = c²: ${correctEq}.`
         ],
-        steps: [{ latex: correctLatex, annotation: "Place the hypotenuse alone as c²." }]
+        steps: [
+          { annotation: missingLeg ? `The hypotenuse is ${c}. The legs are x and ${a}.` : `The legs are ${a} and ${b}. The hypotenuse is x.` },
+          { annotation: "The Pythagorean theorem says that the squares of the two legs add to the square of the hypotenuse: a² + b² = c²." },
+          { latex: correctLatex, annotation: `Place the hypotenuse alone as c². Here c is ${missingLeg ? c : "x"}.` }
+        ]
       });
     }
+
+    const more = extraQuestions("U9.S4", seed, 0.7);
 
     // Tier 2: Exact simplified radical (no-calc)
     const isRadical = variant === "radical" ? true : variant === "hyp_triple" || variant === "leg_triple" ? false : rng.next() < 0.35;
@@ -5019,7 +5639,8 @@
         { a: 3, c: 7, missingLeg: true },  // sqrt(40) = 2sqrt(10)
         { a: 6, c: 12, missingLeg: true }  // sqrt(108) = 6sqrt(3)
       ];
-      const rc = rng.pick(radCases.filter((r) => !(r.a === 6 && r.c === 10)));
+      const first = rng.pick(radCases.filter((r) => !(r.a === 6 && r.c === 10)));
+      const rc = more ? more.pick(first.missingLeg ? MORE_RADICALS_LEG : MORE_RADICALS_HYP) : first;
       const radSq = rc.missingLeg ? rc.c * rc.c - rc.a * rc.a : rc.a * rc.a + rc.b * rc.b;
       const ansRad = new Radical(Fraction.ONE, radSq).simplify();
       return makeProblem("U9.S4", seed, mode, "radical", {
@@ -5030,13 +5651,20 @@
         promptLatex: rc.missingLeg ? `a = ${rc.a},\\; c = ${rc.c},\\; b = \\text{?}` : `a = ${rc.a},\\; b = ${rc.b},\\; c = \\text{?}`,
         svgData: { type: "rightTriangle", params: rc.missingLeg ? { a: rc.a, b: "x", c: rc.c } : { a: rc.a, b: rc.b, c: "x" } },
         answer: { type: "radical", canonical: ansRad.toCanonical(), latex: ansRad.toLatex(), variables: [], meta: {} },
+        phoneDistractors: triangleMistakes(rc.missingLeg ? { leg: rc.a, hyp: rc.c } : { leg: rc.a, other: rc.b }),
         hints: [
           rc.missingLeg ? `Hint 1 (First Move): Subtract squares: b² = ${rc.c}² - ${rc.a}² = ${radSq}.` : `Hint 1 (First Move): Add squares: c² = ${rc.a}² + ${rc.b}² = ${radSq}.`,
           `Hint 2 (Halfway Checkpoint): Take √${radSq} and extract the largest perfect square factor.`
         ],
         steps: [
-          { latex: `x^{2} = ${radSq}`, annotation: "Compute the squared unknown." },
-          { latex: `x = \\sqrt{${radSq}} = ${ansRad.toLatex()}`, annotation: "Extract the largest perfect square factor." }
+          { latex: rc.missingLeg ? `x^{2} = ${rc.c}^{2} - ${rc.a}^{2}` : `x^{2} = ${rc.a}^{2} + ${rc.b}^{2}`, annotation: rc.missingLeg ? `Compute the squared unknown. The hypotenuse is ${rc.c}, so subtract the square of the leg.` : "Compute the squared unknown. Both given sides are legs, so add their squares." },
+          { latex: rc.missingLeg ? `x^{2} = ${rc.c * rc.c} - ${rc.a * rc.a} = ${radSq}` : `x^{2} = ${rc.a * rc.a} + ${rc.b * rc.b} = ${radSq}`, annotation: "Square each side length first." },
+          ...(ansRad.coeff.n === 1
+            ? [{ latex: `x = \\sqrt{${radSq}}`, annotation: `Take the square root. No perfect square other than 1 divides ${radSq}, so this is simplified.` }]
+            : [
+                { latex: `${radSq} = ${ansRad.coeff.n ** 2} \\cdot ${ansRad.rad}`, annotation: `Extract the largest perfect square factor, ${ansRad.coeff.n ** 2}.` },
+                { latex: `x = \\sqrt{${radSq}} = ${ansRad.toLatex()}`, annotation: `Take the square root: √${ansRad.coeff.n ** 2} = ${ansRad.coeff.n} goes outside.` }
+              ])
         ],
         misconceptions: [
           { tag: "pyth_forgot_sqrt", match: String(radSq), feedback: `Don't stop at x² = ${radSq}—take the square root!` },
@@ -5050,7 +5678,8 @@
       [3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25],
       [6, 8, 10], [9, 12, 15], [10, 24, 26], [12, 16, 20]
     ];
-    const [a, b, c] = rng.pick(triples);
+    const first = rng.pick(triples);
+    const [a, b, c] = more ? more.pick(missingLeg ? MORE_TRIPLES_LEG : MORE_TRIPLES_HYP) : first;
     const ans = missingLeg ? b : c;
     return makeProblem("U9.S4", seed, mode, variant || (missingLeg ? "leg_triple" : "hyp_triple"), {
       inputType: "numeric",
@@ -5060,13 +5689,15 @@
       promptLatex: missingLeg ? `a = ${a},\\; c = ${c},\\; b = \\text{?}` : `a = ${a},\\; b = ${b},\\; c = \\text{?}`,
       svgData: { type: "rightTriangle", params: missingLeg ? { a, b: "x", c } : { a, b, c: "x" } },
       answer: { type: "numeric", canonical: String(ans), latex: String(ans), variables: [], meta: {} },
+      phoneDistractors: triangleMistakes(missingLeg ? { leg: a, hyp: c } : { leg: a, other: b }),
       hints: [
         missingLeg ? `Hint 1 (First Move): Set up ${a}² + b² = ${c}² and subtract ${a}² from ${c}².` : `Hint 1 (First Move): Set up ${a}² + ${b}² = c².`,
         missingLeg ? `Hint 2 (Halfway Checkpoint): b² = ${c * c} - ${a * a} = ${b * b}; take the square root.` : `Hint 2 (Halfway Checkpoint): c² = ${a * a} + ${b * b} = ${c * c}; take the square root.`
       ],
       steps: [
-        { latex: missingLeg ? `b^{2} = ${c}^{2} - ${a}^{2} = ${b * b}` : `c^{2} = ${a}^{2} + ${b}^{2} = ${c * c}`, annotation: "Solve for the squared side." },
-        { latex: `${missingLeg ? "b" : "c"} = \\sqrt{${ans * ans}} = ${ans}`, annotation: "Take the positive square root." }
+        { latex: missingLeg ? `b^{2} = ${c}^{2} - ${a}^{2}` : `c^{2} = ${a}^{2} + ${b}^{2}`, annotation: missingLeg ? `Solve for the squared side. The hypotenuse is ${c}, so subtract the square of the leg.` : "Solve for the squared side. Both given sides are legs, so add their squares." },
+        { latex: missingLeg ? `b^{2} = ${c * c} - ${a * a} = ${b * b}` : `c^{2} = ${a * a} + ${b * b} = ${c * c}`, annotation: "Square each side length first." },
+        { latex: `${missingLeg ? "b" : "c"} = \\sqrt{${ans * ans}} = ${ans}`, annotation: `Take the positive square root. It works because ${ans} \\cdot ${ans} = ${ans * ans}.` }
       ],
       misconceptions: [
         { tag: "pyth_forgot_sqrt", match: String(ans * ans), feedback: `Don't forget the final square root: √${ans * ans} = ${ans}!` },
@@ -5093,7 +5724,9 @@
           `Hint 2 (Halfway Checkpoint): Divide the sum (${sum.toFixed(1)}) by 5.`
         ],
         steps: [
-          { latex: `\\frac{${sum.toFixed(1)}}{5} \\approx ${ansStr}`, annotation: "Divide total sum by count (5)." }
+          { latex: `${vals.map((v) => v.toFixed(1)).join(" + ")} = ${sum.toFixed(1)}`, annotation: "Add the values." },
+          { latex: `\\frac{${sum.toFixed(1)}}{5} = ${(Math.round(sum * 10) / 50).toFixed(2)}`, annotation: "Divide total sum by count (5)." },
+          { latex: `${(Math.round(sum * 10) / 50).toFixed(2)} \\approx ${ansStr}`, annotation: "Round to the nearest tenth." }
         ]
       });
     }
@@ -5141,6 +5774,7 @@
         ],
         steps: [
           { latex: `\\{${list.sorted.join(",\\; ")}\\}`, annotation: "Sort the data set from least to greatest." },
+          { annotation: `Count the values. There are ${list.sorted.length}, so the middle one is number ${(list.sorted.length + 1) / 2} in the list, with ${(list.sorted.length - 1) / 2} values on each side.` },
           { latex: `${list.trueMed}`, annotation: "Pick the middle value of the sorted list." }
         ],
         misconceptions: [
@@ -5165,8 +5799,10 @@
           `Hint 2 (Halfway Checkpoint): Your first three scores sum to ${s1 + s2 + s3}. Subtract from ${4 * targetMean}.`
         ],
         steps: [
-          { latex: `${s1 + s2 + s3} + x = ${4 * targetMean}`, annotation: "Multiply both sides by 4 (total count including x)." },
-          { latex: `x = ${xAns}`, annotation: `Subtract ${s1 + s2 + s3} from ${4 * targetMean}.` }
+          { latex: `${s1} + ${s2} + ${s3} = ${s1 + s2 + s3}`, annotation: "Add the three scores you know." },
+          { latex: `${s1 + s2 + s3} + x = 4 \\cdot ${targetMean} = ${4 * targetMean}`, annotation: "Multiply both sides by 4 (total count including x)." },
+          { latex: `x = ${4 * targetMean} - ${s1 + s2 + s3} = ${xAns}`, annotation: `Subtract ${s1 + s2 + s3} from ${4 * targetMean}.` },
+          { latex: `\\frac{${s1 + s2 + s3} + ${xAns}}{4} = \\frac{${4 * targetMean}}{4} = ${targetMean}`, annotation: "Check the mean." }
         ],
         misconceptions: [
           { tag: "missing_mean_count_err", match: String(3 * targetMean - (s1 + s2 + s3)), feedback: "There are 4 quizzes total (including x), so multiply the target mean by 4, not 3." }
@@ -5191,7 +5827,8 @@
         `Hint 2 (Halfway Checkpoint): The sum is ${sum}; divide by ${count}.`
       ],
       steps: [
-        { latex: `\\frac{${arr.join(" + ")}}{${count}} = \\frac{${sum}}{${count}} = ${meanInt}`, annotation: `Sum the values and divide by ${count}.` }
+        { latex: `${arr.join(" + ")} = ${sum}`, annotation: "Sum the values." },
+        { latex: `\\frac{${sum}}{${count}} = ${meanInt}`, annotation: `There are ${count} values, so divide by ${count}.` }
       ],
       misconceptions: []
     });
@@ -5882,7 +6519,7 @@
         min,
         max,
         step: 2,
-        intervals: [
+        intervals: p.blank ? [] : [
           isRight
             ? { from: b, to: max, fromClosed: inclusive, toClosed: false, toInf: true }
             : { from: min, to: b, fromClosed: false, toClosed: inclusive, fromNegInf: true }
@@ -5925,8 +6562,30 @@
     const canonLatex = (prob.answer && prob.answer.latex && !String(prob.answer.latex).includes("\\text{"))
       ? String(prob.answer.latex)
       : null;
-    const pool = [{ label: canon, latex: canonLatex, isCorrect: true }];
-    const seen = new Set([canon.toLowerCase()]);
+    const rightLabel = prob.phoneLabel || canon;
+    const pool = [{ label: rightLabel, latex: canonLatex, isCorrect: true }];
+    const seen = new Set([rightLabel.toLowerCase()]);
+
+    // Wrong answers to this same question, where the skill lists them. Number answers are listed from least to
+    // greatest, so first choose how many wrong ones come before the right one; otherwise its place would give it away.
+    let wrong = rng.shuffle(prob.phoneDistractors || []);
+    const isNumeric = wrong.length > 0 && wrong.every((d) => typeof d.value === "number");
+    if (isNumeric) {
+      const right = Number(canon.split(" = ")[1]);
+      const ranked = [...wrong.filter((d) => d.misconceptionTag !== "arithmetic_slip"), ...wrong.filter((d) => d.misconceptionTag === "arithmetic_slip")]
+        .filter((d, i, all) => all.findIndex((o) => o.value === d.value) === i);
+      const lower = ranked.filter((d) => d.value < right);
+      const higher = ranked.filter((d) => d.value > right);
+      const before = Math.min(rng.int(0, 3), lower.length);
+      wrong = [...lower.slice(0, before), ...higher.slice(0, 3 - before), ...lower.slice(before)];
+    }
+    for (const d of wrong) {
+      if (pool.length >= 4) break;
+      const key = d.label.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      pool.push({ label: d.label, latex: d.latex, isCorrect: false, misconceptionTag: d.misconceptionTag, feedback: d.feedback });
+    }
 
     // Sample distractors from sibling seeds of the same skill
     for (let k = 1; k <= 40 && pool.length < 4; k++) {
@@ -5960,6 +6619,13 @@
       pool[i] = pool[j];
       pool[j] = tmp;
     }
+    // Numbers from least to greatest, then "No Solution" and "All Real Numbers".
+    const special = ["No Solution", "All Real Numbers"];
+    if (pool.some((c) => special.includes(c.label))) {
+      const rank = (c) => (special.includes(c.label) ? 1e6 + special.indexOf(c.label) : Number(c.label.split(" = ")[1]));
+      pool.sort((a, b) => rank(a) - rank(b));
+    }
+    if (isNumeric) pool.sort((a, b) => Number(a.label.split(" = ")[1]) - Number(b.label.split(" = ")[1]));
 
     const letters = ["A", "B", "C", "D"];
     return pool.slice(0, 4).map((item, idx) => ({
@@ -5967,7 +6633,8 @@
       label: item.label,
       latex: item.latex,
       isCorrect: item.isCorrect,
-      misconceptionTag: item.isCorrect ? null : "mobile_distractor"
+      misconceptionTag: item.isCorrect ? null : item.misconceptionTag || "mobile_distractor",
+      ...(item.feedback ? { feedback: item.feedback } : {})
     }));
   }
 

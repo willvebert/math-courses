@@ -1,7 +1,19 @@
 import type { GradeResult } from "@vdm/contracts";
 import { IntervalSet } from "../exact/interval.ts";
 import { Rational } from "../exact/rational.ts";
-import { FORMAT_NUDGE_MESSAGES, expressionFormatNudge, numericFormatNudge, relationFormatNudge, type RequiredForm } from "./format.ts";
+import { FORMAT_NUDGE_MESSAGES, expressionFormatNudge, numericFormatNudge, relationFormatNudge, type FormatNudge, type RequiredForm } from "./format.ts";
+import {
+  expandedNudge,
+  negativeGcfNudge,
+  numberNudge,
+  slopeInterceptNudge,
+  solvedNudge,
+  solvedVariable,
+  standardFormNudge,
+  type FinishNudge,
+  type FinishTask
+} from "./finished.ts";
+import { cleanNotation, readInput, type ReadHints } from "./input.ts";
 import { evaluate, parseExpression, parseStatement, type AngleMode, type Statement } from "./parser.ts";
 import { describeCounterexample, probeExpressions, probeRelations } from "./prober.ts";
 import { detectTrigModeTrap } from "./trig-traps.ts";
@@ -26,6 +38,12 @@ export interface GradeOptions {
   seed?: number;
   /** Angle mode the item intends; enables degree/radian trap detection on numeric trig answers. */
   angleMode?: AngleMode;
+  /** What a finished answer looks like for this question. Omit to grade on equivalence alone. */
+  finish?: FinishTask;
+  /** What the question's wording lets the reader accept (a dollar sign, a value without `x =`). */
+  read?: ReadHints;
+  /** The question asks for an improper fraction, so a mixed number needs rewriting. */
+  improper?: boolean;
   choices?: ReadonlyArray<{ id: string; isCorrect: boolean; misconceptionTag?: string | null; feedback?: string }>;
 }
 
@@ -41,6 +59,7 @@ function result(partial: Partial<GradeResult> & { status: GradeResult["status"] 
 }
 
 const INVALID_EMPTY = "Enter an answer first.";
+const INVALID_UNITS = "Enter only the number, without units or symbols.";
 const INVALID_PARSE = "We couldn't read that answer. Check the symbols and try again.";
 
 function requiredForm(answer: GradeAnswer): RequiredForm {
@@ -86,7 +105,10 @@ function gradeNumeric(raw: string, answer: GradeAnswer, opts: GradeOptions): Gra
   const expectedExact = exactValue(answer.canonical);
   const studentExact = exactValue(raw);
   const studentNum = studentExact ? studentExact.toNumber() : numericValue(raw);
-  if (studentNum === null) return result({ status: "invalid", feedback: INVALID_PARSE, normalizedInput: raw });
+  if (studentNum === null) {
+    const hasUnits = /^[-+]?\s*\$?\s*[\d.,/ ]*\d\s*(?:[%°$]|\\text\{[^{}]*\}|\^\{?\\circ\}?|[a-zA-Z][a-zA-Z/ ^()\d]*)?$/.test(raw);
+    return result({ status: "invalid", feedback: hasUnits ? INVALID_UNITS : INVALID_PARSE, normalizedInput: raw });
+  }
   const expectedNum = expectedExact ? expectedExact.toNumber() : numericValue(answer.canonical);
   if (expectedNum === null) return result({ status: "invalid", feedback: "This item's answer key could not be read.", normalizedInput: raw });
 
@@ -152,12 +174,14 @@ function gradeExpression(raw: string, answer: GradeAnswer, opts: GradeOptions): 
 type Sentinel = "UNDEFINED" | "NO_SOLUTION" | "INFINITE" | "PRIME";
 
 function classifySentinel(raw: string): Sentinel | null {
-  const s = raw
-    .trim()
+  const s = cleanNotation(raw)
     .replace(/^\\(?:text|mathrm)\{([^}]*)\}$/i, "$1")
     .trim()
     .toLowerCase()
     .replace(/[_\s]+/g, " ");
+  const glued = s.replace(/ /g, "");
+  if (/^no(real)?(solutions?|roots?)$/.test(glued)) return "NO_SOLUTION";
+  if (/^(allreal(number)?s?|infinite(lymany)?(solutions?)?)$/.test(glued)) return "INFINITE";
   if (s === "undefined" || s === "undef" || s === "dne" || s === "does not exist" || s === "no slope") return "UNDEFINED";
   if (s === "no solution" || s === "nosolution" || s === "none" || s === "empty" || s === "∅" || s === "\\emptyset" || s === "\\varnothing") return "NO_SOLUTION";
   if (s === "infinite" || s === "infinitely many" || s === "infinitely many solutions" || s === "all real numbers" || s === "all reals" || s === "all real" || s === "identity" || s === "ims") return "INFINITE";
@@ -300,11 +324,14 @@ function splitTopLevel(s: string): string[] {
   return out;
 }
 
+function listParts(s: string, ordered: boolean): string[] {
+  const strip = (x: string) => x.trim().replace(/^\(|\)$/g, "").replace(/^\\left\(|\\right\)$/g, "");
+  return ordered ? splitTopLevel(strip(s)) : splitTopLevel(s.replace(/\s+(?:\\text\{\s*)?and(?:\s*\})?\s+/gi, ", "));
+}
+
 function gradeList(raw: string, answer: GradeAnswer, ordered: boolean): GradeResult {
-  const strip = (s: string) => s.trim().replace(/^\(|\)$/g, "").replace(/^\\left\(|\\right\)$/g, "");
-  const splitList = (s: string) => (ordered ? splitTopLevel(strip(s)) : splitTopLevel(s.replace(/\s+(?:\\text\{\s*)?and(?:\s*\})?\s+/gi, ", ")));
-  const studentParts = splitList(raw).map(numericValue);
-  const expectedParts = splitList(answer.canonical).map(numericValue);
+  const studentParts = listParts(raw, ordered).map(numericValue);
+  const expectedParts = listParts(answer.canonical, ordered).map(numericValue);
   if (studentParts.some((v) => v === null)) return result({ status: "invalid", feedback: INVALID_PARSE, normalizedInput: raw });
   if (studentParts.length !== expectedParts.length) {
     return result({ status: "incorrect", feedback: ordered ? "An ordered pair needs exactly two coordinates." : `Expected ${expectedParts.length} value(s).`, normalizedInput: raw });
@@ -324,11 +351,79 @@ function gradeList(raw: string, answer: GradeAnswer, ordered: boolean): GradeRes
   return ok ? result({ status: "correct", feedback: "Correct!", normalizedInput: raw }) : result({ status: "incorrect", feedback: "Not quite. Check each value.", normalizedInput: raw });
 }
 
+const MIXED_NUMBER = /^[+-]?\d+\s+\d+\/\d+$/;
+
+/** The step still missing from `src`, or null when it is finished (or the answer type has no finished form). */
+function unfinished(src: string, answer: GradeAnswer, task: FinishTask): FinishNudge | null {
+  const form = requiredForm(answer);
+  switch (answer.type) {
+    case "integer":
+    case "decimal":
+    case "fraction":
+      return MIXED_NUMBER.test(src.trim()) ? null : numberNudge(parseExpression(src), task);
+    case "radical":
+      return expandedNudge(parseExpression(src), task, true);
+    case "expression":
+      if (task.negativeGcf) return negativeGcfNudge(parseExpression(src));
+      return task.expanded || form === "exact_pi" ? expandedNudge(parseExpression(src), task) : null;
+    case "list":
+    case "ordered_pair": {
+      for (const part of listParts(src, answer.type === "ordered_pair")) {
+        const node = parseExpression(part);
+        const n = numberNudge(node, task);
+        if (n && expandedNudge(node, task, true)) return n;
+      }
+      return null;
+    }
+    case "equation":
+    case "linear_eq_2var":
+    case "inequality": {
+      const parts = src.split(OR_SPLIT).flatMap((p) => p.split(AND_SPLIT)).map((p) => parseStatement(p.trim()));
+      const keys = answer.canonical.split(OR_SPLIT).flatMap((p) => p.split(AND_SPLIT)).map((p) => parseStatement(p.trim()));
+      const key = keys[0];
+      if (!key || key.kind !== "relation") return null;
+      const name = solvedVariable(key);
+      for (const st of parts) {
+        if (st.kind !== "relation") continue;
+        const n = name
+          ? solvedNudge(st, name, task)
+          : task.integerStandardForm
+            ? standardFormNudge(st, task)
+            : task.slopeIntercept
+              ? slopeInterceptNudge(st, task)
+              : null;
+        if (n) return n;
+      }
+      return null;
+    }
+    default:
+      return null;
+  }
+}
+
+/** Reads the input, grades for equivalence and form, then (when `finish` is given) holds a right value back until the work is done. */
+export function gradeResponse(rawInput: unknown, answer: GradeAnswer, opts: GradeOptions = {}): GradeResult {
+  const typed = String(rawInput ?? "").trim();
+  const sentinel = classifySentinel(answer.canonical);
+  const read = typed && !classifySentinel(typed) ? readInput(typed, answer, opts.read) : { text: typed, mixed: false };
+  const graded = gradeEquivalence(read.text, answer, opts);
+  if (graded.status !== "correct" || sentinel) return graded;
+  const hold = (nudge: FormatNudge): GradeResult => ({ ...graded, status: "needs_format", nudgeCode: nudge, feedback: FORMAT_NUDGE_MESSAGES[nudge] });
+  if (read.mixed && opts.improper) return hold("improper_fraction");
+  if (!opts.finish) return graded;
+  try {
+    const nudge = unfinished(read.text, answer, opts.finish);
+    return nudge && !unfinished(answer.canonical, answer, opts.finish) ? hold(nudge) : graded;
+  } catch {
+    return graded;
+  }
+}
+
 /**
  * Grades a raw student response against an answer key. Never throws: unreadable input is `invalid`,
  * right-value-wrong-form is `needs_format`, and both are non-penalizing.
  */
-export function gradeResponse(rawInput: unknown, answer: GradeAnswer, opts: GradeOptions = {}): GradeResult {
+function gradeEquivalence(rawInput: unknown, answer: GradeAnswer, opts: GradeOptions = {}): GradeResult {
   const raw = String(rawInput ?? "").trim();
   if (!raw) return result({ status: "invalid", feedback: INVALID_EMPTY });
   try {

@@ -3,6 +3,7 @@
  * Source: `docs/v2/vdm-act-math-v2-specs/03` §1–3 and `06` §1 (generated once from the spec tables; edit here, not the spec copy).
  * `traps` are the watch-out tags a skill's distractors may emit (validated against `WATCHOUT_LABELS` by tests).
  */
+import type { EarlierSkill } from "@vdm/contracts";
 
 export type ActCategory = "META" | "N" | "A" | "F" | "G" | "S" | "IES";
 export type ActTier = "Core" | "Support" | "Watch" | "Meta";
@@ -266,7 +267,7 @@ export const ACT_UNITS: readonly ActUnitRow[] = [
         archetypes: "With and without replacement; P(A given B) from a table or a formula; Union and intersection counts; independent repeated trials",
         traps: ["conditional_wrong_denominator", "with_vs_without_replacement"] },
       { id: "U7.S5", title: "Counting & expected value", cat: "S", tier: "Core", foundation: false, prereq: ["U7.S4"], conceptId: "stats.counting.expected", drill: "choice", lab: null, lesson: "Lean", perForm: 0.75, calcMoves: ["C9"], estDays: 0.5,
-        archetypes: "Multiplication principle for yes/no questionnaires with a condition; Expected value from a probability table; Permutation versus combination",
+        archetypes: "Multiplication principle with a condition or an optional part; Expected value from a probability table; Permutation versus combination",
         traps: ["order_matters_confusion"] },
     ]
   },
@@ -294,3 +295,55 @@ export const ACT_SKILL_IDS: readonly string[] = ACT_SKILLS.map((s) => s.id);
 
 /** Unit id owning a skill id (`U3.S2` -> `U3`). */
 export const unitOfSkill = (skillId: string): string => skillId.split(".")[0] as string;
+
+/**
+ * Where a student can look back after three misses in a row: the earlier skill this one builds on, most useful first.
+ * A `course` marks a skill in another course; its `title` is a copy, so the message works before that course loads
+ * (`tests/ui/earlier-skills.test.tsx` keeps the copies in step). Skills not listed keep the link to their own lesson.
+ */
+export const ACT_EARLIER_SKILLS: Readonly<Record<string, readonly EarlierSkill[]>> = {
+  "U0.S2": [{ course: "prealgebra", skill: "U3.S1", title: "Evaluating expressions with negative/fractional inputs" }],
+  "U0.S3": [{ course: "prealgebra", skill: "U3.S5", title: "Translating English phrases to expressions" }],
+  "U1.S1": [{ course: "prealgebra", skill: "U2.S5", title: "Signed decimals & FDP benchmarks" }, { course: "prealgebra", skill: "U2.S3", title: "Multiplying & dividing signed fractions" }],
+  "U1.S2": [{ course: "prealgebra", skill: "U0.S2", title: "Divisibility rules (2, 3, 5, 9, 10) & factor pairs" }, { course: "prealgebra", skill: "U0.S3", title: "Prime factorization" }],
+  "U1.S3": [{ course: "prealgebra", skill: "U7.S1", title: "Product, quotient & power-of-power rules" }, { course: "prealgebra", skill: "U7.S4", title: "Simplifying square roots (exact radicals)" }],
+  "U1.S4": [{ course: "prealgebra", skill: "U6.S2", title: "Algebraic proportions" }, { course: "prealgebra", skill: "U6.S1", title: "Unit rates & proportional tables" }],
+  "U1.S5": [{ course: "prealgebra", skill: "U6.S5", title: "Percent increase/decrease & reverse-percent" }, { course: "prealgebra", skill: "U6.S4", title: "Mental-math percent equation" }],
+  "U1.S6": [{ course: "prealgebra", skill: "U6.S1", title: "Unit rates & proportional tables" }, { course: "prealgebra", skill: "U6.S3", title: "Dimensional analysis / unit conversion" }],
+  "U1.S7": [{ course: "algebra1", skill: "U1.S6", title: "Absolute-Value Equations" }, { course: "algebra1", skill: "U1.S7", title: "Compound & Absolute-Value Inequalities" }],
+  "U2.S1": [{ course: "prealgebra", skill: "U5.S2", title: "1- & 2-step inequalities with sign-flip" }, { course: "prealgebra", skill: "U4.S5", title: "Literal equations & formulas" }],
+  "U2.S2": [{ course: "prealgebra", skill: "U8.S2", title: "Slope from two points & graphs" }, { skill: "U2.S1" }],
+  "U2.S3": [{ course: "prealgebra", skill: "U4.S6", title: "Linear equation modeling" }, { skill: "U2.S1" }],
+  "U2.S4": [{ course: "algebra1", skill: "U2.S3", title: "Solving Systems by Elimination & Special Cases" }, { skill: "U2.S1" }],
+  "U2.S5": [{ course: "algebra1", skill: "U3.S6", title: "Arithmetic Sequences" }, { course: "algebra1", skill: "U4.S4", title: "Geometric Sequences" }],
+  "U3.S1": [{ course: "algebra1", skill: "U5.S2", title: "Multiplying Polynomials & Special Products" }, { course: "algebra1", skill: "U5.S3", title: "Factoring Out the GCF & Factoring by Grouping" }],
+  "U3.S2": [{ skill: "U3.S1" }, { course: "algebra1", skill: "U7.S3", title: "The Quadratic Formula & Exact Radical Roots" }],
+  "U3.S3": [{ course: "algebra1", skill: "U6.S1", title: "Parabola Key Features & Standard Form" }, { course: "algebra1", skill: "U6.S2", title: "Vertex Form & Quadratic Transformations" }],
+  "U3.S4": [{ skill: "U3.S2" }, { skill: "U3.S1" }],
+  "U3.S5": [{ skill: "U3.S2" }, { course: "algebra1", skill: "U8.S4", title: "Solving Radical Equations & Extraneous Solutions" }],
+  "U3.S6": [{ skill: "U3.S1" }],
+  "U3.S7": [{ skill: "U3.S1" }, { skill: "U1.S3" }],
+  "U4.S1": [{ course: "algebra1", skill: "U3.S1", title: "Functions, Relations & Function Notation $f(x)$" }, { course: "prealgebra", skill: "U3.S1", title: "Evaluating expressions with negative/fractional inputs" }],
+  "U4.S2": [{ skill: "U4.S1" }],
+  "U4.S3": [{ skill: "U4.S1" }, { skill: "U2.S2" }],
+  "U4.S4": [{ course: "algebra1", skill: "U4.S2", title: "Exponential Functions & Graphs ($f(x)=a\\cdot b^x$)" }, { skill: "U1.S5" }],
+  "U4.S5": [{ skill: "U4.S1" }, { skill: "U3.S5" }],
+  "U4.S6": [{ skill: "U1.S3" }, { skill: "U4.S4" }],
+  "U5.S1": [{ course: "prealgebra", skill: "U9.S1", title: "Angle pairs & triangle angle sum" }],
+  "U5.S2": [{ skill: "U1.S4" }],
+  "U5.S3": [{ course: "prealgebra", skill: "U9.S4", title: "Pythagorean theorem (triples, exact radicals, decimal)" }, { skill: "U1.S3" }],
+  "U5.S4": [{ course: "prealgebra", skill: "U9.S2", title: "Perimeter, area & circumference (exact in π)" }, { skill: "U5.S3" }],
+  "U5.S5": [{ course: "prealgebra", skill: "U9.S2", title: "Perimeter, area & circumference (exact in π)" }, { skill: "U5.S1" }],
+  "U5.S6": [{ course: "algebra1", skill: "U8.S5", title: "Distance, Midpoint & Radical Modeling" }, { skill: "U5.S3" }],
+  "U6.S1": [{ skill: "U5.S5" }, { skill: "U5.S2" }],
+  "U6.S2": [{ skill: "U5.S3" }],
+  "U6.S3": [{ skill: "U6.S2" }, { skill: "U4.S3" }],
+  "U6.S4": [{ skill: "U5.S3" }],
+  "U7.S1": [{ course: "prealgebra", skill: "U9.S5", title: "Mean, median, mode, range & missing value" }],
+  "U7.S2": [{ skill: "U2.S2" }, { course: "algebra1", skill: "U9.S4", title: "Scatter Plots, Line of Best Fit & Residuals" }],
+  "U7.S3": [{ skill: "U7.S1" }],
+  "U7.S4": [{ course: "algebra1", skill: "U9.S3", title: "Two-Way Frequency Tables & Conditional Frequencies" }, { course: "prealgebra", skill: "U2.S3", title: "Multiplying & dividing signed fractions" }],
+  "U7.S5": [{ skill: "U7.S4" }],
+  "U8.S1": [{ skill: "U2.S4" }, { skill: "U3.S2" }],
+  "U8.S2": [{ skill: "U8.S1" }, { skill: "U0.S1" }]
+};

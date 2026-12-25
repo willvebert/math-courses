@@ -107,6 +107,7 @@
 .print-key-list li { margin-bottom: 0.35rem; }
 .print-key-skill { font-size: 0.8rem; }
 .print-instructions { font-style: italic; margin: 0.25rem 0 0.5rem; }
+.print-calculator-note { font-size: 0.85em; font-weight: 700; margin: 0.25rem 0 0; }
 .print-key-rule { border: 1px solid #000000; padding: 0.5rem 0.75rem; margin: 0.5rem 0; }
 .print-notes-box { min-height: 2.5in; }
 .print-roadmap-list { columns: 2; margin: 0.25rem 0 0.5rem; }

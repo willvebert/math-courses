@@ -1,5 +1,6 @@
 /** Prealgebra U3 canonical v2 lessons (U3.S1, U3.S2, U3.S3, U3.S4, U3.S5). */
 import type { Lesson } from "@vdm/contracts";
+import { PICTURES } from "./pictures.ts";
 
 export const U3_LESSONS: Record<string, Lesson> = {
   "U3.S1": {
@@ -13,7 +14,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
       "U2.S2"
     ],
     "whyItMatters": "Evaluating an expression means plugging a given number into a variable's slot and computing the value cleanly. This is how you check every equation solution in Unit 4, verify every inequality in Unit 5, and plot points on a line in Unit 8. One simple habit—wrapping EVERY substituted number in parentheses—eliminates almost all sign-substitution errors.",
-    "intuition": "Think of a variable like $x$ as an empty box waiting to hold a value. When you evaluate $x^2$ at $x = -3$, the ENTIRE value $-3$ goes inside the box: $(-3)^2 = (-3)(-3) = +9$. Now compare that to $-x^2$ at $x = -3$: there is ALREADY a minus sign sitting outside the box! Putting $-3$ inside parentheses gives $-(-3)^2$. By GEMS, you square $(-3)^2 = 9$ first and THEN apply the waiting outside minus sign, landing on $-9$. Without parentheses, $-x^2$ and $x^2$ blur together—parentheses make the exact structure impossible to misread.",
+    "intuition": "Think of a variable like $x$ as an empty box waiting to hold a value. When you evaluate $x^2$ at $x = -3$, the ENTIRE value $-3$ goes inside the box: $(-3)^2 = (-3)(-3) = +9$. Now compare that to $-x^2$ at $x = -3$: there is ALREADY a minus sign sitting outside the box. Putting $-3$ inside parentheses gives $-(-3)^2$. By GEMS, you square $(-3)^2 = 9$ first and THEN apply the waiting outside minus sign, landing on $-9$. Without parentheses, $-x^2$ and $x^2$ blur together—parentheses make the exact structure impossible to misread.",
     "keyRule": {
       "label": "The Parentheses-First Substitution Rule",
       "latex": "\\text{Replace } x \\text{ with } (\\text{value}) \\implies -x^2 \\text{ at } x = -3 \\text{ is } -(-3)^2 = -(9) = -9",
@@ -44,18 +45,18 @@ export const U3_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "x² at x = −3",
         "latex": "(\\;) ^2",
-        "summary": "Parentheses show immediately why x² gives +9 while −x² gives −9."
+        "summary": "Square $-3$ to get 9."
       },
       "right": {
         "title": "−x² at x = −3",
         "latex": "-(\\;) ^2",
-        "summary": "Parentheses show immediately why x² gives +9 while −x² gives −9."
+        "summary": "Square $-3$ to get 9. Then apply the minus sign outside to get $-9$."
       },
       "steps": [
         {
           "leftLatex": "(\\;) ^2",
           "rightLatex": "-(\\;) ^2",
-          "note": "Draw empty parentheses wherever x sits—keep the outside minus sign outside!"
+          "note": "Draw empty parentheses wherever x sits—keep the outside minus sign outside."
         },
         {
           "leftLatex": "(-3)^2 = (-3)(-3)",
@@ -82,7 +83,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
           },
           {
             "latex": "-4 - (9)",
-            "annotation": "Exponents beat subtraction: (-3)² = +9. Do NOT cancel the two minus signs first!"
+            "annotation": "Exponents beat subtraction: (-3)² = +9. Do NOT cancel the two minus signs first."
           },
           {
             "latex": "-13",
@@ -116,7 +117,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
       },
       {
         "title": "Canceling the subtraction sign with a negative input before squaring",
-        "text": "Exponents always run before subtraction—compute $(-3)^2 = 9$ first, then subtract from $10$. Since $x^2 = 9$ whether $x = 3$ or $x = -3$, $10 - x^2$ MUST equal $10 - 9 = 1$ in both cases!",
+        "text": "Exponents always run before subtraction—compute $(-3)^2 = 9$ first, then subtract from $10$. Since $x^2 = 9$ whether $x = 3$ or $x = -3$, $10 - x^2$ MUST equal $10 - 9 = 1$ in both cases.",
         "wrongLatex": "10 - x^2 \\text{ at } x = -3 \\implies 10 + 3^2 = 19",
         "rightLatex": "10 - x^2 \\text{ at } x = -3 \\implies 10 - (-3)^2 = 10 - 9 = 1"
       }
@@ -143,19 +144,19 @@ export const U3_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Dropped parentheses around $-3$ when substituting into $x^2$, turning $(-3)^2 = +9$ into $-3^2 = -9$",
+          "label": "The input needs parentheses: $(-3)^2$ is $9$, not $-9$.",
           "correct": true
         },
         {
-          "label": "Multiplied $-4(-3)$ as $+12$ instead of $-12$",
+          "label": "$-4(-3)$ should be $-12$, because $4$ times $3$ is $12$.",
           "correct": false
         },
         {
-          "label": "Added $-9 + 12$ incorrectly",
+          "label": "$x^2$ means $2x$, so this should start with $2(-3)$.",
           "correct": false
         }
       ],
-      "counterexample": "With parentheses: $(-3)^2 - 4(-3) = 9 + 12 = 21$. Bare substitution gave $-9 + 12 = 3$ (mismatch!).",
+      "counterexample": "With parentheses: $(-3)^2 - 4(-3) = 9 + 12 = 21$. Bare substitution gave $-9 + 12 = 3$ (mismatch).",
       "fixedLatex": "(-3)^2 - 4(-3) = 9 + 12 = 21"
     },
     "widgets": [],
@@ -174,7 +175,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
       "U3.S1"
     ],
     "whyItMatters": "Simplifying an algebraic expression means gathering matching terms together so every variable family appears only once. Two habits make this rock-solid: keeping every $+$ or $-$ sign glued to the term directly after it, and resisting the urge to force unlike terms like $3x + 5$ into one single piece.",
-    "intuition": "Think of $3x + 5$ as \"3 boxes of apples plus 5 loose apples\"—unless you know how many apples are inside each box ($x$), you CANNOT collapse $3x + 5$ into $8x$! Test it with $x = 2$: $3(2) + 5 = 11$, while $8(2) = 16$ (mismatch!). Only **like terms**—terms with the EXACT same variable letters raised to the EXACT same exponents—can combine. That means $3x^2$ and $2x^2$ combine to $5x^2$ (keep the $x^2$ unchanged, just add coefficients), while $3x^2$ and $-5x$ stay separate because $x^2$ and $x$ are different powers. And remember: every term owns the sign right in front of it!",
+    "intuition": "Think of $3x + 5$ as \"3 boxes of apples plus 5 loose apples\"—unless you know how many apples are inside each box ($x$), you CANNOT collapse $3x + 5$ into $8x$. Test it with $x = 2$: $3(2) + 5 = 11$, while $8(2) = 16$ (mismatch). Only **like terms**—terms with the EXACT same variable letters raised to the EXACT same exponents—can combine. That means $3x^2$ and $2x^2$ combine to $5x^2$ (keep the $x^2$ unchanged, just add coefficients), while $3x^2$ and $-5x$ stay separate because $x^2$ and $x$ are different powers. And remember: every term owns the sign right in front of it.",
     "keyRule": {
       "label": "Like-Terms Rule (Same Letters, Same Exponents)",
       "latex": "ax + bx = (a + b)x \\qquad \\text{and} \\qquad ax^2 + bx \\text{ CANNOT combine}",
@@ -253,13 +254,13 @@ export const U3_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Forcing unlike terms into one term (Forced Closure)",
-        "text": "$3x$ has a variable $x$ and $5$ is a plain constant—they are unlike terms and CANNOT combine. Test $x = 2$: $3(2) + 5 = 11$, while $8(2) = 16$ (mismatch!).",
+        "text": "$3x$ has a variable $x$ and $5$ is a plain constant—they are unlike terms and CANNOT combine. Test $x = 2$: $3(2) + 5 = 11$, while $8(2) = 16$ (mismatch).",
         "wrongLatex": "3x + 5 = 8x",
         "rightLatex": "3x + 5 \\text{ is already simplified}"
       },
       {
         "title": "Adding exponents when adding like terms",
-        "text": "Adding counts how many $x^2$ tiles you have (4 of them + 2 of them = 6 of them)—exponents only change when MULTIPLYING. Test $x = 2$: $4(4) + 2(4) = 24 = 6(4)$, whereas $6(2^4) = 96$ (mismatch!).",
+        "text": "Adding counts how many $x^2$ tiles you have (4 of them + 2 of them = 6 of them)—exponents only change when MULTIPLYING. Test $x = 2$: $4(4) + 2(4) = 24 = 6(4)$, whereas $6(2^4) = 96$ (mismatch).",
         "wrongLatex": "4x^2 + 2x^2 = 6x^4",
         "rightLatex": "4x^2 + 2x^2 = 6x^2"
       }
@@ -283,19 +284,19 @@ export const U3_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 2,
       "reasons": [
         {
-          "label": "Combined unlike terms 3x and +7 into 10x instead of stopping at 3x + 7",
+          "label": "3x and 7 are not like terms, so they cannot combine.",
           "correct": true
         },
         {
-          "label": "Subtracted 4x − x incorrectly",
+          "label": "4x − x should be 4, because the x's cancel.",
           "correct": false
         },
         {
-          "label": "Added 5 + 2 incorrectly",
+          "label": "5 + 2 should be 5 − 2, so the constant should be 3.",
           "correct": false
         }
       ],
-      "counterexample": "At x = 2: 3(2) + 7 = 13, while 10(2) = 20 (mismatch!).",
+      "counterexample": "At x = 2: 3(2) + 7 = 13, while 10(2) = 20 (mismatch).",
       "fixedLatex": "3x + 7"
     },
     "widgets": [],
@@ -379,8 +380,16 @@ export const U3_LESSONS: Record<string, Lesson> = {
         "promptLatex": "-\\frac{2}{3}(6x - 9)",
         "steps": [
           {
+            "latex": "-\\frac{2}{3}(6x) = -4x",
+            "annotation": "Shrink before multiplying: 6 ÷ 3 = 2, then −2 · 2 = −4."
+          },
+          {
+            "latex": "-\\frac{2}{3}(-9) = +6",
+            "annotation": "Shrink again: 9 ÷ 3 = 3, then 2 · 3 = 6. A negative times a negative is positive."
+          },
+          {
             "latex": "-4x + 6",
-            "annotation": "Shrink before multiplying: (-2/3)(6x) = -4x and (-2/3)(-9) = +6."
+            "annotation": "Put the two products together."
           }
         ]
       }
@@ -388,13 +397,13 @@ export const U3_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Subtracting in front of parentheses before distributing",
-        "text": "Order of operations requires multiplying $-2$ into $(3x - 4)$ before subtracting from $5$. Test $x = 2$: Original $= 5 - 2(2) = 1$; Wrong $= 9(2) - 12 = 6$ (mismatch!).",
+        "text": "Order of operations requires multiplying $-2$ into $(3x - 4)$ before subtracting from $5$. Test $x = 2$: Original $= 5 - 2(2) = 1$; Wrong $= 9(2) - 12 = 6$ (mismatch).",
         "wrongLatex": "5 - 2(3x - 4) = 3(3x - 4) = 9x - 12",
         "rightLatex": "5 - 2(3x - 4) = 5 - 6x + 8 = -6x + 13"
       },
       {
         "title": "Only multiplying the first term (or dropping the sign on the second)",
-        "text": "The outside $-3$ must multiply BOTH $2x$ AND $-5$, flipping $-5$ to $+15$. Test $x = 1$: Original $= -3(-3) = +9$; Wrong $= -6 - 5 = -11$ (mismatch!).",
+        "text": "The outside $-3$ must multiply BOTH $2x$ AND $-5$, flipping $-5$ to $+15$. Test $x = 1$: Original $= -3(-3) = +9$; Wrong $= -6 - 5 = -11$ (mismatch).",
         "wrongLatex": "-3(2x - 5) = -6x - 5",
         "rightLatex": "-3(2x - 5) = -6x + 15"
       }
@@ -418,15 +427,15 @@ export const U3_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Dropped the negative sign when multiplying (−3)(−5); it should be +15",
+          "label": "−3 times −5 should be +15, not −15.",
           "correct": true
         },
         {
-          "label": "Should have subtracted 7 − 3 first",
+          "label": "7 − 3 should be done first, giving 4(2x − 5).",
           "correct": false
         },
         {
-          "label": "Combined 7 and −15 incorrectly",
+          "label": "−3 times 2x should be +6x, not −6x.",
           "correct": false
         }
       ],
@@ -434,7 +443,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
       "fixedLatex": "7 - 6x + 15 = -6x + 22"
     },
     "widgets": [],
-    "visual": null,
+    "visual": PICTURES["U3.S3"]!,
     "hasWordScaffold": false,
     "refresherId": null
   },
@@ -448,7 +457,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
       "U3.S3"
     ],
     "whyItMatters": "Factoring out the Greatest Common Factor (GCF) is simply the Distributive Property running in reverse. Being able to pull out the largest common factor—including a negative GCF when the leading term is negative—is the first step of almost every factoring problem in Algebra I.",
-    "intuition": "In the previous lesson, you distributed $-3(2x - 5)$ to get $-6x + 15$. Now run the movie backward! Look at $-6x + 15$: both $6$ and $15$ divide cleanly by $3$, and the leading term is negative, so pull $-3$ outside a pair of parentheses. What goes inside? Divide EVERY term by $-3$: $\\frac{-6x}{-3} = 2x$ and $\\frac{+15}{-3} = -5$, giving $-3(2x - 5)$. Best of all, factoring has a built-in 3-second lie detector: multiply your factored answer back out! If it matches the original expression term-for-term and the inside terms share no factor $> 1$, your answer is 100% right.",
+    "intuition": "In the previous lesson, you distributed $-3(2x - 5)$ to get $-6x + 15$. Now run the movie backward. Look at $-6x + 15$: both $6$ and $15$ divide cleanly by $3$, and the leading term is negative, so pull $-3$ outside a pair of parentheses. What goes inside? Divide EVERY term by $-3$: $\\frac{-6x}{-3} = 2x$ and $\\frac{+15}{-3} = -5$, giving $-3(2x - 5)$. Best of all, factoring has a built-in 3-second lie detector: multiply your factored answer back out. If it matches the original expression term-for-term and the inside terms share no factor $> 1$, your answer is 100% right.",
     "keyRule": {
       "label": "Factoring = Reverse Distribution",
       "latex": "ab + ac = a(b + c) \\qquad \\text{and} \\qquad -6x + 15 = -3(2x - 5)",
@@ -457,7 +466,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
     "steps": [
       {
         "title": "Find the GREATEST common factor of all coefficients",
-        "body": "Check all terms, not just the first two! For $12x - 18$, $2$ and $3$ are common factors, but the GREATEST common factor is $6$."
+        "body": "Check all terms, not just the first two. For $12x - 18$, $2$ and $3$ are common factors, but the GREATEST common factor is $6$."
       },
       {
         "title": "If the leading term is negative, pull out the NEGATIVE GCF",
@@ -465,7 +474,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
       },
       {
         "title": "Divide EVERY term by the GCF to fill the parentheses",
-        "body": "Watch signs carefully when dividing by a negative GCF—every inside sign flips: $\\frac{-6x}{-3} = 2x$ and $\\frac{+15}{-3} = -5$. If a term equals the GCF itself, leave a $1$ placeholder ($5x + 5 = 5(x + 1)$)!"
+        "body": "Watch signs carefully when dividing by a negative GCF—every inside sign flips: $\\frac{-6x}{-3} = 2x$ and $\\frac{+15}{-3} = -5$. If a term equals the GCF itself, leave a $1$ placeholder ($5x + 5 = 5(x + 1)$)."
       },
       {
         "title": "Distribute back out to check your work",
@@ -479,12 +488,12 @@ export const U3_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Distribute (Forward)",
         "latex": "-3(2x - 5)",
-        "summary": "Notice every sign flips when pulling out a negative GCF!"
+        "summary": "Multiply each term by $-3$. The result is $-6x + 15$."
       },
       "right": {
         "title": "Factor GCF (Reverse)",
         "latex": "-6x + 15",
-        "summary": "Notice every sign flips when pulling out a negative GCF!"
+        "summary": "Divide each term by the GCF, $-3$. Every sign flips, and the result is $-3(2x - 5)$."
       },
       "steps": [
         {
@@ -500,7 +509,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
         {
           "leftLatex": "-6x + 15",
           "rightLatex": "-3(2x - 5)",
-          "note": "Notice every sign flips when pulling out a negative GCF!"
+          "note": "Notice every sign flips when pulling out a negative GCF."
         }
       ]
     },
@@ -517,7 +526,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
           },
           {
             "latex": "6\\left(\\frac{12x}{6} - \\frac{18y}{6} + \\frac{6}{6}\\right) = 6(2x - 3y + 1)",
-            "annotation": "Divide every term by 6—keep the +1 placeholder from 6 ÷ 6 = 1!"
+            "annotation": "Divide every term by 6—keep the +1 placeholder from 6 ÷ 6 = 1."
           }
         ]
       },
@@ -528,8 +537,12 @@ export const U3_LESSONS: Record<string, Lesson> = {
         "promptLatex": "-8x + 20",
         "steps": [
           {
+            "latex": "\\frac{-8x}{-4} = 2x, \\qquad \\frac{+20}{-4} = -5",
+            "annotation": "The GCF of 8 and 20 is 4. The first term is negative, so take out −4 and divide both terms by −4."
+          },
+          {
             "latex": "-4(2x - 5)",
-            "annotation": "Divide both terms by -4: (-8x)/(-4) = 2x and (+20)/(-4) = -5."
+            "annotation": "Write −4 outside and the results inside. Check: −4(2x) = −8x and −4(−5) = +20 ✓."
           }
         ]
       }
@@ -543,40 +556,44 @@ export const U3_LESSONS: Record<string, Lesson> = {
       },
       {
         "title": "Dropping the 1 when an entire term equals the GCF",
-        "text": "Dividing $5 \\div 5$ equals $1$, NOT $0$—dropping the $+1$ erases the second term completely! Distribute back: $5(x) = 5x \\neq 5x + 5$, whereas $5(x + 1) = 5x + 5\\;\\checkmark$.",
+        "text": "Dividing $5 \\div 5$ equals $1$, NOT $0$—dropping the $+1$ erases the second term completely. Distribute back: $5(x) = 5x \\neq 5x + 5$, whereas $5(x + 1) = 5x + 5\\;\\checkmark$.",
         "wrongLatex": "5x + 5 = 5(x)",
         "rightLatex": "5x + 5 = 5(x + 1)"
       }
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Forgetting to flip the second sign when factoring out a negative GCF",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the first line that contains a mistake.",
+      "promptLatex": "\\text{Factor } -4 \\text{ out of } -4x + 20",
       "lines": [
         {
-          "text": "Common trap to watch for: Forgetting to flip the second sign when factoring out a negative GCF"
+          "latex": "\\text{First term: } -4x \\div (-4) = x"
         },
         {
-          "latex": "-6x + 15 = -3(2x + 5)"
+          "latex": "\\text{Second term: } 20 \\div (-4) = 5"
+        },
+        {
+          "latex": "-4x + 20 = -4(x + 5)"
         }
       ],
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Pulling out $-3$ divides $+15$ by $-3$, which flips $+15$ to $-5$.",
+          "label": "$20 \\div (-4)$ is $-5$. Dividing by a negative flips the sign.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: dropping the 1 when an entire term equals the gcf.",
+          "label": "$-4x \\div (-4)$ is $-x$, because the term starts out negative.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "$20$ should stay as $20$, because it has no $x$ to factor.",
           "correct": false
         }
       ],
-      "counterexample": "Distribute back to check: $-3(2x + 5) = -6x - 15 \\neq -6x + 15$, while $-3(2x - 5) = -6x + 15\\;\\checkmark$.",
-      "fixedLatex": "-6x + 15 = -3(2x - 5)"
+      "counterexample": "Distribute to check: $-4(x + 5) = -4x - 20$. The original expression ends in $+20$, so the sign is wrong.",
+      "fixedLatex": "-4x + 20 = -4(x - 5)"
     },
     "widgets": [],
     "visual": null,
@@ -593,11 +610,11 @@ export const U3_LESSONS: Record<string, Lesson> = {
       "U3.S3"
     ],
     "whyItMatters": "Every word problem in Units 4, 5, and 8 starts by turning a short English sentence into an algebraic expression. Most translation mistakes come from reading strictly left-to-right on subtraction phrases like *\"7 less than twice a number\"*—once you spot the two reversal trigger phrases, you will translate cleanly every time.",
-    "intuition": "Test English phrases with a real number ($n = 10$) before writing letters! Suppose someone says: **\"7 less than twice a number.\"** If the number is $10$, twice the number is $20$, and $7$ less than $20$ is $20 - 7 = 13$—NOT $7 - 20 = -13$! Notice why: the words **\"less than\"** and **\"subtracted from\"** flip the order so the second quantity comes FIRST ($2n - 7$). Contrast that with **\"7 decreased by twice a number,\"** which stays in reading order ($7 - 2n$). Also watch grouping phrases like *\"half the sum of $x$ and $4$\"*: the words *sum* and *difference* after a multiplier signal parentheses: $\\frac{1}{2}(x + 4)$.",
+    "intuition": "Test English phrases with a real number ($n = 10$) before writing letters. Suppose someone says: **\"7 less than twice a number.\"** If the number is $10$, twice the number is $20$, and $7$ less than $20$ is $20 - 7 = 13$—NOT $7 - 20 = -13$. Notice why: the words **\"less than\"** and **\"subtracted from\"** flip the order so the second quantity comes FIRST ($2n - 7$). Contrast that with **\"7 decreased by twice a number,\"** which stays in reading order ($7 - 2n$). Also watch grouping phrases like *\"half the sum of $x$ and $4$\"*: the words *sum* and *difference* after a multiplier signal parentheses: $\\frac{1}{2}(x + 4)$.",
     "keyRule": {
       "label": "The Subtraction Order Flip vs. Reading Order",
       "latex": "\\text{\"7 less than } 2n\\text{\"} \\to 2n - 7 \\qquad \\text{vs.} \\qquad \\text{\"7 decreased by } 2n\\text{\"} \\to 7 - 2n",
-      "summary": "Phrases with 'less than' or 'subtracted from' reverse the order; 'decreased by' or 'minus' keep left-to-right order. Always test with a real number like n = 10!"
+      "summary": "Phrases with 'less than' or 'subtracted from' reverse the order; 'decreased by' or 'minus' keep left-to-right order. Always test with a real number like n = 10."
     },
     "steps": [
       {
@@ -614,7 +631,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
       },
       {
         "title": "Test your expression with n = 10",
-        "body": "Plug $n = 10$ into both the English sentence and your algebra expression. If both give the exact same number, your translation is locked in!"
+        "body": "Plug $n = 10$ into both the English sentence and your algebra expression. If both give the exact same number, your translation is locked in."
       }
     ],
     "microLabId": null,
@@ -624,12 +641,12 @@ export const U3_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Reverses Order ('less than')",
         "latex": "\\text{\"7 less than twice } n\\text{\"}",
-        "summary": "Testing n = 10 immediately confirms which order matches the English!"
+        "summary": "“Less than” reverses the order: $2n - 7$. At $n = 10$ the value is 13."
       },
       "right": {
         "title": "Keeps Order ('decreased by')",
         "latex": "\\text{\"7 decreased by twice } n\\text{\"}",
-        "summary": "Testing n = 10 immediately confirms which order matches the English!"
+        "summary": "“Decreased by” keeps the order: $7 - 2n$. At $n = 10$ the value is $-13$."
       },
       "steps": [
         {
@@ -645,7 +662,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
         {
           "leftLatex": "\\text{At } n=10: \\; 2(10)-7 = 13",
           "rightLatex": "\\text{At } n=10: \\; 7-2(10) = -13",
-          "note": "Testing n = 10 immediately confirms which order matches the English!"
+          "note": "Testing n = 10 immediately confirms which order matches the English."
         }
       ]
     },
@@ -673,8 +690,12 @@ export const U3_LESSONS: Record<string, Lesson> = {
         "promptLatex": "\\text{\"9 less than 4 times } x\\text{\"}",
         "steps": [
           {
+            "latex": "\\text{4 times } x \\;\\to\\; 4x",
+            "annotation": "Start with the amount you take away from: 4 times x."
+          },
+          {
             "latex": "4x - 9",
-            "annotation": "Check at x = 10: 4(10) - 9 = 31 matches '9 less than 40' ✓."
+            "annotation": "'9 less than' takes 9 away from that amount, so the 9 comes second. Check at x = 10: 4(10) - 9 = 31 matches '9 less than 40' ✓."
           }
         ]
       }
@@ -695,37 +716,40 @@ export const U3_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Translating '7 less than twice n' left-to-right",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Write \"$5$ less than three times $n$\" as an expression. Find the first line that contains a mistake.",
       "lines": [
         {
-          "text": "Common trap to watch for: Translating '7 less than twice n' left-to-right"
+          "text": "Three times $n$ is $3n$."
         },
         {
-          "latex": "\\text{\"7 less than } 2n\\text{\"} \\to 7 - 2n"
+          "text": "\"Less than\" tells us to subtract."
+        },
+        {
+          "text": "So the expression is $5 - 3n$."
         }
       ],
-      "errorLineIndex": 1,
+      "errorLineIndex": 2,
       "reasons": [
         {
-          "label": "Subtraction is NOT commutative—\"$7$ less than $2n$\" starts with $2n$ and takes away $7$.",
+          "label": "The order is backwards. Start with $3n$, then take $5$ away from it.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: leaving out parentheses on 'twice the sum of n and 5'.",
+          "label": "\"Less than\" should be written with the symbol $<$, not with subtraction.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "\"Three times $n$\" should be written $n + 3$, not $3n$.",
           "correct": false
         }
       ],
-      "counterexample": "If $n = 10$, twice $n$ is $20$. Seven less than $20$ is $13$ ($20 - 7$), NOT $-13$ ($7 - 20$).",
-      "fixedLatex": "\\text{\"7 less than } 2n\\text{\"} \\to 2n - 7"
+      "counterexample": "If $n = 10$, three times $n$ is $30$, and $5$ less than $30$ is $25$. But $5 - 3(10) = -25$.",
+      "fixedLatex": "\\text{5 less than three times } n \\to 3n - 5"
     },
     "widgets": [],
     "visual": null,
-    "hasWordScaffold": true,
+    "hasWordScaffold": false,
     "refresherId": null
   }
 };

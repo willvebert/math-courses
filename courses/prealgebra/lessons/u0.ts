@@ -72,7 +72,7 @@ export const U0_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Adding instead of multiplying the leftover piece",
-        "text": "Both parts of $12 = 10 + 2$ must be multiplied by $7$, not just the $10$. Check $12 \\times 2 = 24$, whereas $(10 \\times 2) + 2 = 22$ (mismatch!).",
+        "text": "Both parts of $12 = 10 + 2$ must be multiplied by $7$, not just the $10$. Check $12 \\times 2 = 24$, whereas $(10 \\times 2) + 2 = 22$ (mismatch).",
         "wrongLatex": "12 \\times 7 = (10 \\times 7) + 2 = 72",
         "rightLatex": "12 \\times 7 = (10 \\times 7) + (2 \\times 7) = 70 + 14 = 84"
       },
@@ -85,33 +85,37 @@ export const U0_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Adding instead of multiplying the leftover piece",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the first line that contains a mistake.",
+      "promptLatex": "\\text{Multiply: } 14 \\times 6",
       "lines": [
         {
-          "text": "Common trap to watch for: Adding instead of multiplying the leftover piece"
+          "latex": "14 = 10 + 4"
         },
         {
-          "latex": "12 \\times 7 = (10 \\times 7) + 2 = 72"
+          "latex": "14 \\times 6 = (10 \\times 6) + 4"
+        },
+        {
+          "latex": "= 60 + 4 = 64"
         }
       ],
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Both parts of $12 = 10 + 2$ must be multiplied by $7$, not just the $10$.",
+          "label": "Only the $10$ was multiplied by $6$. The $4$ must be multiplied by $6$ too.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: confusing nearby facts like 7 × 8 and 6 × 9.",
+          "label": "$14$ must be split into $7 + 7$. Splitting it into $10 + 4$ is not allowed.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "$10 \\times 6$ was worked out incorrectly. It is not $60$.",
           "correct": false
         }
       ],
-      "counterexample": "Check $12 \\times 2 = 24$, whereas $(10 \\times 2) + 2 = 22$ (mismatch!).",
-      "fixedLatex": "12 \\times 7 = (10 \\times 7) + (2 \\times 7) = 70 + 14 = 84"
+      "counterexample": "Ten $6$s make $60$. Four more $6$s make $24$, not $4$. The total is $84$, not $64$.",
+      "fixedLatex": "14 \\times 6 = (10 \\times 6) + (4 \\times 6) = 60 + 24 = 84"
     },
     "widgets": [],
     "visual": null,
@@ -127,7 +131,7 @@ export const U0_LESSONS: Record<string, Lesson> = {
       "U0.S1"
     ],
     "whyItMatters": "Before you can reduce a fraction like $\\frac{51}{87}$ or split a number into prime factors, you need to spot what divides into it in two seconds flat. Knowing the divisibility tests for $2, 3, 5, 9$, and $10$—and recognizing \"sneaky composites\" like $51, 57, 87$, and $91$—saves you from guessing blindly or leaving fractions unreduced.",
-    "intuition": "You do not need long division to test small divisors. Because our number system is built on tens, the last digit alone tells you about $2, 5$, and $10$: even numbers divide by $2$, numbers ending in $0$ or $5$ divide by $5$, and numbers ending in $0$ divide by $10$. For $3$ and $9$, every $10$ leaves a remainder of $1$ when divided by $3$ or $9$, so you simply add the digits! Take $87$: it looks odd and prime at first glance, yet its digit sum is $8 + 7 = 15$, which divides evenly by $3$—revealing $87 = 3 \\times 29$.",
+    "intuition": "You do not need long division to test small divisors. Because our number system is built on tens, the last digit alone tells you about $2, 5$, and $10$: even numbers divide by $2$, numbers ending in $0$ or $5$ divide by $5$, and numbers ending in $0$ divide by $10$. For $3$ and $9$, every $10$ leaves a remainder of $1$ when divided by $3$ or $9$, so you simply add the digits. Take $87$: it looks odd and prime at first glance, yet its digit sum is $8 + 7 = 15$, which divides evenly by $3$—revealing $87 = 3 \\times 29$.",
     "keyRule": {
       "label": "The Five Instant Divisibility Tests",
       "latex": "2: \\text{even} \\quad|\\quad 3 \\text{ or } 9: \\text{digit sum} \\quad|\\quad 5: \\text{ends in } 0,5 \\quad|\\quad 10: \\text{ends in } 0",
@@ -203,33 +207,40 @@ export const U0_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Calling odd 'sneaky composites' prime without testing 3 and 7",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the first line that contains a mistake.",
+      "promptLatex": "\\text{Is } 119 \\text{ prime?}",
       "lines": [
         {
-          "text": "Common trap to watch for: Calling odd 'sneaky composites' prime without testing 3 and 7"
+          "text": "$119$ is odd, so $2$ is not a factor."
         },
         {
-          "latex": "51, 57, 87, 91 \\text{ are prime}"
+          "text": "$1 + 1 + 9 = 11$, so $3$ is not a factor."
+        },
+        {
+          "text": "$119$ does not end in $0$ or $5$, so $5$ is not a factor."
+        },
+        {
+          "text": "No factor turned up, so $119$ is prime."
         }
       ],
-      "errorLineIndex": 1,
+      "errorLineIndex": 3,
       "reasons": [
         {
-          "label": "Being odd only rules out $2$—it never rules out $3$ or $7$.",
+          "label": "The testing stopped too soon. $7$ still has to be checked.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: assuming divisible by 3 means divisible by 9.",
+          "label": "$1 + 1 + 9$ is $12$, so $3$ is a factor of $119$.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "An odd number can still have $2$ as a factor, so $2$ was ruled out too early.",
           "correct": false
         }
       ],
-      "counterexample": "Digit sums: $5+1=6$, $5+7=12$, $8+7=15$ (all multiples of $3$), and $91 = 70 + 21 = 7(10+3)$.",
-      "fixedLatex": "51 = 3 \\cdot 17,\\quad 57 = 3 \\cdot 19,\\quad 87 = 3 \\cdot 29,\\quad 91 = 7 \\cdot 13"
+      "counterexample": "$7 \\times 17 = 70 + 49 = 119$. Because $7$ and $17$ are factors, $119$ is composite.",
+      "fixedLatex": "119 = 7 \\cdot 17"
     },
     "widgets": [],
     "visual": null,
@@ -343,15 +354,15 @@ export const U0_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 2,
       "reasons": [
         {
-          "label": "Stopped while 6 was still composite instead of splitting 6 = 2 · 3",
+          "label": "6 is not prime, so it still has to be split.",
           "correct": true
         },
         {
-          "label": "Split 10 into 2 · 5 incorrectly",
+          "label": "10 should be split into 5 · 5, not 2 · 5.",
           "correct": false
         },
         {
-          "label": "Should have started with 60 = 2 · 30 instead of 6 · 10",
+          "label": "60 must be split into 2 · 30 first, not 6 · 10.",
           "correct": false
         }
       ],
@@ -373,7 +384,7 @@ export const U0_LESSONS: Record<string, Lesson> = {
       "U0.S3"
     ],
     "whyItMatters": "Greatest Common Factor (GCF) and Least Common Multiple (LCM) are the two engines behind almost all fraction and factoring work in Prealgebra. You will use GCF to reduce fractions in one step (Unit 2) and factor expressions like $12x + 18$ (Unit 3), and you will use LCM to find the Least Common Denominator when adding fractions or clearing fractions from equations (Unit 4).",
-    "intuition": "Students mix up GCF and LCM because the words \"Greatest\" and \"Least\" sound backward compared to the size of the answers! Ignore the words for a second and ask the real question. **GCF** asks: *\"What is the biggest number that divides into BOTH?\"*—so a factor is always **smaller than or equal to** the smaller number. **LCM** asks: *\"What is the smallest number that BOTH divide into?\"*—so a multiple is always **larger than or equal to** the larger number. Test $12$ and $18$: their GCF is $6$ (smaller than $12$, and divides both $12$ and $18$), while their LCM is $36$ (larger than $18$, and both $12$ and $18$ divide evenly into $36$).",
+    "intuition": "Students mix up GCF and LCM because the words \"Greatest\" and \"Least\" sound backward compared to the size of the answers. Ignore the words for a second and ask the real question. **GCF** asks: *\"What is the biggest number that divides into BOTH?\"*—so a factor is always **smaller than or equal to** the smaller number. **LCM** asks: *\"What is the smallest number that BOTH divide into?\"*—so a multiple is always **larger than or equal to** the larger number. Test $12$ and $18$: their GCF is $6$ (smaller than $12$, and divides both $12$ and $18$), while their LCM is $36$ (larger than $18$, and both $12$ and $18$ divide evenly into $36$).",
     "keyRule": {
       "label": "GCF vs. LCM Size & Prime-Power Rule",
       "latex": "\\text{GCF}(a,b) \\le \\min(a,b) \\qquad \\text{and} \\qquad \\text{LCM}(a,b) \\ge \\max(a,b)",
@@ -404,12 +415,12 @@ export const U0_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "GCF(12, 18) — Smaller",
         "latex": "12 = 2^2 \\cdot 3^1,\\; 18 = 2^1 \\cdot 3^2",
-        "summary": "Notice GCF (6) ≤ 12 and LCM (36) ≥ 18!"
+        "summary": "Keep only the shared primes at their lower powers. The GCF is $2 \\cdot 3 = 6$, and 6 divides both 12 and 18."
       },
       "right": {
         "title": "LCM(12, 18) — Larger",
         "latex": "12 = 2^2 \\cdot 3^1,\\; 18 = 2^1 \\cdot 3^2",
-        "summary": "Notice GCF (6) ≤ 12 and LCM (36) ≥ 18!"
+        "summary": "Keep every prime at its higher power. The LCM is $4 \\cdot 9 = 36$, and both 12 and 18 divide 36."
       },
       "steps": [
         {
@@ -425,7 +436,7 @@ export const U0_LESSONS: Record<string, Lesson> = {
         {
           "leftLatex": "\\text{GCF} = 6 \\;(\\text{divides } 12 \\text{ and } 18)",
           "rightLatex": "\\text{LCM} = 36 \\;(\\text{both } 12 \\text{ and } 18 \\text{ divide } 36)",
-          "note": "Notice GCF (6) ≤ 12 and LCM (36) ≥ 18!"
+          "note": "Notice GCF (6) ≤ 12 and LCM (36) ≥ 18."
         }
       ]
     },
@@ -470,7 +481,7 @@ export const U0_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Swapping GCF and LCM because of the words 'Greatest' and 'Least'",
-        "text": "Factors divide INTO a number (so GCF is small); multiples are built BY multiplying a number (so LCM is large). Can $36$ divide evenly into $12$? No! Can $18$ divide evenly into $6$? No! That immediately catches a swap.",
+        "text": "Factors divide INTO a number (so GCF is small); multiples are built BY multiplying a number (so LCM is large). Can $36$ divide evenly into $12$? No. Can $18$ divide evenly into $6$? No. That immediately catches a swap.",
         "wrongLatex": "\\text{GCF}(12, 18) = 36 \\quad \\text{or} \\quad \\text{LCM}(12, 18) = 6",
         "rightLatex": "\\text{GCF}(12, 18) = 6 \\quad \\text{and} \\quad \\text{LCM}(12, 18) = 36"
       },
@@ -491,7 +502,7 @@ export const U0_LESSONS: Record<string, Lesson> = {
           "latex": "18 = 2^1 \\cdot 3^2, \\quad 24 = 2^3 \\cdot 3^1"
         },
         {
-          "latex": "\\text{Take the highest power of each prime: } 2^3 \\cdot 3^2"
+          "text": "Take the highest power of each prime: $2^3 \\cdot 3^2$"
         },
         {
           "latex": "\\text{GCF}(18, 24) = 8 \\cdot 9 = 72"
@@ -500,15 +511,15 @@ export const U0_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Used the LCM rule (highest powers) instead of the GCF rule (lowest shared powers)",
+          "label": "This is the LCM rule. The GCF uses the lowest powers.",
           "correct": true
         },
         {
-          "label": "Factored 24 incorrectly",
+          "label": "24 was factored incorrectly. It should be 2² · 3, not 2³ · 3.",
           "correct": false
         },
         {
-          "label": "Multiplied 8 · 9 incorrectly",
+          "label": "The powers should be added, which gives 2⁴ · 3³.",
           "correct": false
         }
       ],

@@ -14,6 +14,7 @@ import {
   handleUpdateReport,
   handleSetOverride,
   handleStaffPutGoals,
+  handleClearStuckAlert,
   handleStaffSetAccommodation,
   handleStaffNotes,
   handleStaffPortfolio,
@@ -107,6 +108,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (pathname === "/api/staff/learning/overrides" && method === "PUT") return handleSetOverride(request, env, auth);
     if (pathname === "/api/staff/learning/overrides" && method === "DELETE") return handleClearOverride(request, env, auth);
     if (pathname === "/api/staff/learning/challenge" && method === "DELETE") return handleResetChallenge(request, env, auth);
+    if (pathname === "/api/staff/learning/stuck-alert" && method === "DELETE") return handleClearStuckAlert(request, env, auth);
     if (pathname === "/api/staff/learning/reports" && method === "GET") return handleStaffReports(request, env, auth);
     const reportMatch = pathname.match(/^\/api\/staff\/learning\/reports\/([^/]+)$/);
     if (reportMatch && method === "PATCH") {

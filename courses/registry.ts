@@ -38,7 +38,7 @@ const LIVE_COURSES: CourseEntry[] = [
     id: "sat-math",
     title: "Digital SAT Math",
     category: "Test Prep",
-    subtitle: "Digital SAT Math: 56 skills, 56 lessons, 22 Micro-Labs, 20 Hack Cards and 18 assessments.",
+    subtitle: "Digital SAT Math: 56 skills, 56 lessons, 22 Micro-Labs, 20 Hack Cards and 17 assessments.",
     status: "live",
     load: () => import("./sat-math/index.ts").then((m) => m.default)
   },

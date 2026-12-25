@@ -51,16 +51,16 @@ export const V2_SQL = {
   reportInsert: `INSERT INTO learning_problem_reports
        (id, user_id, course_id, skill_id, seed, surface, student_input, expected_answer, note, app_version, status, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)`,
-  /** Staff problem-report queue: newest first per status (index on status, created_at). Users joined by primary key. */
+  /** Staff problem-report queue: newest first per status (index on status, created_at); `rowid` orders reports saved in the same millisecond. Users joined by primary key. */
   reportsByStatus: `SELECT r.id, r.user_id, r.course_id, r.skill_id, r.seed, r.surface, r.student_input, r.expected_answer, r.note,
             r.app_version, r.status, r.created_at, r.updated_at, u.display_name, u.username
      FROM learning_problem_reports r
      JOIN users u ON u.id = r.user_id
      WHERE r.status = ?
-     ORDER BY r.created_at DESC
+     ORDER BY r.created_at DESC, r.rowid DESC
      LIMIT 100`,
   reportStatusUpdate: `UPDATE learning_problem_reports SET status = ?, updated_at = ? WHERE id = ?`,
-  staffAttempts: `SELECT id, assessment_id, form, mode, score, total, pct, passed_gate, elapsed_ms, items_json, created_at, updated_at
+  staffAttempts: `SELECT id, assessment_id, form, mode, score, total, pct, passed_gate, elapsed_ms, time_mult, items_json, created_at, updated_at
      FROM learning_assessment_attempts
      WHERE user_id = ? AND course_id = ?
      ORDER BY created_at DESC
@@ -98,9 +98,42 @@ export const V2_SQL = {
        time_multiplier = excluded.time_multiplier,
        updated_by = excluded.updated_by,
        updated_at = excluded.updated_at`,
+  /**
+   * One row per student, course and unit check with the failed tries, best score and whether it is passed. A Test-Out
+   * counts only as a pass. Binds a JSON array of user ids, then the course id twice ('' for every course). The newest
+   * tutor clear is one event row per check, read by primary key; `device = 'Tutor'` is a value no student event can carry.
+   */
+  unitCheckStatus: `SELECT a.user_id, a.course_id, a.assessment_id,
+            SUM(CASE WHEN a.mode = 'standard' AND a.passed_gate = 0 AND a.pct < 0.8 THEN 1 ELSE 0 END) AS failed_tries,
+            MAX(CASE WHEN a.passed_gate = 1 OR (a.mode = 'standard' AND a.pct >= 0.8) THEN 1 ELSE 0 END) AS passed,
+            MAX(CASE WHEN a.mode = 'standard' THEN a.pct END) AS best_pct,
+            MAX(CASE WHEN a.mode = 'standard' AND a.passed_gate = 0 AND a.pct < 0.8 THEN a.created_at END) AS last_failed_at,
+            (SELECT e.created_at FROM learning_events e
+              WHERE e.id = 'gate_stuck_clear:' || a.user_id || ':' || a.course_id || ':' || a.assessment_id AND e.device = 'Tutor') AS cleared_at
+     FROM json_each(?) ids
+     CROSS JOIN learning_assessment_attempts a ON a.user_id = ids.value
+     WHERE (? = '' OR a.course_id = ?) AND a.assessment_id GLOB 'U[0-9]*' AND a.mode IN ('standard', 'challenge')
+     GROUP BY a.user_id, a.course_id, a.assessment_id
+     ORDER BY last_failed_at DESC
+     LIMIT 5000`,
+  /** A tutor clears a "stuck" alert: one row per check, moved forward each time. */
+  stuckAlertClear: `INSERT INTO learning_events
+       (id, user_id, course_id, device, event_type, sub_skill, meta_json, created_at)
+     VALUES (?, ?, ?, 'Tutor', 'Pin', ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET
+       user_id = excluded.user_id,
+       course_id = excluded.course_id,
+       device = excluded.device,
+       event_type = excluded.event_type,
+       sub_skill = excluded.sub_skill,
+       meta_json = excluded.meta_json,
+       created_at = excluded.created_at`,
   challengeDelete: `DELETE FROM learning_assessment_attempts
      WHERE user_id = ? AND course_id = ? AND mode = 'challenge' AND assessment_id = ?`
 } as const;
+
+/** A student is stuck after the first try plus two failed retakes (every course's `tutorAlertAfterFailedRetakes`). */
+export const STUCK_FAILED_TRIES = 3;
 
 export type V2SqlName = keyof typeof V2_SQL;
 

@@ -6,6 +6,7 @@
  * Kept separate from `config.ts` because `CourseConfigSchema.superRefine()` forbids
  * `pacing`, `readinessDomains`, `prereqUnits`, and `prereqSkills` on `subject: "math"`.
  */
+import type { EarlierSkill } from "@vdm/contracts";
 
 export type Alg1Domain = "A" | "B" | "C" | "D";
 export type Alg1Drill = "free_response" | "choice" | "strategy";
@@ -228,3 +229,63 @@ export const ALG1_UNITS: readonly Alg1UnitRow[] = [
 export const ALG1_SKILLS: readonly Alg1SkillRow[] = ALG1_UNITS.flatMap((u) => u.skills);
 export const ALG1_SKILL_IDS: readonly string[] = ALG1_SKILLS.map((s) => s.id);
 export const ALG1_SKILL_BY_ID: Readonly<Record<string, Alg1SkillRow>> = Object.fromEntries(ALG1_SKILLS.map((s) => [s.id, s]));
+
+/**
+ * Where a student can look back after three misses in a row: the earlier skill this one builds on, most useful first.
+ * A `course` marks a skill in another course; its `title` is a copy, so the message works before that course loads
+ * (`tests/ui/earlier-skills.test.tsx` keeps the copies in step). Skills not listed keep the link to their own lesson.
+ */
+export const ALG1_EARLIER_SKILLS: Readonly<Record<string, readonly EarlierSkill[]>> = {
+  "U1.S1": [{ course: "prealgebra", skill: "U8.S2", title: "Slope from two points & graphs" }, { course: "prealgebra", skill: "U8.S5", title: "Writing y = mx + b from graph, table, or m & b" }],
+  "U1.S2": [{ course: "prealgebra", skill: "U8.S3", title: "x- & y-intercepts and tables of values" }, { course: "prealgebra", skill: "U4.S4", title: "Clearing fractions & decimals" }],
+  "U1.S3": [{ skill: "U1.S1" }, { course: "prealgebra", skill: "U8.S2", title: "Slope from two points & graphs" }],
+  "U1.S4": [{ course: "prealgebra", skill: "U4.S6", title: "Linear equation modeling" }, { skill: "U1.S2" }],
+  "U1.S5": [{ course: "prealgebra", skill: "U4.S5", title: "Literal equations & formulas" }, { course: "prealgebra", skill: "U3.S3", title: "Distributive property & negative distribution traps" }],
+  "U1.S6": [{ course: "prealgebra", skill: "U4.S2", title: "Multi-step linear equations" }, { course: "prealgebra", skill: "U1.S1", title: "Signed numbers & absolute value" }],
+  "U1.S7": [{ skill: "U1.S6" }, { course: "prealgebra", skill: "U5.S4", title: "Compound inequalities (AND / OR)" }],
+  "U2.S1": [{ skill: "U1.S2" }, { course: "prealgebra", skill: "U8.S4", title: "Graphing y = mx + b & rearranging Ax + By = C" }],
+  "U2.S2": [{ course: "prealgebra", skill: "U4.S2", title: "Multi-step linear equations" }, { course: "prealgebra", skill: "U3.S3", title: "Distributive property & negative distribution traps" }],
+  "U2.S3": [{ skill: "U2.S2" }, { course: "prealgebra", skill: "U1.S2", title: "Adding & subtracting integers" }],
+  "U2.S4": [{ skill: "U2.S3" }, { skill: "U2.S2" }],
+  "U2.S5": [{ skill: "U2.S1" }, { course: "prealgebra", skill: "U5.S2", title: "1- & 2-step inequalities with sign-flip" }],
+  "U2.S6": [{ skill: "U2.S3" }, { skill: "U2.S5" }],
+  "U3.S1": [{ course: "prealgebra", skill: "U3.S1", title: "Evaluating expressions with negative/fractional inputs" }],
+  "U3.S2": [{ skill: "U3.S1" }, { course: "prealgebra", skill: "U5.S1", title: "Inequality notation & number-line graphs" }],
+  "U3.S3": [{ skill: "U3.S2" }],
+  "U3.S4": [{ skill: "U3.S1" }, { course: "prealgebra", skill: "U8.S2", title: "Slope from two points & graphs" }],
+  "U3.S5": [{ skill: "U3.S1" }, { skill: "U1.S6" }],
+  "U3.S6": [{ skill: "U3.S1" }, { skill: "U1.S1" }],
+  "U4.S1": [{ course: "prealgebra", skill: "U7.S1", title: "Product, quotient & power-of-power rules" }, { course: "prealgebra", skill: "U7.S2", title: "Zero & negative exponents" }],
+  "U4.S2": [{ skill: "U3.S1" }, { course: "prealgebra", skill: "U7.S2", title: "Zero & negative exponents" }],
+  "U4.S3": [{ course: "prealgebra", skill: "U6.S5", title: "Percent increase/decrease & reverse-percent" }, { skill: "U4.S2" }],
+  "U4.S4": [{ skill: "U3.S6" }, { skill: "U4.S2" }],
+  "U4.S5": [{ skill: "U4.S3" }, { skill: "U1.S4" }],
+  "U5.S1": [{ course: "prealgebra", skill: "U3.S2", title: "Combining like terms" }, { course: "prealgebra", skill: "U3.S3", title: "Distributive property & negative distribution traps" }],
+  "U5.S2": [{ skill: "U5.S1" }, { course: "prealgebra", skill: "U7.S1", title: "Product, quotient & power-of-power rules" }],
+  "U5.S3": [{ course: "prealgebra", skill: "U3.S4", title: "Factoring out the GCF" }, { skill: "U5.S2" }],
+  "U5.S4": [{ skill: "U5.S2" }, { course: "prealgebra", skill: "U0.S2", title: "Divisibility rules (2, 3, 5, 9, 10) & factor pairs" }],
+  "U5.S5": [{ skill: "U5.S4" }, { skill: "U5.S3" }],
+  "U5.S6": [{ skill: "U5.S2" }, { skill: "U5.S3" }],
+  "U5.S7": [{ skill: "U5.S6" }, { skill: "U5.S5" }],
+  "U6.S1": [{ skill: "U3.S3" }, { course: "prealgebra", skill: "U3.S1", title: "Evaluating expressions with negative/fractional inputs" }],
+  "U6.S2": [{ skill: "U6.S1" }, { skill: "U3.S5" }],
+  "U6.S3": [{ skill: "U6.S1" }, { skill: "U5.S4" }],
+  "U6.S4": [{ skill: "U6.S3" }, { skill: "U6.S2" }],
+  "U6.S5": [{ skill: "U6.S1" }, { skill: "U6.S2" }],
+  "U7.S1": [{ skill: "U5.S4" }, { course: "prealgebra", skill: "U7.S3", title: "Perfect squares, cubes & bounding roots" }],
+  "U7.S2": [{ skill: "U7.S1" }, { skill: "U6.S2" }],
+  "U7.S3": [{ course: "prealgebra", skill: "U3.S1", title: "Evaluating expressions with negative/fractional inputs" }, { course: "prealgebra", skill: "U7.S4", title: "Simplifying square roots (exact radicals)" }],
+  "U7.S4": [{ skill: "U7.S3" }],
+  "U7.S5": [{ skill: "U7.S3" }, { skill: "U7.S1" }],
+  "U7.S6": [{ skill: "U7.S1" }, { skill: "U2.S2" }],
+  "U8.S1": [{ course: "prealgebra", skill: "U7.S4", title: "Simplifying square roots (exact radicals)" }, { course: "prealgebra", skill: "U7.S3", title: "Perfect squares, cubes & bounding roots" }],
+  "U8.S2": [{ skill: "U8.S1" }, { course: "prealgebra", skill: "U3.S2", title: "Combining like terms" }],
+  "U8.S3": [{ skill: "U8.S1" }, { skill: "U5.S2" }],
+  "U8.S4": [{ skill: "U7.S1" }, { skill: "U8.S3" }],
+  "U8.S5": [{ course: "prealgebra", skill: "U9.S4", title: "Pythagorean theorem (triples, exact radicals, decimal)" }, { skill: "U8.S1" }],
+  "U9.S1": [{ course: "prealgebra", skill: "U9.S5", title: "Mean, median, mode, range & missing value" }],
+  "U9.S2": [{ skill: "U9.S1" }, { course: "prealgebra", skill: "U9.S5", title: "Mean, median, mode, range & missing value" }],
+  "U9.S3": [{ course: "prealgebra", skill: "U6.S4", title: "Mental-math percent equation" }],
+  "U9.S4": [{ skill: "U1.S4" }, { course: "prealgebra", skill: "U8.S6", title: "Interpreting slope (m) & y-intercept (b) in context" }],
+  "U9.S5": [{ skill: "U9.S4" }]
+};

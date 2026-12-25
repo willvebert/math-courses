@@ -22,7 +22,14 @@ export type FormatNudge =
   | "use_scientific_notation"
   | "use_exact_pi"
   | "factor_completely"
-  | "factor_out_gcf";
+  | "factor_out_gcf"
+  | "finish_arithmetic"
+  | "combine_like_terms"
+  | "simplify_expression"
+  | "use_positive_exponents"
+  | "finish_solving"
+  | "variable_on_left"
+  | "factor_out_negative";
 
 export const FORMAT_NUDGE_MESSAGES: Record<FormatNudge, string> = {
   reduce_fraction: "Right value — now reduce the fraction to lowest terms.",
@@ -39,7 +46,14 @@ export const FORMAT_NUDGE_MESSAGES: Record<FormatNudge, string> = {
   use_scientific_notation: "Right value — write it in scientific notation a × 10^n with 1 ≤ |a| < 10.",
   use_exact_pi: "Right value — leave your answer exact in terms of π.",
   factor_completely: "Equivalent expression — keep factoring until every factor is completely factored.",
-  factor_out_gcf: "Equivalent expression — factor out the greatest common factor (GCF) completely."
+  factor_out_gcf: "Equivalent expression — factor out the greatest common factor (GCF) completely.",
+  finish_arithmetic: "Right so far, but not finished. Work it out to a single number, with no operations or unreduced fractions left.",
+  combine_like_terms: "Right so far, but not finished. Combine the like terms.",
+  simplify_expression: "Right so far, but not finished. Clear the parentheses and simplify every term.",
+  use_positive_exponents: "Right so far, but not finished. Rewrite it with positive exponents only.",
+  finish_solving: "Right so far, but not finished. Keep going until the variable is alone on one side and a number is on the other.",
+  variable_on_left: "Right relationship. Now write it with the variable on the left.",
+  factor_out_negative: "Equivalent expression. The question asks for the negative GCF, so factor out the negative sign too."
 };
 
 export type RequiredForm =
@@ -364,7 +378,9 @@ function factoredFormNudge(student: Node, required: "factored_complete" | "facto
 
   // Catch unfactored multi-variable grouping polynomials (e.g. xy + 2x + 3y + 6 vs (x+3)(y+2))
   // when the canonical form clearly has more non-constant factors than the student's expression.
-  if (expected && factors.length === 1 && multiTermFactors === 1) {
+  // A repeated factor written as a power, `(x + 6)^2`, is already complete.
+  const isPower = student.k === "bin" && student.op === "^";
+  if (expected && !isPower && factors.length === 1 && multiTermFactors === 1) {
     const expNonConst = flattenFactors(expected).filter((f) => freeVariables(f).length > 0).length;
     if (expNonConst >= 2) {
       return required === "factored_gcf" ? "factor_out_gcf" : "factor_completely";

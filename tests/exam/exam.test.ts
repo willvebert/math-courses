@@ -62,7 +62,7 @@ describe("buildExam", () => {
     expect(spec.seed).toBe(formSeed(config.id, "U2", "A"));
     expect(spec.sections.map((s) => [s.id, s.items.length, s.allowedTools.length, s.lockOnAdvance])).toEqual([
       ["PA", 3, 0, true],
-      ["PB", 5, 2, false]
+      ["PB", 5, 1, false]
     ]);
     const tail = spec.items.filter((i) => i.spiral);
     expect(tail).toHaveLength(2);
@@ -110,21 +110,23 @@ describe("exam machine", () => {
     st = advanceSection(spec, st, NOW + 60_000);
     expect(st.phase).toBe("submitted");
     const r = scoreExam(spec, st);
-    expect(r.total).toBe(8);
-    expect(r.score).toBe(6);
-    expect(r.passed).toBe(false);
+    // Six questions belong to the unit. The two review questions at the end (one missed here) are not in the score.
+    expect(r.total).toBe(6);
+    expect(r.score).toBe(5);
+    expect(r.passed).toBe(true);
+    expect(r.items.filter((i) => i.sp).map((i) => i.ok)).toEqual([true, false]);
     expect(r.items[2]).toMatchObject({ a: "", ok: false, fl: true });
     expect(r.elapsedMs).toBe(60_000);
     expect(r.items.map((i) => i.sd)).toEqual(spec.items.map((i) => i.problem.seed));
   });
 
-  it("counts a right value in the wrong form and records the nudge tag", () => {
+  it("does not count an unfinished answer and records the nudge tag", () => {
     const spec = exam("U1");
     let st = start(spec, initialState(spec), NOW);
     const p = spec.items[0]!.problem;
     st = setAnswer(st, 0, `${Number(p.answer.canonical) * 2}/2`);
     const r = scoreExam(spec, submit(st, NOW + 1000));
-    expect(r.items[0]).toMatchObject({ ok: true, tag: "needs_format" });
+    expect(r.items[0]).toMatchObject({ ok: false, tag: "needs_format" });
   });
 
   it("routes adaptive Module 2 through the scorer, serves only one variant, and times out sections", () => {

@@ -7,6 +7,7 @@ import { choiceLetter, filterSprInput, normalizeMultiOptions, sprPreviewLatex, t
 import { Visual } from "../visuals/Visual.tsx";
 import { AnswerKey, Feedback, ItemPrompt, StimulusPanel } from "./parts.tsx";
 import type { InteractiveProps, ItemRenderer, PrintProps } from "./types.ts";
+import { onChoiceKeys } from "../a11y/focus.ts";
 
 // ---------------------------------------------------------------- shared print shell
 function PrintShell(props: PrintProps & { children?: ComponentChildren }) {
@@ -37,7 +38,7 @@ function ChoiceList(props: InteractiveProps) {
   const p = props.problem;
   const choices = p.choices ?? [];
   return (
-    <div class="choices-list" role="radiogroup" aria-label="Answer choices">
+    <div class="choices-list" role="radiogroup" aria-label="Answer choices" onKeyDown={onChoiceKeys}>
       {choices.map((c, i) => {
         const selected = props.value === c.id;
         const struck = props.eliminated?.has(c.id) ?? false;
@@ -50,6 +51,7 @@ function ChoiceList(props: InteractiveProps) {
               type="button"
               role="radio"
               aria-checked={selected}
+              tabIndex={selected || (i === 0 && !choices.some((x) => x.id === props.value)) ? 0 : -1}
               class={cls}
               data-choice={c.id}
               disabled={props.locked}
@@ -58,6 +60,11 @@ function ChoiceList(props: InteractiveProps) {
               <span class="choice-letter">{choiceLetter(i)}</span>
               <span class="choice-content">
                 <ChoiceContent label={c.label} latex={c.latex} />
+                {props.reveal && c.isCorrect ? (
+                  <span class="choice-mark is-right">✓ Correct answer</span>
+                ) : props.reveal && selected ? (
+                  <span class="choice-mark is-wrong">✗ Your answer</span>
+                ) : null}
               </span>
             </button>
             {props.onToggleEliminate ? (
@@ -163,8 +170,11 @@ function Interactive(props: InteractiveProps & { children: ComponentChildren; hi
     <div class="item stack-sm" data-item-type={props.problem.itemType} data-skill={props.problem.skillId} data-seed={props.problem.seed}>
       {props.hidePrompt ? null : <ItemPrompt problem={props.problem} />}
       {props.children}
-      <RevealKey {...props} />
-      <Feedback result={props.result} />
+      {/* Always on the page, so a screen reader hears what appears in it. */}
+      <div class="item-live stack-sm" aria-live="polite">
+        <RevealKey {...props} />
+        <Feedback result={props.result} />
+      </div>
     </div>
   );
 }

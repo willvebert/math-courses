@@ -3,16 +3,18 @@
  *
  * - The attempt goes to `POST /api/learning/attempts` (via the sync outbox) as one compact row.
  * - A full local record (`state.tests[attemptId]`, synced inside the state blob) keeps the form seed, the
- *   served item indices and typed-FRQ text, so review replays every prompt deterministically on any device.
+ *   served item indices, the exact questions and typed-FRQ text, so review shows what the student saw on any device.
  * - Standard attempts record cold reps ("quiz"; spiral-tail items as "spiral", which can lapse a Verified skill but
  *   never relocks a unit). A failed unit gate creates the Recovery Checklist; a pass clears it.
  * - A passed Test-Out marks the unit's skills Stage 2 Proficient with follow-up cold checks (never Stage 3).
- * - The Placement Diagnostic records per-unit share correct (opens units at `diagnosticUnlockPct`) and, when
- *   `seedsMastery`, marks skills answered correctly as Proficient with cold checks.
+ * - The Placement Diagnostic saves which units it opened (the course's placement rule; without one, a unit's own
+ *   share correct at `diagnosticUnlockPct` opens what follows it) and, when
+ *   `seedsMastery`, credits skills: "provisional" gives a head start toward Proficient on skills with no miss; `true`
+ *   marks skills answered correctly as Proficient with cold checks.
  */
 import type { ConceptDelta, CourseModule, LearningEventInput, SyncStateV2 } from "@vdm/contracts";
-import { buildRecoveryChecklist, scheduleTestOutColdChecks } from "@vdm/math-kernel";
-import { applyRep } from "../learn/progress.ts";
+import { applyPlacementCredit, buildRecoveryChecklist, placementOpens, scheduleTestOutColdChecks } from "@vdm/math-kernel";
+import { applyRep, fsrsFor } from "../learn/progress.ts";
 import type { ExamResult, ExamSpec } from "./machine.ts";
 import { keepNewest, type TestRecord } from "./records.ts";
 
@@ -33,6 +35,8 @@ export function applyExamResult(input: {
   attemptId: string;
   /** Standard attempts on this assessment before this one. */
   priorStandardAttempts: number;
+  /** The student's extra time on this test. */
+  timeMult?: number | undefined;
   now: number;
 }): (state: SyncStateV2) => AppliedExam {
   return (state0) => {
@@ -92,10 +96,16 @@ export function applyExamResult(input: {
     } else if (spec.mode === "challenge" && result.passed && spec.unitId) {
       const unit = config.units.find((u) => u.id === spec.unitId);
       state = { ...state, skills: scheduleTestOutColdChecks(state.skills, unit?.skills.map((s) => s.id) ?? [], now, config.unitGating.testOutColdCheckSessions) };
+    } else if (spec.mode === "diagnostic" && config.diagnostic?.seedsMastery === "provisional") {
+      const answers = result.items.map((i) => ({ skillId: i.s, ok: i.ok }));
+      state = { ...state, skills: applyPlacementCredit(state.skills, answers, now, { fsrs: fsrsFor(config), reviewRepsToClear: config.unitGating.recoveryRepsPerMissedSkill }) };
     } else if (spec.mode === "diagnostic" && config.diagnostic?.seedsMastery !== false) {
       const correct = [...new Set(result.items.filter((i) => i.ok).map((i) => i.s))];
       state = { ...state, skills: scheduleTestOutColdChecks(state.skills, correct, now, config.unitGating.testOutColdCheckSessions) };
     }
+
+    const rule = spec.mode === "diagnostic" && config.diagnostic?.unlocksUnits ? config.diagnostic.placement : undefined;
+    const unitOf = new Map(config.units.flatMap((u) => u.skills.map((s) => [s.id, u.id] as const)));
 
     const record: TestRecord = {
       v: 2,
@@ -111,11 +121,24 @@ export function applyExamResult(input: {
       pct: result.pct,
       passed: result.passed,
       scaledScore: result.scaledScore,
+      ...(result.scorerVersion !== undefined ? { scorerVersion: result.scorerVersion } : {}),
       elapsedMs: result.elapsedMs,
       createdAt: now,
+      ...(input.timeMult && input.timeMult !== 1 ? { timeMult: input.timeMult } : {}),
       served: [...input.served],
       items: result.items,
       indices: result.indices,
+      questions: result.indices.map((i) => spec.items[i]!.problem),
+      ...(rule
+        ? {
+            placementOpens: placementOpens({
+              rule,
+              unlockPct: config.unitGating.diagnosticUnlockPct,
+              served: input.served,
+              items: result.items.map((i) => ({ unitId: unitOf.get(i.s) ?? "", ok: i.ok }))
+            })
+          }
+        : {}),
       frq: result.frq
     };
     const inProgress = { ...state.inProgress };

@@ -46,7 +46,7 @@ export function surfaceFromV1(v1: string): Surface {
 export const RoleSchema = z.enum(["student", "tutor", "admin"]);
 export type Role = z.infer<typeof RoleSchema>;
 
-export const ToolSchema = z.enum(["desmos", "scientific", "reference-sheet", "stats"]);
+export const ToolSchema = z.enum(["desmos", "desmos-scientific", "scientific", "reference-sheet", "stats"]);
 export type Tool = z.infer<typeof ToolSchema>;
 
 export const SubjectSchema = z.enum(["math", "test-prep"]);

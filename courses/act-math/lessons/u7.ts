@@ -8,8 +8,12 @@ export const U7_LESSONS: Record<string, Lesson> = {
   "U7.S1": lesson({
     id: "U7.S1",
     minutes: 10,
-    why: r`Averages, center, spread and the normal distribution's 68-95-99.7 empirical rule average 1.25 questions per Enhanced ACT form. Turning means into sums immediately and splitting normal tails in half for one-sided regions makes these fast, reliable points.`,
-    intuition: r`Whenever a question mentions the mean of $n$ numbers, translate it into $\text{Sum} = n \times \text{Mean}$ — sums add and subtract cleanly while means do not. Adding a constant $+c$ shifts every data point together, so the mean and median move by $+c$ while standard deviation (spread) stays unchanged; an extreme outlier drags the mean far more than the median. On a symmetric bell curve, $68\%$ lies within $\pm 1\sigma$ and $95\%$ within $\pm 2\sigma$, so a single upper or lower tail gets HALF of what remains outside.`,
+    why: r`Averages, center, spread and the normal distribution's 68-95-99.7 empirical rule average 1.25 questions per Enhanced ACT form. Two habits help. Turn a mean into a sum, and split the outside area of a normal curve in half when a question asks about one side.`,
+    intuition: r`When a question gives the mean of $n$ numbers, rewrite it as $\text{Sum} = n \times \text{Mean}$. You can add and subtract sums, but not means.
+
+Adding a constant $c$ shifts every data point together. The mean and median move by $c$, but the **standard deviation** (a measure of spread) stays the same. An extreme outlier pulls the mean far more than the median.
+
+A **normal distribution** has a symmetric bell curve. About $68\%$ of the data lies within $\pm 1\sigma$ (one standard deviation) of the mean, $95\%$ within $\pm 2\sigma$ and $99.7\%$ within $\pm 3\sigma$. A single upper or lower tail gets half of what remains outside.`,
     rule: {
       label: "Sum = n · Mean and the Empirical Rule",
       latex: r`\text{Sum} = n \cdot \bar{x};\qquad \mu \pm 1\sigma \approx 68\%,\quad \mu \pm 2\sigma \approx 95\%,\quad \text{one tail} = \frac{100\% - \text{middle}}{2}`,
@@ -17,7 +21,7 @@ export const U7_LESSONS: Record<string, Lesson> = {
     },
     steps: [
       ["Turn target-mean problems into sums", "Multiply count × target mean to find the required total, then subtract the current sum."],
-      ["Track shifts, scaling and outliers", "Adding +c shifts mean and median by +c (SD unchanged); multiplying by k scales mean, median AND SD by |k|; outliers pull the mean."],
+      ["Track shifts, scaling and outliers", "Adding c shifts the mean and median by c and leaves the standard deviation (SD) unchanged. Multiplying by k multiplies the mean and median by k and the SD by |k|. Outliers pull the mean."],
       ["Use the 68-95-99.7 rule for normal curves", "Count how many standard deviations a cutoff sits from the mean, then split the outside area in two for a one-sided tail."],
       ["Use list statistics for raw lists (C8)", "Enter lists in Desmos or STAT 1-Var Stats for mean, median, stdev and quartiles."]
     ],
@@ -36,20 +40,20 @@ export const U7_LESSONS: Record<string, Lesson> = {
         r`Test scores are approximately normal with mean $70$ and standard deviation $5$. About what percent of scores are above $80$? Also, if $10$ points are added to every score, what happens to the mean and standard deviation?`,
         [
           [r`Count standard deviations: $80 = 70 + 2(5)$ is $+2\sigma$ above the mean.`],
-          [r`$95\%$ lies between $60$ and $80$, leaving $5\%$ across BOTH tails; split in half for the upper tail alone.`, r`\frac{100\% - 95\%}{2} = 2.5\%`],
+          [r`$95\%$ lies between $60$ and $80$, leaving $5\%$ across both tails; split in half for the upper tail alone.`, r`\frac{100\% - 95\%}{2} = 2.5\%`],
           ["Adding 10 to every score raises the mean from 70 to 80 and leaves the standard deviation unchanged at 5."]
         ]
       ]
     ],
     traps: [
-      ["Forgetting to halve the outside area for a one-sided tail", r`Above $\mu + 2\sigma$ is $2.5\%$, NOT $5\%$ (which counts both tails below $-2\sigma$ and above $+2\sigma$).`, r`100\% - 95\% = 5\%`, r`\frac{100\% - 95\%}{2} = 2.5\%`],
+      ["Forgetting to halve the outside area for a one-sided tail", r`Above $\mu + 2\sigma$ is $2.5\%$, not $5\%$ (which counts both tails below $-2\sigma$ and above $+2\sigma$).`, r`100\% - 95\% = 5\%`, r`\frac{100\% - 95\%}{2} = 2.5\%`],
       ["Thinking adding a constant changes the standard deviation", r`Shifting every value up by 10 moves the center by $+10$ while distances between points stay identical, so SD does not change.`, r`\text{new SD} = 5 + 10 = 15`, r`\text{new mean} = 80,\ \text{new SD} = 5`]
     ],
     dbg: {
       prompt: "Heights are normally distributed with mean 66 in and SD 3 in. Find the percent of heights above 69 in. Find the first line that goes wrong.",
       lines: [r`69 = 66 + 1(3) \text{ is } +1\sigma`, r`\text{Within } \pm 1\sigma \text{ is } 68\%`, r`\text{Above } 69 \text{ is } 100\% - 68\% = 32\%`],
       err: 2,
-      reasons: ["32% is the sum of BOTH tails (below 63 and above 69); divide by 2 to get 16% above 69.", "Within ±1σ is 95%, not 68%.", "69 is 2 standard deviations above 66."],
+      reasons: ["32% counts both tails. Only the upper one is above 69.", "69 is 2 standard deviations above 66, so use 95%.", "The 68% is the part above 69, so nothing is subtracted."],
       counter: "By symmetry, 16% lies below 63 and 16% lies above 69 (16% + 68% + 16% = 100%), so above 69 is 16%, not 32%.",
       fixed: r`\text{Above } 69 = \frac{100\% - 68\%}{2} = 16\%`
     },
@@ -99,7 +103,7 @@ export const U7_LESSONS: Record<string, Lesson> = {
       prompt: "For fitted line y-hat = 3x + 4 and observed point (5, 16), find the residual. Find the first line that goes wrong.",
       lines: [r`\hat{y} = 3(5) + 4 = 19`, r`\text{residual} = 19 - 16 = +3`, "~So the point sits 3 units above the line"],
       err: 1,
-      reasons: ["Residual is Actual minus Predicted (16 - 19 = -3), not Predicted minus Actual; the point sits 3 units BELOW the line.", "The predicted value at x = 5 is 12, not 19.", "Residuals are always positive numbers."],
+      reasons: ["A residual is actual minus predicted.", "The predicted value at x = 5 should be 12, not 19.", "The residual should use x, so it should be 19 - 5."],
       counter: "The observed y is 16 while the line is at 19, so the dot is physically below the line (negative residual, -3).",
       fixed: r`\text{residual} = 16 - 19 = -3\ (\text{3 units below the line})`
     },
@@ -146,8 +150,8 @@ export const U7_LESSONS: Record<string, Lesson> = {
       prompt: "A gym surveys 500 members who enter on Monday morning and finds 88% exercise daily. A report concludes 88% of city adults exercise daily. Find the first line that goes wrong.",
       lines: ["~500 people is a large sample size", "~88% of surveyed gym members reported exercising daily", "~Therefore, about 88% of all adults in the city exercise daily"],
       err: 2,
-      reasons: ["Surveying only gym members introduces selection bias and cannot generalize to all adults in the city.", "500 people is too small a number to compute a percentage.", "You must divide 88% by 7 days of the week."],
-      counter: "Adults who never visit a gym had a 0% chance of being surveyed, so the sample vastly overstates the city-wide rate.",
+      reasons: ["Gym members do not represent all city adults.", "A sample of 500 people is too small to use.", "The 88% should be divided by the 7 days of the week."],
+      counter: "Adults who never visit a gym had a 0% chance of being surveyed, so 88% describes gym members, not the whole city.",
       fixed: r`\text{Conclusion applies only to Monday-morning gym members, not all city adults}`
     },
     contrast: [
@@ -165,15 +169,21 @@ export const U7_LESSONS: Record<string, Lesson> = {
   "U7.S4": lesson({
     id: "U7.S4",
     minutes: 10,
-    why: r`Probability — especially conditional probability from two-way tables, dependent draws without replacement, and independent repeated trials — averages 2.75 questions per Enhanced ACT form, making it the single highest-frequency skill on the entire exam. Locking down the denominator rule turns these into steady, reliable points.`,
-    intuition: r`Every conditional probability $P(A \mid B)$ ("A given B") simply shrinks your universe down to group $B$ alone: ignore every row or column outside $B$, put the count of $(A \text{ and } B)$ on top, and put the total of $B$ on the bottom. For multi-step draws, check whether the first item is put back: WITH replacement keeps the denominator the same; WITHOUT replacement drops the denominator (and numerator, if the same type is drawn again) by 1 on the second draw.`,
+    why: r`Probability averages 2.75 questions per Enhanced ACT form, more than any other skill. Questions cover conditional probability from two-way tables, dependent draws without replacement, and independent repeated trials. In each one, start by finding the right denominator.`,
+    intuition: r`**Conditional probability**, $P(A \mid B)$, is read "A given B." Look only at group $B$ and ignore every row or column outside it. Put the count of $(A \text{ and } B)$ on top and the total of $B$ on the bottom.
+
+For draws in several steps, check whether the first item is put back.
+
+With replacement, the denominator stays the same.
+
+Without replacement, the denominator drops by 1 on the second draw. The numerator also drops by 1 if you want the same type again.`,
     rule: {
       label: "Conditional probability and replacement rule",
       latex: r`P(A \mid B) = \frac{n(A \cap B)}{n(B)};\qquad P(A \cup B) = P(A) + P(B) - P(A \cap B)`,
       summary: "Use the total of the 'given' group as the denominator for P(A | B), subtract the overlap for unions, and reduce counts by 1 on dependent draws without replacement."
     },
     steps: [
-      ["Identify the exact denominator first", "Spot 'given that' or 'if a person from group B is chosen' — that shrinks the denominator from the grand total to group B's total."],
+      ["Identify the exact denominator first", "Look for 'given that' or 'if a person from group B is chosen.' These words change the denominator from the grand total to group B's total."],
       ["Locate the intersection cell for the numerator", "In a two-way table, read the single cell where both row and column conditions hold."],
       ["Check replacement and independence for multi-step events", "Multiply probabilities for independent trials; drop total (and matching count) by 1 when drawing without replacement."],
       ["Subtract the overlap on 'A or B' unions", "Use n(A) + n(B) - n(A and B) so shared items are never double-counted."]
@@ -183,7 +193,7 @@ export const U7_LESSONS: Record<string, Lesson> = {
         "Conditional probability from a two-way table",
         r`In a survey of $100$ adults, $40$ prefer tea ($24$ drink it in the morning, $16$ in the afternoon) and $60$ prefer coffee ($36$ morning, $24$ afternoon). Given that a randomly selected adult prefers tea, what is the probability they drink it in the morning?`,
         [
-          ["Shrink the denominator to the 'given' group: the $40$ tea drinkers (NOT all 100 adults)."],
+          ["Shrink the denominator to the 'given' group: the $40$ tea drinkers (not all 100 adults)."],
           ["Put the tea-and-morning count ($24$) over the tea total ($40$).", r`P(\text{Morning} \mid \text{Tea}) = \frac{24}{40} = \frac{3}{5} = 0.60`]
         ]
       ],
@@ -204,7 +214,7 @@ export const U7_LESSONS: Record<string, Lesson> = {
       prompt: "In a club of 50 members, 20 play chess, and 12 of those chess players also play guitar. Find P(Guitar | Chess). Find the first line that goes wrong.",
       lines: ["~12 members play both chess and guitar", r`P(\text{Guitar} \mid \text{Chess}) = \frac{12}{50}`, r`= 0.24`],
       err: 1,
-      reasons: ["'Given Chess' restricts the denominator to the 20 chess players, giving 12/20 = 0.60 instead of 12/50.", "You should divide 20 by 50 instead.", "You must multiply 12/50 by 20/50."],
+      reasons: ["Only the 20 chess players count here.", "Only the 30 other members count here.", "The 12 should be divided by 12 + 20 = 32."],
       counter: "Out of the 20 chess players, more than half (12 of 20 = 60%) play guitar, so 24% is far too low.",
       fixed: r`P(\text{Guitar} \mid \text{Chess}) = \frac{12}{20} = 0.60`
     },
@@ -214,8 +224,16 @@ export const U7_LESSONS: Record<string, Lesson> = {
   "U7.S5": lesson({
     id: "U7.S5",
     minutes: 6,
-    why: r`Counting principles, permutations vs. combinations, and expected value from a probability table appear on roughly three out of four Enhanced ACT forms. Asking one question — does swapping two chosen items create a different outcome? — eliminates almost every counting slip.`,
-    intuition: r`When making a sequence of independent choices (like 5 yes/no questions or outfit pieces), multiply the number of options in each slot. When choosing $r$ items from $n$ without repetition, test whether order matters: picking President and Vice President makes (Ana, Ben) different from (Ben, Ana), so use a permutation $P(n, r)$; picking a 2-person committee makes them the exact same group, so divide out the $r!$ reorderings with combination $C(n, r)$. Expected value is just the probability-weighted average: multiply each outcome by its probability and add.`,
+    why: r`Counting principles, permutations and combinations, and expected value from a probability table appear on roughly three out of four Enhanced ACT forms. For most counting mistakes, one question is the cure: does swapping two chosen items create a different outcome?`,
+    intuition: r`When you make a sequence of independent choices, such as 5 yes/no questions or the pieces of an outfit, multiply the number of options in each slot.
+
+When you choose $r$ items from $n$ without repetition, ask whether order matters.
+
+Picking a President and a Vice President makes (Ana, Ben) different from (Ben, Ana). Use a **permutation**, $P(n, r)$.
+
+Picking a 2-person committee makes them the same group. Use a **combination**, $C(n, r)$, which divides out the $r!$ ways to reorder the same items.
+
+**Expected value** is an average weighted by probability. Multiply each outcome by its probability and add.`,
     rule: {
       label: "Permutations, combinations and expected value",
       latex: r`P(n, r) = \frac{n!}{(n - r)!},\qquad C(n, r) = \frac{n!}{r!(n - r)!},\qquad E(X) = \sum x_i P(x_i)`,
@@ -231,7 +249,8 @@ export const U7_LESSONS: Record<string, Lesson> = {
         "Expected value from a probability table",
         r`A carnival spinner pays 20 dollars with probability $0.25$, 4 dollars with probability $0.50$, and 0 dollars with probability $0.25$. What is the expected payout per spin, in dollars?`,
         [
-          ["Multiply each payout by its probability and sum.", r`E = 20(0.25) + 4(0.50) + 0(0.25) = 5 + 2 + 0 = 7\text{ dollars}`]
+          [r`Multiply each payout by its probability.`, r`20(0.25) = 5, \quad 4(0.50) = 2, \quad 0(0.25) = 0`],
+          [r`Add the results. The expected payout is 7 dollars per spin, on average.`, r`E = 5 + 2 + 0 = 7\text{ dollars}`]
         ]
       ],
       [
@@ -248,9 +267,9 @@ export const U7_LESSONS: Record<string, Lesson> = {
     ],
     dbg: {
       prompt: "How many different 3-person committees can be chosen from 6 volunteers? Find the first line that goes wrong.",
-      lines: ["~Pick 1st member (6 ways), 2nd (5 ways), 3rd (4 ways)", r`6 \cdot 5 \cdot 4 = 120 \text{ committees}`],
-      err: 1,
-      reasons: ["Committee seats are identical so order does not matter; divide 120 by 3! = 6 to get C(6, 3) = 20 committees.", "You should add 6 + 5 + 4 = 15 instead of multiplying.", "You must multiply by 3! to get 720."],
+      lines: ["~Pick the 1st member (6 ways), 2nd (5 ways), 3rd (4 ways)", r`6 \cdot 5 \cdot 4 = 120`, "~So there are 120 different committees"],
+      err: 2,
+      reasons: ["The same committee was counted more than once.", "The numbers should be added: 6 + 5 + 4 = 15.", "The 120 should be multiplied by 3! = 6."],
       counter: "The same three people {A, B, C} were counted 3! = 6 times (ABC, ACB, BAC, BCA, CAB, CBA), so 120 / 6 = 20 distinct committees.",
       fixed: r`C(6, 3) = \frac{6 \cdot 5 \cdot 4}{3 \cdot 2 \cdot 1} = 20`
     },

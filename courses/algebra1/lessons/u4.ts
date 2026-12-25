@@ -1,5 +1,6 @@
 /** Algebra 1 Unit 4 canonical v2 lessons (U4.S1–U4.S5). */
 import type { Lesson } from "@vdm/contracts";
+import { PICTURES } from "./pictures.ts";
 
 const r = String.raw;
 
@@ -11,25 +12,25 @@ export const U4_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U3.S1"],
     whyItMatters:
-      "Rational exponents bridge powers and radicals into a single unified algebra system. Understanding why $b^{1/n}$ equals the $n$-th root lets you evaluate fractional powers mentally without a calculator and prepares you directly for exponential models and Unit 8 radicals.",
+      "You know what $8^2$ and $8^3$ mean. This lesson gives a meaning to powers such as 8 to the $\\frac{1}{3}$ and 8 to the $\\frac{2}{3}$. A **rational exponent** is an exponent that is a fraction. It connects powers with roots.\n\nWith it, you can work out many fractional powers without a calculator. You will use it again for exponential functions in this unit and for radicals in Unit 8.",
     intuition:
-      "Because $(b^{1/3})^3 = b^{(1/3)\\cdot 3} = b^1 = b$, the number $b^{1/3}$ must be the cube root $\\sqrt[3]{b}$! By the same power-of-a-power rule, $b^{m/n} = (\\sqrt[n]{b})^m$: the denominator $n$ is always the ROOT index (roots go underground at the bottom of the fraction), and the numerator $m$ is the POWER. Always take the root FIRST so you work with tiny numbers: $8^{2/3} = (\\sqrt[3]{8})^2 = 2^2 = 4$ instead of computing $\\sqrt[3]{64}$. And a negative exponent simply flips the result to its reciprocal!",
+      "What could $8^{1/3}$ mean? Raise it to the third power, and use the rule for a power of a power, which multiplies the exponents:$$(8^{1/3})^3 = 8^{(1/3) \\cdot 3} = 8^1 = 8$$\n\nSo $8^{1/3}$ is the number whose cube is 8. That number is the **cube root** of 8:$$8^{1/3} = \\sqrt[3]{8} = 2$$\n\nThe same reasoning works for other numbers and other roots. The power $b^{1/n}$ is the **nth root** of $b$, written $\\sqrt[n]{b}$. The small $n$ is called the **index** of the root.\n\nNext, try $8^{2/3}$. The fraction $\\frac{2}{3}$ is $\\frac{1}{3}$ times 2, so take the cube root and then square:$$8^{2/3} = (\\sqrt[3]{8})^2 = 2^2 = 4$$\n\nIn general, the denominator is the root and the numerator is the power:$$b^{m/n} = (\\sqrt[n]{b})^m$$\n\nTo remember which is which, think of a plant. The root is at the bottom.\n\nYou could square first: $8^2 = 64$, and $\\sqrt[3]{64} = 4$. The answer is the same, but the numbers are bigger. Taking the root first keeps them small.\n\nA negative exponent means a **reciprocal**, which is 1 divided by the number. It does not make the answer negative:$$8^{-2/3} = \\frac{1}{8^{2/3}} = \\frac{1}{4}$$",
     keyRule: {
       label: "Rational & Negative Exponents",
       latex: r`b^{m/n} = \left(\sqrt[n]{b}\right)^m, \qquad b^{-k} = \frac{1}{b^k}`,
-      summary: "Denominator = root index (take root first!); numerator = power; negative exponent = reciprocal (not a negative answer)."
+      summary: "The denominator is the index of the root. Take the root first. The numerator is the power. A negative exponent means the reciprocal, not a negative answer. The base $b$ cannot be 0 when the exponent is negative. For an even root, such as a square root or a fourth root, $b$ cannot be negative."
     },
     steps: [
-      { title: "Handle any negative exponent as a reciprocal", body: "Rewrite $b^{-m/n}$ as $\\frac{1}{b^{m/n}}$ (never put a minus sign in front of the answer)." },
-      { title: "Take the denominator root first", body: "Evaluate $\\sqrt[n]{b}$ using perfect squares, cubes, or fourth powers." },
-      { title: "Raise that small root to the numerator power", body: "Compute $(\\text{root})^m$ and simplify any resulting fraction." }
+      { title: "Rewrite a negative exponent as a reciprocal", body: "Change $b^{-m/n}$ to $\\frac{1}{b^{m/n}}$. Do not put a negative sign in front of the answer." },
+      { title: "Take the root in the denominator", body: "Find $\\sqrt[n]{b}$. Look for perfect squares, cubes and fourth powers, such as 25, 27 and 16." },
+      { title: "Raise the root to the power in the numerator", body: "Work out $(\\text{root})^m$. If there is a fraction, simplify it." }
     ],
     microLabId: null,
     contrastCard: {
       type: "contrast-card",
       title: "Root First vs. Negative Exponent Trap",
-      left: { title: "Positive Fractional Power", latex: r`16^{3/4} = (\sqrt[4]{16})^3 = 2^3 = 8`, summary: "Take the 4th root first, then cube." },
-      right: { title: "Negative Fractional Power", latex: r`16^{-3/4} = \frac{1}{16^{3/4}} = \frac{1}{8}`, summary: "Reciprocal of $8$, NOT $-8$." }
+      left: { title: "Positive Fractional Power", latex: r`16^{3/4} = (\sqrt[4]{16})^3 = 2^3 = 8`, summary: "Take the 4th root, which is 2. Then cube it." },
+      right: { title: "Negative Fractional Power", latex: r`16^{-3/4} = \frac{1}{16^{3/4}} = \frac{1}{8}`, summary: "The answer is the reciprocal of 8, which is $\\frac{1}{8}$. It is not $-8$." }
     },
     examples: [
       {
@@ -53,27 +54,29 @@ export const U4_LESSONS: Record<string, Lesson> = {
     ],
     traps: [
       {
-        title: "Treating a negative exponent as a negative sign",
-        text: "A negative exponent means reciprocal ($\\frac{1}{a^k}$); a positive base raised to any real exponent stays strictly positive.",
+        title: "Reading a negative exponent as a negative sign",
+        text: "A negative exponent means a reciprocal: $a^{-k} = \\frac{1}{a^k}$. When the base is positive, the answer is always positive, whatever the exponent is.",
         wrongLatex: r`16^{-3/4} = -8`,
         rightLatex: r`16^{-3/4} = \frac{1}{8}`
       }
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Multiplying-Instead-of-Root Error",
-      prompt: "Find the mistake in evaluating $8^{2/3}$:",
+      title: "Spot the First Mistake",
+      prompt: "Evaluate without a calculator. Find the first line that contains a mistake.",
+      promptLatex: r`8^{2/3}`,
       lines: [
         { latex: r`8^{2/3} = 8 \cdot \frac{2}{3}` },
+        { latex: r`= \frac{8 \cdot 2}{3}` },
         { latex: r`= \frac{16}{3}` }
       ],
       errorLineIndex: 0,
       reasons: [
-        { label: "An exponent is NOT multiplication by the base; $8^{2/3} = (\\sqrt[3]{8})^2 = 2^2 = 4$.", correct: true },
-        { label: "$8 \\cdot \\frac{2}{3}$ equals $\\frac{16}{24}$.", correct: false },
-        { label: "You must take the square root of 8 and cube it.", correct: false }
+        { label: "An exponent does not multiply the base. $\\frac{2}{3}$ means cube root, then square.", correct: true },
+        { label: "The $2$ is the root and the $3$ is the power, so take a square root, then cube.", correct: false },
+        { label: "The fraction should be flipped first, so this should be $8$ times $\\frac{3}{2}$.", correct: false }
       ],
-      counterexample: "Cube both sides: $(4)^3 = 64 = 8^2$, whereas $(\\frac{16}{3})^3 \\approx 151.7 \\neq 64$.",
+      counterexample: "Cubing $8^{2/3}$ must give $8^2 = 64$. $4^3 = 64$ works, but $\\left(\\frac{16}{3}\\right)^3$ is about $152$.",
       fixedLatex: r`8^{2/3} = (\sqrt[3]{8})^2 = 2^2 = 4`
     },
     widgets: [],
@@ -89,18 +92,18 @@ export const U4_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U4.S1", "U3.S2"],
     whyItMatters:
-      "Exponential curves model compounding savings, viral spread, radioactive decay, and cooling temperatures across science and finance. Reading the starting value $a$ and growth factor $b$ from equations, graphs, and non-unit-step tables lets you forecast rapid change accurately and avoid linear-thinking traps.",
+      "Some amounts change by multiplying instead of adding. Savings that earn interest, a spreading virus and radioactive material all work this way. In this lesson you will find the starting value and the multiplier from an equation, a graph or a table, including tables that skip $x$ values. With those two numbers you can predict later amounts.",
     intuition:
-      "In $f(x) = a \\cdot b^x$ (with $a > 0$, $b > 0$, $b \\neq 1$), every $+1$ step in $x$ MULTIPLIES the output by the constant base factor $b$. At $x = 0$, $b^0 = 1$, so the $y$-intercept is always $(0, a)$. When $b > 1$, the curve bends sharply upward (growth); when $0 < b < 1$, it glides downward toward the horizontal asymptote $y = 0$ without ever touching or crossing zero! Watch out on tables where $x$ jumps by $\\Delta x = 2$: the output ratio equals $b^2$, so take the positive square root to recover $b$.",
+      "Start with 5 and double it each time: 5, 10, 20, 40. The rule is:$$f(x) = 5 \\cdot 2^x$$\n\nThe 5 is where you start. The 2 is what you multiply by each time $x$ goes up by 1.\n\nThe general form is $f(x) = a \\cdot b^x$. The number $a$ is the **starting value**. The number $b$ is the **base**, also called the **growth factor**. In this lesson $a$ and $b$ are both positive, and $b$ is not 1, because multiplying by 1 changes nothing.\n\nAt $x = 0$, the power $b^0$ equals 1, so $f(0) = a \\cdot 1 = a$. The graph crosses the $y$-axis at $(0,\\ a)$, its **y-intercept**. For $5 \\cdot 2^x$ that point is $(0,\\ 5)$.\n\nWhen $b$ is greater than 1, the outputs grow, and the graph gets steeper as it rises. This is **exponential growth**.\n\nWhen $b$ is between 0 and 1, the outputs shrink. Start with 80 and multiply by $\\frac{1}{2}$ each time: 80, 40, 20, 10. This is **exponential decay**.\n\nHalf of $a$ positive number is still positive, so these outputs get closer to 0 but never reach it. The graph gets closer and closer to the line $y = 0$ without touching or crossing it. A line that a graph approaches in this way is called an **asymptote**. This one is horizontal.\n\nSome tables skip $x$ values. Suppose $f(0) = 3$ and $f(2) = 48$. The output was multiplied by $48 \\div 3 = 16$, but that took two steps. Each step multiplies by $b$, so:$$b^2 = 16$$$$b = 4$$\n\nUse the positive square root, because $b$ is positive. Check: 3, 12, 48.",
     keyRule: {
       label: "Anatomy of $f(x) = a \\cdot b^x$",
       latex: r`f(0) = a, \quad \frac{f(x + \Delta x)}{f(x)} = b^{\Delta x}, \quad \text{Asymptote: } y = 0, \quad \text{Range: } (0, \infty)`,
-      summary: "Starting value is $a$, step multiplier is $b$, horizontal asymptote is $y = 0$, and domain is $(-\\infty, \\infty)$."
+      summary: "The starting value is $a$, and each step of 1 in $x$ multiplies the output by $b$. The symbol $\\Delta x$ (\"delta $x$\") means the change in $x$, so a jump of $\\Delta x$ multiplies the output by $b$ to the power $\\Delta x$. The horizontal asymptote is $y = 0$. The **domain** (all allowed inputs) is every real number, $(-\\infty, \\infty)$. The **range** (all possible outputs) is every positive number, $(0, \\infty)$."
     },
     steps: [
-      { title: "Read the y-intercept a", body: "Find the output at $x = 0$ (since $a \\cdot b^0 = a$)." },
-      { title: "Check the x-step in tables", body: "Compute the ratio of outputs; if $\\Delta x = 1$ that ratio is $b$, and if $\\Delta x = 2$ take $\\sqrt{\\text{ratio}}$." },
-      { title: "Apply order of operations when evaluating", body: "Raise $b$ to the exponent $x$ FIRST before multiplying by $a$." }
+      { title: "Find $a$, the $y$-intercept", body: "Read the output at $x = 0$. It equals $a$, because $a \\cdot b^0 = a \\cdot 1$." },
+      { title: "Check how far $x$ jumps in a table", body: "Divide one output by the output before it. This is the **ratio**. If $x$ went up by 1, the ratio is $b$. If $x$ went up by 2, the ratio is $b^2$, so take the positive square root." },
+      { title: "Do the power first", body: "To find an output, raise $b$ to the power $x$. Then multiply by $a$." }
     ],
     microLabId: "U4.M1",
     contrastCard: null,
@@ -110,7 +113,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
         title: "Example 1 — Order of Operations on a * b^x",
         prompt: "Evaluate $f(3)$ for $f(x) = 4 \\cdot 2^x$.",
         steps: [
-          { latex: r`2^3 = 8`, annotation: "Apply the exponent ONLY to the base $2$." },
+          { latex: r`2^3 = 8`, annotation: "Apply the exponent only to the base $2$." },
           { latex: r`f(3) = 4 \cdot 8 = 32`, annotation: "Multiply by $a = 4$ afterward." }
         ]
       },
@@ -126,31 +129,33 @@ export const U4_LESSONS: Record<string, Lesson> = {
     ],
     traps: [
       {
-        title: "Multiplying a and b before applying the exponent x",
-        text: "Exponents bind tighter than multiplication: $4 \\cdot 2^x$ is NEVER $(8)^x$.",
+        title: "Multiplying $a$ and $b$ before using the exponent",
+        text: "The order of operations puts powers before multiplication. In $4 \\cdot 2^3$, the exponent belongs only to the 2. Work out $2^3 = 8$, then $4 \\cdot 8 = 32$. So $4 \\cdot 2^x$ is not the same rule as $8^x$.",
         wrongLatex: r`4 \cdot 2^3 = 8^3 = 512`,
         rightLatex: r`4 \cdot 2^3 = 4 \cdot 8 = 32`
       }
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Non-Unit Step Ratio Trap",
-      prompt: "Given $f(0) = 3$ and $f(2) = 12$ for $f(x) = a \\cdot b^x$, spot the error:",
+      title: "Spot the First Mistake",
+      prompt: "Find $f(x) = a \\cdot b^x$ if $f(0) = 3$ and $f(2) = 12$. Find the first line that contains a mistake.",
       lines: [
         { latex: r`a = 3` },
-        { latex: r`b = \frac{12}{3} = 4 \Rightarrow f(x) = 3 \cdot 4^x` }
+        { latex: r`\frac{f(2)}{f(0)} = \frac{12}{3} = 4` },
+        { latex: r`b = 4` },
+        { latex: r`f(x) = 3 \cdot 4^x` }
       ],
-      errorLineIndex: 1,
+      errorLineIndex: 2,
       reasons: [
-        { label: "Because $x$ jumped by $2$ (from $0$ to $2$), $b^2 = 4$, so $b = 2$ and $f(x) = 3 \\cdot 2^x$.", correct: true },
-        { label: "$a$ should be $12$.", correct: false },
-        { label: "You should subtract $12 - 3 = 9$.", correct: false }
+        { label: "$x$ went up by $2$, so $b^2 = 4$ and $b = 2$.", correct: true },
+        { label: "$b$ should be $12 - 3 = 9$, the change in output.", correct: false },
+        { label: "$b$ should be $4 \\cdot 2 = 8$, because $x$ went up by $2$.", correct: false }
       ],
-      counterexample: "Plug $x = 2$ into $3 \\cdot 4^x$: $3(16) = 48 \\neq 12$, whereas $3(2^2) = 12$.",
-      fixedLatex: r`b^2 = 4 \Rightarrow b = 2 \Rightarrow f(x) = 3 \cdot 2^x`
+      counterexample: "Check $x = 2$: $3 \\cdot 4^2 = 48$, but $f(2)$ should be $12$.",
+      fixedLatex: r`\begin{gathered}b^2 = 4 \\ b = 2 \\ f(x) = 3 \cdot 2^x\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U4.S2"]!,
     hasWordScaffold: false,
     refresherId: "REF.POWERS"
   },
@@ -164,7 +169,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
     whyItMatters:
       "Every bank account, car depreciation schedule, loan interest rate, and inflation calculation runs on exponential growth and decay multipliers. Knowing the difference between the percent rate $r$ and the base multiplier $1 \\pm r$ protects you from the #1 modeling trap.",
     intuition:
-      "Suppose a \\$1,000 laptop loses $15\\%$ of its value each year. After one year, how much value REMAINS? Not $15\\%$—$85\\%$ remains ($100\\% - 15\\% = 85\\%$, or $0.85$)! That is why exponential decay uses $b = 1 - r$ and exponential growth uses $b = 1 + r$. For compound interest paid $n$ times per year (annually $n=1$, quarterly $n=4$, monthly $n=12$), each compounding period adds $\\frac{r}{n}$ of interest over $nt$ total periods: $A = P(1 + \\frac{r}{n})^{nt}$.",
+      "Suppose a \\$1,000 laptop loses $15\\%$ of its value each year. After one year, how much value REMAINS? Not $15\\%$—$85\\%$ remains ($100\\% - 15\\% = 85\\%$, or $0.85$). That is why exponential decay uses $b = 1 - r$ and exponential growth uses $b = 1 + r$. For compound interest paid $n$ times per year (annually $n=1$, quarterly $n=4$, monthly $n=12$), each compounding period adds $\\frac{r}{n}$ of interest over $nt$ total periods: $A = P(1 + \\frac{r}{n})^{nt}$.",
     keyRule: {
       label: "Percent Multiplier & Compound Interest",
       latex: r`f(t) = a(1 \pm r)^t, \qquad A = P\left(1 + \frac{r}{n}\right)^{nt}`,
@@ -205,27 +210,29 @@ export const U4_LESSONS: Record<string, Lesson> = {
     traps: [
       {
         title: "Using the decay rate r directly as the base b",
-        text: "Putting $0.12$ as the base models an $88\\%$ crash each year instead of a $12\\%$ decrease!",
+        text: "Putting $0.12$ as the base models an $88\\%$ crash each year instead of a $12\\%$ decrease.",
         wrongLatex: r`P(t) = 600(0.12)^t`,
         rightLatex: r`P(t) = 600(0.88)^t`
       }
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Rate-As-Base Error",
-      prompt: "A \\$500 tablet loses $20\\%$ of its value annually. Spot the error:",
+      title: "Spot the First Mistake",
+      prompt: "A \\$500 tablet loses 20% of its value each year. Write a model for its value and find the value after 1 year. Find the first line that contains a mistake.",
       lines: [
-        { latex: r`r = 20\% = 0.20` },
-        { latex: r`V(t) = 500(0.20)^t` }
+        { latex: r`20\% = 0.20` },
+        { latex: r`V(t) = 500(0.20)^t` },
+        { latex: r`V(1) = 500(0.20)` },
+        { latex: r`V(1) = 100` }
       ],
       errorLineIndex: 1,
       reasons: [
-        { label: "Losing $20\\%$ leaves $80\\%$, so the base must be $1 - 0.20 = 0.80$, not $0.20$.", correct: true },
-        { label: "$20\\%$ as a decimal is $2.0$.", correct: false },
-        { label: "The base should be $1.20$.", correct: false }
+        { label: "Losing $20\\%$ leaves $80\\%$, so the base should be $0.80$.", correct: true },
+        { label: "The value changes by $20\\%$, so the base should be $1.20$.", correct: false },
+        { label: "The $20\\%$ should be negative, so the base is $-0.20$.", correct: false }
       ],
-      counterexample: "After 1 year, a \\$500 tablet losing $20\\%$ (\\$100) is worth \\$400, not $500(0.20) = \\$100$.",
-      fixedLatex: r`V(t) = 500(0.80)^t`
+      counterexample: "$20\\%$ of \\$500 is \\$100. After losing \\$100, the tablet is worth \\$400, not \\$100.",
+      fixedLatex: r`\begin{gathered}V(t) = 500(0.80)^t \\ V(1) = 400\end{gathered}`
     },
     widgets: [],
     visual: null,
@@ -242,7 +249,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
     whyItMatters:
       "Geometric sequences are the discrete cousins of exponential functions, advancing by multiplication instead of addition at every step. Mastering common ratios—including fractional decay ratios and alternating negative ratios—gives you instant fluency for geometric series, bouncing-ball models, and SAT or ACT sequence problems.",
     intuition:
-      "In an arithmetic sequence you ADD a constant $d$ each step; in a geometric sequence you MULTIPLY by a constant common ratio $r = \\frac{a_2}{a_1}$ each step. Just like arithmetic sequences, reaching term $n$ from term $a_1$ takes $(n - 1)$ multiplications of $r$, giving $a_n = a_1 \\cdot r^{n - 1}$. Watch for negative ratios like $r = -2$: the signs alternate $+, -, +, -$ because even powers of $r$ are positive and odd powers of $r$ are negative!",
+      "In an arithmetic sequence you ADD a constant $d$ each step; in a geometric sequence you MULTIPLY by a constant common ratio $r = \\frac{a_2}{a_1}$ each step. Just like arithmetic sequences, reaching term $n$ from term $a_1$ takes $(n - 1)$ multiplications of $r$, giving $a_n = a_1 \\cdot r^{n - 1}$. Watch for negative ratios like $r = -2$: the signs alternate $+, -, +, -$ because even powers of $r$ are positive and odd powers of $r$ are negative.",
     keyRule: {
       label: "Explicit Geometric Sequence Formula",
       latex: r`a_n = a_1 \cdot r^{n - 1}, \qquad r = \frac{a_2}{a_1}`,
@@ -290,19 +297,22 @@ export const U4_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Exponent Index Error",
-      prompt: "Find the error when computing $a_4$ for $3, 6, 12, \\dots$:",
+      title: "Spot the First Mistake",
+      prompt: "Find the 4th term of the sequence. Find the first line that contains a mistake.",
+      promptLatex: r`3,\ 6,\ 12,\ \dots`,
       lines: [
         { latex: r`a_1 = 3,\quad r = 2` },
-        { latex: r`a_4 = 3 \cdot 2^4 = 48` }
+        { latex: r`a_4 = 3 \cdot 2^4` },
+        { latex: r`a_4 = 3 \cdot 16` },
+        { latex: r`a_4 = 48` }
       ],
       errorLineIndex: 1,
       reasons: [
-        { label: "Term 4 uses exponent $4 - 1 = 3$, giving $3 \\cdot 2^3 = 24$ (48 is $a_5$).", correct: true },
-        { label: "You must multiply $3 \\cdot 2 = 6$ before raising to the 4th power.", correct: false },
-        { label: "The common ratio is $3$.", correct: false }
+        { label: "Term $4$ is $3$ steps after term $1$, so the exponent is $3$.", correct: true },
+        { label: "The $3$ and $2$ should be multiplied first, which gives $6^4$.", correct: false },
+        { label: "The base should be $3$, because the first two terms differ by $3$.", correct: false }
       ],
-      counterexample: "Listing terms directly: $a_1=3, a_2=6, a_3=12, a_4=24$.",
+      counterexample: "List the terms: $3, 6, 12, 24$. The 4th term is $24$, and $48$ is the 5th.",
       fixedLatex: r`a_4 = 3 \cdot 2^{4 - 1} = 24`
     },
     widgets: [],
@@ -318,9 +328,9 @@ export const U4_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 11,
     prereqs: ["U1.S4", "U4.S3"],
     whyItMatters:
-      "Choosing between a linear and exponential model is one of the highest-leverage reasoning skills in data science, finance, and Algebra 1. Even a tiny exponential growth rate eventually overtakes and dwarfs any steep linear climb.",
+      "Choosing between a linear and an exponential model is an important skill in data science, finance and algebra. The choice matters most in the long run, because even a small exponential growth rate eventually overtakes a steep line.",
     intuition:
-      "Linear growth adds a fixed AMOUNT per unit time ('+ \\$50 per month'), producing constant FIRST DIFFERENCES $y_2 - y_1$ in an evenly spaced table and a straight-line graph. Exponential growth multiplies by a fixed FACTOR or PERCENTAGE per unit time ('+ $5\\%$ per month'), producing constant RATIOS $y_2 / y_1$ and a bending J-curve. Early on, a linear model with a big head start can lead, but because exponential increments grow larger every step, any exponential with $b > 1$ ALWAYS overtakes every linear function in the long run.",
+      "Linear growth adds a fixed amount per unit of time, such as \\$50 per month. In an evenly spaced table, the **first differences** $y_2 - y_1$ are constant, and the graph is a straight line.\n\nExponential growth multiplies by a fixed factor, or adds a fixed percentage, per unit of time, such as $5\\%$ per month. The **ratios** $y_2 / y_1$ are constant, and the graph curves upward like a J.\n\nA linear model with a head start can lead early on. But exponential growth adds more at every step, so any growing exponential (starting value above 0 and $b > 1$) always overtakes every linear function in the long run.",
     keyRule: {
       label: "Differences vs. Ratios Test",
       latex: r`\text{Linear: } \Delta y = \text{const} \qquad \text{Exponential: } \frac{y_{k+1}}{y_k} = \text{const}`,
@@ -339,7 +349,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
         title: "Example 1 — Classifying a Table",
         prompt: "Classify $(0, 4), (1, 12), (2, 36), (3, 108)$.",
         steps: [
-          { latex: r`\Delta y: 8,\; 24,\; 72 \text{ (not constant)}`, annotation: "Differences are growing, so it is NOT linear." },
+          { latex: r`\Delta y: 8,\; 24,\; 72 \text{ (not constant)}`, annotation: "Differences are growing, so it is not linear." },
           { latex: r`\text{Ratios: } \frac{12}{4} = \frac{36}{12} = \frac{108}{36} = 3`, annotation: "Constant ratio $3$ confirms exponential $f(x) = 4 \\cdot 3^x$." }
         ]
       },
@@ -356,30 +366,32 @@ export const U4_LESSONS: Record<string, Lesson> = {
     traps: [
       {
         title: "Assuming a big linear slope beats a small exponential growth rate forever",
-        text: "A linear function adds the same constant forever, while an exponential adds a bigger slice every single step and ALWAYS wins eventually.",
+        text: "A linear function adds the same constant forever. A growing exponential adds a larger amount at every step, so it always overtakes the line eventually.",
         wrongLatex: r`100x \text{ always exceeds } 1.05^x`,
         rightLatex: r`1.05^x > 100x \text{ for all sufficiently large } x`
       }
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Table Classification Error",
-      prompt: "A student classified $(0, 6), (1, 12), (2, 18), (3, 24)$ as exponential:",
+      title: "Spot the First Mistake",
+      prompt: "A table has the points $(0, 6)$, $(1, 12)$, $(2, 18)$ and $(3, 24)$. Write a model. Find the first line that contains a mistake.",
       lines: [
-        { latex: r`\frac{12}{6} = 2 \text{ so the table doubles!}` },
-        { latex: r`\text{Model: } f(x) = 6 \cdot 2^x` }
+        { latex: r`\frac{12}{6} = 2` },
+        { text: "The outputs double each time." },
+        { text: "The model is exponential." },
+        { latex: r`f(x) = 6 \cdot 2^x` }
       ],
-      errorLineIndex: 0,
+      errorLineIndex: 1,
       reasons: [
-        { label: "Always test at least TWO consecutive pairs: $\\frac{18}{12} = 1.5 \\neq 2$, while differences are constant ($+6$), so it is linear $6x + 6$.", correct: true },
-        { label: "The starting value should be $12$.", correct: false },
-        { label: "The table is quadratic.", correct: false }
+        { label: "Only one pair was tested. The next ratio is $\\frac{18}{12} = 1.5$, not $2$.", correct: true },
+        { label: "The outputs are cut in half each time, because $\\frac{6}{12}$ is $\\frac{1}{2}$.", correct: false },
+        { label: "The outputs triple each time, because $\\frac{18}{6}$ is $3$.", correct: false }
       ],
-      counterexample: "$6 \\cdot 2^2 = 24$, not $18$, whereas $6(2) + 6 = 18$.",
-      fixedLatex: r`\Delta y = +6 \text{ (constant)} \Rightarrow f(x) = 6x + 6 \text{ (linear)}`
+      counterexample: "$6 \\cdot 2^2 = 24$, but the table shows $18$ at $x = 2$. Each output is $6$ more than the one before.",
+      fixedLatex: r`f(x) = 6x + 6`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U4.S5"]!,
     hasWordScaffold: true,
     refresherId: null
   }

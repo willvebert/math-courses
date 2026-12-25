@@ -7,6 +7,8 @@ import { ACT_SKILLS } from "./curriculum.ts";
 
 export const DIAG_MAX_ITEMS = 30;
 export const ITEMS_PER_SKILL = 2;
+/** Asked at the end of the static form so geometry has 6 questions: enough to open Unit 6 on. */
+export const EXTRA_GEOMETRY = ["U5.S2", "U5.S5"] as const;
 export const ANCHORS = ["U1.S1", "U2.S1", "U5.S1", "U7.S1"] as const;
 
 export type Verdict = "known" | "ready" | "unknown";
@@ -152,8 +154,8 @@ export function runDiagnostic(answer: (skillId: string, n: number) => boolean, t
 }
 
 /**
- * Static 30-item order for surfaces that cannot branch (the `generateAssessment` form): the four anchors twice,
- * then the skills a student who gets every anchor wrong would see next, by uncertainty.
+ * Static order for surfaces that cannot branch (the `generateAssessment` form): the four anchors twice,
+ * then the skills a student who gets every anchor wrong would see next, by uncertainty, then `EXTRA_GEOMETRY`: 32 in all.
  */
 export function staticProbeOrder(): string[] {
   const st = startDiagnostic();
@@ -168,5 +170,5 @@ export function staticProbeOrder(): string[] {
     st.mark[probe.skillId] = "unknown";
     st.direct[probe.skillId] = true;
   }
-  return out;
+  return [...out, ...EXTRA_GEOMETRY];
 }

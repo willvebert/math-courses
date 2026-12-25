@@ -21,6 +21,8 @@ export interface LessonViewProps {
   onRep?: (o: RepOutcome) => void;
   onComplete?: () => void;
   onPractice?: () => void;
+  /** Replaces the last button's text when it does something other than start this skill's practice. */
+  finishLabel?: string;
   mathLoader?: () => Promise<boolean>;
 }
 
@@ -109,7 +111,7 @@ export function LessonView(props: LessonViewProps) {
           {l.unit} · ~{l.estimatedMinutes} min
         </div>
         <h2>
-          {l.id}: {l.title}
+          {l.id}: <RichText text={l.title} />
         </h2>
       </header>
 
@@ -203,7 +205,7 @@ export function LessonView(props: LessonViewProps) {
             props.onPractice?.();
           }}
         >
-          Mark Lesson Complete &amp; Practice →
+          {props.finishLabel ?? "Mark Lesson Complete & Practice →"}
         </button>
       </div>
     </article>

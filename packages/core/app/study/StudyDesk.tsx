@@ -2,25 +2,41 @@
  * Study Desk: unit map sidebar + Today's Session (tutor note, Recovery, Warm-Up, Lesson, Practice, phone QR,
  * Personal Watch-Outs), the 7-part Lesson, and Practice. Assessments open the exam route (checkpoint 2D).
  */
-import { useEffect, useMemo, useState } from "preact/hooks";
-import type { CourseConfig, CourseModule, FormulaDeckEntry, Lesson, TestDayCard } from "@vdm/contracts";
-import { buildWarmUpQueue, hashSeed, type QueueItem } from "@vdm/math-kernel";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import type { AssessmentConfig, CourseConfig, CourseModule, FormulaDeckEntry, Lesson, TestDayCard } from "@vdm/contracts";
+import { buildWarmUpQueue, hashSeed, isRecoveryComplete, type QueueItem } from "@vdm/math-kernel";
 import { LessonView } from "../../lessons/LessonView.tsx";
-import { applyRep, humanizeTag, localDayKey, markLessonDone, pendingTutorAlerts, topWatchouts, unlockedCandidates } from "../../learn/progress.ts";
+import { humanizeTag, localDayKey, pendingTutorAlerts, topWatchouts, unlockedCandidates } from "../../learn/progress.ts";
+import { planTarget } from "../../learn/study-plan.ts";
+import { earlierLinks, linkKey, type EarlierLink } from "../../learn/earlier.ts";
+import { FROM_READINESS, hasStarted, readinessLinks, readinessPlan } from "../../learn/readiness.ts";
 import type { CourseSync } from "../../sync/client.ts";
 import { currentUnitId, useCourseData, type CourseData } from "../course-data.ts";
 import { isStaffUser } from "../../sync/session.ts";
 import { PrintMenu } from "./PrintMenu.tsx";
-import { navigate, onLinkClick, routePath } from "../router.ts";
+import { onLinkClick, onNavigation, routePath } from "../router.ts";
+import { tutorTestStatus } from "../../exam/openings.ts";
+import { examAccess } from "../../exam/build.ts";
+import { unitList } from "../exam/ReviewScore.tsx";
 import { testRecord, testRecords } from "../../exam/records.ts";
 import { ReviewItem } from "../review/ReviewItem.tsx";
-import { useSessionUser } from "../services.tsx";
+import { useServices, useSessionUser } from "../services.tsx";
 import { FormulaDeckView, formulaDeckStats } from "./FormulaDeck.tsx";
 import { PhoneQr } from "./PhoneQr.tsx";
 import { PracticeRunner, type PracticeMode } from "./PracticeRunner.tsx";
-import { examHref, UnitMap } from "./UnitMap.tsx";
+import { openedFromPractice, openedFromToday, parseScreen, recordScreen, savedSkill, type LookRef, type Screen, type StudyTab } from "./screen.ts";
+import { lessonRecorder } from "./lesson-recorder.ts";
+import { LookBack } from "./LookBack.tsx";
+import { ReadinessCard, ReadinessView } from "./Readiness.tsx";
+import { examHref } from "./next-step.ts";
+import { StudyPlanCard } from "./StudyPlan.tsx";
+import { SkillProgressLine } from "./SkillProgress.tsx";
+import { UnitMap } from "./UnitMap.tsx";
+import { RichText } from "../../render/RichMath.tsx";
+import { isSkillOpen } from "../../learn/skill-lock.ts";
+import { onTabListKeys, useKeepPlace } from "../../a11y/focus.ts";
 
-export type StudyTab = "today" | "lesson" | "practice" | "formulas";
+export type { StudyTab } from "./screen.ts";
 
 export interface StudyDeskProps {
   module: CourseModule;
@@ -40,30 +56,48 @@ export function StudyDesk(props: StudyDeskProps) {
   const config = module.config;
   const now = props.now ?? Date.now;
   const user = useSessionUser();
+  const { courses } = useServices();
   const data = useCourseData(module, sync, user);
   const unitId = currentUnitId(module, data);
   const unit = config.units.find((u) => u.id === unitId) ?? config.units[0]!;
-  const [tab, setTab] = useState<StudyTab>(() => (typeof location !== "undefined" && new URLSearchParams(location.search).has("missed") ? "practice" : (props.initialTab ?? "today")));
-  const [skillId, setSkillId] = useState<string>(() => {
-    const saved = data.meta.activeSkill;
-    return typeof saved === "string" && data.skills.has(saved) ? saved : (unit.skills[0]?.id ?? "");
+  const hasFormulaDeck = !!(config.features?.formulaDeck && module.formulaDeck);
+  const hasReadiness = !!readinessPlan(config.id, courses);
+  const hasTab = (t: StudyTab) => (t !== "formulas" || hasFormulaDeck) && (t !== "readiness" || hasReadiness);
+  /** A Recovery run can be rebuilt from saved progress; warm-up and review runs cannot (their answers already counted). */
+  const recoveryRun = (u: string | null): Run => {
+    const cl = u ? sync.state().recovery[u] : undefined;
+    return u && cl && !isRecoveryComplete(cl) ? { key: now(), mode: { kind: "recovery", unitId: u } } : null;
+  };
+  /** Only a link this skill really offers opens, whatever the address says. */
+  const linkFor = (t: StudyTab, l: LookRef | null | undefined): EarlierLink | null => {
+    if (!l || (t === "readiness") !== (l.from === FROM_READINESS) || (t !== "practice" && t !== "readiness")) return null;
+    const links = t === "readiness" ? readinessLinks(module, courses) : earlierLinks(module, courses, l.from);
+    return links.find((x) => linkKey(x) === l.to) ?? null;
+  };
+  const [initial] = useState(() => {
+    const search = typeof location !== "undefined" ? location.search : "";
+    const at = parseScreen(search);
+    // "Drill My Missed Skills" from Post-Test Review arrives as ?missed=<attemptId>.
+    const missed = new URLSearchParams(search).get("missed");
+    const queue = missed ? missedQueue(config, sync.state(), missed) : [];
+    const run: Run = queue.length > 0 ? { key: now(), mode: { kind: "review", queue } } : at?.run?.kind === "recovery" ? recoveryRun(at.run.unitId) : null;
+    const tab: StudyTab = missed ? "practice" : at?.run && !run ? "today" : at && !hasTab(at.tab) ? "today" : (at?.tab ?? props.initialTab ?? "today");
+    const skill = [at?.skill, typeof history !== "undefined" ? savedSkill() : null, data.meta.activeSkill].find((x): x is string => typeof x === "string" && data.skills.has(x));
+    const look = !missed && linkFor(tab, at?.look) ? at!.look! : null;
+    return { tab, run, look, skill: skill ?? unit.skills[0]?.id ?? "" };
   });
-  // "Drill My Missed Skills" from Post-Test Review arrives as ?missed=<attemptId>.
-  const [run, setRun] = useState<Run>(() => {
-    const q = typeof location !== "undefined" ? new URLSearchParams(location.search) : null;
-    const id = q?.get("missed");
-    const queue = id ? missedQueue(config, sync.state(), id) : [];
-    return queue.length > 0 ? { key: now(), mode: { kind: "review", queue } } : null;
-  });
+  const [tab, setTab] = useState<StudyTab>(initial.tab);
+  const [skillId, setSkillId] = useState<string>(initial.skill);
+  const [run, setRun] = useState<Run>(initial.run);
+  const [look, setLook] = useState<LookRef | null>(initial.look);
   const [callPen, setCallPen] = useState(() => parseReviewParam(typeof location !== "undefined" ? location.search : "", data.skills));
+  // Name the first screen in this history entry (a `?review=` link keeps its address until it is closed).
   useEffect(() => {
-    const q = new URLSearchParams(location.search);
-    if (q.has("missed")) navigate(location.pathname, { replace: true });
+    if (!callPen) recordScreen(screenOf(initial.tab, initial.skill, initial.run, initial.look), { replace: true });
   }, []);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [formulaEntries, setFormulaEntries] = useState<readonly FormulaDeckEntry[]>([]);
   const [testDayCards, setTestDayCards] = useState<readonly TestDayCard[]>([]);
-  const hasFormulaDeck = !!(config.features?.formulaDeck && module.formulaDeck);
 
   useEffect(() => {
     let live = true;
@@ -88,35 +122,62 @@ export function StudyDesk(props: StudyDeskProps) {
     sync.updateMeta({ sentAlerts: [...sent, ...alerts.map((e) => e.eventId as string)].slice(-50) });
   }, [data.boot.recentAttempts, user?.id]);
 
-  // A skill in a unit that is (now) locked falls back to the current unit's first skill.
-  const activeInfo = data.skills.get(skillId);
-  const activeUnlocked = !!activeInfo && !!data.access.find((a) => a.unitId === activeInfo.unitId)?.unlocked;
-  const activeSkill = activeUnlocked ? skillId : (unit.skills[0]?.id ?? "");
+  // A skill that is (now) locked, or in a locked unit, falls back to the current unit's first skill.
+  const activeSkill = isSkillOpen(config, data.access, skillId) ? skillId : (unit.skills[0]?.id ?? "");
 
-  function selectSkill(id: string, unit: string) {
-    setSkillId(id);
-    setRun(null);
-    setMobileOpen(false);
-    sync.updateMeta({ currentUnit: unit, activeSkill: id });
-    if (tab === "today") setTab("lesson");
-  }
-
-  function openTab(t: StudyTab) {
-    setRun(null);
+  /** Shows a screen and records it, so Back returns to the one before. */
+  function show(t: StudyTab, id: string, next: Run = null, opts: Parameters<typeof recordScreen>[1] & { look?: LookRef | null } = {}) {
     setTab(t);
+    setSkillId(id);
+    setRun(next);
+    setLook(opts.look ?? null);
+    recordScreen(screenOf(t, id, next, opts.look), opts);
   }
 
-  function startRun(mode: PracticeMode) {
-    setRun({ key: now(), mode });
-    setTab("practice");
+  function rememberSkill(id: string) {
+    const u = data.skills.get(id)?.unitId;
+    if (u && (data.meta.activeSkill !== id || data.meta.currentUnit !== u)) sync.updateMeta({ currentUnit: u, activeSkill: id });
   }
+
+  function selectSkill(id: string) {
+    setMobileOpen(false);
+    rememberSkill(id);
+    show(tab === "today" || tab === "readiness" ? "lesson" : tab, id);
+  }
+
+  const openTab = (t: StudyTab) => show(t, activeSkill);
+  const startRun = (mode: PracticeMode) => show("practice", activeSkill, { key: now(), mode }, { fromToday: tab === "today" });
+
+  const lookLink = activeSkill ? linkFor(tab, look) : null;
+  const openLook = (from: string, link: EarlierLink) => show("practice", activeSkill, run, { look: { from, to: linkKey(link) }, fromPractice: true });
+  const openReadinessLesson = (link: EarlierLink) => show("readiness", activeSkill, null, { look: { from: FROM_READINESS, to: linkKey(link) }, fromPractice: true });
+  const closeLook = () => (openedFromPractice() ? history.back() : show(tab, activeSkill, run, { replace: true }));
+
+  // Back / Forward, and the "Study Desk" link while already here. Moving to another page is the router's job.
+  const deskPath = routePath({ name: "study", courseId: config.id });
+  const restore = useRef<() => void>(() => undefined);
+  restore.current = () => {
+    if (location.pathname.replace(/\/+$/, "") !== deskPath) return;
+    const at = parseScreen(location.search);
+    const saved = at?.skill ?? savedSkill();
+    const id = saved && data.skills.has(saved) ? saved : activeSkill;
+    const next = at?.run?.kind === "recovery" ? recoveryRun(at.run.unitId) : null;
+    const t = !at || (at.run && !next) || !hasTab(at.tab) ? "today" : at.tab;
+    setMobileOpen(false);
+    if (isSkillOpen(config, data.access, id)) rememberSkill(id);
+    show(t, id, next, { replace: true, look: linkFor(t, at?.look) ? at!.look! : null, fromPractice: openedFromPractice() });
+  };
+  useEffect(() => onNavigation(() => restore.current()), []);
+
+  const panel = useRef<HTMLDivElement>(null);
+  useKeepPlace(panel, [tab, activeSkill, run, look]);
 
   const activeTitle = data.skills.get(activeSkill)?.title ?? "";
 
   return (
     <div class="desk-shell" data-testid="study-desk">
       <button type="button" class="mobile-curriculum-toggle no-print" aria-expanded={mobileOpen} onClick={() => setMobileOpen(!mobileOpen)}>
-        Units & Skills · {activeSkill ? `${activeSkill}: ${activeTitle}` : "Browse"} <span>{mobileOpen ? "▴" : "▾"}</span>
+        <RichText text={`Units & Skills · ${activeSkill ? `${activeSkill}: ${activeTitle}` : "Browse"}`} /> <span>{mobileOpen ? "▴" : "▾"}</span>
       </button>
       <aside class={`card desk-sidebar no-print${mobileOpen ? "" : " mobile-collapsed"}`}>
         <UnitMap
@@ -129,19 +190,19 @@ export function StudyDesk(props: StudyDeskProps) {
           onRecovery={(u) => startRun({ kind: "recovery", unitId: u })}
         />
       </aside>
-      <div class="stack-md">
+      <div ref={panel} class="stack-md">
         {callPen ? (
           <div class="card stack-sm call-pen" data-testid="call-pen">
             <div class="row-between">
               <strong>
-                Review · {callPen.skillId} {data.skills.get(callPen.skillId)?.title ?? ""}
+                Review · {callPen.skillId} <RichText text={data.skills.get(callPen.skillId)?.title} />
               </strong>
               <button
                 type="button"
                 class="btn btn-ghost btn-sm"
                 onClick={() => {
                   setCallPen(null);
-                  navigate(location.pathname, { replace: true });
+                  recordScreen(screenOf(tab, activeSkill, run, look), { replace: true });
                 }}
               >
                 Close
@@ -150,7 +211,7 @@ export function StudyDesk(props: StudyDeskProps) {
             <CallPenItem module={module} skillId={callPen.skillId} seed={callPen.seed} {...(props.mathLoader ? { mathLoader: props.mathLoader } : {})} />
           </div>
         ) : null}
-        <div class="desk-nav-tabs no-print" role="tablist" aria-label="Study Desk">
+        <div class="desk-nav-tabs no-print" role="tablist" onKeyDown={onTabListKeys} aria-label="Study Desk">
           {((hasFormulaDeck ? ["today", "lesson", "practice", "formulas"] : ["today", "lesson", "practice"]) as readonly StudyTab[]).map((t) => (
             <button key={t} type="button" role="tab" aria-selected={tab === t} class={`desk-tab${tab === t ? " active" : ""}`} onClick={() => openTab(t)}>
               {t === "today" ? "Today's Session" : t === "lesson" ? "Lesson" : t === "practice" ? "Practice" : "Formulas"}
@@ -166,6 +227,10 @@ export function StudyDesk(props: StudyDeskProps) {
             formulaEntries={formulaEntries}
             testDayCards={testDayCards}
             onTab={openTab}
+            onSkill={(id) => {
+              rememberSkill(id);
+              show("lesson", id);
+            }}
             onRun={startRun}
           />
         ) : tab === "lesson" ? (
@@ -179,6 +244,31 @@ export function StudyDesk(props: StudyDeskProps) {
             sync={sync}
             {...(props.now ? { now: props.now } : {})}
           />
+        ) : look && lookLink ? (
+          <LookBack
+            key={look.to}
+            module={module}
+            sync={sync}
+            data={data}
+            link={lookLink}
+            fromSkillId={tab === "readiness" ? null : look.from}
+            backTo={tab === "readiness" ? "your results" : run ? "Recovery Reps" : `${look.from} practice`}
+            onBack={closeLook}
+            onOwnLesson={() => show("lesson", look.from)}
+            {...(props.mathLoader ? { mathLoader: props.mathLoader } : {})}
+            {...(props.now ? { now: props.now } : {})}
+          />
+        ) : tab === "readiness" ? (
+          <ReadinessView
+            module={module}
+            sync={sync}
+            data={data}
+            onLesson={openReadinessLesson}
+            onCourse={() => (hasStarted(data.state, data.boot.recentAttempts.length) ? openTab("today") : show("lesson", config.units[0]?.skills[0]?.id ?? activeSkill))}
+            onToday={() => openTab("today")}
+            {...(props.mathLoader ? { mathLoader: props.mathLoader } : {})}
+            {...(props.now ? { now: props.now } : {})}
+          />
         ) : run ? (
           <PracticeRunner
             key={run.key}
@@ -186,11 +276,10 @@ export function StudyDesk(props: StudyDeskProps) {
             sync={sync}
             data={data}
             mode={run.mode}
-            onExit={() => openTab("today")}
-            onOpenLesson={(id) => {
-              setSkillId(id);
-              openTab("lesson");
-            }}
+            onExit={() => (openedFromToday() ? history.back() : show("today", activeSkill, null, { replace: true }))}
+            onOpenLesson={(id) => show("lesson", id)}
+            earlier={(id) => earlierLinks(module, courses, id)}
+            onLookBack={openLook}
             {...(props.mathLoader ? { mathLoader: props.mathLoader } : {})}
             {...(props.now ? { now: props.now } : {})}
           />
@@ -202,6 +291,16 @@ export function StudyDesk(props: StudyDeskProps) {
             data={data}
             mode={{ kind: "skill", skillId: activeSkill }}
             onOpenLesson={() => openTab("lesson")}
+            earlier={(id) => earlierLinks(module, courses, id)}
+            onLookBack={openLook}
+            next={{
+              onSkill: (id, t) => {
+                rememberSkill(id);
+                show(t, id);
+              },
+              onRecovery: (u) => startRun({ kind: "recovery", unitId: u }),
+              onToday: () => openTab("today")
+            }}
             {...(props.mathLoader ? { mathLoader: props.mathLoader } : {})}
             {...(props.now ? { now: props.now } : {})}
           />
@@ -213,6 +312,10 @@ export function StudyDesk(props: StudyDeskProps) {
   );
 }
 
+function screenOf(tab: StudyTab, skill: string, run: Run, look: LookRef | null = null): Screen {
+  return { tab, skill, look, run: run ? { kind: run.mode.kind === "skill" ? "review" : run.mode.kind, unitId: run.mode.kind === "recovery" ? run.mode.unitId : null } : null };
+}
+
 function TodayTab(
   props: StudyDeskProps & {
     data: CourseData;
@@ -221,6 +324,7 @@ function TodayTab(
     formulaEntries: readonly FormulaDeckEntry[];
     testDayCards: readonly TestDayCard[];
     onTab: (t: StudyTab) => void;
+    onSkill: (id: string) => void;
     onRun: (m: PracticeMode) => void;
   }
 ) {
@@ -236,8 +340,14 @@ function TodayTab(
   const gateIds = new Set(config.units.map((u) => u.gateAssessmentId ?? u.id));
   const openUnits = new Set(data.access.filter((a) => a.unlocked).map((a) => a.unitId));
   const practiceTests = config.assessments.filter(
-    (a) => (a.type === "checkin" || a.type === "mock-exam" || a.type === "final") && !gateIds.has(a.id) && !a.staffGated && (!a.unitId || openUnits.has(a.unitId))
+    (a) => (a.type === "checkin" || a.type === "mock-exam" || a.type === "final") && !gateIds.has(a.id) && (!a.staffGated || tutorTestStatus(a.id, data.boot).state === "open") && (!a.unitId || openUnits.has(a.unitId))
   );
+  const testUnitsLeft = (a: AssessmentConfig): string[] => {
+    const ea = examAccess({ module, assessmentId: a.id, requested: "standard", role: user?.role ?? "student", access: data.access, boot: data.boot, inProgress: data.state.inProgress });
+    return ea.ok ? [] : (ea.unitsLeft ?? []);
+  };
+  // A test the tutor just opened comes first, above the ones that are always there.
+  practiceTests.sort((a, b) => Number(b.staffGated) - Number(a.staffGated));
   const labels = module.watchoutLabels ?? {};
   const diag = config.diagnostic?.enabled ? config.diagnostic : null;
   const diagDone = !!diag && data.boot.recentAttempts.some((a) => a.assessmentId === diag.assessmentId);
@@ -291,7 +401,7 @@ function TodayTab(
           <ul class="stack-xs" style={{ margin: 0 }}>
             {cl.items.map((it) => (
               <li key={it.skillId}>
-                {it.skillId} {data.skills.get(it.skillId)?.title ?? ""}: {it.completedReps} / {it.requiredReps}
+                {it.skillId} <RichText text={data.skills.get(it.skillId)?.title} />: {it.completedReps} / {it.requiredReps}
               </li>
             ))}
           </ul>
@@ -305,17 +415,23 @@ function TodayTab(
 
       <div class="card stack-md">
         <h2 style={{ margin: 0 }}>Today's Session</h2>
+        {data.meta.weeklyGoal.trim() ? (
+          <p style={{ margin: 0 }} data-testid="weekly-goal">
+            <strong>Weekly goal:</strong> {data.meta.weeklyGoal}
+          </p>
+        ) : null}
         {diag && !diagDone ? (
           <div class="alert alert-info row-between">
             <div class="stack-xs">
               <strong>Start with the Placement Diagnostic</strong>
-              <span>Already know some of this course? A quick baseline check opens the units you have mastered.</span>
+              <span>Already know some of this course? A short placement test can open later units in the areas where you score well. You still take each unit's check.</span>
             </div>
             <a class="btn btn-primary btn-sm" href={examHref(config.id, diag.assessmentId)} onClick={onLinkClick}>
               Start Placement Diagnostic →
             </a>
           </div>
         ) : null}
+        <ReadinessCard module={module} sync={sync} data={data} onOpen={() => props.onTab("readiness")} {...(props.now ? { now: props.now } : {})} />
         <div class="session-steps">
           <div class="card-subtle session-step-card">
             <span class="pill pill-indigo">Step 1 · 5 min</span>
@@ -332,7 +448,7 @@ function TodayTab(
           <div class="card-subtle session-step-card">
             <span class="pill pill-teal">Step 2</span>
             <strong>Lesson: {props.activeSkill}</strong>
-            <p class="muted">{data.skills.get(props.activeSkill)?.title ?? "Pick a skill from the unit map."}</p>
+            <p class="muted"><RichText text={data.skills.get(props.activeSkill)?.title ?? "Pick a skill from the unit map."} /></p>
             <button type="button" class="btn btn-secondary btn-sm" onClick={() => props.onTab("lesson")}>
               Open Lesson
             </button>
@@ -340,7 +456,8 @@ function TodayTab(
           <div class="card-subtle session-step-card">
             <span class="pill pill-teal">Step 3</span>
             <strong>Mastery Practice</strong>
-            <p class="muted">Focused reps with a blind Mixed Review check every {config.spiral.practiceInterleaveEvery}th rep.</p>
+            {props.activeSkill ? <SkillProgressLine data={data} skillId={props.activeSkill} now={now()} /> : null}
+            <p class="muted">Focused reps with a blind Mixed Review check every {config.spiral.practiceInterleaveEvery}{["th", "st", "nd", "rd"][config.spiral.practiceInterleaveEvery] ?? "th"} rep.</p>
             <button type="button" class="btn btn-primary btn-sm" onClick={() => props.onTab("practice")}>
               Start Practice
             </button>
@@ -368,8 +485,12 @@ function TodayTab(
         </div>
       </div>
 
+      {module.studyPlan ? (
+        <StudyPlanCard module={module} data={data} sync={sync} role={user?.role ?? "student"} placementDone={!diag || diagDone} now={now} onSkill={props.onSkill} />
+      ) : null}
+
       {config.features?.attemptPlan || config.features?.calcPreferences?.length || config.features?.testModes?.length || config.features?.timerOffOption ? (
-        <StudyPreferencesCard config={config} data={data} sync={sync} activeCalc={activeCalc} activeMode={activeMode} now={now} />
+        <StudyPreferencesCard key={planTarget(config, data)} config={config} data={data} sync={sync} activeCalc={activeCalc} activeMode={activeMode} now={now} />
       ) : null}
 
       {orderedTestDay.length > 0 ? (
@@ -398,11 +519,16 @@ function TodayTab(
           {practiceTests.map((a) => (
             <div key={a.id} class="row-between">
               <span>
-                {a.title} · {servedCount(a)} questions{a.timeLimitMinutes ? ` · ${a.timeLimitMinutes} min` : ""}
+                {a.title} · {servedCount(a)} questions{a.timeLimitMinutes ? ` · ${timeText(a.timeLimitMinutes, data.boot.accommodations.timeMultiplier)}` : ""}
+                {a.staffGated ? " · Opened by your tutor, one attempt" : ""}
               </span>
-              <a class="btn btn-ghost btn-sm" href={examHref(config.id, a.id)} onClick={onLinkClick}>
-                Start
-              </a>
+              {testUnitsLeft(a).length > 0 ? (
+                <span class="muted">🔒 Opens after you pass {unitList(testUnitsLeft(a))}</span>
+              ) : (
+                <a class="btn btn-ghost btn-sm" href={examHref(config.id, a.id)} onClick={onLinkClick}>
+                  Start
+                </a>
+              )}
             </div>
           ))}
         </div>
@@ -441,6 +567,9 @@ function TodayTab(
   );
 }
 
+/** The formula's plan lands on the target only on average, so the saved plan works on this many more. */
+const ATTEMPT_CUSHION = 3;
+
 function computeAttemptPlan(config: CourseConfig, targetScale: number, accuracy: number) {
   const sc = config.scoring;
   const n = sc?.questionsScored ?? 41;
@@ -458,11 +587,12 @@ function computeAttemptPlan(config: CourseConfig, targetScale: number, accuracy:
   }
   if (!(accuracy > g)) {
     const attempt = Math.min(10, n);
-    return { targetRaw, attempt, guess: n - attempt, secondsEach: Math.floor((minutes * 60) / ((attempt * total) / n)), buildFirst: true };
+    return { targetRaw, attempt, guess: n - attempt, secondsEach: Math.floor((minutes * 60) / ((attempt * total) / n)), buildFirst: true, cushion: 0 };
   }
-  const attempt = Math.min(n, Math.max(0, Math.ceil((targetRaw - g * n) / (accuracy - g) - 1e-9)));
+  const least = Math.min(n, Math.max(0, Math.ceil((targetRaw - g * n) / (accuracy - g) - 1e-9)));
+  const attempt = Math.min(n, least + ATTEMPT_CUSHION);
   const secondsEach = attempt > 0 ? Math.floor((minutes * 60) / ((attempt * total) / n)) : 0;
-  return { targetRaw, attempt, guess: n - attempt, secondsEach, buildFirst: false };
+  return { targetRaw, attempt, guess: n - attempt, secondsEach, buildFirst: false, cushion: attempt - least };
 }
 
 function StudyPreferencesCard(props: {
@@ -476,7 +606,7 @@ function StudyPreferencesCard(props: {
   const { config, data, sync } = props;
   const prefs = data.state.preferences;
   const savedPlan = data.state.attemptPlan;
-  const [targetScale, setTargetScale] = useState(savedPlan?.targetScale ?? config.targetScore?.default ?? 24);
+  const [targetScale, setTargetScale] = useState(planTarget(config, data) ?? 24);
   const [accPct, setAccPct] = useState(Math.round((savedPlan?.accuracy ?? 0.8) * 100));
   const plan = computeAttemptPlan(config, targetScale, accPct / 100);
 
@@ -576,7 +706,8 @@ function StudyPreferencesCard(props: {
             <button
               type="button"
               class="btn btn-secondary btn-sm"
-              onClick={() =>
+              onClick={() => {
+                sync.setGoals({ targetScore: targetScale });
                 sync.update((s) => {
                   s.attemptPlan = {
                     targetScale,
@@ -586,8 +717,9 @@ function StudyPreferencesCard(props: {
                     guess: plan.guess,
                     updatedAt: props.now()
                   };
-                })
-              }
+                });
+                void sync.syncNow();
+              }}
             >
               Save Attempt Plan
             </button>
@@ -595,7 +727,7 @@ function StudyPreferencesCard(props: {
           <span class="muted" style={{ fontSize: "0.9rem" }}>
             {plan.buildFirst
               ? `Raw needed: ${plan.targetRaw}. Build accuracy first — answer ${plan.attempt} easy questions and guess ${plan.guess}.`
-              : `Raw needed: ${plan.targetRaw} · Attempt ${plan.attempt}, guess ${plan.guess} (~${plan.secondsEach}s per attempted question).`}
+              : `Raw needed: ${plan.targetRaw} · Attempt ${plan.attempt}, guess ${plan.guess} (~${plan.secondsEach}s per attempted question).${plan.cushion > 0 ? ` This includes a cushion of ${plan.cushion}.` : ""}`}
             {savedPlan ? ` (Saved: target ${savedPlan.targetScale}, attempt ${savedPlan.attempt} / guess ${savedPlan.guess})` : ""}
           </span>
         </div>
@@ -633,7 +765,7 @@ function LessonTab(props: StudyDeskProps & { data: CourseData; skillId: string; 
     return (
       <div class="card stack-sm">
         <h2 style={{ margin: 0 }}>
-          {info.s.id}: {info.s.title}
+          {info.s.id}: <RichText text={info.s.title} />
         </h2>
         <p class="muted">There is no written lesson for this skill yet. Practice builds it step by step.</p>
         <div>
@@ -654,21 +786,7 @@ function LessonTab(props: StudyDeskProps & { data: CourseData; skillId: string; 
         {...(props.data.state.preferences.calcPreference ? { calcPreference: props.data.state.preferences.calcPreference } : {})}
         {...(module.microlabs ? { loadMicroLabs: (u: string) => module.microlabs!(u) } : {})}
         {...(props.mathLoader ? { mathLoader: props.mathLoader } : {})}
-        onRep={(o) => {
-          if (o.result.status === "invalid" || o.result.status === "needs_format") return;
-          let delta: ReturnType<typeof applyRep>["conceptDelta"] = null;
-          sync.update((s) => {
-            const r = applyRep(s, module.config, { skillId: o.problem.skillId, status: o.result.status, assisted: o.assisted, context: "lesson_check", now: now(), misconceptionTag: o.result.misconceptionTag ?? null });
-            delta = r.conceptDelta;
-            return r.state;
-          });
-          if (delta) sync.recordConceptDelta(delta);
-        }}
-        onComplete={() => {
-          const already = !!sync.state().skills[props.skillId]?.lessonDone;
-          sync.update((s) => markLessonDone(s, props.skillId, now()));
-          if (!already) sync.enqueueEvent({ eventType: "Lesson", device: "Desktop", subSkill: props.skillId, reps: 1 });
-        }}
+        {...lessonRecorder(module.config, sync, props.skillId, now)}
         onPractice={props.onPractice}
       />
     </div>
@@ -704,6 +822,9 @@ function CallPenItem(props: { module: CourseModule; skillId: string; seed: numbe
   if (!problem) return <div class="alert alert-warn">This problem could not be rebuilt.</div>;
   return <ReviewItem problem={problem} {...(props.mathLoader ? { mathLoader: props.mathLoader } : {})} />;
 }
+
+/** The minutes this student gets, with any extra time a tutor approved. */
+const timeText = (minutes: number, timeMult: number): string => (timeMult === 1 ? `${minutes} min` : `${minutes * timeMult} min with your ${timeMult}× time`);
 
 /** Questions a student actually sees: adaptive alternatives share a title (Module 2 easy / hard), so count one. */
 export function servedCount(a: CourseModule["config"]["assessments"][number]): number {

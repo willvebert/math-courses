@@ -16,11 +16,17 @@ import { useHintGate } from "../../lessons/hints.ts";
 import { WordScaffoldView } from "../../lessons/widgets.tsx";
 import { applyRep, localDayKey, topMisconception, unlockedCandidates } from "../../learn/progress.ts";
 import { generateDistinct, practicePick } from "../../learn/queue.ts";
+import { linkKey, linkName, type EarlierLink } from "../../learn/earlier.ts";
 import type { CourseSync } from "../../sync/client.ts";
 import { resolveTools } from "../../tools/resolve.ts";
 import { ToolBar } from "../../tools/Tools.tsx";
 import type { CourseData } from "../course-data.ts";
 import { ItemActions } from "./ItemActions.tsx";
+import { NextStepButton, SkillProgressLine, type NextHandlers } from "./SkillProgress.tsx";
+import { RichText } from "../../render/RichMath.tsx";
+import { useKeepPlace } from "../../a11y/focus.ts";
+import { Shortcuts } from "../../a11y/Shortcuts.tsx";
+import { useServices } from "../services.tsx";
 
 export type PracticeMode =
   | { kind: "skill"; skillId: string }
@@ -35,6 +41,11 @@ export interface PracticeRunnerProps {
   mode: PracticeMode;
   onExit?: () => void;
   onOpenLesson?: (skillId: string) => void;
+  /** Earlier skills to offer after three misses in a row, most useful first; `onLookBack` opens one. */
+  earlier?: (skillId: string) => readonly EarlierLink[];
+  onLookBack?: (fromSkillId: string, link: EarlierLink) => void;
+  /** Where the "what's next" button leads once a practiced skill is done for today. */
+  next?: NextHandlers;
   mathLoader?: () => Promise<boolean>;
   now?: () => number;
 }
@@ -87,9 +98,18 @@ export function PracticeRunner(props: PracticeRunnerProps) {
   const [counted, setCounted] = useState(false);
   const [hintsShown, setHintsShown] = useState(0);
   const [solution, setSolution] = useState(false);
+  /** Opened a word-problem step that shows the equation, before the first answer. */
+  const [equationSeen, setEquationSeen] = useState(false);
   const [eliminated, setEliminated] = useState<Set<string>>(new Set());
   const [showRefresher, setShowRefresher] = useState(false);
+  /** Set on the answer that makes the practiced skill Proficient Today, until the student moves on. */
+  const [justDone, setJustDone] = useState(false);
   const gate = useHintGate(slot?.problem.id + ":" + n);
+  const root = useRef<HTMLDivElement>(null);
+  const { store } = useServices();
+  useKeepPlace(root, [n, slot, finished], [".item"]);
+  useKeepPlace(root, [result, solution, justDone], ['[data-key="next"]', ".btn-primary"]);
+  useKeepPlace(root, [hintsShown], ['[data-hint="new"]', '[data-key="check"]']);
 
   const queue = mode.kind === "warmup" || mode.kind === "review" ? mode.queue : null;
   const queueContext: RepContext = mode.kind === "warmup" ? "warmup" : "mixed_review";
@@ -132,8 +152,10 @@ export function PracticeRunner(props: PracticeRunnerProps) {
     setCounted(false);
     setHintsShown(0);
     setSolution(false);
+    setEquationSeen(false);
     setEliminated(new Set());
     setShowRefresher(false);
+    setJustDone(false);
     setLoadError(false);
     counters.current.itemStartedAt = now();
     setElapsedSec(0);
@@ -181,7 +203,7 @@ export function PracticeRunner(props: PracticeRunnerProps) {
 
   if (finished) {
     return (
-      <div class="card stack-md" data-testid="practice-done">
+      <div ref={root} class="card stack-md" data-testid="practice-done">
         <h2>{mode.kind === "warmup" ? "Daily Warm-Up Complete!" : mode.kind === "recovery" ? "Recovery Checklist Complete!" : "Mixed Review Complete!"}</h2>
         <p class="muted">
           {mode.kind === "recovery"
@@ -222,8 +244,9 @@ export function PracticeRunner(props: PracticeRunnerProps) {
   const lockedCold = counted && isCold(slot.context);
   const locked = correct || solution || lockedCold;
   const blind = slot.isSpiral && config.spiral.blindBadge && !counted && !solution;
-  const assistedNow = hintsShown >= 2 || solution;
+  const assistedNow = hintsShown >= 2 || solution || equationSeen;
   const tools = resolveTools({ problem: p, config });
+  const lookBack = showRefresher && props.onLookBack ? (props.earlier?.(p.skillId) ?? []) : [];
 
   function submit(guessing: boolean) {
     if (locked) return;
@@ -264,6 +287,7 @@ export function PracticeRunner(props: PracticeRunnerProps) {
       setShowRefresher(true);
       counters.current.misses = 0;
     }
+    if (mode.kind === "skill" && p.skillId === mode.skillId && applied?.outcome.becameProficient) setJustDone(true);
     counters.current.sinceEvent += 1;
     const milestone = !!applied && (applied.outcome.becameProficient || applied.outcome.becameVerified);
     if (!queue && (counters.current.sinceEvent >= EVENT_EVERY || milestone)) {
@@ -287,7 +311,8 @@ export function PracticeRunner(props: PracticeRunnerProps) {
   const recoveryCl = mode.kind === "recovery" ? sync.state().recovery[mode.unitId] : null;
 
   return (
-    <div class="card stack-md" data-testid="practice-runner" data-mode={mode.kind}>
+    <div ref={root} class="card stack-md" data-testid="practice-runner" data-mode={mode.kind}>
+      <h2 class="sr-only">Practice</h2>
       <div class="row-between">
         <div class="row-wrap">
           {blind ? (
@@ -296,7 +321,7 @@ export function PracticeRunner(props: PracticeRunnerProps) {
             </span>
           ) : (
             <span class="pill pill-teal" data-testid="skill-badge">
-              {p.skillId} · {info?.title ?? ""}
+              {p.skillId} · <RichText text={info?.title} />
             </span>
           )}
           {slot.isSpiral && !blind && slot.context === "spiral" ? <span class="pill pill-indigo">Spiral Review</span> : null}
@@ -331,10 +356,19 @@ export function PracticeRunner(props: PracticeRunnerProps) {
         <ToolBar resolved={tools} />
       </div>
 
+      {mode.kind === "skill" && !justDone ? (
+        <div class="card-subtle row-between">
+          <SkillProgressLine data={props.data} skillId={mode.skillId} now={now()} showRule wordProblem={!!p.wordScaffold} />
+          {props.next && (props.data.state.skills[mode.skillId]?.stage ?? 0) >= 2 ? (
+            <NextStepButton config={config} data={props.data} skillId={mode.skillId} handlers={props.next} />
+          ) : null}
+        </div>
+      ) : null}
+
       {p.wordScaffold ? (
-        <details class="word-breakdown">
+        <details key={p.id} class="word-breakdown">
           <summary>Break Down This Word Problem</summary>
-          <WordScaffoldView scaffold={p.wordScaffold} />
+          <WordScaffoldView scaffold={p.wordScaffold} warn={!counted && !solution} onEquationStep={() => !counted && setEquationSeen(true)} />
         </details>
       ) : null}
 
@@ -366,18 +400,32 @@ export function PracticeRunner(props: PracticeRunnerProps) {
       ) : null}
       {counted && slot.isSpiral ? (
         <p class="muted" style={{ margin: 0 }} data-testid="spiral-source">
-          Source skill: {p.skillId} · {info?.title ?? ""}
+          Source skill: {p.skillId} · <RichText text={info?.title} />
         </p>
       ) : null}
 
       <HintList hints={p.hints} shown={hintsShown} />
       {solution ? <SolutionPanel problem={p} /> : null}
       {showRefresher ? (
-        <div class="alert alert-info stack-xs" role="status">
-          <span>Three misses in a row. A quick look back at the lesson usually helps.</span>
+        <div class="alert alert-info stack-xs" role="status" data-testid="look-back-offer">
+          <span>
+            {lookBack.length > 0
+              ? "Three misses in a row. This skill builds on an earlier one. A quick look back may help, and then you can pick up here again."
+              : "Three misses in a row. A quick look back at the lesson usually helps."}
+          </span>
+          {lookBack.map((l, i) => (
+            <div key={linkKey(l)}>
+              <button type="button" class={`btn btn-sm ${i === 0 ? "btn-primary" : "btn-secondary"}`} style={{ whiteSpace: "normal", textAlign: "left" }} onClick={() => props.onLookBack?.(p.skillId, l)}>
+                <span>
+                  {i === 0 ? "Look back at " : "Or "}
+                  {linkName(l)}: <RichText text={l.title} />
+                </span>
+              </button>
+            </div>
+          ))}
           {props.onOpenLesson ? (
             <div>
-              <button type="button" class="btn btn-secondary btn-sm" onClick={() => props.onOpenLesson?.(p.skillId)}>
+              <button type="button" class={`btn btn-sm ${lookBack.length > 0 ? "btn-ghost" : "btn-secondary"}`} onClick={() => props.onOpenLesson?.(p.skillId)}>
                 Review the {p.skillId} lesson
               </button>
             </div>
@@ -385,14 +433,27 @@ export function PracticeRunner(props: PracticeRunnerProps) {
         </div>
       ) : null}
 
+      {mode.kind === "skill" && justDone ? (
+        <div class="alert alert-info stack-sm" role="status" data-testid="skill-done">
+          <strong>{mode.skillId} is done for today!</strong>
+          <SkillProgressLine data={props.data} skillId={mode.skillId} now={now()} />
+          <div class="row-wrap">
+            {props.next ? <NextStepButton config={config} data={props.data} skillId={mode.skillId} handlers={props.next} primary /> : null}
+            <button type="button" class="btn btn-ghost" onClick={() => load(n + 1)}>
+              Keep Practicing
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       <div class="row-wrap">
-        {locked ? (
-          <button type="button" class="btn btn-primary" onClick={() => (solution && !counted ? load(n, { ...slot, problem: module.engine.generateTwin(p) }) : load(n + 1))}>
+        {justDone ? null : locked ? (
+          <button type="button" class="btn btn-primary" data-key="next" onClick={() => (solution && !counted ? load(n, { ...slot, problem: module.engine.generateTwin(p) }) : load(n + 1))}>
             {solution && !counted ? "Try a fresh twin →" : "Next Problem →"}
           </button>
         ) : (
           <>
-            <button type="button" class="btn btn-primary" disabled={!renderer.autoGraded} onClick={() => submit(false)}>
+            <button type="button" class="btn btn-primary" data-key="check" disabled={!renderer.autoGraded} onClick={() => submit(false)}>
               Check Answer
             </button>
             {!counted ? (
@@ -418,6 +479,7 @@ export function PracticeRunner(props: PracticeRunnerProps) {
         studentInput={value}
         expectedAnswer={counted || solution ? p.answer.canonical : ""}
       />
+      <Shortcuts root={root} store={store} hints />
     </div>
   );
 }

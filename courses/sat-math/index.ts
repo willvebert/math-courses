@@ -5,7 +5,9 @@
  */
 import { defineCourse, type CourseModule, type Lesson, type MicroLab } from "@vdm/contracts";
 import { config } from "./config.ts";
+import { SAT_EARLIER_SKILLS } from "./curriculum.ts";
 import { engine, scorer } from "./engine.ts";
+import { SAT_STUDY_PLAN } from "./plan.ts";
 import { visuals } from "./visuals.ts";
 import { WATCHOUT_LABELS } from "./watchouts.ts";
 
@@ -40,6 +42,8 @@ const course: CourseModule = defineCourse({
   engine,
   scorer,
   watchoutLabels: WATCHOUT_LABELS,
+  earlierSkills: SAT_EARLIER_SKILLS,
+  studyPlan: SAT_STUDY_PLAN,
   visuals,
   microlabs: (unitId) => (LAB_CHUNKS[unitId] ? LAB_CHUNKS[unitId]!() : Promise.resolve([])),
   tools: {

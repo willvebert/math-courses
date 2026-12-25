@@ -54,25 +54,26 @@ export const u5m1 = defineLab<AngleState>({
             <g>
               <line x1={60} y1={105} x2={360} y2={105} stroke={TONE.axis} stroke-width={2.5} />
               <line x1={60} y1={215} x2={360} y2={215} stroke={TONE.axis} stroke-width={2.5} />
-              <line x1={150} y1={55} x2={270} y2={265} stroke={TONE.primary} stroke-width={2.5} />
-              <Txt x={162} y={96} size={12} weight={700} tone={TONE.primary}>∥</Txt>
-              <Txt x={162} y={206} size={12} weight={700} tone={TONE.primary}>∥</Txt>
-              <Txt x={218} y={132} size={14} weight={700} tone={TONE.primary}>{`${p.givenDeg}°`}</Txt>
-              <Txt x={p.kind === "supp" ? 274 : 210} y={202} size={14} weight={700} tone={TONE.secondary}>{`? = ${s.guess}°`}</Txt>
+              {/* Drawn at the true angle: 115° opens to the right of the top crossing, 55° to the left of it. */}
+              <line x1={p.kind === "supp" ? 260 : 282} y1={55} x2={p.kind === "supp" ? 162 : 135} y2={265} stroke={TONE.primary} stroke-width={2.5} />
+              <path d="M84 98 l9 7 l-9 7" fill="none" stroke={TONE.primary} stroke-width={2.5} />
+              <path d="M84 208 l9 7 l-9 7" fill="none" stroke={TONE.primary} stroke-width={2.5} />
+              <Txt x={p.kind === "supp" ? 264 : 192} y={130} size={14} weight={700} tone={TONE.primary}>{`${p.givenDeg}°`}</Txt>
+              <Txt x={p.kind === "supp" ? 238 : 226} y={204} size={14} weight={700} tone={TONE.secondary}>{`? = ${s.guess}°`}</Txt>
             </g>
           ) : (
             <g>
-              <polygon points="90,220 280,220 190,85" fill="none" stroke={TONE.axis} stroke-width={2.5} />
-              <line x1={280} y1={220} x2={370} y2={220} stroke={TONE.primary} stroke-width={2.5} stroke-dasharray="6,4" />
-              <Txt x={190} y={118} size={13} weight={700} tone={TONE.primary}>40°</Txt>
-              <Txt x={126} y={210} size={13} weight={700} tone={TONE.primary}>65°</Txt>
-              <Txt x={312} y={206} size={14} weight={700} tone={TONE.secondary}>{`ext = ${s.guess}°`}</Txt>
+              <polygon points="70,220 270,220 233,83" fill="none" stroke={TONE.axis} stroke-width={2.5} />
+              <line x1={270} y1={220} x2={390} y2={220} stroke={TONE.primary} stroke-width={2.5} stroke-dasharray="6,4" />
+              <Txt x={215} y={130} size={13} weight={700} tone={TONE.primary}>65°</Txt>
+              <Txt x={124} y={212} size={13} weight={700} tone={TONE.primary}>40°</Txt>
+              <Txt x={330} y={206} size={14} weight={700} tone={TONE.secondary}>{`ext = ${s.guess}°`}</Txt>
             </g>
           )}
           <Txt x={528} y={96} size={13} weight={700}>Your angle:</Txt>
           <Txt x={528} y={132} size={24} weight={700} tone={ok ? TONE.primary : s.checked ? TONE.error : "var(--text-primary)"}>{`${s.guess}°`}</Txt>
-          <Txt x={528} y={176} size={12} tone="var(--text-muted)">Figures are not to scale.</Txt>
-          <Txt x={528} y={212} size={12} weight={700} tone={ok ? TONE.primary : s.checked ? TONE.error : "var(--text-muted)"}>
+          <Txt x={528} y={162} size={12} tone="var(--text-muted)">Figures are not to scale.</Txt>
+          <Txt x={528} y={222} size={12} weight={700} tone={ok ? TONE.primary : s.checked ? TONE.error : "var(--text-muted)"}>
             {s.checked ? (ok ? `✓ ${p.ruleText}` : "✗ Check equal vs. supplementary") : "Dial the angle, then press Check"}
           </Txt>
         </g>

@@ -14,7 +14,7 @@ import {
   type VisualSpec,
   type WordScaffold
 } from "@vdm/contracts";
-import { createRng, deriveSeed, type Rng } from "@vdm/math-kernel";
+import { createRng, deriveSeed, hideAnswerInFaded, type Rng } from "@vdm/math-kernel";
 import { ALG1_SKILL_BY_ID } from "../curriculum.ts";
 
 export interface StepSpec {
@@ -80,6 +80,36 @@ export function fracCanon(n: number, d: number): string {
 export function fmtSigned(n: number, first = false): string {
   if (first) return String(n);
   return n >= 0 ? `+ ${n}` : `- ${Math.abs(n)}`;
+}
+
+/** Signed constant with a leading space, or nothing when it is zero: ` + 3`, ` - 3`, ``. */
+export function fmtTail(n: number): string {
+  return n === 0 ? "" : ` ${fmtSigned(n)}`;
+}
+
+/** `x + 3`, `x - 3`, or just `x` when the shift is zero. */
+export function fmtShift(v: string, n: number): string {
+  return `${v}${fmtTail(n)}`;
+}
+
+/** Wraps only negative numbers, for use after a minus or plus sign: `7 - 9`, `7 - (-9)`. */
+export function paren(n: number): string {
+  return n < 0 ? `(${n})` : String(n);
+}
+
+/** Leading coefficient in front of a group, with 1 and -1 left unwritten. */
+export function fmtLead(c: number): string {
+  return c === 1 ? "" : c === -1 ? "-" : String(c);
+}
+
+/** Coefficient times a substituted value: `3(-2)`, `-(5)`, and just `5` when the coefficient is 1. */
+export function fmtSubstituted(c: number, value: number): string {
+  return c === 1 ? String(value) : `${fmtLead(c)}(${value})`;
+}
+
+/** `Add 3` or `Subtract 3`, so students never see "Add -3". */
+export function addPhrase(n: number): string {
+  return n < 0 ? `Subtract ${-n}` : `Add ${n}`;
 }
 
 export function fmtCoeffVar(c: number, v: string, first = false): string {
@@ -166,6 +196,33 @@ export function fmtRadicalCanon(out: number, inside: number): string {
   if (out === 1) return `sqrt(${inside})`;
   if (out === -1) return `-sqrt(${inside})`;
   return `${out}*sqrt(${inside})`;
+}
+
+// ---------- Worked-solution helpers: each one shows the arithmetic with the question's own numbers. ----------
+
+/** Undoes a constant that is added to one side: `+ 3` needs "Subtract 3 from both sides." */
+export function undoPhrase(n: number): string {
+  return n > 0 ? `Subtract ${n} from both sides.` : `Add ${-n} to both sides.`;
+}
+
+/** Wraps a printed number in parentheses when it starts with a minus sign: `\left(-\frac{1}{2}\right)`. */
+export function wrapNeg(latex: string): string {
+  return latex.startsWith("-") ? `\\left(${latex}\\right)` : latex;
+}
+
+/** A division and its simplest form: `\frac{6}{4} = \frac{3}{2}`, with nothing repeated. */
+export function fracWork(n: number, d: number): string {
+  const raw = `\\frac{${n}}{${d}}`;
+  const reduced = fracLatex(n, d);
+  return d === 1 || raw === reduced ? reduced : `${raw} = ${reduced}`;
+}
+
+/** Solves `k·v + b = rhs` one move at a time. */
+export function solveLinear(v: string, k: number, b: number, rhs: number): StepSpec[] {
+  const steps: StepSpec[] = [];
+  if (b !== 0) steps.push({ latex: `${fmtCoeffVar(k, v, true)} = ${rhs} ${fmtSigned(-b)} = ${rhs - b}`, annotation: undoPhrase(b) });
+  if (k !== 1) steps.push({ latex: `${v} = ${fracWork(rhs - b, k)}`, annotation: `Divide both sides by ${k}.` });
+  return steps;
 }
 
 export interface ChoiceCandidate {
@@ -257,7 +314,7 @@ export function finalizeProblem(skillId: string, seed: number, surface: Surface,
   const latex = choices ? (correctChoice?.latex ?? draft.answerLatex) : draft.answerLatex;
 
   const allowedTools = resolveAllowedTools(skillId, surface, draft.studyTools);
-  const fadedSteps = !choices && skill.hasFadedSteps && surface === "study" ? buildFaded(draft.steps) : null;
+  const fadedSteps = !choices && skill.hasFadedSteps && surface === "study" ? hideAnswerInFaded(buildFaded(draft.steps), [draft.answerLatex ?? "", draft.canonical]) : null;
 
   return ProblemObjectSchema.parse({
     id: `${skillId}:${seed}`,

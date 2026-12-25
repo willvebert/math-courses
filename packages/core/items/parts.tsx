@@ -59,7 +59,7 @@ export function Feedback(props: { result: GradeResult | null | undefined }) {
   const r = props.result;
   if (!r) return null;
   return (
-    <div class={`alert ${STATUS_CLASS[r.status]}`} role="status" data-status={r.status}>
+    <div class={`alert ${STATUS_CLASS[r.status]}`} data-status={r.status}>
       <RichText text={r.feedback || (r.status === "correct" ? "Correct!" : "Not quite.")} />
       {r.counterexample ? (
         <div class="muted">

@@ -1,5 +1,6 @@
 /** Algebra 1 Unit 3 canonical v2 lessons (U3.S1–U3.S6). */
 import type { Lesson } from "@vdm/contracts";
+import { PICTURES } from "./pictures.ts";
 
 const r = String.raw;
 
@@ -13,7 +14,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
     whyItMatters:
       "Function notation $f(x)$ is the universal language of Algebra 1, Algebra 2, Precalculus, Calculus, and computer science. Clearly separating the input inside the parentheses from the output value prevents the single most common error in function problems.",
     intuition:
-      "A function is a predictable machine: every valid input $x$ produces exactly ONE output $f(x)$ (visually, no vertical line hits its graph twice). Read $f(x)$ as 'f of x', NEVER as '$f$ times $x$'. That unlocks two opposite questions: $f(-3)$ hands you the input $x = -3$ and asks you to plug it in (with parentheses around negative inputs!), whereas $f(x) = -3$ hands you the OUTPUT and asks you to set the formula equal to $-3$ and solve backwards for $x$.",
+      "A function is a predictable machine: every valid input $x$ produces exactly ONE output $f(x)$ (visually, no vertical line hits its graph twice). Read $f(x)$ as 'f of x', NEVER as '$f$ times $x$'. That unlocks two opposite questions: $f(-3)$ hands you the input $x = -3$ and asks you to plug it in (with parentheses around negative inputs), whereas $f(x) = -3$ hands you the OUTPUT and asks you to set the formula equal to $-3$ and solve backwards for $x$.",
     keyRule: {
       label: "Evaluate vs. Solve Backwards",
       latex: r`f(a) \to \text{plug in } x = a \qquad \text{vs.} \qquad f(x) = a \to \text{solve formula} = a \text{ for } x`,
@@ -61,23 +62,25 @@ export const U3_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Bare Negative Square",
-      prompt: "Find the mistake when evaluating $f(-3)$ for $f(x) = x^2 + 2x$:",
+      title: "Spot the First Mistake",
+      prompt: "Find $f(-3)$. Find the first line that contains a mistake.",
+      promptLatex: r`f(x) = x^2 + 2x`,
       lines: [
         { latex: r`f(-3) = -3^2 + 2(-3)` },
-        { latex: r`f(-3) = -9 - 6 = -15` }
+        { latex: r`= -9 - 6` },
+        { latex: r`= -15` }
       ],
       errorLineIndex: 0,
       reasons: [
-        { label: "Squaring the negative input requires parentheses: $(-3)^2 = +9$, not $-9$.", correct: true },
-        { label: "$2(-3)$ equals $+6$.", correct: false },
-        { label: "You should solve $x^2 + 2x = -3$ instead.", correct: false }
+        { label: "The input needs parentheses: $(-3)^2$ is $9$, not $-9$.", correct: true },
+        { label: "$-3$ is the output, so $x^2 + 2x = -3$ should be solved.", correct: false },
+        { label: "The $2$ should multiply $x^2$ as well as the $-3$.", correct: false }
       ],
-      counterexample: "$(-3) \\cdot (-3) = +9$, so $9 - 6 = 3$.",
-      fixedLatex: r`f(-3) = (-3)^2 + 2(-3) = 9 - 6 = 3`
+      counterexample: "$(-3)^2$ means $(-3)(-3) = 9$, so $f(-3) = 9 - 6 = 3$.",
+      fixedLatex: r`\begin{gathered}f(-3) = (-3)^2 + 2(-3) \\ = 9 - 6 = 3\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U3.S1"]!,
     hasWordScaffold: false,
     refresherId: "REF.INT_FRAC"
   },
@@ -89,9 +92,9 @@ export const U3_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U1.S7", "U3.S1"],
     whyItMatters:
-      "Every graph and real-world model only operates over a valid window of inputs and produces a specific band of outputs. Reading domain and range in interval notation cleanly prepares you for piecewise, exponential, quadratic, and radical functions throughout high school math.",
+      "Every graph and real-world model works only for certain inputs and produces only certain outputs. In this lesson you will read the domain and range and write them in interval notation. You will use both again with piecewise, exponential, quadratic and radical functions.",
     intuition:
-      "Imagine shining a bright spotlight straight down onto the $x$-axis: the shadow cast by the graph from leftmost point to rightmost point is the DOMAIN. Now shine the spotlight horizontally onto the $y$-axis: the shadow from lowest point to highest point is the RANGE. Always write intervals from SMALLEST to LARGEST. Use square brackets `[` or `]` when a solid dot is included, and round parentheses `(` or `)` for open circles or $\\pm\\infty$ (since infinity is never a reachable number).",
+      "Imagine a light shining straight down onto the $x$-axis. The shadow of the graph, from its leftmost point to its rightmost point, is the **domain**. Now shine the light sideways onto the $y$-axis. The shadow from the lowest point to the highest point is the **range**. If the graph has a gap, the shadow can have one too.\n\nAlways write an interval from smallest to largest. Use a square bracket `[` or `]` when a solid dot is included. Use a parenthesis `(` or `)` for an open circle or $\\pm\\infty$, since infinity is not a number the graph can reach.",
     keyRule: {
       label: "Shadow Rule + Bracket Rule",
       latex: r`\text{Domain} = [\text{left}, \text{right}] \;(x), \qquad \text{Range} = [\text{bottom}, \text{top}] \;(y)`,
@@ -134,23 +137,24 @@ export const U3_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Axis Swap",
-      prompt: "A segment connects solid $(-2, 5)$ to open $(3, -1)$. A student wrote the range as $[-2, 3)$:",
+      title: "Spot the First Mistake",
+      prompt: "A segment starts at $(-2, 5)$ with a closed dot and ends at $(3, -1)$ with an open dot. Write its range. Find the first line that contains a mistake.",
       lines: [
-        { latex: r`\text{Endpoints: } (-2, 5) \text{ closed and } (3, -1) \text{ open}` },
+        { text: "A closed dot gets a square bracket, and an open dot gets a parenthesis." },
+        { text: "The values go from $-2$ to $3$." },
         { latex: r`\text{Range} = [-2, 3)` }
       ],
       errorLineIndex: 1,
       reasons: [
-        { label: "$[-2, 3)$ is the DOMAIN ($x$-values); the RANGE uses $y$-values from lowest to highest: $(-1, 5]$.", correct: true },
-        { label: "Both endpoints should be closed brackets.", correct: false },
-        { label: "The range should be written $[5, -1)$.", correct: false }
+        { label: "$-2$ and $3$ are $x$-values. The range uses $y$-values.", correct: true },
+        { label: "Both dots are included, so the range is $[-2, 3]$.", correct: false },
+        { label: "The larger value should come first, so they go from $3$ to $-2$.", correct: false }
       ],
-      counterexample: "The lowest $y$-value is $-1$ (open) and the highest $y$-value is $5$ (closed).",
+      counterexample: "The point $(-2, 5)$ is on the segment, but its $y$-value, $5$, is not in $[-2, 3)$.",
       fixedLatex: r`\text{Range} = (-1, 5]`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U3.S2"]!,
     hasWordScaffold: false,
     refresherId: "REF.INT_FRAC"
   },
@@ -162,9 +166,9 @@ export const U3_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 11,
     prereqs: ["U3.S2"],
     whyItMatters:
-      "Graphs summarize complex behavior at a glance: where a quantity peaks, where it turns downward, where it crosses zero, and how it behaves in the long run. Reading these key features accurately is essential for quadratic optimization, exponential trends, and AP Calculus.",
+      "A graph shows where a quantity peaks, where it starts to fall, where it equals zero, and what happens to it in the long run. You will read these key features again when you study quadratics and exponential functions, and later in AP Calculus.",
     intuition:
-      "Always read a graph from LEFT to RIGHT, like reading a sentence. Where the curve climbs uphill as $x$ increases, the function is INCREASING; where it falls downhill, it is DECREASING. Here is the #1 rule that separates Algebra 1 masters from beginners: even though you LOOK at $y$ to decide whether the graph is rising or falling, you ALWAYS report the interval using $x$-values! Similarly, a function is positive ($f(x) > 0$) wherever the curve lies above the $x$-axis.",
+      "Read a graph from left to right, as you read a sentence. Where the curve climbs as $x$ increases, the function is **increasing**. Where it falls, the function is **decreasing**.\n\nYou look at $y$ to decide whether the graph is rising or falling, but you always report the interval using $x$-values.\n\nIn the same way, a function is **positive** ($f(x) > 0$) for the $x$-values where the curve lies above the $x$-axis.",
     keyRule: {
       label: "Always Report Intervals in x-Values",
       latex: r`\text{Increasing/Decreasing/Positive/Negative intervals use } x\text{-coordinates, never } y\text{-coordinates}`,
@@ -179,7 +183,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
     contrastCard: {
       type: "contrast-card",
       title: "Maximum Value vs. Increasing Interval",
-      left: { title: "Maximum Value (y)", latex: r`\text{Vertex } (2, 7) \Rightarrow \text{Max value is } y = 7`, summary: "How HIGH the peak reaches." },
+      left: { title: "Maximum Value (y)", latex: r`\text{Vertex } (2, 7) \Rightarrow \text{Max value is } y = 7`, summary: "How high the peak reaches." },
       right: { title: "Increasing Interval (x)", latex: r`\text{Increasing on } (-\infty, 2)`, summary: "Which $x$-values climb up toward the peak." }
     },
     examples: [
@@ -197,7 +201,8 @@ export const U3_LESSONS: Record<string, Lesson> = {
         title: "Example 2 — Positive Interval",
         prompt: "An upward parabola crosses the $x$-axis at $(-2, 0)$ and $(4, 0)$. Where is $f(x) < 0$?",
         steps: [
-          { latex: r`(-2, 4)`, annotation: "Between the two zeros, the U-shaped curve dips below the $x$-axis." }
+          { latex: r`x = -2 \text{ and } x = 4`, annotation: "These are the zeros, where $f(x) = 0$. The curve can change sign only there." },
+          { latex: r`(-2, 4)`, annotation: "The parabola opens upward, so between the two zeros the U-shaped curve dips below the $x$-axis. The zeros themselves are left out." }
         ]
       }
     ],
@@ -211,23 +216,24 @@ export const U3_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the y-Coordinate Interval Trap",
-      prompt: "An upward parabola has vertex $(-1, -6)$. Find the error:",
+      title: "Spot the First Mistake",
+      prompt: "A parabola opens upward and has vertex $(-1, -6)$. Where is the function increasing? Find the first line that contains a mistake.",
       lines: [
-        { latex: r`\text{The graph falls on the left and rises on the right.}` },
-        { latex: r`\text{Increasing on } (-6, \infty)` }
+        { text: "The graph falls, reaches its vertex, then rises." },
+        { text: "The increase starts at the vertex." },
+        { text: "The function is increasing on $(-6, \\infty)$." }
       ],
-      errorLineIndex: 1,
+      errorLineIndex: 2,
       reasons: [
-        { label: "Increasing intervals use $x$-values, so the endpoint is $x = -1$, giving $(-1, \\infty)$.", correct: true },
-        { label: "An upward parabola is never increasing.", correct: false },
-        { label: "It should be decreasing on $(-6, \\infty)$.", correct: false }
+        { label: "$-6$ is the $y$-value of the vertex. This interval uses $x$-values.", correct: true },
+        { label: "The interval should be $(-\\infty, -6)$, to the left of the vertex.", correct: false },
+        { label: "The interval should be $[-6, \\infty)$, because the vertex is a closed dot.", correct: false }
       ],
-      counterexample: "At $x = -4$ (which is $> -6$), the parabola is still moving DOWN toward $x = -1$.",
+      counterexample: "$-4$ is in $(-6, \\infty)$, but at $x = -4$ the graph is still falling toward $x = -1$.",
       fixedLatex: r`\text{Increasing on } (-1, \infty)`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U3.S3"]!,
     hasWordScaffold: false,
     refresherId: null
   },
@@ -239,9 +245,9 @@ export const U3_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U1.S1", "U3.S1", "U3.S3"],
     whyItMatters:
-      "Nonlinear curves constantly change steepness, so they do not have a single slope everywhere. Average rate of change measures the overall slope of the straight secant line connecting two endpoints—it is literally the direct precursor to the derivative in Calculus.",
+      "A curve keeps changing steepness, so it does not have one slope everywhere. The **average rate of change** gives an overall slope between two points. It is the slope of the **secant line**, the straight line through those two points. In calculus, this idea leads to the derivative.",
     intuition:
-      "If you drive 150 miles in 3 hours, your speedometer might bounce between 35 and 70 mph, yet your average speed is simply $\\frac{\\text{total distance}}{\\text{total time}} = 50$ mph. Average rate of change over $[a, b]$ works the exact same way: compute $f(a)$ and $f(b)$, find the net change in output $f(b) - f(a)$, and divide by the width of the input interval $b - a$. Always check the denominator—do NOT assume $\\Delta x = 1$!",
+      "If you drive 150 miles in 3 hours, your speedometer might vary between 35 and 70 mph. Your average speed is still $\\frac{\\text{total distance}}{\\text{total time}} = 50$ mph.\n\nAverage rate of change over $[a, b]$ works the same way. Compute $f(a)$ and $f(b)$. Find the change in output, $f(b) - f(a)$. Divide by the width of the input interval, $b - a$.\n\nAlways check the denominator. The change in $x$, written $\\Delta x$, is often not 1.",
     keyRule: {
       label: "Average Rate of Change Formula",
       latex: r`\text{AROC}_{[a,b]} = \frac{f(b) - f(a)}{b - a}`,
@@ -257,7 +263,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
       type: "contrast-card",
       title: "Net Change vs. Average Rate of Change",
       left: { title: "Net Change", latex: r`f(5) - f(2) = 27 - 6 = 21`, summary: "Total change in $y$ only (forgets to divide by $\\Delta x$)." },
-      right: { title: "Average Rate of Change", latex: r`\frac{f(5) - f(2)}{5 - 2} = \frac{21}{3} = 7`, summary: "Change in $y$ PER unit of $x$." }
+      right: { title: "Average Rate of Change", latex: r`\frac{f(5) - f(2)}{5 - 2} = \frac{21}{3} = 7`, summary: "Change in $y$ per unit of $x$." }
     },
     examples: [
       {
@@ -289,23 +295,24 @@ export const U3_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Missing Run Denominator",
-      prompt: "For $f(x) = x^2$ on $[2, 5]$, spot the mistake:",
+      title: "Spot the First Mistake",
+      prompt: "Find the average rate of change of $f(x) = x^2$ on $[2, 5]$. Find the first line that contains a mistake.",
       lines: [
-        { latex: r`f(2) = 4, \quad f(5) = 25` },
-        { latex: r`\text{Average rate of change} = 25 - 4 = 21` }
+        { latex: r`f(2) = 4,\quad f(5) = 25` },
+        { latex: r`25 - 4 = 21` },
+        { text: "The average rate of change is $21$." }
       ],
-      errorLineIndex: 1,
+      errorLineIndex: 2,
       reasons: [
-        { label: "You must divide $25 - 4$ by the interval width $5 - 2 = 3$, giving $7$.", correct: true },
-        { label: "$f(5)$ equals $10$, not $25$.", correct: false },
-        { label: "Average rate of change subtracts $4 - 25$.", correct: false }
+        { label: "$21$ still has to be divided by the change in $x$, which is $3$.", correct: true },
+        { label: "$21$ should be divided by $2$, the number of points that were used.", correct: false },
+        { label: "$21$ should be negative, because the first output is subtracted.", correct: false }
       ],
-      counterexample: "Over 3 units of $x$, rising by 21 means an average climb of $21 / 3 = 7$ per unit.",
+      counterexample: "From $x = 2$ to $x = 5$ is $3$ units. Rising $21$ over $3$ units is $7$ per unit.",
       fixedLatex: r`\frac{25 - 4}{5 - 2} = \frac{21}{3} = 7`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U3.S4"]!,
     hasWordScaffold: true,
     refresherId: "REF.SLOPE_INT"
   },
@@ -317,18 +324,18 @@ export const U3_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U1.S6", "U3.S1"],
     whyItMatters:
-      "The transformation parameters $a, h, k$ in $f(x) = a|x - h| + k$ work identically for parabolas in Unit 6 and almost every function family in Algebra 2. Piecewise functions also model real-world tiered pricing, tax brackets, and shipping rates.",
+      "The transformation parameters $a$, $h$ and $k$ in $f(x) = a|x - h| + k$ do the same jobs for parabolas in Unit 6 and for most function families in Algebra 2. Piecewise functions describe tiered prices, tax brackets and shipping rates.",
     intuition:
-      "The parent V-graph $f(x) = |x|$ has its sharp corner (vertex) at $(0, 0)$ with branches of slope $\\pm 1$. In $f(x) = a|x - h| + k$, the vertex shifts to $(h, k)$—notice $h$ is the number that makes the inside equal zero, so $(x + 3)$ shifts LEFT to $h = -3$! The multiplier $a$ stretches or flips the V upside down when $a < 0$. For a piecewise function, treat the right-hand conditions ($x \\le c$ vs. $x > c$) like traffic gates: check which gate your input enters first, then evaluate ONLY that single branch.",
+      "The parent graph $f(x) = |x|$ is a V. Its corner, the **vertex**, is at $(0, 0)$, and its branches have slopes $1$ and $-1$.\n\nIn $f(x) = a|x - h| + k$, the vertex moves to $(h, k)$. The number $h$ makes the inside equal zero, so $(x + 3)$ shifts the graph left, to $h = -3$. The multiplier $a$ stretches or compresses the V, and turns it upside down when $a < 0$.\n\nA **piecewise function** has a condition beside each rule, such as $x \\le c$ or $x > c$. Check which condition your input meets. Then use only that one rule.",
     keyRule: {
       label: "Vertex Shift & Piecewise Gate Rule",
       latex: r`f(x) = a|x - h| + k \;\Rightarrow\; \text{Vertex } (h, k), \text{ opens } (a > 0 \text{ up}, a < 0 \text{ down})`,
       summary: "Find $h$ by setting the inside of $|\\cdot|$ to $0$; on piecewise functions, test the domain inequality first—especially at the boundary."
     },
     steps: [
-      { title: "Read vertex (h, k) from a|x - h| + k", body: "Set $x - h = 0$ to find $h$ (opposite sign!) and read $k$ directly with its own sign." },
+      { title: "Read vertex (h, k) from a|x - h| + k", body: "Set $x - h = 0$ to find $h$, which has the opposite sign from the number you see. Read $k$ with its own sign." },
       { title: "Check opening and slope a", body: "Positive $a$ opens upward (V); negative $a$ opens downward (inverted V)." },
-      { title: "Check the piecewise inequality gate", body: "Compare your input $x$ to the boundary cutoff; an inclusive symbol ($\\le$ or $\\ge$) claims the boundary point." }
+      { title: "Check the piecewise condition", body: "Compare your input $x$ to the boundary cutoff; an inclusive symbol ($\\le$ or $\\ge$) claims the boundary point." }
     ],
     microLabId: "U3.M2",
     contrastCard: null,
@@ -362,23 +369,25 @@ export const U3_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Boundary Branch Error",
-      prompt: "For $f(x) = 2x + 1$ ($x \\le 3$) and $f(x) = x - 5$ ($x > 3$), a student evaluated $f(3)$:",
+      title: "Spot the First Mistake",
+      prompt: "A function uses $2x + 1$ when $x \\le 3$ and $x - 5$ when $x > 3$. Find $f(3)$. Find the first line that contains a mistake.",
       lines: [
-        { latex: r`\text{Since } x = 3 \text{ is at the boundary, plug into the bottom rule.}` },
-        { latex: r`f(3) = 3 - 5 = -2` }
+        { text: "The rules change at $x = 3$." },
+        { text: "So $x = 3$ uses the second rule, $x - 5$." },
+        { latex: r`f(3) = 3 - 5` },
+        { latex: r`f(3) = -2` }
       ],
-      errorLineIndex: 0,
+      errorLineIndex: 1,
       reasons: [
-        { label: "$3 > 3$ is false while $3 \\le 3$ is true, so $f(3)$ must use the top branch ($2(3) + 1 = 7$).", correct: true },
-        { label: "You must average both branches at $x = 3$.", correct: false },
-        { label: "Piecewise functions are always undefined at the cutoff.", correct: false }
+        { label: "$3 \\le 3$ is true and $3 > 3$ is false, so the first rule applies.", correct: true },
+        { label: "Both rules apply at $x = 3$, so the two values should be averaged.", correct: false },
+        { label: "Neither rule applies at $x = 3$, so the function is undefined there.", correct: false }
       ],
-      counterexample: "The inequality $x \\le 3$ explicitly includes $3$.",
+      counterexample: "The first rule includes $x = 3$, so $f(3) = 2(3) + 1 = 7$.",
       fixedLatex: r`f(3) = 2(3) + 1 = 7`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U3.S5"]!,
     hasWordScaffold: false,
     refresherId: "REF.INT_FRAC"
   },
@@ -392,7 +401,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
     whyItMatters:
       "Arithmetic sequences are simply linear functions restricted to positive integer inputs $n = 1, 2, 3, \\dots$ Recognizing the constant step $d$ lets you leap straight to the 25th or 100th term in one calculation instead of listing terms one by one.",
     intuition:
-      "An arithmetic sequence adds the exact same common difference $d$ at every step: $a_1, a_1 + d, a_1 + 2d, \\dots$ Notice the off-by-one pattern: term 1 takes $0$ steps of $d$, term 2 takes $1$ step, term 3 takes $2$ steps, and term $n$ takes $(n - 1)$ steps! That explains why the explicit formula is $a_n = a_1 + (n - 1)d$. If you distribute and simplify, it becomes $a_n = dn + (a_1 - d)$, which is literally $y = mx + b$ with slope $d$.",
+      "An arithmetic sequence adds the exact same common difference $d$ at every step: $a_1, a_1 + d, a_1 + 2d, \\dots$ Notice the off-by-one pattern: term 1 takes $0$ steps of $d$, term 2 takes $1$ step, term 3 takes $2$ steps, and term $n$ takes $(n - 1)$ steps. That explains why the explicit formula is $a_n = a_1 + (n - 1)d$. If you distribute and simplify, it becomes $a_n = dn + (a_1 - d)$, which is literally $y = mx + b$ with slope $d$.",
     keyRule: {
       label: "Explicit & Recursive Arithmetic Formulas",
       latex: r`a_n = a_1 + (n - 1)d, \qquad a_n = a_{n-1} + d`,
@@ -440,23 +449,26 @@ export const U3_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Off-by-One Term Slip",
-      prompt: "Find the mistake when computing $a_{10}$ for $5, 9, 13, 17, \\dots$:",
+      title: "Spot the First Mistake",
+      prompt: "Find the 10th term of the sequence. Find the first line that contains a mistake.",
+      promptLatex: r`5,\ 9,\ 13,\ 17,\ \dots`,
       lines: [
         { latex: r`a_1 = 5,\quad d = 4` },
-        { latex: r`a_{10} = 5 + 10(4) = 45` }
+        { latex: r`a_{10} = 5 + 10(4)` },
+        { latex: r`a_{10} = 5 + 40` },
+        { latex: r`a_{10} = 45` }
       ],
       errorLineIndex: 1,
       reasons: [
-        { label: "The explicit formula uses $(n - 1) = 9$ steps from $a_1$, giving $5 + 9(4) = 41$.", correct: true },
-        { label: "The common difference is $-4$.", correct: false },
-        { label: "You must multiply $5$ by $10$ first.", correct: false }
+        { label: "Term $10$ is only $9$ steps after term $1$, so use $9(4)$.", correct: true },
+        { label: "Term $10$ is $11$ steps from the start, so use $11(4)$.", correct: false },
+        { label: "The $5$ and $10$ should be added first, which gives $15(4)$.", correct: false }
       ],
-      counterexample: "Test $n = 1$: $5 + 1(4) = 9 \\neq 5$, proving $a_1 + nd$ is shifted by one term.",
+      counterexample: "Use the same method for term $1$: $5 + 1(4) = 9$. But the first term is $5$.",
       fixedLatex: r`a_{10} = 5 + (10 - 1)(4) = 41`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U3.S6"]!,
     hasWordScaffold: true,
     refresherId: "REF.SLOPE_INT"
   }

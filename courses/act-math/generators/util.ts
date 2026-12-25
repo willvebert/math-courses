@@ -1,5 +1,21 @@
 /** Small helpers shared by the Unit 4+ generators. */
 export const sgn = (n: number): string => (n < 0 ? "-" : "+");
+/** A number as it goes after an operator: `(-3)` or `3`. */
+export const par = (n: number): string => (n < 0 ? `(${n})` : String(n));
+/** A decimal without floating-point dust: `880`, never `880.0000000000001`. */
+export const num = (v: number): string => String(Number(v.toFixed(10)));
+/** Signed sum of terms: `[[4, ""], [-6, "i"], [1, "i^2"]]` becomes `4 - 6i + i^2`. Zero terms drop out. */
+export const sumTex = (terms: ReadonlyArray<readonly [number, string]>): string => {
+  const out = terms
+    .filter(([c]) => c !== 0)
+    .map(([c, v], i) => `${i === 0 ? (c < 0 ? "-" : "") : c < 0 ? " - " : " + "}${v && Math.abs(c) === 1 ? v : `${Math.abs(c)}${v}`}`)
+    .join("");
+  return out || "0";
+};
+/** `n/d` as a stacked fraction, or just `n` when `d` is 1. */
+export const over = (n: number, d: number): string => (d === 1 ? String(n) : `\\frac{${n}}{${d}}`);
+/** `(n/d)^e = n^e/d^e`, without a denominator of 1. */
+export const powRatio = (n: number, d: number, e: number): string => `${d === 1 ? n : `\\left(\\frac{${n}}{${d}}\\right)`}^${e} = ${over(n ** e, d ** e)}`;
 /** `a x + b` text. */
 export const lin = (a: number, b: number, v = "x"): string => {
   const head = a === 1 ? v : a === -1 ? `-${v}` : `${a}${v}`;
@@ -29,3 +45,11 @@ export function derangement(rng: { int(a: number, b: number): number }, n: numbe
 export const piText = (k: number): string => (k === 0 ? "0" : k === 1 ? "\\pi" : `${k}\\pi`);
 /** Pythagorean triples (a, b, c) with a < b. */
 export const TRIPLES: ReadonlyArray<readonly [number, number, number]> = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [20, 21, 29], [9, 12, 15], [6, 8, 10], [15, 20, 25]];
+/** What to do to both sides so that `+ b` goes away: `Subtract 5 from both sides.` or `Add 5 to both sides.` */
+export const undo = (b: number): string => (b < 0 ? `Add ${-b} to both sides.` : `Subtract ${b} from both sides.`);
+/** A polynomial, highest power first, with a number put in for the variable: `3(-2)^2 + 5(-2) + 1`. */
+export const at = (coefs: readonly number[], x: number): string =>
+  sumTex(coefs.map((c, i) => {
+    const e = coefs.length - 1 - i;
+    return [c, e === 0 ? "" : `${Math.abs(c) === 1 ? par(x) : `(${x})`}${e > 1 ? `^${e}` : ""}`] as const;
+  }));

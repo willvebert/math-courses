@@ -22,14 +22,35 @@
 }
 
 .lab-mission-box {
-  padding: 0.85rem 1rem;
+  padding: 0.9rem 1rem;
   background: var(--tint-indigo);
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.75rem 1rem;
   flex-wrap: wrap;
+}
+
+.lab-mission-text {
+  flex: 1 1 260px;
+  font-size: 0.96rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.lab-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.lab-step-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .lab-dots {
@@ -52,7 +73,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.85rem;
 }
 
 .lab-stage svg {
@@ -60,6 +81,38 @@
   max-width: 680px;
   height: auto;
   display: block;
+}
+
+.lab-controls {
+  width: 100%;
+  justify-content: center;
+  padding: 0.65rem 0.75rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-btn);
+  gap: 0.55rem;
+}
+
+.lab-controls .btn {
+  min-height: 40px;
+  padding: 0.45rem 0.95rem;
+  font-size: 0.88rem;
+  border: 1.5px solid var(--border-strong, var(--border-subtle));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.lab-controls .btn:hover:not(:disabled) {
+  border-color: var(--accent-indigo);
+  background: var(--tint-indigo);
+  color: var(--text-primary);
+}
+
+.lab-controls .btn.btn-primary {
+  border-color: var(--brand-slate);
+}
+
+[data-theme="dark"] .lab-controls .btn.btn-primary {
+  border-color: var(--accent-teal);
 }
 
 .lab-takeaway {
@@ -108,6 +161,14 @@
   gap: 0.5rem;
   font-weight: 700;
   font-size: 0.9rem;
+  flex-wrap: wrap;
+}
+
+.ws-step-note {
+  flex-basis: 100%;
+  color: var(--text-muted);
+  font-weight: 400;
+  font-size: 0.85rem;
 }
 
 .ws-noise-item {
@@ -233,6 +294,9 @@
   text-align: center;
 }
 
+/* The spoken copy of a formula is hidden from view, so keep it out of copied text too. */
+.katex-mathml { -webkit-user-select: none; user-select: none; }
+
 .katex-preview {
   min-height: 2.3rem;
   padding: 0.45rem 0.75rem;
@@ -247,7 +311,7 @@
 .choice-grid,
 .choices-list {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.55rem;
 }
 
@@ -448,18 +512,110 @@
 }
 
 .desmos-tips-pane {
-  padding: 0.85rem;
+  padding: 0.9rem;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.85rem;
   overflow-y: auto;
 }
 
 .desmos-tip-card {
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-btn);
-  padding: 0.75rem;
+  border-radius: var(--radius-card);
+  padding: 0.95rem 1rem;
+  background: var(--bg-card);
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  box-shadow: var(--shadow-card);
+}
+
+.desmos-tip-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.desmos-tip-title {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+
+.desmos-tip-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.desmos-tip-label {
+  font-size: 0.73rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.desmos-recipe-list {
+  list-style: none;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.desmos-recipe-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  padding: 0.5rem 0.65rem;
   background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+}
+
+.desmos-recipe-name {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.desmos-recipe-code {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 0.3rem 0.5rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.desmos-tip-check {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 8px;
+  background: var(--tint-teal);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+.desmos-tip-warn {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
 }
 
 .desmos-syntax {
@@ -594,5 +750,111 @@
   .micro-lab input:not([type="range"]),
   .micro-lab select {
     min-height: 2.25rem;
+  }
+}
+
+/* Long math on phones and tablets: wrap at = and + signs first (KaTeX's own break points), like a textbook. */
+@media screen and (max-width: 920px) {
+  .katex-display > .katex {
+    white-space: normal;
+  }
+
+  /* Each group moves to the next line whole, and breaks inside only when it is wider than the line (`groupPieces`). */
+  .katex-display :is(.math-line, .math-part),
+  .pill :is(.math-line, .math-part),
+  .debugger-line :is(.math-line, .math-part) {
+    display: inline-block;
+    max-width: 100%;
+    margin-block: 0.08em;
+  }
+
+  /* Words inside math wrap between words (`renderLatex` marks the gaps); the math beside them stays in one piece. */
+  .katex .base:has(> .text) {
+    display: inline;
+  }
+
+  .katex .base > .text {
+    white-space: normal;
+  }
+
+  /* What still does not fit scrolls in its own box, with a fade on the hidden side and a line that says so (`wide-math.ts`). */
+  [data-latex][data-wide] {
+    display: inline-block;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    vertical-align: bottom;
+    text-align: left;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-left, 0px), #000 calc(100% - var(--fade-right, 0px)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-left, 0px), #000 calc(100% - var(--fade-right, 0px)), transparent);
+  }
+
+  div[data-latex][data-wide] {
+    display: block;
+  }
+
+  [data-wide="right"],
+  [data-wide="both"] {
+    --fade-right: 1.75rem;
+  }
+
+  [data-wide="left"],
+  [data-wide="both"] {
+    --fade-left: 1.75rem;
+  }
+
+  [data-latex][data-wide]::after {
+    content: "Scroll sideways to see it all \2194";
+    position: sticky;
+    left: 0;
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--text-muted);
+  }
+
+  [data-latex][data-wide]:focus-visible {
+    outline: 2px solid var(--accent-teal);
+    outline-offset: -2px;
+  }
+
+  .debugger-line {
+    padding-inline: 0.6rem;
+    gap: 0.45rem;
+  }
+
+  .debugger-line > span:not(.pill) {
+    min-width: 0;
+  }
+
+  .debugger-line > .pill {
+    flex-shrink: 0;
+  }
+
+  .ws-translation-row {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+
+  .watchout-card .pill,
+  .contrast-grid .pill,
+  .ws-clue-row .pill {
+    max-width: 100%;
+    white-space: normal;
+    border-radius: 0.8rem;
+  }
+
+  .pill > [data-latex] {
+    min-width: 0;
+  }
+}
+
+/* The smallest phones: the line label sits above the math, so the math gets the full width. */
+@media screen and (max-width: 380px) {
+  .debugger-line {
+    flex-wrap: wrap;
   }
 }

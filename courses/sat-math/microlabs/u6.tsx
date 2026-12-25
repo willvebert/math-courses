@@ -44,8 +44,8 @@ export const u6m1 = defineLab<Pct>({
       controls:
         m === 0 ? (
           <>
-            <Btn active={s.chain[0] === 25} on={() => set({ chain: s.chain.length === 0 ? [25] : s.chain })}>Apply +25%</Btn>
-            <Btn active={s.chain.length === 2} on={() => set({ chain: s.chain.length === 1 ? [...s.chain, -20] : s.chain })}>Apply −20%</Btn>
+            <Btn active={s.chain[0] === 25} on={() => set({ chain: s.chain.length === 0 ? [25] : s.chain })}>1. Apply +25%</Btn>
+            <Btn active={s.chain.length === 2} disabled={s.chain.length === 0} on={() => set({ chain: s.chain.length === 1 ? [...s.chain, -20] : s.chain })}>2. Apply −20%</Btn>
           </>
         ) : m === 1 ? (
           [150, 250].map((v) => (

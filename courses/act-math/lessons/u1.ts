@@ -57,7 +57,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       prompt: "Find the 12th digit after the decimal point in 0.418418... (bar over 418). Find the first line that goes wrong.",
       lines: [r`L = 3`, r`12 \div 3 = 4 \text{ with remainder } 0`, r`\text{Remainder } 0 \text{ means the 1st digit, } 4`],
       err: 2,
-      reasons: ["A remainder of 0 lands on the last digit of the cycle (the 3rd digit, 8), not the 1st digit.", "The cycle length should be 4 because of the leading zero.", "You should add 1 to 12 before dividing by 3."],
+      reasons: ["Remainder 0 means the last digit of the cycle, not the first.", "The cycle length should be 4, because of the 0 before the point.", "12 should have 1 added to it before dividing by 3."],
       counter: "Writing out 12 digits gives 418 418 418 418, so the 12th digit is 8, not 4.",
       fixed: r`\text{Remainder } 0 \text{ means the 3rd digit, } 8`
     },
@@ -81,8 +81,12 @@ export const U1_LESSONS: Record<string, Lesson> = {
   "U1.S2": lesson({
     id: "U1.S2",
     minutes: 10,
-    why: r`Number-property and must-be-true questions average over two items per Enhanced ACT form. They test whether you check edge cases instead of trusting the first easy positive integer you plug in, and they often pair cleanly with greatest common factor and divisor counts.`,
-    intuition: r`To prove a statement is not "must be true", you only need one counterexample that satisfies the given conditions and breaks the claim. Most wrong choices survive positive integers like 2 and 3, then collapse as soon as you test 0, 1, a negative integer, a fraction between 0 and 1, or an irrational number. For rational and irrational combinations, watch zero: zero times an irrational is rational, and two irrationals can cancel to a rational.`,
+    why: r`Number-property and must-be-true questions average over two items per Enhanced ACT form. They test whether you check special cases instead of trusting the first positive integer you try. They often appear together with greatest common factor and divisor counts.`,
+    intuition: r`To show that a statement is not "must be true," you need only one **counterexample**: a number that fits the given conditions and breaks the claim.
+
+Most wrong choices work for positive integers such as 2 and 3. They fail when you test 0, 1, a negative integer, a fraction between 0 and 1, or an irrational number.
+
+With rational and irrational numbers, watch for zero. Zero times an irrational number is rational, and two irrational numbers can cancel to give a rational number.`,
     rule: {
       label: "Counterexample kit and divisor rule",
       latex: r`\text{Test } \{0,\ 1,\ -2,\ \tfrac{1}{2},\ \sqrt{2}\};\qquad n = p_1^{a_1}\cdots p_k^{a_k} \text{ has } (a_1+1)\cdots(a_k+1) \text{ positive divisors}`,
@@ -90,9 +94,9 @@ export const U1_LESSONS: Record<string, Lesson> = {
     },
     steps: [
       ["Read the exact restriction", "Check whether the variable is any real number, nonzero, positive, an integer, even, or odd."],
-      ["Attack each choice with edge cases", "Try 0, 1, -2, 1/2 and an irrational like square root of 2 whenever allowed by the stem."],
+      ["Test each choice with special cases", "Try 0, 1, -2, 1/2 and an irrational like square root of 2 whenever allowed by the stem."],
       ["Use parity and prime factors", "For integer claims, track even/odd rules (even + odd = odd, even × anything = even) and factor integers into primes for GCF or divisor counts."],
-      ["Verify the lone survivor", "Confirm algebraically why the last choice holds for every allowed value, not just your test numbers."]
+      ["Verify the choice that is left", "Confirm algebraically why the last choice holds for every allowed value, not just your test numbers."]
     ],
     ex: [
       [
@@ -190,7 +194,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       prompt: "A student simplifies √(x² + 16) for x = 3. Find the first line that goes wrong.",
       lines: [r`\sqrt{x^2 + 16}`, r`= \sqrt{x^2} + \sqrt{16}`, r`= x + 4`, r`\text{At } x=3:\ 3 + 4 = 7`],
       err: 1,
-      reasons: ["A square root cannot be split across addition: √(a + b) is not √a + √b.", "The square root of 16 is 8, not 4.", "You must square 3 before substituting into x + 4."],
+      reasons: ["A square root cannot be split across addition.", "The square root of 16 is 8, because 16 ÷ 2 = 8.", "The square root of x² is x², so this is x² + 4."],
       counter: "At x = 3, √(3² + 16) = √25 = 5, whereas x + 4 gives 7.",
       fixed: r`\sqrt{3^2 + 16} = \sqrt{25} = 5`
     },
@@ -266,7 +270,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       prompt: "In a bag of 45 marbles, the ratio of green to yellow is 2 : 7. Find the number of green marbles. Find the first line that goes wrong.",
       lines: ["~Green is 2 parts and yellow is 7 parts", r`\text{green} = \frac{2}{7} \cdot 45`, r`\text{green} \approx 12.9`],
       err: 1,
-      reasons: ["The denominator must be the total parts 2 + 7 = 9, not the yellow parts 7.", "Green should be multiplied by 7/2 instead of 2/7.", "You must subtract 2 from 45 before dividing by 7."],
+      reasons: ["The total is 2 + 7 = 9 parts, not 7.", "Green should be 7/2 of 45, because green comes first.", "2 should be subtracted from 45 before multiplying."],
       counter: "With 2 + 7 = 9 parts, each part is 45 / 9 = 5 marbles, so green is 2(5) = 10 and yellow is 7(5) = 35 (total 45).",
       fixed: r`\text{green} = \frac{2}{2+7}\cdot 45 = 10`
     },
@@ -333,7 +337,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
       prompt: "A jacket costs 68 dollars after a 15% discount. A student finds the original price. Find the first line that goes wrong.",
       lines: ["~To undo a 15% discount, add 15% back", r`P = 68 \cdot 1.15`, r`P = 78.20`],
       err: 0,
-      reasons: ["A 15% discount took 15% of the original price, not of 68; divide 68 by 0.85 instead.", "You should multiply 68 by 0.15 instead of 1.15.", "You should subtract 15 from 68."],
+      reasons: ["The 15% was taken from the original price, not from 68.", "15% of 68 is the original price, so multiply by 0.15.", "The 15 should be subtracted from 68, because it is a discount."],
       counter: "If the original were 78.20, taking 15% off gives 78.20 × 0.85 = 66.47, not 68; the true original is 80.",
       fixed: r`P = \frac{68}{0.85} = 80`
     },
@@ -389,9 +393,9 @@ export const U1_LESSONS: Record<string, Lesson> = {
     ],
     dbg: {
       prompt: "Convert 18 feet per second to yards per second (Note: 1 yard = 3 feet). Find the first line that goes wrong.",
-      lines: [r`\frac{18\ \text{ft}}{1\ \text{s}} \cdot \frac{3\ \text{ft}}{1\ \text{yd}}`, r`= 54\ \text{yd/s}`],
-      err: 0,
-      reasons: ["The conversion factor is upside down: feet must go in the denominator so feet cancel, giving 1 yd / 3 ft.", "There are 12 feet in a yard, not 3.", "You also need to multiply by 60 seconds."],
+      lines: ["~The answer needs yards on top and seconds on the bottom", r`\frac{18\ \text{ft}}{1\ \text{s}} \cdot \frac{3\ \text{ft}}{1\ \text{yd}}`, r`= 54\ \text{yd/s}`],
+      err: 1,
+      reasons: ["The conversion factor is upside down, so feet do not cancel.", "The factor should use 12, because a yard is 12 feet.", "The answer should also be multiplied by 60 seconds."],
       counter: "Since a yard is longer than a foot, 18 feet is fewer yards (6 yd/s), not more (54 yd/s).",
       fixed: r`\frac{18\ \text{ft}}{1\ \text{s}} \cdot \frac{1\ \text{yd}}{3\ \text{ft}} = 6\ \text{yd/s}`
     },
@@ -429,24 +433,26 @@ export const U1_LESSONS: Record<string, Lesson> = {
         ]
       ],
       [
-        "Maximum distance over integer ranges",
-        r`If $m$ and $n$ are integers such that $-4 \le m \le 3$ and $-6 \le n \le 2$, what is the greatest possible value of $|m - n|$?`,
+        "Greatest difference between two whole-number ranges",
+        r`Machine A cuts rods with whole-number lengths $a$, in millimeters, where $|a - 50| \le 3$. Machine B cuts rods with whole-number lengths $b$, in millimeters, where $|b - 46| < 3$. What is the greatest possible difference, in millimeters, between the length of a rod from Machine A and the length of a rod from Machine B?`,
         [
-          ["Pair the largest $m$ with the smallest $n$.", r`|3 - (-6)| = |9| = 9`],
-          ["Also check the opposite pair: smallest $m$ with largest $n$.", r`|-4 - 2| = |-6| = 6`],
-          ["The greatest possible value is 9."]
+          ["Rewrite the first condition as a range. Lengths of exactly 3 away are allowed.", r`47 \le a \le 53`],
+          ["Rewrite the second condition. Lengths of exactly 3 away are not allowed, so the whole numbers run from 44 to 48.", r`43 < b < 49 \Rightarrow 44 \le b \le 48`],
+          ["Pair the largest $a$ with the smallest $b$.", r`|53 - 44| = 9`],
+          ["Also check the opposite pair: smallest $a$ with largest $b$.", r`|47 - 48| = 1`],
+          ["The greatest possible difference is 9 millimeters."]
         ]
       ]
     ],
     traps: [
       ["Solving only the positive branch", r`Dropping the negative branch misses $x = -2$ in $|2x - 5| = 9$.`, r`2x-5=9 \Rightarrow x=7\text{ only}`, r`x=7\text{ and }x=-2`],
-      ["Pairing two maxima instead of opposite extremes", r`Subtracting max minus max gives $|3 - 2| = 1$, far smaller than pairing max $m$ with min $n$.`, r`|3 - 2| = 1`, r`|3 - (-6)| = 9`]
+      ["Pairing two maxima instead of opposite extremes", r`Subtracting max minus max gives $|53 - 48| = 5$, smaller than pairing the largest $a$ with the smallest $b$.`, r`|53 - 48| = 5`, r`|53 - 44| = 9`]
     ],
     dbg: {
       prompt: "Find all solutions to |x - 4| = 6. Find the first line that goes wrong.",
-      lines: [r`|x - 4| = 6`, r`x - 4 = 6`, r`x = 10 \text{ is the only solution}`],
-      err: 2,
-      reasons: ["Absolute value equations with a positive right side have two branches; x - 4 = -6 gives a second solution, x = -2.", "You should add 4 to -6 to get -10.", "Absolute value equations never have negative solutions."],
+      lines: ["|x - 4| = 6", "x - 4 = 6", "x = 10", "~The only solution is x = 10"],
+      err: 1,
+      reasons: ["x - 4 can also equal -6, so a second equation is missing.", "The 4 should be subtracted from 6 first, which gives x = 2.", "The 6 should become -6 when the bars are removed, not stay 6."],
       counter: "Plugging in x = -2 gives |-2 - 4| = |-6| = 6, so -2 is also a valid solution.",
       fixed: r`x - 4 = 6 \Rightarrow x = 10 \quad\text{or}\quad x - 4 = -6 \Rightarrow x = -2`
     },

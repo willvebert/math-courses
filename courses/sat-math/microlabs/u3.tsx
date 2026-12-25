@@ -16,9 +16,9 @@ export const u3m1 = defineLab<Ident>({
   skillId: "U3.S2",
   custom: <Try inputs={[["a", 3], ["b", 5]]} fn={(a, b) => `(ax+3)(2x−b) = ${2*a}x² + ${6-a*b}x + ${-3*b}`} />,
   missions: [
-    { prompt: "Create the test points: type `x1=[1...10]` so every later line is evaluated at ten values at once.", init: idInit, done: (s) => s.listed, solve: { listed: true } },
-    { prompt: "Regress `(a x1+3)(2x1-b) ~ 6x1^2+c x1-15` and read $a$, $b$, $c$ with the residual list.", init: { ...idInit, listed: true }, done: (s) => s.listed && s.fit, solve: { listed: true, fit: true } },
-    { prompt: "Catch the fake fit: regress against a right side with an extra $x^3$ term and read the residuals.", init: { ...idInit, listed: true, fit: true }, done: (s) => s.fake, solve: { fake: true } }
+    { prompt: "Create 10 test points at once: click **Add x1 = [1...10]** below so Desmos checks every later line at ten values.", init: idInit, done: (s) => s.listed, solve: { listed: true } },
+    { prompt: "Click **Run the tilde** to fit `(ax1+3)(2x1-b) ~ 6x1^2+cx1-15` and read $a$, $b$, $c$ along with the residuals.", init: { ...idInit, listed: true }, done: (s) => s.listed && s.fit, solve: { listed: true, fit: true } },
+    { prompt: "Catch a fake fit: click **Run on the cubic version** to add an extra $x^3$ term and inspect the residuals.", init: { ...idInit, listed: true, fit: true }, done: (s) => s.fake, solve: { fake: true } }
   ],
   view: ({ s, set, m }) => {
     const fakeRun = m === 2 && s.fake;
@@ -35,7 +35,7 @@ export const u3m1 = defineLab<Ident>({
       }),
       controls:
         m === 0 ? (
-          <Btn active={s.listed} on={() => set({ listed: true })}>Type x1=[1...10]</Btn>
+          <Btn active={s.listed} on={() => set({ listed: true })}>Add x1 = [1...10]</Btn>
         ) : m === 1 ? (
           <Btn active={s.fit} on={() => set({ fit: true })}>Run the tilde</Btn>
         ) : (

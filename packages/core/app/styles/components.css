@@ -192,6 +192,16 @@ select {
 input:focus,
 textarea:focus,
 select:focus,
+/* Reached with the Tab key only: jumps over the menu to the page itself. */
+.skip-link { position: absolute; left: 0.5rem; top: -4rem; z-index: 100; padding: 0.7rem 1rem; border-radius: var(--radius-btn); background: var(--bg-card); color: var(--text-primary); font-weight: 700; border: 2px solid var(--accent-teal); }
+.skip-link:focus { top: 0.5rem; }
+/* Containers that take the focus so a screen reader starts reading there. */
+[tabindex="-1"]:focus:not(button) { outline: none; }
+.item-live:empty { position: absolute; }
+kbd { font: 600 0.85rem var(--font-mono); padding: 0.05rem 0.4rem; border: 1px solid var(--border-subtle); border-radius: 5px; background: var(--bg-card); }
+/* No keyboard, no shortcut list. */
+@media (hover: none) and (pointer: coarse) { .shortcut-help { display: none; } }
+
 button:focus-visible,
 a:focus-visible,
 summary:focus-visible {
@@ -229,3 +239,10 @@ code.inline-code {
 .alert-warn { background: var(--tint-amber); color: var(--accent-amber); border-color: var(--border-subtle); }
 .alert-error { background: var(--tint-crimson); color: var(--accent-crimson); border-color: var(--border-subtle); }
 
+
+/* Inside a tinted card or note the button's own tint disappears, so give it a plain background and an outline. */
+.card-subtle .btn-secondary,
+.alert-info .btn-secondary {
+  background: var(--bg-card);
+  border-color: var(--accent-indigo);
+}

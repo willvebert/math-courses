@@ -3,11 +3,14 @@
  * readable) and expanded into the platform's canonical `Lesson`. The platform contract has a single lesson shape,
  * so every ACT lesson (Full and Lean tier alike) satisfies the full minimums; tiers differ in depth, not in required fields.
  *
- * Added automatically: unit, title, Micro-Lab link, word-scaffold flag, an inline practice check, and a calculator
+ * The Quick Check is not added here: `LessonView` ends every lesson with one, and finishing it completes the lesson.
+ *
+ * Added automatically: unit, title, Micro-Lab link, word-scaffold flag, and a calculator
  * card (Desmos and handheld steps) for every move the skill first teaches (`calcCards`).
  */
 import { LessonSchema, type ContrastCardWidget, type ErrorDebuggerWidget, type Lesson, type LessonWidget, type VisualSpec, type WorkedExampleWidget } from "@vdm/contracts";
 import { config } from "../config.ts";
+import { PICTURES } from "./pictures.ts";
 import { ACT_SKILLS } from "../curriculum.ts";
 import { CALC_CARDS } from "../calc-cards.ts";
 
@@ -118,7 +121,7 @@ function calcRefStep(moveId: string): { title: string; body: string } {
   const suffix = c.status === "verify" ? " (check on practice test)" : "";
   return {
     title: `Calculator shortcut (${moveId})`,
-    body: `Reuse ${c.title} from ${first}: ${c.when}${suffix}`
+    body: `You first used "${c.title}" in skill ${first.replace(/^U(\d+)\.S/, "$1.")}. When it helps: ${c.when}${suffix}`
   };
 }
 
@@ -127,7 +130,7 @@ function refresherWidget(skillId: string, bullets: readonly string[]): WorkedExa
   return {
     type: "worked-example",
     title: "Foundation refresher",
-    prompt: `Quick review before ${skillId} (flagged for the cross-course refresher registry):`,
+    prompt: "A quick review of earlier skills this lesson uses:",
     steps: bullets.map((annotation) => ({ annotation }))
   };
 }
@@ -148,7 +151,6 @@ export function lesson(s: Spec): Lesson {
     ...taughtHere.map(calcWidget),
     ...(s.refresherBullets ? [refresherWidget(s.id, s.refresherBullets)] : []),
     ...(s.widgets ?? []),
-    { type: "inline-check", skillId: s.id, reps: 2 },
     ...(meta.hasWordScaffold ? [{ type: "word-scaffold" as const, skillId: s.id }] : [])
   ];
   return LessonSchema.parse({
@@ -167,7 +169,7 @@ export function lesson(s: Spec): Lesson {
     traps: s.traps.map(([title, text, wrongLatex, rightLatex]) => ({ title, text, ...(wrongLatex ? { wrongLatex } : {}), ...(rightLatex ? { rightLatex } : {}) })),
     errorDebugger: debuggerOf(s.dbg),
     widgets,
-    visual: s.visual ?? null,
+    visual: s.visual ?? PICTURES[s.id] ?? null,
     hasWordScaffold: meta.hasWordScaffold,
     refresherId: s.refresher ?? null
   });

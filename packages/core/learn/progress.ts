@@ -29,7 +29,8 @@ import {
   type SkillCandidate
 } from "@vdm/math-kernel";
 import type { BootstrapCache } from "../sync/client.ts";
-import { diagnosticUnitPct, latestMissedSkills } from "../exam/records.ts";
+import { diagnosticUnitPct, latestMissedSkills, placementOpened } from "../exam/records.ts";
+import { lockedSkills } from "./skill-lock.ts";
 
 /** `YYYY-MM-DD` in the student's local time zone. */
 export function localDayKey(now: number): string {
@@ -195,18 +196,21 @@ export function computeAccess(config: CourseConfig, role: Role, boot: BootstrapC
     usedChallenges: boot.usedChallenges,
     conceptMastery: boot.conceptMastery,
     diagnosticUnitPct: diagnosticUnitPct(config, state),
+    placementOpened: placementOpened(state),
+    ...(config.diagnostic ? { diagnosticUnlocksUnits: config.diagnostic.unlocksUnits } : {}),
     recovery: state.recovery
   });
 }
 
-/** Skills from unlocked units, the pool for warm-ups, interleaving and drill spirals. */
+/** Open skills from unlocked units, the pool for warm-ups, interleaving and drill spirals. */
 export function unlockedCandidates(config: CourseConfig, access: readonly UnitAccess[]): SkillCandidate[] {
   const open = new Set(access.filter((a) => a.unlocked).map((a) => a.unitId));
+  const held = lockedSkills(config, access);
   const out: SkillCandidate[] = [];
   for (const u of config.units) {
     if (!open.has(u.id)) continue;
     if (u.number === 0 && !config.spiral.includeUnit0InSpiral) continue;
-    for (const s of u.skills) out.push({ skillId: s.id, unitId: u.id });
+    for (const s of u.skills) if (!held.has(s.id)) out.push({ skillId: s.id, unitId: u.id });
   }
   return out;
 }

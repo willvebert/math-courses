@@ -1,17 +1,22 @@
 /**
- * Post-Test Review (`/c/:course/review/:attemptId`): replays a saved attempt from `state.tests` (skillId + seed,
- * no stored HTML), walks items with Blind-Reveal, records the 1-tap error audit (local + `PATCH …/audit`),
+ * Post-Test Review (`/c/:course/review/:attemptId`): replays a saved attempt from `state.tests` (the
+ * questions the student saw), walks items with Blind-Reveal, records the 1-tap error audit (local + `PATCH …/audit`),
  * shows pacing (accurate-but-slow items), and launches "Drill My Missed Skills" in the Study Desk.
  */
 import { useMemo, useState } from "preact/hooks";
-import type { CourseModule, ErrorAuditTag, ProblemObject } from "@vdm/contracts";
+import type { CourseModule, ErrorAuditTag } from "@vdm/contracts";
 import { humanizeTag } from "../../learn/progress.ts";
-import { pacingSummary, setAudit, testRecord, type TestRecord } from "../../exam/records.ts";
+import { reviewQuestion } from "../../exam/questions.ts";
+import { earlierScoringNote, pacingSummary, setAudit, testRecord, type TestRecord } from "../../exam/records.ts";
+import { bandPace } from "../../exam/pace.ts";
 import type { CourseSync } from "../../sync/client.ts";
 import { useCourseData } from "../course-data.ts";
 import { navigate, onLinkClick, routePath } from "../router.ts";
 import { useSessionUser } from "../services.tsx";
 import { ReviewItem } from "./ReviewItem.tsx";
+import { ReviewScore } from "../exam/ReviewScore.tsx";
+import { RichText } from "../../render/RichMath.tsx";
+import { onTabListKeys } from "../../a11y/focus.ts";
 
 type Filter = "all" | "missed" | "marked";
 
@@ -50,22 +55,18 @@ function ReviewBody(props: { module: CourseModule; sync: CourseSync; record: Tes
   const [filter, setFilter] = useState<Filter>(() => (record.items.some((i) => !i.ok) ? "missed" : "all"));
   const [pos, setPos] = useState(0);
 
-  // Deterministic replay: each item regenerates from its skill + seed on the exam surface.
-  const problems = useMemo(() => {
-    return record.items.map((it): ProblemObject | null => {
-      try {
-        return module.engine.generate(it.s, it.sd, { surface: "exam" });
-      } catch {
-        return null;
-      }
-    });
-  }, [record.id]);
+  // The saved questions; attempts from before questions were saved rebuild from skill + seed.
+  const questions = useMemo(() => record.items.map((_, k) => reviewQuestion(record, k, module.engine)), [record.id]);
 
   const visible = record.items.map((it, k) => ({ it, k })).filter(({ it }) => (filter === "missed" ? !it.ok : filter === "marked" ? it.fl : true));
   const at = Math.min(pos, Math.max(0, visible.length - 1));
   const cur = visible[at];
   const pacing = pacingSummary(record.items);
   const missed = missedSkills(record);
+  const isMock = config.assessments.some((a) => a.id === record.assessmentId && a.type === "mock-exam");
+  // The ACT's pace goals go by question number, so only its full mocks can use them.
+  const radar = config.features?.attemptPlan && isMock ? bandPace(record.items, record.timeMult).filter((b) => b.items > 0) : [];
+  const scoringNote = earlierScoringNote(record, module.scorer);
   const skillTitle = (id: string) => config.units.flatMap((u) => u.skills).find((s) => s.id === id)?.title ?? id;
   const label = (tag: string) => module.watchoutLabels?.[tag] ?? humanizeTag(tag);
   const audited = record.items.filter((i) => !i.ok && i.err).length;
@@ -92,6 +93,12 @@ function ReviewBody(props: { module: CourseModule; sync: CourseSync; record: Tes
         <p style={{ margin: 0 }} data-testid="review-score">
           Score: {record.score} / {record.total} ({Math.round(record.pct * 100)}%){record.scaledScore !== null ? ` · Estimated scaled score ${record.scaledScore}` : ""}
         </p>
+        <ReviewScore record={record} />
+        {scoringNote ? (
+          <p class="muted" style={{ margin: 0 }} data-testid="earlier-scoring-note">
+            {scoringNote}
+          </p>
+        ) : null}
         <span class="muted">
           {new Date(record.createdAt).toLocaleDateString()} · {missed.length} missed skill{missed.length === 1 ? "" : "s"} · {audited} of {record.items.filter((i) => !i.ok).length} misses tagged
         </span>
@@ -122,6 +129,34 @@ function ReviewBody(props: { module: CourseModule; sync: CourseSync; record: Tes
             Accurate but slow: {pacing.slowCorrect.map((r) => `Q${record.indices[r.pos]! + 1}`).join(", ")}. These are worth a faster method.
           </span>
         ) : null}
+        {radar.length > 0 ? (
+          <table class="visual-table" data-testid="pace-radar">
+            <caption>
+              <strong>Pace Radar</strong>
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Part of the test</th>
+                <th scope="col">Your typical time</th>
+                <th scope="col">Goal</th>
+              </tr>
+            </thead>
+            <tbody>
+              {radar.map((b) => (
+                <tr key={b.band}>
+                  <th scope="row">
+                    Questions <span style={{ whiteSpace: "nowrap" }}>{b.from}–{b.to}</span>
+                  </th>
+                  <td>
+                    {Math.round(b.medianSeconds!)} seconds
+                    {b.medianSeconds! > b.budgetSeconds ? <div class="muted">over the goal</div> : null}
+                  </td>
+                  <td>{b.budgetSeconds} seconds</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : null}
         <div class="pacing-bars" aria-hidden="true">
           {record.items.map((it, k) => (
             <span key={k} class={`pacing-bar ${it.ok ? "ok" : "miss"}`} style={{ height: `${Math.max(6, Math.round((it.ms / maxMs) * 100))}%` }} title={`Q${record.indices[k]! + 1}: ${Math.round(it.ms / 1000)}s`} />
@@ -131,7 +166,7 @@ function ReviewBody(props: { module: CourseModule; sync: CourseSync; record: Tes
 
       <div class="card stack-md">
         <div class="row-between">
-          <div class="desk-nav-tabs" role="tablist" aria-label="Which questions">
+          <div class="desk-nav-tabs" role="tablist" onKeyDown={onTabListKeys} aria-label="Which questions">
             {(["missed", "marked", "all"] as const).map((f) => (
               <button
                 key={f}
@@ -163,14 +198,19 @@ function ReviewBody(props: { module: CourseModule; sync: CourseSync; record: Tes
             <div class="row-wrap">
               <strong>Question {record.indices[cur.k]! + 1}</strong>
               <span class="pill pill-slate">
-                {cur.it.s} · {skillTitle(cur.it.s)}
+                {cur.it.s} · <RichText text={skillTitle(cur.it.s)} />
               </span>
               {cur.it.fl ? <span class="pill pill-amber">Marked</span> : null}
             </div>
-            {problems[cur.k] ? (
+            {questions[cur.k]!.problem && !questions[cur.k]!.exact ? (
+              <div class="alert alert-info" data-testid="review-inexact">
+                This test was taken before the app saved each question, so this one may differ from the question you saw. Your answer and score are unchanged.
+              </div>
+            ) : null}
+            {questions[cur.k]!.problem ? (
               <ReviewItem
                 key={`${record.id}:${cur.k}`}
-                problem={problems[cur.k]!}
+                problem={questions[cur.k]!.problem!}
                 submitted={{ answer: record.frq[String(record.indices[cur.k])] ?? cur.it.a, ok: cur.it.ok, tag: cur.it.tag, ms: cur.it.ms, err: cur.it.err }}
                 watchoutLabel={label}
                 onAudit={(err) => audit(cur.k, err)}

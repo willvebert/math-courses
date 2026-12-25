@@ -10,6 +10,8 @@ import { ExamApp } from "../../packages/core/app/exam/ExamApp.tsx";
 import { ReviewApp } from "../../packages/core/app/review/ReviewApp.tsx";
 import { DEFAULT_SITE, ServicesProvider } from "../../packages/core/app/services.tsx";
 import { StudyDesk } from "../../packages/core/app/study/StudyDesk.tsx";
+import { buildExam } from "../../packages/core/exam/build.ts";
+import { initialState, setAnswer, start } from "../../packages/core/exam/machine.ts";
 import { testRecords } from "../../packages/core/exam/records.ts";
 import { createApi } from "../../packages/core/sync/api.ts";
 import { CourseSync } from "../../packages/core/sync/client.ts";
@@ -145,18 +147,34 @@ describe("Exam", () => {
     finishSection();
 
     const results = await screen.findByTestId("exam-results");
-    expect(screen.getByTestId("exam-score").textContent).toBe("Score: 7 / 8 (88%)");
+    expect(screen.getByTestId("exam-score").textContent).toBe("Score: 5 / 6 (83%)");
+    expect(screen.getByTestId("review-questions-score").textContent).toContain("2 / 2. These are not part of your score.");
     expect(results.dataset.passed).toBe("true");
     const rec = testRecords(sync.state())[0]!;
-    expect(rec).toMatchObject({ assessmentId: "U2", form: "A", score: 7, total: 8, served: ["PA", "PB"] });
+    expect(rec).toMatchObject({ assessmentId: "U2", form: "A", score: 5, total: 6, served: ["PA", "PB"] });
     expect(rec.items[1]).toMatchObject({ fl: true, a: "", ok: false });
     expect(sync.state().inProgress).toEqual({});
     await waitFor(() => expect(server.attempts.size).toBe(1));
     const posted = [...server.attempts.values()][0] as Record<string, unknown>;
-    expect(posted).toMatchObject({ assessmentId: "U2", form: "A", mode: "standard", score: 7, total: 8, passedGate: true });
+    expect(posted).toMatchObject({ assessmentId: "U2", form: "A", mode: "standard", score: 5, total: 6, passedGate: true });
     expect((posted.items as unknown[]).length).toBe(8);
     expect(server.events.some((e) => (e as { eventType: string }).eventType === "Test")).toBe(true);
     expect(screen.getByTestId("exam-review-link").getAttribute("href")).toBe(`/c/fixture-algebra/review/${rec.id}`);
+  });
+
+  it("lists answers it cannot read before the test is submitted, without saying whether they are right", async () => {
+    const { exam } = await setup();
+    exam("U1");
+    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+    fireEvent.input(within(runner()).getByTestId("answer-input"), { target: { value: "12 = = 3" } });
+    fireEvent.click(within(runner()).getByRole("button", { name: /Review & (Submit|Continue)/ }));
+    const issues = screen.getByTestId("format-issues");
+    expect(issues.textContent).toContain("Go to 1");
+    expect(issues.textContent).toMatch(/couldn't read/);
+    fireEvent.click(within(issues).getByRole("button", { name: "Go to 1" }));
+    answer(runner(), true);
+    if (!screen.queryByTestId("exam-confirm")) fireEvent.click(within(runner()).getByRole("button", { name: /Review & (Submit|Continue)/ }));
+    expect(screen.queryByTestId("format-issues")).toBeNull();
   });
 
   it("autosaves and resumes the same form after a reload", async () => {
@@ -239,6 +257,29 @@ describe("Post-Test Review", () => {
     expect(screen.getByTestId("pacing").textContent).toContain("Median");
   });
 
+  it("shows the saved question even when the course now builds a different one, and flags older records", async () => {
+    const { rec, review } = await takeU1(0);
+    const shown = rec.questions![0] as { promptText: string };
+    const real = mock.engine.generate;
+    mock.engine.generate = (skill, seed, opts) => ({ ...real(skill, seed, opts), promptText: "A different question" });
+    try {
+      review(rec.id);
+      expect((await screen.findByTestId("review-item")).textContent).not.toContain("A different question");
+      expect(shown.promptText).not.toBe("");
+      expect(screen.queryByTestId("review-inexact")).toBeNull();
+      cleanup();
+      sync.update((s) => {
+        const { questions: _q, ...old } = s.tests[rec.id] as Record<string, unknown>;
+        s.tests = { ...s.tests, [rec.id]: old };
+      });
+      review(rec.id);
+      expect((await screen.findByTestId("review-item")).textContent).toContain("A different question");
+      expect(screen.getByTestId("review-inexact")).toBeTruthy();
+    } finally {
+      mock.engine.generate = real;
+    }
+  });
+
   it("Drill My Missed Skills opens a review run on the missed skills", async () => {
     const { rec, review, study } = await takeU1(4);
     review(rec.id);
@@ -250,7 +291,7 @@ describe("Post-Test Review", () => {
     expect(r.dataset.mode).toBe("review");
     const missed = new Set(rec.items.filter((i) => !i.ok).map((i) => i.s));
     expect(missed.has(r.querySelector<HTMLElement>(".item")!.dataset.skill!)).toBe(true);
-    await waitFor(() => expect(location.search).toBe(""));
+    await waitFor(() => expect(location.search).not.toContain("missed"));
     expect(screen.getByTestId("practice-runner").dataset.mode).toBe("review");
     // Today's Session lists the attempt with a Review link.
     fireEvent.click(screen.getByRole("tab", { name: "Today's Session" }));
@@ -282,5 +323,36 @@ describe("Call Pen", () => {
     study();
     await screen.findByTestId("study-desk");
     expect(screen.queryByTestId("call-pen")).toBeNull();
+  });
+});
+
+describe("placement result message", () => {
+  /** Resumes a placement with only the given unit's answers right, then submits it on screen. */
+  async function submitPlacement(rightUnit: string) {
+    const assessment = mock.config.assessments.find((a) => a.id === "DIAG")!;
+    const spec = buildExam({ module: mock, assessment, mode: "diagnostic", form: "A", state: emptySyncStateV2(), access: [], now: clock });
+    let st = start(spec, initialState(spec), clock);
+    for (const it of spec.items) {
+      const p = it.problem;
+      const right = p.skillId.startsWith(rightUnit);
+      st = setAnswer(st, it.index, p.itemType === "choice" ? p.choices!.find((c) => c.isCorrect === right)!.id : right ? p.answer.canonical : "98765");
+    }
+    const view = (await setup({ state: { ...emptySyncStateV2(), inProgress: { [st.key]: st } } as SyncStateV2 })).exam("DIAG", "diagnostic");
+    fireEvent.click(await view.findByRole("button", { name: "Review & Submit" }));
+    fireEvent.click(await view.findByRole("button", { name: "Submit" }));
+    return view.findByTestId("placement-result");
+  }
+
+  it("names the units that opened", async () => {
+    const box = await submitPlacement("M1");
+    expect(box.textContent).toContain("Your placement opened a new unit");
+    expect(box.textContent).toContain("Unit 2:");
+    expect(box.textContent).not.toContain("Unit 3:");
+  });
+
+  it("says so when nothing opened", async () => {
+    const box = await submitPlacement("none");
+    expect(box.textContent).toContain("It did not open any new units.");
+    expect(box.textContent).not.toContain("Unit 2:");
   });
 });

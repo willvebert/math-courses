@@ -548,7 +548,7 @@
   border-top: 0;
 }
 
-.student-progress-block h4 {
+.student-progress-block h3 {
   margin: 0 0 0.6rem;
   font-size: 1rem;
 }
@@ -661,7 +661,7 @@
   }
   .student-progress-sidebar {
     border-right: 0;
-    padding-right: 0;
+    padding-right: 1.1rem;
   }
   .student-progress-layout.mobile-directory .student-progress-main {
     display: none;
@@ -698,6 +698,7 @@
 .unit-access-row:last-child { border-bottom: 0; }
 .attempt-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.35rem; }
 .attempt-item { border: 1px solid var(--border-subtle); border-radius: var(--radius-btn); padding: 0.3rem 0.5rem; font-size: 0.82rem; }
+button.attempt-item { background: none; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
 .attempt-item.is-miss { box-shadow: inset 3px 0 0 var(--accent-crimson); }
 .attempt-item.is-ok { box-shadow: inset 3px 0 0 var(--accent-teal); }
 .print-preview { position: fixed; inset: 0; z-index: 1000; background: var(--bg-canvas); overflow: auto; }
@@ -709,3 +710,11 @@
   .print-preview-bar { display: none !important; }
   .print-preview .print-sheet { box-shadow: none; margin: 0; max-width: none; }
 }
+
+/* Tutor page: weekly goals and failed checks */
+.student-list-item .student-list-meta { white-space: normal; }
+.student-list-goal { font-size: 0.8rem; line-height: 1.35; overflow-wrap: anywhere; }
+.student-list-goal-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.student-goal-text { font-size: 1.05rem; font-weight: 700; overflow-wrap: anywhere; }
+.attention-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.7rem 0.85rem; margin-bottom: 0.5rem; border: 1px solid var(--accent-amber); border-radius: 9px; background: var(--bg-canvas); }
+.attention-row.is-stuck { border-color: var(--accent-crimson); }

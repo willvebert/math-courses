@@ -18,8 +18,8 @@ export const u9m1 = defineLab<Circ>({
   skillId: "U9.S1",
   custom: <Try inputs={[["h", 3], ["k", -2], ["r", 5]]} fn={(h, k, r) => `x² + y² + (${-2*h})x + (${-2*k})y = ${r*r - h*h - k*k}`} />,
   missions: [
-    { prompt: "Type $x^2+y^2-6x+4y=12$ and let Desmos draw the circle.", init: ciInit, done: (s) => s.typed, solve: { typed: true } },
-    { prompt: "Click the top and bottom extrema dots, then compute their midpoint and half the distance.", init: { ...ciInit, typed: true }, done: (s) => s.dots, solve: { dots: true } },
+    { prompt: "Click **Graph the equation** below to enter $x^2 + y^2 - 6x + 4y = 12$ and see Desmos draw the circle.", init: ciInit, done: (s) => s.typed, solve: { typed: true } },
+    { prompt: "Click **Find top & bottom dots** to mark the extrema, then read their midpoint and half the distance.", init: { ...ciInit, typed: true }, done: (s) => s.dots, solve: { dots: true } },
     { prompt: "Check by completing the square. Which center and radius match?", init: { ...ciInit, typed: true, dots: true }, done: (s) => s.pick === CIRC_OPTS[0], solve: { pick: CIRC_OPTS[0] } }
   ],
   view: ({ s, set, m }) => ({
@@ -32,9 +32,9 @@ export const u9m1 = defineLab<Circ>({
     }),
     controls:
       m === 0 ? (
-        <Btn active={s.typed} on={() => set({ typed: true })}>Type the equation</Btn>
+        <Btn active={s.typed} on={() => set({ typed: true })}>Graph the equation</Btn>
       ) : m === 1 ? (
-        <Btn active={s.dots} on={() => set({ dots: true })}>Click both extrema</Btn>
+        <Btn active={s.dots} on={() => set({ dots: true })}>Find top & bottom dots</Btn>
       ) : (
         CIRC_OPTS.map((o) => (
           <Btn key={o} active={s.pick === o} on={() => set({ pick: o })}>{o}</Btn>

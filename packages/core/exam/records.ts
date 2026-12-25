@@ -2,7 +2,8 @@
  * Saved assessment records (`state.tests[attemptId]`), the source of Post-Test Review, diagnostic unit scores,
  * the stuck-student Pin's missed skills, the 1-tap error audit and pacing data.
  */
-import type { AttemptItem, AttemptMode, CourseConfig, ErrorAuditTag, SyncStateV2 } from "@vdm/contracts";
+import type { AttemptItem, AttemptMode, CourseConfig, CourseScorer, ErrorAuditTag, ProblemObject, SyncStateV2 } from "@vdm/contracts";
+import { fitQuestions } from "./questions.ts";
 
 export const MAX_TEST_RECORDS = 40;
 
@@ -20,14 +21,37 @@ export interface TestRecord {
   pct: number;
   passed: boolean | null;
   scaledScore: number | null;
+  /** Scoring method behind `scaledScore`; missing on records from before methods were numbered. */
+  scorerVersion?: number;
   elapsedMs: number;
   createdAt: number;
+  /** Extra time the test was taken under (1.5 or 2). Missing for standard time. */
+  timeMult?: number;
   /** Section ids served, in order (adaptive forms skip some). */
   served: string[];
   items: AttemptItem[];
-  /** Form index of each item (parallel to `items`), so review can regenerate the exact problem. */
+  /** The questions as the student saw them (parallel to `items`). Missing on older records; see `questions.ts`. */
+  questions?: Array<ProblemObject | Record<string, unknown>>;
+  /** Form index of each item (parallel to `items`). */
   indices: number[];
+  /**
+   * Placement only: the units this result opened, fixed when it was submitted so a later rule change never closes one.
+   * Missing on placements taken before courses had a placement rule; those keep the per-unit rule they were taken under.
+   */
+  placementOpens?: string[];
   frq: Record<string, string>;
+}
+
+/** Review questions from earlier units on a unit check: reported beside the score, never part of it. Null when there are none. */
+export function reviewScore(record: Pick<TestRecord, "items">): { score: number; total: number } | null {
+  const items = record.items.filter((i) => i.sp);
+  return items.length > 0 ? { score: items.filter((i) => i.ok).length, total: items.length } : null;
+}
+
+/** Stretch questions on a unit check that scores core skills only, reported the same way. */
+export function stretchScore(record: Pick<TestRecord, "items">): { score: number; total: number } | null {
+  const items = record.items.filter((i) => i.tr === "s" && !i.sp);
+  return items.length > 0 ? { score: items.filter((i) => i.ok).length, total: items.length } : null;
 }
 
 function isRecord(v: unknown): v is TestRecord {
@@ -50,14 +74,26 @@ export function testRecord(state: SyncStateV2, id: string): TestRecord | null {
 
 export function keepNewest(tests: SyncStateV2["tests"]): SyncStateV2["tests"] {
   const v2 = Object.entries(tests).filter(([, r]) => isRecord(r)) as Array<[string, TestRecord]>;
-  if (v2.length <= MAX_TEST_RECORDS) return tests;
-  const drop = new Set(v2.sort((a, b) => b[1].createdAt - a[1].createdAt).slice(MAX_TEST_RECORDS).map(([k]) => k));
-  return Object.fromEntries(Object.entries(tests).filter(([k]) => !drop.has(k)));
+  if (v2.length <= MAX_TEST_RECORDS) return fitQuestions(tests);
+  // A placement result keeps units open, so it is never dropped.
+  const drop = new Set(v2.filter(([, r]) => r.mode !== "diagnostic").sort((a, b) => b[1].createdAt - a[1].createdAt).slice(MAX_TEST_RECORDS).map(([k]) => k));
+  return fitQuestions(Object.fromEntries(Object.entries(tests).filter(([k]) => !drop.has(k))));
 }
 
-/** Per-unit share correct on the latest diagnostic record (feeds `resolveUnitAccess`). */
+/** The course's note for a saved scaled score that used an earlier scoring method, else null. The score itself never changes. */
+export function earlierScoringNote(record: Pick<TestRecord, "scaledScore" | "scorerVersion">, scorer?: CourseScorer): string | null {
+  if (record.scaledScore === null || scorer?.version === undefined) return null;
+  return (record.scorerVersion ?? 1) < scorer.version ? (scorer.earlierVersionNote ?? null) : null;
+}
+
+/** Units opened by every saved placement that followed a placement rule. */
+export function placementOpened(state: SyncStateV2): string[] {
+  return [...new Set(testRecords(state).flatMap((r) => (r.mode === "diagnostic" ? (r.placementOpens ?? []) : [])))];
+}
+
+/** Per-unit share correct on the latest diagnostic taken without a placement rule (feeds `resolveUnitAccess`). */
 export function diagnosticUnitPct(config: CourseConfig, state: SyncStateV2): Record<string, number> {
-  const diag = testRecords(state).find((r) => r.mode === "diagnostic");
+  const diag = testRecords(state).find((r) => r.mode === "diagnostic" && !r.placementOpens);
   if (!diag) return {};
   const unitOf = new Map(config.units.flatMap((u) => u.skills.map((sk) => [sk.id, u.id] as const)));
   const tally: Record<string, { ok: number; n: number }> = {};

@@ -17,7 +17,9 @@ export const UnitGatingSchema = z.object({
   diagnosticTestOutSuggestPct: z.number().min(0).max(1).default(0.8),
   diagnosticMinClusterItems: z.number().int().min(1).max(20).default(3),
   /** v2.0.4 §4.J (test-prep only): below this many weeks to the test date, unmet gates become advisory. */
-  advisoryBelowWeeks: z.number().int().min(1).max(52).optional()
+  advisoryBelowWeeks: z.number().int().min(1).max(52).optional(),
+  /** v2.0.5: leave `stretch` skills out of a unit check's (and Test-Out's) score. Omit to count every question of the unit. */
+  gatePctBasis: z.literal("core-base-items").optional()
 });
 export type UnitGating = z.infer<typeof UnitGatingSchema>;
 export const DEFAULT_UNIT_GATING: UnitGating = UnitGatingSchema.parse({});
@@ -262,13 +264,39 @@ export const FeaturesSchema = z.object({
 });
 export type Features = z.infer<typeof FeaturesSchema>;
 
+/**
+ * Which units a placement test opens. An area is strong at `unitGating.diagnosticUnlockPct` or more on at least
+ * `minItems` questions. Opening is not passing: an opened unit never counts as a finished prerequisite.
+ */
+export const PlacementRuleSchema = z.object({
+  minItems: z.number().int().min(1).default(5),
+  /** Nothing opens unless this section was served (the harder second half of an adaptive placement). */
+  requiresSection: z.string().min(1).optional(),
+  areas: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        label: z.string().min(1),
+        /** Units whose questions count toward this area. */
+        units: z.array(UnitIdSchema).min(1),
+        /** An area listed earlier that must be strong too. */
+        requiresArea: z.string().min(1).optional(),
+        opens: z.array(UnitIdSchema).min(1)
+      })
+    )
+    .min(1)
+});
+export type PlacementRule = z.infer<typeof PlacementRuleSchema>;
+
 export const DiagnosticConfigSchema = z.object({
   enabled: z.boolean(),
   assessmentId: z.string().min(1),
   /** `true` keeps v2.0.3 behavior; `"provisional"` writes Stage 1 with reduced stability and never Stage 2/3. */
   seedsMastery: z.union([z.boolean(), z.literal("provisional")]).default(true),
-  /** `false` (required for test-prep diagnostics shorter than a unit gate): the diagnostic never unlocks units. */
+  /** `false`: the diagnostic never unlocks units. An adaptive diagnostic may unlock only through `placement.requiresSection`. */
   unlocksUnits: z.boolean().default(true),
+  /** Test-prep only: opens units by area. Without it, each unit's own share correct counts as passing that unit. */
+  placement: PlacementRuleSchema.optional(),
   adaptive: z.object({ stages: z.literal(2), routeAfter: z.number().int().min(1), harderAtOrAbove: z.number().int().min(1) }).optional()
 });
 export type DiagnosticConfig = z.infer<typeof DiagnosticConfigSchema>;
@@ -282,7 +310,13 @@ export const CourseConfigSchema = z
     version: z.string().min(1),
     desmosUrl: z.string().url().optional(),
     desmosGuides: z.array(DesmosGuideSchema).default([]),
+    /** Practice defaults; a test with no `sections` of its own offers these too. */
     defaultTools: z.array(ToolSchema).default([]),
+    /**
+     * `rounded-items`: a test with no calculator still opens Desmos scientific on the questions that ask for a
+     * rounded decimal (and only those). `none`: no per-question calculator.
+     */
+    testCalculator: z.enum(["none", "rounded-items"]).default("none"),
     unitGating: UnitGatingSchema.default(DEFAULT_UNIT_GATING),
     spiral: SpiralConfigSchema.default(SpiralConfigSchema.parse({})),
     diagnostic: DiagnosticConfigSchema.optional(),
@@ -361,6 +395,7 @@ export const CourseConfigSchema = z
         ["readinessDomains", cfg.readinessDomains !== undefined],
         ["scoring", cfg.scoring !== undefined],
         ["mockBlueprint", cfg.mockBlueprint !== undefined],
+        ["diagnostic.placement", cfg.diagnostic?.placement !== undefined],
         ["unitGating.advisoryBelowWeeks", cfg.unitGating.advisoryBelowWeeks !== undefined]
       ];
       for (const [name, present] of tpOnly) {
@@ -427,8 +462,22 @@ export const CourseConfigSchema = z
         }
       }
     }
-    if (cfg.diagnostic?.adaptive && cfg.diagnostic.unlocksUnits) {
-      ctx.addIssue({ code: "custom", path: ["diagnostic", "unlocksUnits"], message: "An adaptive diagnostic must set unlocksUnits: false" });
+    const placement = cfg.diagnostic?.placement;
+    if (cfg.diagnostic?.adaptive && cfg.diagnostic.unlocksUnits && !placement?.requiresSection) {
+      ctx.addIssue({ code: "custom", path: ["diagnostic", "unlocksUnits"], message: "An adaptive diagnostic must set unlocksUnits: false or placement.requiresSection" });
+    }
+    if (placement) {
+      const issue = (path: Array<string | number>, message: string) => ctx.addIssue({ code: "custom", path: ["diagnostic", "placement", ...path], message });
+      if (!cfg.diagnostic!.unlocksUnits) issue([], "placement needs unlocksUnits: true");
+      const test = cfg.assessments.find((a) => a.id === cfg.diagnostic!.assessmentId);
+      if (placement.requiresSection && !test?.sections.some((s) => s.id === placement.requiresSection)) issue(["requiresSection"], `Unknown section ${placement.requiresSection}`);
+      const earlier = new Set<string>();
+      for (const [ai, area] of placement.areas.entries()) {
+        if (earlier.has(area.id)) issue(["areas", ai, "id"], `Duplicate area ${area.id}`);
+        if (area.requiresArea && !earlier.has(area.requiresArea)) issue(["areas", ai, "requiresArea"], `Area ${area.requiresArea} must be listed before ${area.id}`);
+        for (const u of [...area.units, ...area.opens]) if (!unitIds.has(u)) issue(["areas", ai], `Unknown unit ${u}`);
+        earlier.add(area.id);
+      }
     }
 
     const assessmentIds = new Set<string>();
@@ -439,6 +488,9 @@ export const CourseConfigSchema = z
         if (!skillIds.has(s)) {
           ctx.addIssue({ code: "custom", path: ["assessments", ai, "skillIds", si], message: `Unknown skill ${s}` });
         }
+      }
+      for (const u of a.afterUnits ?? []) {
+        if (!cfg.units.some((x) => x.id === u)) ctx.addIssue({ code: "custom", path: ["assessments", ai, "afterUnits"], message: `Unknown unit ${u}` });
       }
     }
   });

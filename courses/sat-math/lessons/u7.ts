@@ -8,9 +8,13 @@ export const U7_LESSONS: Record<string, Lesson> = {
   "U7.S1": lesson({
     id: "U7.S1",
     minutes: 16,
-    why: r`Mean and median questions test whether you can use the definitions, not just compute them. Missing-value problems run the mean backward, frequency tables need weighted counting, and the median needs a sorted list. A careful setup beats a fast guess here.`,
-    intuition: r`The mean is the total divided by the count, so the total equals the mean times the count. That single fact solves missing-value problems: find the total you need, subtract the total you have, and what is left is the missing value. The median is the middle of the sorted list, so unsorted data must be ordered first. For a frequency table, count each value as many times as its frequency says before finding the middle position.`,
-    rule: { label: "Totals make it easy", latex: r`\text{mean}=\frac{\text{total}}{n},\quad \text{total}=\text{mean}\times n`, summary: "Work with totals. Sort before finding the median. Count each value by its frequency." },
+    why: r`Mean and median questions test whether you can use the definitions, not only compute them. Missing-value problems run the mean backward, frequency tables need weighted counting, and the median needs a sorted list. Set the problem up before you calculate.`,
+    intuition: r`The mean is the total divided by the count, so the total equals the mean times the count. That fact solves missing-value problems. Find the total you need and subtract the total you have. What is left is the missing value.
+
+The median is the middle of the sorted list, so put unsorted data in order first. With an even number of values, it is the mean of the middle two.
+
+For a frequency table, count each value as many times as its frequency says before you find the middle position.`,
+    rule: { label: "Work with totals", latex: r`\text{mean}=\frac{\text{total}}{n},\quad \text{total}=\text{mean}\times n`, summary: "Find the total first. Sort before finding the median. Count each value by its frequency." },
     steps: [
       ["Strip and tag", "Mean, median or a missing value? List the data."],
       ["Convert to totals", "Multiply mean by count to get the total."],
@@ -22,7 +26,7 @@ export const U7_LESSONS: Record<string, Lesson> = {
       fiveStep("Frequency table", r`In a table, the value 1 appears 3 times, the value 2 appears 5 times and the value 3 appears 2 times. What is the median?`, "The target is the median of the 10 values.", "The frequencies are 3, 5 and 2, for a total of 10 values.", r`Try listing: 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, so the list is already sorted.`, [r`The median is the average of the 5th and 6th values.`, r`\frac{2+2}{2}`], r`The median is 2. Desmos path: use the repeat function to expand the table (Hack Card H12).`)
     ],
     traps: [["Averaging the table values", r`The mean of the values 1, 2, 3 is 2, but with frequencies 3, 5, 2 the mean is $(3+10+6)/10=1.9$.`, r`\tfrac{1+2+3}{3}=2`, r`\tfrac{3+10+6}{10}=1.9`]],
-    dbg: { prompt: "Find the first wrong line for the fifth score that makes the mean 85.", lines: [r`\text{needed total}=5(85)=425`, r`\text{current total}=82`, r`425-82=343`], err: 1, reasons: ["The current total is 4 times 82, not 82", "The needed total should use 4", "425 should be divided by 5 first"], counter: "A fifth score of 343 is impossible on a test, and a mean of 82 over 4 tests is a total of 328.", fixed: r`425-328=97` },
+    dbg: { prompt: "Four test scores have a mean of 82. What fifth score makes the mean 85? Find the first wrong line.", lines: [r`\text{needed total}=5(85)=425`, r`\text{current total}=82`, r`425-82=343`], err: 1, reasons: ["The current total is 4 times 82, not 82", "The needed total should use 4", "425 should be divided by 5 first"], counter: "A fifth score of 343 is impossible on a test, and a mean of 82 over 4 tests is a total of 328.", fixed: r`425-328=97` },
     refresher: "REF.DESMOS_HACKS"
   }),
 
@@ -42,7 +46,7 @@ export const U7_LESSONS: Record<string, Lesson> = {
       ["Effect of an outlier", r`The values $4, 5, 6, 7, 8$ have mean 6 and median 6. A value of 50 is added. What happens?`, [["The mean becomes $80/6 \\approx 13.3$."], ["The median is the average of 6 and 7, which is 6.5."], ["The mean jumped by more than 7, while the median moved by only 0.5."]]]
     ],
     traps: [["Calling the mean resistant", r`An outlier moves the mean a lot, but the median hardly moves.`, r`\text{median changes most}`, r`\text{mean changes most}`]],
-    dbg: { prompt: "Find the first wrong line about adding the value 50 to 4, 5, 6, 7, 8.", lines: ["~The old mean and median are both 6", "~Adding 50 changes the median by the same amount as the mean", "~Both rise by about 7"], err: 1, reasons: ["The median only shifts to 6.5, while the mean rises to about 13.3", "The median is not affected by any value", "The mean does not change"], counter: "The new median is 6.5, which is a change of 0.5, not 7.", fixed: r`\text{mean}\approx13.3,\ \text{median}=6.5` },
+    dbg: { prompt: "Find the first wrong line about adding the value 50 to 4, 5, 6, 7, 8.", lines: ["~The old mean and median are both 6", "~Adding 50 changes the median by the same amount as the mean", "~Both rise by about 7"], err: 1, reasons: ["The mean jumps, but the median moves only a little", "The median never changes when a value is added", "The mean stays at 6, because 50 is an outlier"], counter: "The new median is 6.5, which is a change of 0.5, not 7.", fixed: r`\text{mean}\approx13.3,\ \text{median}=6.5` },
     contrast: ["What an outlier does", "Mean", r`\tfrac{80}{6}\approx13.3`, "Pulled strongly toward the outlier.", "Median", r`6.5`, "Barely moves."]
   }),
 
@@ -63,7 +67,7 @@ export const U7_LESSONS: Record<string, Lesson> = {
       fiveStep("Reading the slope", r`In the model $\hat{y} = 2.5x + 10$, what does 2.5 mean in context?`, "The target is the meaning of the slope 2.5.", "2.5 multiplies the hours of study, so it is the rate; 10 is the starting value.", r`Try $x = 1$ and $x = 2$: the predictions are 12.5 and 15, a difference of 2.5.`, [r`Slope means change in predicted score per one hour.`, r`\Delta\hat{y}=2.5\ \Delta x`], r`Each extra hour of study is associated with a predicted increase of 2.5 points. It describes a prediction, not a guarantee.`)
     ],
     traps: [["Reversing the subtraction", r`The residual is actual minus predicted. Predicted minus actual gives the opposite sign.`, r`30-34=-4`, r`34-30=4`]],
-    dbg: { prompt: "Find the first wrong line for a score of 34 with predicted 30.", lines: [r`\text{predicted}=2.5(8)+10=30`, r`\text{residual}=30-34`, r`=-4`], err: 1, reasons: ["The residual is actual minus predicted: 34 - 30", "The residual should use 8", "The predicted value should be 34"], counter: "The point lies above the line, so its residual must be positive, not negative.", fixed: r`34-30=4` },
+    dbg: { prompt: "Find the first wrong line for a score of 34 with predicted 30.", lines: [r`\text{predicted}=2.5(8)+10=30`, r`\text{residual}=30-34`, r`=-4`], err: 1, reasons: ["The residual is actual minus predicted", "The residual should use x = 8, not the scores", "The residual should add 30 and 34"], counter: "The point lies above the line, so its residual must be positive, not negative.", fixed: r`34-30=4` },
     contrast: ["Two numbers per point", "Predicted", r`\hat{y}=2.5(8)+10=30`, "On the line.", "Actual", r`y=34`, "The observed data point."]
   }),
 
@@ -84,7 +88,7 @@ export const U7_LESSONS: Record<string, Lesson> = {
       fiveStep("A relative frequency", r`In the same survey, what fraction of the students who walk are boys?`, "The target is the fraction of walkers who are boys.", "The group is walkers: $20 + 15 = 35$. The cell is boys who walk.", r`Try the walking column: 20 boys and 15 girls, 35 in total.`, [r`Cell over the walkers total.`, r`\frac{20}{35}`], r`The fraction is $4/7$. Dividing by 70 would give 2/7, which is the share of all students.`)
     ],
     traps: [["Using the grand total", r`'Given that a student is a girl' restricts to 40 girls, not all 70.`, r`\tfrac{25}{70}`, r`\tfrac{25}{40}`]],
-    dbg: { prompt: "Find the first wrong line for the probability of the bus given a girl.", lines: [r`\text{girls on the bus}=25`, r`\text{total students}=70`, r`\tfrac{25}{70}`], err: 1, reasons: ["Given a girl restricts the denominator to the 40 girls", "25 should be 15", "The numerator should be 70"], counter: "Among only the girls, 25 of 40 take the bus, which is more than 25/70.", fixed: r`\tfrac{25}{40}` },
+    dbg: { prompt: "Of 70 students, 40 are girls, and 25 of those girls take the bus. What is the probability that a student takes the bus, given that the student is a girl? Find the first wrong line.", lines: [r`\text{girls on the bus}=25`, "~Divide by all 70 students", r`\tfrac{25}{70}`], err: 1, reasons: ["Only the 40 girls count, so divide by 40", "Only the others count, so divide by 30", "Only bus riders count, so divide by 25"], counter: "Among only the girls, 25 of 40 take the bus, which is more than 25/70.", fixed: r`\tfrac{25}{40}` },
     contrast: ["Two denominators", "All students", r`\tfrac{25}{70}`, "Share of everyone who is a girl on the bus.", "Given a girl", r`\tfrac{25}{40}`, "Share of the girls who take the bus."]
   }),
 
@@ -105,7 +109,7 @@ export const U7_LESSONS: Record<string, Lesson> = {
       ["Scope of a claim", r`A researcher randomly selects 200 students from one school and finds they average 7 hours of sleep. What can be concluded?`, [["The sample is random from that school, so the result applies to that school's students."], ["It does not apply to all students in the country, because the school was not randomly chosen from them."]]]
     ],
     traps: [["Generalizing beyond the population", r`A random sample from one school supports claims about that school, not about all schools.`, r`\text{all students everywhere}`, r`\text{students at that school}`]],
-    dbg: { prompt: "Find the first wrong line.", lines: [r`\text{Volunteers were assigned randomly to two diets.}`, "~Weight loss differed between groups", "~So the results apply to everyone"], err: 2, reasons: ["Volunteers are not a random sample, so the result may not generalize", "Random assignment cannot support a cause", "The margin of error is missing"], counter: "People who volunteer may be more motivated than the general population.", fixed: r`\text{cause for the volunteers, not for everyone}` },
+    dbg: { prompt: "Find the first wrong line.", lines: ["~Volunteers were assigned randomly to two diets", "~Weight loss differed between the groups", "~So the results apply to everyone"], err: 2, reasons: ["Volunteers are not a random sample of everyone", "Random assignment can never show cause and effect", "The two groups should have followed the same diet"], counter: "People who volunteer may be more motivated than the general population.", fixed: r`\text{cause for the volunteers, not for everyone}` },
     contrast: ["Two kinds of randomness", "Random sample", "", "Supports generalizing to the population.", "Random assignment", "", "Supports claiming that the treatment caused the difference."]
   })
 };

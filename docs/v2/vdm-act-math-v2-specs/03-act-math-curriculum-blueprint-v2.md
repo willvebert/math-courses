@@ -358,7 +358,7 @@ Every `misconceptionTag` and every `defaultWatchOuts` entry must match one of th
 | :--- | :--- | :--- |
 | Unit gate quizzes, Forms A and B | 18 | 10 items each, 80% to pass, Form B used for retakes. Cold-blind items from earlier units (spiral) fill 20% of each form |
 | Challenge Test-Outs | 8 | 90% unlocks the unit at once, status "Proficient", then 3 follow-up cold checks |
-| Diagnostic | 1 | Adaptive branching over the skill graph, about 30 items, about 35 minutes. See `06` §5 |
+| Diagnostic | 1 | Adaptive branching over the skill graph, 32 items, 37 minutes. Opens units by area. See `06` §5 |
 | Cumulative unit tests | 3 | After U3, after U6, after U8. Fully mixed, 5 items per unit covered, timed softly |
 | Full mocks | 6 | 45 items (41 scored + 4 unscored), 50 minutes, linear. See `06` §6 |
 

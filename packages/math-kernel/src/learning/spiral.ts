@@ -4,8 +4,8 @@
  */
 import type { SkillProgress } from "@vdm/contracts";
 import { hashSeed } from "../prng.ts";
-import { currentRetrievability } from "./fsrs.ts";
-import { newSkillProgress, recordRep, type MasteryOptions, type RepOutcome } from "./mastery.ts";
+import { currentRetrievability, scheduleFsrs } from "./fsrs.ts";
+import { VERIFY_DELAY_MS, newSkillProgress, recordRep, type MasteryOptions, type RepOutcome } from "./mastery.ts";
 import { formSeed } from "./recovery.ts";
 
 export interface SkillCandidate {
@@ -35,8 +35,10 @@ function misconceptionWeight(p: SkillProgress): number {
 }
 
 function classify(p: SkillProgress, now: number): { reason: QueueReason; priority: number } | null {
+  // Before the "never practiced" rule: a Test-Out can credit a skill the student never practiced here. It waits until a
+  // right answer can verify the skill.
+  if (p.pendingColdChecks > 0 && (p.proficientAt === null || now - p.proficientAt >= VERIFY_DELAY_MS)) return { reason: "cold_check", priority: 300 };
   if (p.reps === 0) return null;
-  if (p.pendingColdChecks > 0) return { reason: "cold_check", priority: 300 };
   if (p.needsReview) return { reason: "review", priority: 200 + misconceptionWeight(p) };
   const r = currentRetrievability(p.fsrs, now);
   const due = p.fsrs.dueAt !== null && now >= p.fsrs.dueAt;
@@ -171,6 +173,33 @@ export function scheduleTestOutColdChecks(
       lastSeen: prev.lastSeen ?? now,
       fsrs: { ...prev.fsrs, dueAt: now + 86_400_000 }
     };
+  }
+  return out;
+}
+
+/**
+ * Provisional placement credit (`seedsMastery: "provisional"`): each right answer is one correct in a row, and the skill
+ * is Learning (never Stage 2 or 3) with low stability, due for review the next day. A skill with any miss gets nothing,
+ * and Proficient or Verified skills are left alone.
+ */
+export function applyPlacementCredit(
+  skills: Readonly<Record<string, SkillProgress>>,
+  answers: ReadonlyArray<{ skillId: string; ok: boolean }>,
+  now: number,
+  options: MasteryOptions = {}
+): Record<string, SkillProgress> {
+  const out: Record<string, SkillProgress> = { ...skills };
+  const missed = new Set(answers.filter((a) => !a.ok).map((a) => a.skillId));
+  const right = new Map<string, number>();
+  for (const a of answers) if (!missed.has(a.skillId)) right.set(a.skillId, (right.get(a.skillId) ?? 0) + 1);
+  for (const [id, n] of right) {
+    const prev = out[id] ?? newSkillProgress();
+    if (prev.stage >= 2) continue;
+    let p = prev;
+    for (let i = 0; i < n; i++) p = recordRep(p, { status: "correct", assisted: false, context: "practice", now }, options).progress;
+    // One "Hard" review, however many questions the test asked: a test answer is weaker evidence than practice.
+    const fsrs = scheduleFsrs(prev.fsrs, 2, now, options.fsrs);
+    out[id] = { ...p, stage: 1, proficientAt: null, fsrs: { ...fsrs, dueAt: now + 86_400_000 } };
   }
   return out;
 }

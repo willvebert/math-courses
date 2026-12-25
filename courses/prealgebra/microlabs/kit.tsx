@@ -7,12 +7,19 @@ import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import type { MicroLab } from "@vdm/contracts";
 import { MicroLabShell } from "../../../packages/core/lessons/MicroLab.tsx";
+import { withPredictions, type PredictQuestion } from "./predict.tsx";
+
+export { number, pick } from "./predict.tsx";
 
 export interface Mission<S> {
   prompt: string;
   init: S;
   done(s: S): boolean;
   solve: Partial<S>;
+  /** What the student predicts before the lab opens. */
+  predict: readonly PredictQuestion[];
+  /** Changes to `init` for drawing the question while the student predicts. */
+  show?: Partial<S>;
 }
 
 export interface LabView {
@@ -26,6 +33,8 @@ export interface LabContext<S> {
   s: S;
   set(patch: Partial<S>): void;
   m: number;
+  /** False while the student is still predicting: hide every result. */
+  known: boolean;
 }
 
 export interface LabDef<S extends object> {
@@ -38,14 +47,16 @@ export interface LabDef<S extends object> {
   view(c: LabContext<S>): LabView;
 }
 
-function Lab<S extends object>(props: { def: LabDef<S>; onComplete(): void }) {
+type PredictLab<S extends object> = ReturnType<typeof withPredictions<S, LabDef<S>>>;
+
+function Lab<S extends object>(props: { def: PredictLab<S>; onComplete(): void }) {
   const { def } = props;
   const [m, setM] = useState(0);
-  const [s, setS] = useState<S>(def.missions[0].init);
-  const [hist, setHist] = useState<S[]>([]);
+  const [s, setS] = useState(def.missions[0].init);
+  const [hist, setHist] = useState<(typeof s)[]>([]);
   const finished = m >= def.missions.length;
   const mission = def.missions[Math.min(m, def.missions.length - 1)]!;
-  const set = (patch: Partial<S>) => {
+  const set = (patch: Partial<typeof s>) => {
     setHist((h) => [...h.slice(-30), s]);
     setS({ ...s, ...patch });
   };
@@ -82,9 +93,10 @@ function Lab<S extends object>(props: { def: LabDef<S>; onComplete(): void }) {
   );
 }
 
-export type DefinedLab = MicroLab & { def: LabDef<any> };
+export type DefinedLab = MicroLab & { def: PredictLab<any> };
 
-export function defineLab<S extends object>(def: LabDef<S>): DefinedLab {
+export function defineLab<S extends object>(raw: LabDef<S>): DefinedLab {
+  const def = withPredictions<S, LabDef<S>>(raw);
   return {
     id: def.id,
     title: def.title,
@@ -107,9 +119,16 @@ export function fs(n: number): number {
   return phone ? Math.round(Math.max(n * 1.2, Math.min(n * 1.65, 20)) * 10) / 10 : n;
 }
 
-export function Btn(props: { on(): void; children: ComponentChildren; active?: boolean; label?: string }) {
+export function Btn(props: { on(): void; children: ComponentChildren; active?: boolean; disabled?: boolean; label?: string }) {
   return (
-    <button type="button" class={`btn btn-sm ${props.active ? "btn-primary" : "btn-ghost"}`} aria-pressed={props.active ?? false} aria-label={props.label} onClick={props.on}>
+    <button
+      type="button"
+      class={`btn btn-sm${props.active ? " btn-primary" : ""}`}
+      aria-pressed={props.active ?? false}
+      aria-label={props.label}
+      disabled={props.disabled}
+      onClick={props.on}
+    >
       {props.children}
     </button>
   );
@@ -205,15 +224,34 @@ export function plane(
         ))}
         {y0 <= 0 && y1 >= 0 ? <line x1={X(x0)} y1={Y(0)} x2={X(x1)} y2={Y(0)} stroke={TONE.axis} stroke-width={2} /> : null}
         {x0 <= 0 && x1 >= 0 ? <line x1={X(0)} y1={Y(y0)} x2={X(0)} y2={Y(y1)} stroke={TONE.axis} stroke-width={2} /> : null}
-        {o.labels
-          ? xs
+        {o.labels ? (
+          <>
+            {xs
               .filter((x) => x !== 0)
               .map((x) => (
                 <text key={`lx${x}`} x={X(x)} y={Y(Math.max(y0, Math.min(0, y1))) + 14} font-size={fs(11)} text-anchor="middle" fill="var(--text-muted)">
                   {x}
                 </text>
-              ))
-          : null}
+              ))}
+            {ys
+              .filter((y) => y !== 0)
+              .map((y) => (
+                <text key={`ly${y}`} x={X(Math.max(x0, Math.min(0, x1))) - 6} y={Y(y) + 3.5} font-size={fs(11)} text-anchor="end" fill="var(--text-muted)">
+                  {y}
+                </text>
+              ))}
+            {y0 <= 0 && y1 >= 0 ? (
+              <text x={X(x1) - 4} y={Y(0) - 6} font-size={fs(11)} font-weight={700} font-style="italic" text-anchor="end" fill="var(--text-muted)">
+                x
+              </text>
+            ) : null}
+            {x0 <= 0 && x1 >= 0 ? (
+              <text x={X(0) + 8} y={Y(y1) + 10} font-size={fs(11)} font-weight={700} font-style="italic" text-anchor="start" fill="var(--text-muted)">
+                y
+              </text>
+            ) : null}
+          </>
+        ) : null}
       </g>
     )
   };

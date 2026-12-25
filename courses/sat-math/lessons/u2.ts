@@ -85,7 +85,7 @@ export const U2_LESSONS: Record<string, Lesson> = {
       fiveStep("Ticket limits", r`A theater sells student tickets at $5 and adult tickets at $10. It sells at most 120 tickets and needs revenue of at least $800. Which pair $(s, a)$ meets both conditions: $(40, 60)$ or $(90, 50)$?`, "The target is which pair satisfies both limits.", "120 is a total limit (at most), $800 is a revenue floor (at least), $5 and $10 are per-ticket values.", r`Try $(40, 60)$: $5(40) + 10(60) = 800$, so revenue is 5s plus 10a.`, [r`'At most 120' and 'at least 800'.`, r`s + a \le 120,\quad 5s + 10a \ge 800,\quad s \ge 0,\ a \ge 0`], r`$(40, 60)$: $100 \le 120$ and $800 \ge 800$, so it works. $(90, 50)$: $140 > 120$, so it breaks the ticket limit.`)
     ],
     traps: [["Forgetting that counts cannot be negative", r`A region may reach negative values on paper, but numbers of tickets cannot be negative.`, r`s<0\ \text{allowed}`, r`s\ge0,\ a\ge0`]],
-    dbg: { prompt: "Find the first wrong line for the point (3, 1).", lines: [r`y>2x-1,\ y\le-x+5`, r`1>2(3)-1`, r`1>5\ \text{is false, so (3,1) works}`], err: 2, reasons: ["A false inequality means the point is not a solution", "1 is greater than 5", "The second inequality should be reversed"], counter: "(3, 1) fails y > 2x - 1 because 1 is not greater than 5.", fixed: r`\text{(3, 1) is not a solution}` }
+    dbg: { prompt: "Is (3, 1) a solution of the system? Find the first wrong line.", lines: [r`y>2x-1,\ y\le-x+5`, "~Test y > 2x - 1: is 1 > 2(3) - 1?", r`1>5\ \text{is false}`, "~So (3, 1) is a solution"], err: 3, reasons: ["A point must make both inequalities true", "The test should use x = 1 and y = 3", "2(3) - 1 is 4, so the test should be 1 > 4"], counter: "(3, 1) fails y > 2x - 1 because 1 is not greater than 5.", fixed: r`\text{(3, 1) is not a solution}` }
   }),
 
   "U2.S5": lesson({
@@ -104,7 +104,7 @@ export const U2_LESSONS: Record<string, Lesson> = {
       ["Messy numbers", r`If $7a + 13b = 100$ and $11a - 5b = 30$, what is $a + b$?`, [["Elimination here means multiplying by 5 and 13: slow."], ["Desmos path: type `[7a+13b,11a-5b]~[100,30]` and read a = 5, b = 5 (Hack Card H8)."], ["Check: $35 + 65 = 100$ and $55 - 25 = 30$. The answer is $a + b = 10$."]]]
     ],
     traps: [["Reaching for Desmos on an easy system", r`Typing two equations and reading a dot can take longer than one line of elimination.`, r`\text{type, zoom, read}`, r`2x=8,\ x=4`]],
-    dbg: { prompt: "Find the first line that wastes time on x + y = 7 and x - y = 1.", lines: ["~x + y = 7 and x - y = 1", "~Type both lines into Desmos", "~Click the dot: (4, 3)"], err: 1, reasons: ["Adding the equations gives 2x = 8 in one line, faster than typing", "Desmos cannot graph two lines", "The lines should be rearranged first"], counter: "By hand: 2x = 8, x = 4, y = 3 in one line, versus two entries plus a dot.", fixed: r`2x=8` },
+    dbg: { prompt: "Find the first line that wastes time on x + y = 7 and x - y = 1.", lines: ["~x + y = 7 and x - y = 1", "~Type both lines into Desmos", "~Click the dot: (4, 3)"], err: 1, reasons: ["Adding the equations takes one line: 2x = 8", "Desmos cannot graph two lines at once", "Both lines must be solved for y before typing"], counter: "By hand: 2x = 8, x = 4, y = 3 in one line, versus two entries plus a dot.", fixed: r`2x=8` },
     contrast: ["Choose the method", "Eliminate or substitute", r`2x=8`, "Few terms, matching coefficients, or one variable already isolated.", "Desmos bracket", r`[7a+13b,11a-5b]\sim[100,30]`, "Messy coefficients with a small system."]
   })
 };

@@ -51,7 +51,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
       prompt: "Expand (2x - 3)² completely. Find the first line that goes wrong.",
       lines: [r`(2x - 3)^2`, r`= (2x)^2 - 3^2`, r`= 4x^2 - 9`],
       err: 1,
-      reasons: ["Squaring a binomial includes the middle term -2(2x)(3) = -12x, and (-3)² is +9, not -9.", "The square of 2x is 2x², not 4x².", "You must factor out 2 before squaring."],
+      reasons: ["The middle term is missing, and (-3)² is +9.", "The square of 2x should be 2x², because only x is squared.", "The 3 should be doubled to 6, not squared to 9."],
       counter: "At x = 2, (2(2) - 3)² = 1² = 1, whereas 4(2)² - 9 = 7; the correct expansion 4x² - 12x + 9 gives 16 - 24 + 9 = 1.",
       fixed: r`(2x - 3)^2 = 4x^2 - 12x + 9`
     },
@@ -75,8 +75,12 @@ export const U3_LESSONS: Record<string, Lesson> = {
   "U3.S2": lesson({
     id: "U3.S2",
     minutes: 10,
-    why: r`ACT quadratic questions often skip routine solving and ask for the sum or product of roots, an equation built from given solutions, or the parameter value that produces exactly one real root. Vieta's formulas and the discriminant answer those in seconds.`,
-    intuition: r`In $ax^2 + bx + c = 0$, the quadratic formula splits into a symmetric center $-b/(2a)$ plus or minus $\sqrt{b^2 - 4ac}/(2a)$. When you add the two roots, the square-root pieces cancel, leaving the sum $-b/a$; when you multiply them, the product is $c/a$. The expression under the root — the discriminant $b^2 - 4ac$ — decides how many real roots exist: positive means two, zero means one repeated root, and negative means no real roots.`,
+    why: r`ACT quadratic questions often skip routine solving. They ask for the sum or product of roots, an equation built from given solutions, or the parameter value that produces exactly one real root. Vieta's formulas and the discriminant answer these without solving the equation.`,
+    intuition: r`In $ax^2 + bx + c = 0$, the quadratic formula splits into a center, $-b/(2a)$, plus or minus $\sqrt{b^2 - 4ac}/(2a)$.
+
+Add the two roots and the square-root pieces cancel, leaving the sum $-b/a$. Multiply them and the product is $c/a$. These two rules are **Vieta's formulas**.
+
+The expression under the root, $b^2 - 4ac$, is the **discriminant**. It decides how many real roots exist. Positive means two, zero means one repeated root, and negative means no real roots.`,
     rule: {
       label: "Quadratic formula, Vieta's rules and discriminant",
       latex: r`x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a},\qquad r_1 + r_2 = -\frac{b}{a},\qquad r_1 r_2 = \frac{c}{a},\qquad \Delta = b^2 - 4ac`,
@@ -84,7 +88,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
     },
     steps: [
       ["Set the equation equal to zero", "Put every term on one side in standard order ax² + bx + c = 0 before reading a, b and c."],
-      ["Pick the fastest tool", "Factor if clean; use Vieta (-b/a, c/a) for root sums or products; use Δ = b² - 4ac for the number of real roots."],
+      ["Pick the tool that fits", "Factor if you can see the factors. Use Vieta's formulas (-b/a, c/a) for the sum or product of the roots. Use Δ = b² - 4ac for the number of real roots."],
       ["Build equations from roots in factored form", "Given roots r1 and r2, write a(x - r1)(x - r2) = 0 with opposite signs inside the parentheses."]
     ],
     ex: [
@@ -109,7 +113,8 @@ export const U3_LESSONS: Record<string, Lesson> = {
         "Sum of roots without solving",
         r`What is the sum of the solutions to $3x^2 + 12x - 7 = 0$?`,
         [
-          ["Read $a = 3$ and $b = 12$ directly from standard form.", r`r_1 + r_2 = -\frac{b}{a} = -\frac{12}{3} = -4`]
+          [r`Read $a$ and $b$ directly from standard form.`, r`a = 3, \quad b = 12`],
+          [r`The sum of the roots is $-\frac{b}{a}$, so there is no need to solve.`, r`r_1 + r_2 = -\frac{b}{a} = -\frac{12}{3} = -4`]
         ]
       ]
     ],
@@ -183,7 +188,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
       prompt: "Find the vertex of y = (x + 4)² - 7. Find the first line that goes wrong.",
       lines: [r`y = (x + 4)^2 - 7`, r`\text{Read } h = 4 \text{ and } k = -7`, r`\text{Vertex is }(4, -7)`],
       err: 1,
-      reasons: ["Inside (x + 4)² = (x - (-4))², the sign flips so h = -4 and the vertex is (-4, -7).", "The outside sign also flips so k = +7.", "You must divide 4 by 2 to get h = 2."],
+      reasons: ["x + 4 is x - (-4), so h should be -4.", "The outside sign also changes, so k should be 7.", "The 4 should be divided by 2, so h should be 2."],
       counter: "At x = 4, y = (4 + 4)² - 7 = 57, while at x = -4, y = 0² - 7 = -7, which is the true minimum.",
       fixed: r`h = -4,\ k = -7 \implies \text{vertex }(-4, -7)`
     },
@@ -193,12 +198,16 @@ export const U3_LESSONS: Record<string, Lesson> = {
   "U3.S4": lesson({
     id: "U3.S4",
     minutes: 6,
-    why: r`Polynomial factor-theorem, remainder and zero-multiplicity items appear about once per Enhanced ACT form. Knowing that a linear factor $(x - c)$ guarantees $P(c) = 0$ turns slow polynomial division into a single substitution and lets you read factored equations straight off a graph.`,
-    intuition: r`The Factor and Remainder Theorems link polynomial algebra and polynomial graphs directly: dividing $P(x)$ by $(x - c)$ always leaves remainder $P(c)$, so $(x - c)$ divides $P(x)$ evenly if and only if $P(c) = 0$. On the coordinate plane, each real factor $(x - c)^m$ meets the x-axis at $x = c$, crossing straight through the axis when the multiplicity $m$ is odd, and bouncing tangent to the axis without changing sign when $m$ is even.`,
+    why: r`Questions on the factor theorem, remainders and the multiplicity of zeros appear about once per Enhanced ACT form. If $(x - c)$ is a factor, then $P(c) = 0$. That fact replaces polynomial division with a single substitution, and it lets you read a factored equation from a graph.`,
+    intuition: r`When you divide $P(x)$ by $(x - c)$, the remainder is always $P(c)$. This is the **Remainder Theorem**. So $(x - c)$ divides $P(x)$ evenly if and only if $P(c) = 0$. This is the **Factor Theorem**.
+
+On a graph, each real factor $(x - c)^m$ meets the x-axis at $x = c$. The exponent $m$ is the **multiplicity**.
+
+When $m$ is odd, the graph crosses the axis. When $m$ is even, the graph touches the axis (it is tangent there) and turns back without changing sign.`,
     rule: {
       label: "Factor and Remainder Theorems",
       latex: r`\text{Remainder of } P(x) \div (x - c) \text{ is } P(c);\qquad (x - c) \text{ is a factor} \iff P(c) = 0`,
-      summary: "Set the linear factor equal to zero to find c (sign flips!), substitute c into P(x), and check odd (crosses) vs. even (bounces) multiplicity on graphs."
+      summary: "Set the linear factor equal to zero to find c, so its sign flips. Substitute c into P(x). On graphs, odd multiplicity crosses and even multiplicity bounces."
     },
     steps: [
       ["Flip the sign to find the root c", "For factor (x + 4), set x + 4 = 0 to get c = -4; for (x - 2), get c = +2."],
@@ -219,7 +228,8 @@ export const U3_LESSONS: Record<string, Lesson> = {
         "Remainder by direct substitution",
         r`What is the remainder when $P(x) = 2x^3 - 3x + 5$ is divided by $(x - 2)$?`,
         [
-          [r`Set $x - 2 = 0 \Rightarrow x = 2$, then evaluate $P(2)$.`, r`P(2) = 2(2)^3 - 3(2) + 5 = 16 - 6 + 5 = 15`]
+          [r`Set the divisor equal to $0$ to find the input.`, r`x - 2 = 0 \Rightarrow x = 2`],
+          [r`Evaluate $P(2)$. That value is the remainder.`, r`P(2) = 2(2)^3 - 3(2) + 5 = 16 - 6 + 5 = 15`]
         ]
       ]
     ],
@@ -230,7 +240,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
       prompt: "Given that (x + 3) is a factor of P(x) = x² + kx - 6, find k. Find the first line that goes wrong.",
       lines: [r`P(3) = 0`, r`3^2 + 3k - 6 = 0`, r`3k = -3 \Rightarrow k = -1`],
       err: 0,
-      reasons: ["For factor (x + 3), the root is x = -3, so you must set P(-3) = 0 instead of P(3) = 0.", "3² equals 6, not 9.", "Solving 3k = -3 gives k = +1."],
+      reasons: ["x + 3 is 0 at x = -3, so use P(-3) = 0.", "x + 3 is a factor, so use P(0) = 3 instead.", "The constant is -6, so use P(-6) = 0 instead."],
       counter: "With k = -1, P(x) = x² - x - 6 = (x - 3)(x + 2), which does not have (x + 3) as a factor; k = +1 gives (x + 3)(x - 2).",
       fixed: r`P(-3) = 9 - 3k - 6 = 0 \Rightarrow k = 1`
     },
@@ -259,7 +269,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
         [
           ["Square both sides (keeping the middle term on the right).", r`2x + 7 = (x + 2)^2 = x^2 + 4x + 4`],
           ["Collect terms and factor.", r`x^2 + 2x - 3 = 0 \Rightarrow (x + 3)(x - 1) = 0 \Rightarrow x = 1 \text{ or } x = -3`],
-          [r`Check $x = 1$: $\sqrt{9} = 3 = 1 + 2$ (works). Check $x = -3$: $\sqrt{1} = 1$, but $-3 + 2 = -1$ (extraneous!).`],
+          [r`Check $x = 1$: $\sqrt{9} = 3 = 1 + 2$ (works). Check $x = -3$: $\sqrt{1} = 1$, but $-3 + 2 = -1$ (extraneous).`],
           ["The only solution is $x = 1$."]
         ]
       ],
@@ -281,7 +291,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
       prompt: "Solve √(x + 6) = x. Find the first line that goes wrong.",
       lines: [r`x + 6 = x^2`, r`x^2 - x - 6 = 0 \Rightarrow (x - 3)(x + 2) = 0`, r`\text{Both } x = 3 \text{ and } x = -2 \text{ are solutions}`],
       err: 2,
-      reasons: ["x = -2 is extraneous because √(-2 + 6) = √4 = +2, which does not equal -2.", "The factorization should be (x + 3)(x - 2) = 0.", "Squaring the left side should give x² + 36."],
+      reasons: ["x = -2 makes the original equation 2 = -2, which is false.", "x = 3 makes the original equation 3 = -3, which is false.", "The factors should be (x + 3)(x - 2), so the signs are reversed."],
       counter: "Plugging x = -2 into √(x + 6) = x gives 2 = -2, which is false; only x = 3 works (√9 = 3).",
       fixed: r`x = 3 \text{ only (}x = -2\text{ is extraneous)}`
     },
@@ -327,7 +337,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
         [
           [r`Match the $x^2$ coefficient: $2a = 6 \Rightarrow a = 3$.`, r`2a = 6 \Rightarrow a = 3`],
           [r`Match the constant term: $3b = 15 \Rightarrow b = 5$.`, r`3b = 15 \Rightarrow b = 5`],
-          ["Check the middle $x$ coefficient: $ab + 6 = 3(5) + 6 = 21$ (matches!)."]
+          ["Check the middle $x$ coefficient: $ab + 6 = 3(5) + 6 = 21$ (matches)."]
         ]
       ]
     ],
@@ -335,10 +345,10 @@ export const U3_LESSONS: Record<string, Lesson> = {
       ["Forgetting to multiply by n or raise the constant to the power", r`In $(x + 2y)^5$, the second term is $5 \cdot 2 x^4 y = 10x^4y$, not $2x^4y$ and not $5x^4y$.`, r`5 x^4 y`, r`\binom{5}{1} x^4 (2y) = 10 x^4 y`]
     ],
     dbg: {
-      prompt: "Find the number of terms and the second term in (x + 3y)⁴. Find the first line that goes wrong.",
-      lines: ["~There are 4 terms in the expansion", r`\text{Second term: } 4 \cdot x^3 (3y) = 12x^3y`],
-      err: 0,
-      reasons: ["(x + 3y)⁴ has n + 1 = 5 terms (powers of x from 4 down to 0), not 4.", "The second term should be 3x³y.", "The exponent on x in the second term should be 2."],
+      prompt: "Find the second term and the number of terms in (x + 3y)⁴. Find the first line that goes wrong.",
+      lines: [r`\text{Second term} = 4 \cdot x^3 (3y)`, "= 12x^3y", "~The exponent is 4, so the expansion has 4 terms"],
+      err: 2,
+      reasons: ["Powers of x run from 4 down to 0, which makes 5 terms.", "The number of terms doubles, so there should be 8 terms.", "There should be 2 terms, because x + 3y has 2 terms."],
       counter: "Expanding (x + 3y)⁴ gives x⁴ + 12x³y + 54x²y² + 108xy³ + 81y⁴, which has 5 terms, not 4.",
       fixed: r`\text{There are } 4 + 1 = 5 \text{ terms}`
     },
@@ -396,7 +406,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
       prompt: "Simplify (2 + 3i)(1 - 2i). Find the first line that goes wrong.",
       lines: [r`(2 + 3i)(1 - 2i) = 2 - 4i + 3i - 6i^2`, r`= 2 - i - 6`, r`= -4 - i`],
       err: 1,
-      reasons: ["Since i² = -1, -6i² equals -6(-1) = +6, giving 8 - i instead of -4 - i.", "The middle terms -4i + 3i combine to +i, not -i.", "You cannot multiply two complex numbers with FOIL."],
+      reasons: ["i² is -1, so -6i² should be +6.", "The middle terms -4i + 3i should make +i.", "The 2 and -6i² should be multiplied, not added."],
       counter: "Using i² = -1 gives 2 - i - 6(-1) = 2 + 6 - i = 8 - i; subtracting 6 instead of adding 6 flipped the real part.",
       fixed: r`= 2 - i - 6(-1) = 8 - i`
     },

@@ -6,6 +6,10 @@
 import type { Surface, WordScaffold } from "@vdm/contracts";
 import type { Rng } from "@vdm/math-kernel";
 import {
+  fmtLead,
+  fmtSubstituted,
+  fmtTail,
+  paren,
   buildChoices,
   fmtCoeffVar,
   fmtLinearLatex,
@@ -16,6 +20,9 @@ import {
   pickInt,
   reduceFrac,
   sampleCurve,
+  fracWork,
+  solveLinear,
+  wrapNeg,
   type RawDraft,
   type SkillGenerator
 } from "./helpers.ts";
@@ -45,8 +52,10 @@ function genU3S1(rng: Rng): RawDraft {
         `Remember: $(${xVal})^2 = ${xVal * xVal}$ is positive.`
       ],
       steps: [
-        { latex: `f(${xVal}) = ${a === 1 ? "" : a === -1 ? "-" : a}(${xVal})^2 ${b >= 0 ? "+" : "-"} ${Math.abs(b)}(${xVal}) ${fmtSigned(c)}`, annotation: `Substitute $x = ${xVal}$ with parentheses.` },
-        { latex: `f(${xVal}) = ${a * xVal * xVal} ${fmtSigned(b * xVal)} ${fmtSigned(c)} = ${ans}`, annotation: "Square first, then multiply and combine." }
+        { latex: `f(${xVal}) = ${a === 1 ? "" : a === -1 ? "-" : a}(${xVal})^2 ${b >= 0 ? "+" : "-"} ${fmtLead(Math.abs(b))}(${xVal}) ${fmtSigned(c)}`, annotation: `Substitute $x = ${xVal}$ with parentheses.` },
+        { latex: `(${xVal})^2 = (${xVal})(${xVal}) = ${xVal * xVal}`, annotation: "Square first. A negative times a negative is positive." },
+        { latex: `f(${xVal}) = ${a * xVal * xVal} ${fmtSigned(b * xVal)} ${fmtSigned(c)}`, annotation: `Then multiply. ${Math.abs(a) === 1 ? "" : `$${a} \\cdot ${xVal * xVal} = ${a * xVal * xVal}$ and `}$${b} \\cdot (${xVal}) = ${b * xVal}$.` },
+        { latex: `f(${xVal}) = ${a * xVal * xVal + b * xVal} ${fmtSigned(c)} = ${ans}`, annotation: "Combine from left to right." }
       ],
       misconceptions: [
         { tag: "function_input_vs_output", match: String(-a * xVal * xVal + b * xVal + c), feedback: `Wrap negative inputs in parentheses: $(${xVal})^2 = ${xVal * xVal}$, not $-${xVal * xVal}$.` }
@@ -71,8 +80,9 @@ function genU3S1(rng: Rng): RawDraft {
         `Do not plug $${target}$ in for $x$.`
       ],
       steps: [
-        { latex: `${fLat} = ${target}`, annotation: `Set the output expression equal to $${target}$.` },
-        { latex: `${m}x = ${target - b} \\Rightarrow x = ${xSol}`, annotation: `Undo ${fmtSigned(b)} and divide by ${m}.` }
+        { latex: `${fLat} = ${target}`, annotation: `$${target}$ is an output, so set the expression equal to $${target}$.` },
+        ...solveLinear("x", m, b, target),
+        { latex: `f(${xSol}) = ${m}(${xSol}) ${fmtSigned(b)} = ${target}`, annotation: `Check: the input $${xSol}$ gives the output $${target}$.` }
       ],
       misconceptions: [
         { tag: "function_input_vs_output", match: String(trapEval), feedback: `$f(x) = ${target}$ gives the output, not the input! Set $${fLat} = ${target}$ and solve for $x$.` }
@@ -93,10 +103,12 @@ function genU3S1(rng: Rng): RawDraft {
     answerLatex: ansLat,
     variables: ["x"],
     promptText: `Given $f(x) = ${fLat}$, simplify the expression $f(x ${fmtSigned(h)})$.`,
-    hints: [`Replace $x$ with $(x ${fmtSigned(h)})$ and distribute $${m}$.`],
+    hints: [`Replace $x$ with $(x ${fmtSigned(h)})$ and distribute $${m}$.`,
+        `Multiply $${m}$ by $x$, and multiply $${m}$ by $${h}$. The second product is a plain number, so combine it with $${b}$.`],
     steps: [
       { latex: `f(x ${fmtSigned(h)}) = ${m}(x ${fmtSigned(h)}) ${fmtSigned(b)}`, annotation: `Substitute $(x ${fmtSigned(h)})$ everywhere $x$ appears.` },
-      { latex: `${m}x ${fmtSigned(m * h)} ${fmtSigned(b)} = ${ansLat}`, annotation: "Distribute and combine constants." }
+      { latex: `${m}x ${fmtSigned(m * h)} ${fmtSigned(b)}`, annotation: `Distribute $${m}$: $${m} \\cdot ${paren(h)} = ${m * h}$.` },
+      { latex: `${m}x ${fmtSigned(m * h)} ${fmtSigned(b)} = ${ansLat}`, annotation: `Combine the constants: $${m * h} ${fmtSigned(b)} = ${newB}$.` }
     ],
     misconceptions: [
       { tag: "function_input_vs_output", match: `${m}x ${fmtSigned(b + h)}`, feedback: `Multiply $${m}$ by BOTH $x$ and $${h}$: $f(x ${fmtSigned(h)}) \\neq f(x) ${fmtSigned(h)}$.` }
@@ -151,11 +163,16 @@ function genU3S2(rng: Rng, surface: Surface): RawDraft {
       answerType: "choice",
       canonical: choices.find((c) => c.isCorrect)!.id,
       choices,
-      promptText: `A function segment connects $${leftOpen ? "open" : "closed"}$ endpoint $(${x1}, ${y1})$ to $${rightOpen ? "open" : "closed"}$ endpoint $(${x2}, ${y2})$. What is its **${askDomain ? "domain" : "range"}** in interval notation?`,
+      promptText: `A function segment connects ${leftOpen ? "an open" : "a closed"} endpoint at $(${x1}, ${y1})$ to ${rightOpen ? "an open" : "a closed"} endpoint at $(${x2}, ${y2})$. What is its **${askDomain ? "domain" : "range"}** in interval notation?`,
       visual,
-      hints: [askDomain ? "Project the graph straight down onto the $x$-axis." : "Project the graph horizontally onto the $y$-axis."],
+      hints: [
+        askDomain ? "Project the graph straight down onto the $x$-axis." : "Project the graph horizontally onto the $y$-axis.",
+        "Write the smallest value first and the largest value second. Use a bracket for an endpoint that is closed (included) and a parenthesis for one that is open (not included)."
+      ],
       steps: [
-        { latex: ivLatex, annotation: `Read from smallest to largest ${askDomain ? "$x$-value" : "$y$-value"} and match open dots to parentheses and solid dots to brackets.` }
+        { latex: `${lo} ${leftOpen ? "<" : "\\le"} ${askDomain ? "x" : "y"} ${rightOpen ? "<" : "\\le"} ${hi}`, annotation: `The ${askDomain ? "domain is the set of $x$-values" : "range is the set of $y$-values"}. Read from smallest to largest ${askDomain ? "$x$-value" : "$y$-value"}: from $${lo}$ to $${hi}$.` },
+        { annotation: `The endpoint at $${lo}$ is ${leftOpen ? "open, so it is not included and takes a parenthesis" : "closed, so it is included and takes a bracket"}. The endpoint at $${hi}$ is ${rightOpen ? "open, so it is not included and takes a parenthesis" : "closed, so it is included and takes a bracket"}.` },
+        { latex: ivLatex, annotation: "Write the two numbers in interval notation." }
       ]
     };
   }
@@ -259,12 +276,12 @@ function genU3S4(rng: Rng, surface: Surface): RawDraft {
       { label: r`$\frac{b - a}{f(b) - f(a)}$`, correct: false }
     ],
     concreteCheck: { prompt: `What is the run $b - a$ for $[${a}, ${b}]$?`, answer: String(dx) },
-    translationSteps: [{ english: "Change in output divided by change in input", mathLatex: `\\frac{${fb} - (${fa})}{${b} - (${a})} = ${ansLat}` }],
+    translationSteps: [{ english: "Change in output divided by change in input", mathLatex: `\\frac{f(${b}) - f(${a})}{${b} - ${paren(a)}}` }],
     modelCanonical: ansCanon,
-    modelLatex: ansLat,
+    modelLatex: r`\frac{f(b) - f(a)}{b - a}`,
     unitLabel: "",
     sanityQuestion: `Did you divide by $\\Delta x = ${dx}$ instead of $1$?`,
-    sanityAnswer: `Yes, $\\Delta x = ${b} - (${a}) = ${dx}$.`,
+    sanityAnswer: `Yes, $\\Delta x = ${b} - ${paren(a)} = ${dx}$.`,
     unitTrapCheck: "Check the sign of $f(b) - f(a)$."
   };
 
@@ -293,11 +310,11 @@ function genU3S4(rng: Rng, surface: Surface): RawDraft {
     visual,
     hints: [
       r`Use the secant slope formula: $\frac{f(b) - f(a)}{b - a}$.`,
-      `Notice that $\\Delta x = ${b} - (${a}) = ${dx} \\neq 1$.`
+      `Notice that $\\Delta x = ${b} - ${paren(a)} = ${dx} \\neq 1$.`
     ],
     steps: [
       { latex: `f(${a}) = ${fa}, \\quad f(${b}) = ${fb}`, annotation: "Evaluate $f(x)$ at both endpoints of the interval." },
-      { latex: `\\frac{f(${b}) - f(${a})}{${b} - (${a})} = \\frac{${fb} - (${fa})}{${dx}}`, annotation: "Divide the change in outputs by the change in inputs." },
+      { latex: `\\frac{f(${b}) - f(${a})}{${b} - ${paren(a)}} = \\frac{${fb} - ${paren(fa)}}{${dx}}`, annotation: "Divide the change in outputs by the change in inputs." },
       { latex: ansLat, annotation: "Simplify the fraction." }
     ],
     misconceptions: [
@@ -360,7 +377,7 @@ function genU3S5(rng: Rng): RawDraft {
     ],
     steps: [
       { latex: useFirst ? `${xEval} \\le ${cut}` : `${xEval} > ${cut}`, annotation: `Select the ${useFirst ? "top" : "bottom"} branch based on the domain condition.` },
-      { latex: `f(${xEval}) = ${useFirst ? m1 : m2}(${xEval}) ${fmtSigned(useFirst ? b1 : b2)} = ${ans}`, annotation: "Substitute $x$ into the selected rule and simplify." }
+      { latex: `f(${xEval}) = ${fmtSubstituted(useFirst ? m1 : m2, xEval)}${fmtTail(useFirst ? b1 : b2)} = ${ans}`, annotation: "Substitute $x$ into the selected rule and simplify." }
     ],
     misconceptions: wrongBranch !== ans
       ? [{ tag: "function_input_vs_output", match: String(wrongBranch), feedback: `Check the boundary inequality: $x = ${xEval}$ belongs to the ${useFirst ? "$x \\le " + cut + "$" : "$x > " + cut + "$"} branch.` }]
@@ -377,7 +394,7 @@ function genU3S6(rng: Rng, surface: Surface): RawDraft {
   const seqStr = `${a1},\\ ${a1 + d},\\ ${a1 + 2 * d},\\ ${a1 + 3 * d},\\ \\dots`;
 
   const scaffold: WordScaffold = {
-    targetPrompt: `Find the $${n}$-th term $a_{${n}}$ of the arithmetic sequence.`,
+    targetPrompt: `Find the ${n}th term $a_{${n}}$ of the arithmetic sequence.`,
     targetQuantity: `$a_{${n}}$`,
     targetUnits: "",
     noisePhrases: [],
@@ -391,12 +408,12 @@ function genU3S6(rng: Rng, surface: Surface): RawDraft {
       { label: "Because arithmetic sequences always start at $n = 0$", correct: false }
     ],
     concreteCheck: { prompt: `How many steps of $d$ take you from $a_1$ to $a_4$?`, answer: "3" },
-    translationSteps: [{ english: "Explicit formula $a_n = a_1 + (n - 1)d$", mathLatex: `a_{${n}} = ${a1} + (${n} - 1)(${d}) = ${an}` }],
+    translationSteps: [{ english: "Explicit formula $a_n = a_1 + (n - 1)d$", mathLatex: `a_{${n}} = ${a1} + (${n} - 1)(${d})` }],
     modelCanonical: String(an),
-    modelLatex: String(an),
+    modelLatex: "a_n = a_1 + (n - 1)d",
     unitLabel: "",
     sanityQuestion: `Since $d = ${d}$, should $a_{${n}}$ be ${d > 0 ? "greater" : "less"} than $a_1 = ${a1}$?`,
-    sanityAnswer: `Yes, ${an} is ${d > 0 ? "greater" : "less"} than ${a1}.`,
+    sanityAnswer: `Yes. Each step ${d > 0 ? "adds" : "subtracts"} ${Math.abs(d)}, so every later term is ${d > 0 ? "greater" : "less"} than $a_1$.`,
     unitTrapCheck: "Use $(n - 1)$, not $n$, when starting from $a_1$."
   };
 
@@ -404,15 +421,15 @@ function genU3S6(rng: Rng, surface: Surface): RawDraft {
     answerType: "integer",
     canonical: String(an),
     answerLatex: String(an),
-    promptText: `Find the $${n}$-th term ($a_{${n}}$) of the arithmetic sequence:`,
+    promptText: `Find the ${n}th term ($a_{${n}}$) of the arithmetic sequence:`,
     promptLatex: seqStr,
     hints: [
       `Find the common difference $d = a_2 - a_1 = ${d}$.`,
       `Use $a_n = a_1 + (n - 1)d$ with $n = ${n}$.`
     ],
     steps: [
-      { latex: `a_1 = ${a1}, \\quad d = ${a1 + d} - (${a1}) = ${d}`, annotation: "Identify the first term and common difference." },
-      { latex: `a_{${n}} = ${a1} + (${n} - 1)(${d}) = ${a1} + ${(n - 1) * d} = ${an}`, annotation: `Substitute $n = ${n}$ into $a_n = a_1 + (n - 1)d$.` }
+      { latex: `a_1 = ${a1}, \\quad d = ${a1 + d} - ${paren(a1)} = ${d}`, annotation: "Identify the first term and common difference." },
+      { latex: `a_{${n}} = ${a1} + (${n} - 1)(${d}) = ${a1} ${fmtSigned((n - 1) * d)} = ${an}`, annotation: `Substitute $n = ${n}$ into $a_n = a_1 + (n - 1)d$.` }
     ],
     misconceptions: [
       { tag: "sign_flip_point_slope", match: String(a1 + n * d), feedback: `Use $(n - 1) = ${n - 1}$ steps from $a_1$, not $n = ${n}$.` }
@@ -423,22 +440,22 @@ function genU3S6(rng: Rng, surface: Surface): RawDraft {
 
 // ---------- UNIT 4: Exponential Functions & Rational Exponents ----------
 
+const ROOT_NAMES = { 2: "square root", 3: "cube root", 4: "fourth root", 5: "fifth root" } as const;
+
+/** [root, index, power]: the base is root^index, so the root is always a whole number a student can find by hand. */
+const RATIONAL_POWERS: ReadonlyArray<readonly [root: number, den: 2 | 3 | 4 | 5, num: number]> = [
+  [2, 2, 3], [3, 2, 3], [4, 2, 3], [5, 2, 3], [6, 2, 3], [10, 2, 3], [2, 2, 5],
+  [2, 3, 2], [3, 3, 2], [4, 3, 2], [5, 3, 2], [6, 3, 2], [10, 3, 2], [2, 3, 4], [3, 3, 4], [2, 3, 5],
+  [2, 4, 3], [3, 4, 3], [10, 4, 3], [2, 4, 5],
+  [2, 5, 2], [3, 5, 2], [2, 5, 3], [2, 5, 4]
+];
+
 function genU4S1(rng: Rng): RawDraft {
   // Exponent Fluency & Rational Exponents (clean perfect powers like 8^(2/3) = 4, 16^(-3/4) = 1/8)
-  const items = [
-    { base: 8, num: 2, den: 3, root: 2, neg: false, ansCanon: "4", ansLat: "4", isFrac: false },
-    { base: 27, num: 2, den: 3, root: 3, neg: false, ansCanon: "9", ansLat: "9", isFrac: false },
-    { base: 16, num: 3, den: 4, root: 2, neg: false, ansCanon: "8", ansLat: "8", isFrac: false },
-    { base: 32, num: 2, den: 5, root: 2, neg: false, ansCanon: "4", ansLat: "4", isFrac: false },
-    { base: 64, num: 2, den: 3, root: 4, neg: false, ansCanon: "16", ansLat: "16", isFrac: false },
-    { base: 25, num: 3, den: 2, root: 5, neg: false, ansCanon: "125", ansLat: "125", isFrac: false },
-    { base: 8, num: 2, den: 3, root: 2, neg: true, ansCanon: "1/4", ansLat: r`\frac{1}{4}`, isFrac: true },
-    { base: 16, num: 3, den: 4, root: 2, neg: true, ansCanon: "1/8", ansLat: r`\frac{1}{8}`, isFrac: true },
-    { base: 27, num: 2, den: 3, root: 3, neg: true, ansCanon: "1/9", ansLat: r`\frac{1}{9}`, isFrac: true },
-    { base: 9, num: 3, den: 2, root: 3, neg: true, ansCanon: "1/27", ansLat: r`\frac{1}{27}`, isFrac: true }
-  ] as const;
-
-  const p = rng.pick(items);
+  const neg = rng.int(1, 10) <= 4;
+  const [root, den, num] = rng.pick(RATIONAL_POWERS);
+  const value = Math.pow(root, num);
+  const p = { base: Math.pow(root, den), num, den, root, neg, isFrac: neg, ansCanon: neg ? `1/${value}` : String(value), ansLat: neg ? `\\frac{1}{${value}}` : String(value) };
   const expLat = p.neg ? `-\\frac{${p.num}}{${p.den}}` : `\\frac{${p.num}}{${p.den}}`;
   return {
     answerType: p.isFrac ? "fraction" : "integer",
@@ -449,10 +466,10 @@ function genU4S1(rng: Rng): RawDraft {
     promptLatex: `${p.base}^{${expLat}}`,
     hints: [
       `The denominator ${p.den} is the root index; the numerator ${p.num} is the power.`,
-      p.neg ? `A negative exponent takes the reciprocal: $a^{-k} = \\frac{1}{a^k}$.` : `Take the ${p.den}-th root of ${p.base} first to keep numbers small.`
+      p.neg ? `A negative exponent takes the reciprocal: $a^{-k} = \\frac{1}{a^k}$.` : `Take the ${ROOT_NAMES[p.den]} of ${p.base} first to keep numbers small.`
     ],
     steps: [
-      { latex: `\\sqrt[${p.den}]{${p.base}} = ${p.root}`, annotation: `Take the denominator root first: ${p.root}^{${p.den}} = ${p.base}.` },
+      { latex: `\\sqrt[${p.den}]{${p.base}} = ${p.root}`, annotation: `Take the denominator root first: $${p.root}^{${p.den}} = ${p.base}$.` },
       { latex: `${p.root}^{${p.num}} = ${Math.pow(p.root, p.num)}`, annotation: `Raise the root to the numerator power ${p.num}.` },
       { latex: p.ansLat, annotation: p.neg ? "Apply the negative exponent by taking the reciprocal." : "Simplify to the final exact value." }
     ]
@@ -492,11 +509,18 @@ function genU4S2(rng: Rng): RawDraft {
         ]
       },
       hints: [
-        dx === 1 ? `Divide consecutive outputs: $b = \\frac{f(1)}{f(0)}$.` : `Because $x$ jumps by ${dx}, the output ratio equals $b^${dx}$ — take the square root to get $b$!`
+        dx === 1 ? `Divide consecutive outputs: $b = \\frac{f(1)}{f(0)}$.` : `Because $x$ jumps by ${dx}, the output ratio equals $b^${dx}$ — take the square root to get $b$!`,
+        dx === 1
+          ? `Find $${fmtVal(y1)} \\div ${y0}$. Use the next row to check that the same number takes you from $${fmtVal(y1)}$ to $${fmtVal(y2)}$.`
+          : `Find $${fmtVal(y1)} \\div ${y0}$. That number is $b \\cdot b$. What positive number times itself makes it?`
       ],
       steps: [
-        { latex: `\\frac{f(${dx})}{f(0)} = ${dx === 1 ? bLat : `\\left(${bLat}\\right)^2`}`, annotation: `Divide the output at $x = ${dx}$ by the starting output at $x = 0$.` },
-        { latex: `b = ${bLat}`, annotation: dx === 1 ? "That ratio is the base $b$." : "Take the positive square root because $\\Delta x = 2$." }
+        { latex: `\\frac{f(${dx})}{f(0)} = ${fmtVal(y1)} \\div ${y0} = ${dx === 1 ? bLat : fracLatex(bNum * bNum, bDen * bDen)}`, annotation: `Divide the output at $x = ${dx}$ by the starting output at $x = 0$.` },
+        ...(dx === 1
+          ? []
+          : [{ latex: `b^2 = ${fracLatex(bNum * bNum, bDen * bDen)}`, annotation: "The table goes up by 2 in $x$, so this ratio is two factors of $b$." }]),
+        { latex: `b = ${bLat}`, annotation: dx === 1 ? "The table goes up by 1 in $x$, so that ratio is the base $b$." : "Take the positive square root because $\\Delta x = 2$." },
+        { latex: `${y0} \\cdot ${bDen === 1 ? bLat : `\\left(${bLat}\\right)`}${dx === 1 ? "" : "^2"} = ${fmtVal(y1)}`, annotation: `Check: start at $${y0}$ and multiply by the base ${dx === 1 ? "once" : "twice"}. This matches the table.` }
       ]
     };
   }
@@ -511,10 +535,12 @@ function genU4S2(rng: Rng): RawDraft {
     answerLatex: eLat,
     ...(eDen > 1 ? { answerMeta: { requiredForm: "simplified_fraction" } } : {}),
     promptText: `Evaluate $f(${xEval})$ for the exponential function $f(x) = ${a}\\left(${bLat}\\right)^x$:`,
-    hints: [`Apply the exponent to $${bLat}$ BEFORE multiplying by $${a}$.`],
+    hints: [`Apply the exponent to $${bLat}$ BEFORE multiplying by $${a}$.`,
+        `The exponent ${xEval} means $${Array(xEval).fill(bLat).join(" \\cdot ")}$. Work that out first, and then multiply the result by $${a}$.`],
     steps: [
       { latex: `f(${xEval}) = ${a} \\cdot \\left(${bLat}\\right)^{${xEval}}`, annotation: `Substitute $x = ${xEval}$.` },
-      { latex: `f(${xEval}) = ${eLat}`, annotation: "Evaluate the power first, then multiply by $a$." }
+      { latex: `\\left(${bLat}\\right)^{${xEval}} = ${Array(xEval).fill(bLat).join(" \\cdot ")} = ${fracLatex(Math.pow(bNum, xEval), Math.pow(bDen, xEval))}`, annotation: `Evaluate the power first. Use ${xEval} factors of $${bLat}$.` },
+      { latex: `f(${xEval}) = ${a} \\cdot ${fracLatex(Math.pow(bNum, xEval), Math.pow(bDen, xEval))} = ${bDen === 1 ? eLat : fracWork(a, Math.pow(bDen, xEval))}`, annotation: `Then multiply by $a = ${a}$.` }
     ]
   };
 }
@@ -534,7 +560,7 @@ function genU4S3(rng: Rng, surface: Surface): RawDraft {
       targetPrompt: `Find the annual multiplier $b$ for a ${pct}% ${isDecay ? "decrease" : "increase"}.`,
       targetQuantity: "growth/decay factor $b$",
       targetUnits: "",
-      noisePhrases: ["annual tracker"],
+      noisePhrases: [],
       cluePhrases: [
         { text: `Starting value ${init}`, role: "initial amount $a$", mathPiece: String(init) },
         { text: `${pct}% ${isDecay ? "decrease" : "increase"} per year`, role: `rate $r = ${(pct / 100).toFixed(2)}$`, mathPiece: `b = 1 ${isDecay ? "-" : "+"} ${(pct / 100).toFixed(2)}` }
@@ -546,12 +572,12 @@ function genU4S3(rng: Rng, surface: Surface): RawDraft {
         { label: isDecay ? "$b = 1 + r$" : "$b = 1 - r$", correct: false }
       ],
       concreteCheck: { prompt: `Is the multiplier ${isDecay ? "less" : "greater"} than 1?`, answer: "Yes" },
-      translationSteps: [{ english: `Convert ${pct}% to decimal and ${isDecay ? "subtract from" : "add to"} 1`, mathLatex: `b = ${multStr}` }],
+      translationSteps: [{ english: `Convert ${pct}% to decimal and ${isDecay ? "subtract from" : "add to"} 1`, mathLatex: `b = 1 ${isDecay ? "-" : "+"} ${pct / 100}` }],
       modelCanonical: multStr,
-      modelLatex: multStr,
+      modelLatex: `b = 1 ${isDecay ? "-" : "+"} r`,
       unitLabel: "",
       sanityQuestion: `For ${isDecay ? "decay" : "growth"}, should $b$ be ${isDecay ? "between 0 and 1" : "greater than 1"}?`,
-      sanityAnswer: `Yes, $b = ${multStr}$.`,
+      sanityAnswer: `Yes. If your $b$ is ${isDecay ? "not between 0 and 1" : "1 or less"}, check your steps.`,
       unitTrapCheck: "Never plug the raw rate $r$ in as the base $b$."
     };
 
@@ -566,8 +592,9 @@ function genU4S3(rng: Rng, surface: Surface): RawDraft {
         isDecay ? `For decay, compute $b = 1 - r$ (NOT $r$).` : `For growth, compute $b = 1 + r$.`
       ],
       steps: [
-        { latex: `r = ${pct}\\% = ${pct / 100}`, annotation: "Write the percentage rate as a decimal." },
-        { latex: `b = 1 ${isDecay ? "-" : "+"} ${pct / 100} = ${multStr}`, annotation: isDecay ? "Subtract $r$ from $1$ to get the remaining fraction each year." : "Add $r$ to $1$ to get the growth multiplier." }
+        { latex: `r = ${pct}\\% = \\frac{${pct}}{100} = ${pct / 100}`, annotation: "Write the percentage rate as a decimal." },
+        { latex: `b = 1 ${isDecay ? "-" : "+"} ${pct / 100} = ${multStr}`, annotation: isDecay ? "Subtract $r$ from $1$ to get the remaining fraction each year." : "Add $r$ to $1$ to get the growth multiplier." },
+        { latex: `${init} \\cdot ${multStr} = ${Math.round(init * mult * 100) / 100}`, annotation: `Check with one year. The population ${isDecay ? "falls below" : "rises above"} ${init}, as it should with ${isDecay ? "a decrease" : "an increase"} of ${pct}%.` }
       ],
       misconceptions: [
         { tag: "decay_rate_as_base", match: String(pct / 100), feedback: `The base is $1 ${isDecay ? "-" : "+"} r = ${multStr}$, not the rate $r = ${pct / 100}$ itself.` }
@@ -584,6 +611,39 @@ function genU4S3(rng: Rng, surface: Surface): RawDraft {
   const amount = P * Math.pow(1 + (rPct / 100) / n, n * t);
   const rounded = Math.round(amount * 100) / 100;
   const nWord = n === 1 ? "annually" : n === 4 ? "quarterly" : "monthly";
+  const period = n === 1 ? "year" : n === 4 ? "quarter" : "month";
+  const earned = (P * rPct) / 100 / n;
+  const about = Number.isInteger(earned) ? "" : "about ";
+  const dollars = (v: number): string => `\\$${Number.isInteger(v) ? v : v.toFixed(2)}`;
+  const model = `A = ${P}\\left(1 + \\frac{${rPct / 100}}{${n}}\\right)^{${n} \\cdot ${t}}`;
+  const scaffold: WordScaffold = {
+    targetPrompt: "Find the ending balance, not just the interest.",
+    targetQuantity: "ending balance $A$",
+    targetUnits: "dollars",
+    noisePhrases: [],
+    cluePhrases: [
+      { text: `An investment of \\$${P}`, role: "starting amount", mathPiece: `P = ${P}` },
+      { text: `${rPct}% annual interest`, role: "yearly rate", mathPiece: `r = ${rPct / 100}` },
+      { text: `compounded ${nWord}`, role: "times per year", mathPiece: `n = ${n}` },
+      { text: `for ${t} years`, role: "time", mathPiece: `t = ${t}` }
+    ],
+    varPrompt: "What does $A$ stand for?",
+    varOptions: [
+      { label: "The ending balance, in dollars", correct: true },
+      { label: "The interest earned, in dollars", correct: false }
+    ],
+    concreteCheck: { prompt: `What is the balance after one ${period}?`, answer: `The interest is ${about}${dollars(earned)}, so the balance is ${about}${dollars(P + earned)}.` },
+    translationSteps: [
+      { english: `Growth in one ${period}`, mathLatex: `1 + \\frac{${rPct / 100}}{${n}}` },
+      { english: `Number of ${period}s in ${t} years`, mathLatex: `${n} \\cdot ${t}` }
+    ],
+    modelCanonical: rounded.toFixed(2),
+    modelLatex: model,
+    unitLabel: "dollars",
+    sanityQuestion: `Without compounding, the balance would be \\$${P + (P * rPct * t) / 100}. Is yours a little more?`,
+    sanityAnswer: "It should be. With compounding, the interest earns interest too.",
+    unitTrapCheck: `Write ${rPct}% as ${rPct / 100} before you put it into the formula.`
+  };
 
   return {
     answerType: "decimal",
@@ -597,9 +657,12 @@ function genU4S3(rng: Rng, surface: Surface): RawDraft {
       `Evaluate the exponent $nt = ${n * t}$ cleanly.`
     ],
     steps: [
-      { latex: `A = ${P}\\left(1 + \\frac{${rPct / 100}}{${n}}\\right)^{${n} \\cdot ${t}}`, annotation: "Substitute all values into the compound interest formula." },
-      { latex: `A \\approx ${rounded.toFixed(2)}`, annotation: "Evaluate and round to two decimal places (nearest cent)." }
-    ]
+      { latex: `A = ${P}\\left(1 + \\frac{${rPct / 100}}{${n}}\\right)^{${n} \\cdot ${t}}`, annotation: `Substitute all values into the compound interest formula. Write ${rPct}% as $${rPct / 100}$.` },
+      { latex: n === 1 ? `1 + ${rPct / 100} = ${1 + rPct / 100}` : `${n} \\cdot ${t} = ${n * t}`, annotation: n === 1 ? `Interest is added once a year, so dividing by 1 changes nothing. Add inside the parentheses. The exponent is ${t}.` : `Multiply in the exponent. Interest is added ${n * t} times.` },
+      { latex: n === 1 ? `(${1 + rPct / 100})^{${t}} \\approx ${Math.pow(1 + rPct / 100, t).toFixed(6)}` : `\\left(1 + \\frac{${rPct / 100}}{${n}}\\right)^{${n * t}} \\approx ${Math.pow(1 + rPct / 100 / n, n * t).toFixed(6)}`, annotation: "Evaluate the power with a calculator. Keep every digit on the calculator, and do not round yet." },
+      { latex: `A \\approx ${rounded.toFixed(2)}`, annotation: `Multiply the unrounded power by ${P}. Then round to two decimal places (nearest cent).` }
+    ],
+    wordScaffold: surface === "study" ? scaffold : null
   };
 }
 
@@ -607,7 +670,7 @@ function genU4S4(rng: Rng): RawDraft {
   // Geometric Sequences (forbid a_1 = r to prevent index confusion)
   const ratios: readonly [number, number][] = [[2, 1], [-2, 1], [3, 1], [-3, 1], [1, 2], [-1, 2], [1, 3]];
   const [rNum, rDen] = rng.pick(ratios);
-  const a1Pool = rDen === 1 ? [-5, -4, 4, 5, 6] : [16, 24, 27, 32, 48, 54, 81].filter((v) => v % Math.pow(rDen, 3) === 0);
+  const a1Pool = rDen === 1 ? [-7, -6, -5, -4, 4, 5, 6, 7] : [16, 24, 27, 32, 40, 48, 54, 56, 81, 108].filter((v) => v % Math.pow(rDen, 3) === 0);
   const a1 = rng.pick(a1Pool.filter((v) => v !== rNum / rDen));
   const n = 4;
   const [ansN, ansD] = reduceFrac(a1 * Math.pow(rNum, n - 1), Math.pow(rDen, n - 1));
@@ -629,34 +692,65 @@ function genU4S4(rng: Rng): RawDraft {
       `Use $a_n = a_1 \\cdot r^{n - 1}$ with $n = 4$ (exponent is $4 - 1 = 3$).`
     ],
     steps: [
-      { latex: `r = \\frac{${t2}}{${a1}} = ${rLat}`, annotation: "Divide consecutive terms to find the common ratio $r$." },
-      { latex: `a_4 = ${a1} \\cdot \\left(${rLat}\\right)^{3} = ${ansLat}`, annotation: "Raise $r$ to the $(4 - 1) = 3$ power and multiply by $a_1$." }
+      { latex: `r = \\frac{${t2}}{${a1}} = ${rLat}`, annotation: `Divide the second term by the first term to find the common ratio $r$. Every term is the one before it times $${rLat}$.` },
+      { latex: `a_4 = ${a1} \\cdot \\left(${rLat}\\right)^{3}`, annotation: "The 4th term is $4 - 1 = 3$ steps after $a_1$, so multiply $a_1$ by $r$ three times." },
+      { latex: `${rDen === 1 && rNum > 0 ? rLat : `\\left(${rLat}\\right)`}^{3} = ${fracLatex(Math.pow(rNum, 3), Math.pow(rDen, 3))}`, annotation: `Raise $r$ to the 3rd power.${rNum < 0 ? " Three negative factors give a negative result." : ""}` },
+      { latex: `a_4 = ${a1} \\cdot ${wrapNeg(fracLatex(Math.pow(rNum, 3), Math.pow(rDen, 3)))} = ${ansLat}`, annotation: "Multiply by $a_1$." }
     ]
   };
 }
+
+/** Settings for 4.5. None of them says how the amount grows, so only the table can. */
+const GROWTH_SETTINGS: ReadonlyArray<readonly [quantity: string, units: readonly string[]]> = [
+  ["the number of members in a hiking club", ["weeks", "months", "years"]],
+  ["the number of followers of an art account", ["days", "weeks", "months"]],
+  ["the number of water lilies on a pond", ["days", "weeks", "months"]],
+  ["the number of shops a bakery owns", ["months", "years"]],
+  ["the number of downloads of a game, in thousands", ["days", "weeks", "months"]],
+  ["the number of rabbits in a field", ["weeks", "months", "years"]],
+  ["the number of cells in a sample, in thousands", ["hours", "days"]],
+  ["the amount in a savings account, in dollars", ["weeks", "months", "years"]],
+  ["the number of videos on a cooking channel", ["days", "weeks", "months"]],
+  ["the number of users of a new app, in hundreds", ["days", "weeks", "months"]],
+  ["the height of a vine, in centimeters", ["days", "weeks", "months"]],
+  ["the number of bikes in a rental program", ["weeks", "months", "years"]],
+  ["the value of a card collection, in dollars", ["months", "years"]],
+  ["the number of players in an online league", ["days", "weeks", "months"]],
+  ["the number of trees in a new orchard", ["months", "years"]],
+  ["the number of recipes on a shared website", ["days", "weeks", "months"]]
+];
 
 function genU4S5(rng: Rng, surface: Surface): RawDraft {
   // Linear vs. Exponential Growth Models (constant first differences vs constant ratios)
   const isExp = (rng.int(0, 1) === 1);
   const x0 = 0;
-  const start = rng.int(2, 6);
+  // One in six keeps the original wording and its smaller set of tables.
+  const original = rng.int(1, 6) === 1;
+  const start = original ? rng.int(2, 6) : rng.int(2, 9);
   const step = rng.pick([2, 3]);
+  const diff = original ? step * 3 : rng.int(4, 12);
+  const [quantity, units] = rng.pick(GROWTH_SETTINGS);
+  const setting = original ? "" : `The table shows ${quantity}, $f(x)$, after $x$ ${rng.pick(units)}. `;
   const rows = isExp
     ? [0, 1, 2, 3].map((i) => [String(x0 + i), String(start * Math.pow(step, i))])
-    : [0, 1, 2, 3].map((i) => [String(x0 + i), String(start + i * (step * 3))]);
+    : [0, 1, 2, 3].map((i) => [String(x0 + i), String(start + i * diff)]);
+
+  // The usual mistake is to test only the first pair of outputs.
+  const firstDiff = original ? step : start * (step - 1);
+  const firstRatio = !original && diff % start === 0 ? diff / start + 1 : diff;
 
   const choices = buildChoices(rng, [
     {
       label: isExp
         ? `Exponential — consecutive outputs multiply by a constant ratio of $${step}$.`
-        : `Linear — consecutive outputs increase by a constant difference of $${step * 3}$.`,
+        : `Linear — consecutive outputs increase by a constant difference of $${diff}$.`,
       latex: null,
       isCorrect: true
     },
     {
       label: isExp
-        ? `Linear — consecutive outputs increase by a constant difference of $${step}$.`
-        : `Exponential — consecutive outputs multiply by a constant ratio of $${step * 3}$.`,
+        ? `Linear — consecutive outputs increase by a constant difference of $${firstDiff}$.`
+        : `Exponential — consecutive outputs multiply by a constant ratio of $${firstRatio}$.`,
       latex: null,
       isCorrect: false,
       misconceptionTag: "decay_rate_as_base",
@@ -685,7 +779,7 @@ function genU4S5(rng: Rng, surface: Surface): RawDraft {
     noisePhrases: [],
     cluePhrases: [
       { text: "Equal $x$-steps ($\\Delta x = 1$)", role: "uniform spacing", mathPiece: "x = 0, 1, 2, 3" },
-      { text: `Outputs: ${rows.map((row) => row[1]).join(", ")}`, role: "test differences vs. ratios", mathPiece: isExp ? `\\times ${step}` : `+ ${step * 3}` }
+      { text: `Outputs: ${rows.map((row) => row[1]).join(", ")}`, role: "test differences vs. ratios", mathPiece: "" }
     ],
     varPrompt: "How do you distinguish linear from exponential data in an evenly spaced table?",
     varOptions: [
@@ -693,9 +787,12 @@ function genU4S5(rng: Rng, surface: Surface): RawDraft {
       { label: "Linear has constant ratios; exponential has constant differences", correct: false }
     ],
     concreteCheck: { prompt: `What is $f(1) - f(0)$?`, answer: String(Number(rows[1]![1]) - Number(rows[0]![1])) },
-    translationSteps: [{ english: isExp ? "Constant ratio between consecutive rows" : "Constant difference between consecutive rows", mathLatex: isExp ? `f(x) = ${start} \\cdot ${step}^x` : `f(x) = ${step * 3}x + ${start}` }],
+    translationSteps: [
+      { english: "If consecutive differences are equal, the model is linear", mathLatex: "f(x) = mx + b" },
+      { english: "If consecutive ratios are equal, the model is exponential", mathLatex: r`f(x) = a \cdot b^x` }
+    ],
     modelCanonical: choices.find((c) => c.isCorrect)!.id,
-    modelLatex: isExp ? `f(x) = ${start} \\cdot ${step}^x` : `f(x) = ${step * 3}x + ${start}`,
+    modelLatex: r`f(x) = mx + b \quad \text{or} \quad f(x) = a \cdot b^x`,
     unitLabel: "",
     sanityQuestion: "Over the long run, which grows faster: an exponential function with $b > 1$ or any linear function?",
     sanityAnswer: "Exponential growth eventually overtakes every linear function.",
@@ -707,7 +804,7 @@ function genU4S5(rng: Rng, surface: Surface): RawDraft {
     canonical: choices.find((c) => c.isCorrect)!.id,
     choices,
     studyTools: ["scientific"],
-    promptText: `Which model best describes the function shown in the table?`,
+    promptText: `${setting}Which model best describes the function${original ? " shown in the table" : ""}?`,
     visual: {
       type: "table",
       caption: "Values of $f(x)$",
@@ -718,9 +815,16 @@ function genU4S5(rng: Rng, surface: Surface): RawDraft {
       "First compute consecutive differences ($y_2 - y_1$, $y_3 - y_2$).",
       "Then compute consecutive ratios ($y_2 / y_1$, $y_3 / y_2$)."
     ],
-    steps: [
-      { latex: isExp ? `\\frac{${rows[1]![1]}}{${rows[0]![1]}} = \\frac{${rows[2]![1]}}{${rows[1]![1]}} = ${step}` : `${rows[1]![1]} - ${rows[0]![1]} = ${rows[2]![1]} - ${rows[1]![1]} = ${step * 3}`, annotation: isExp ? "Consecutive ratios are constant, so the function is exponential." : "Consecutive differences are constant, so the function is linear." }
-    ],
+    steps: isExp
+      ? [
+          { latex: `${rows[1]![1]} - ${rows[0]![1]} = ${Number(rows[1]![1]) - Number(rows[0]![1])}, \\quad ${rows[2]![1]} - ${rows[1]![1]} = ${Number(rows[2]![1]) - Number(rows[1]![1])}`, annotation: "The $x$-values go up by 1 each time, so compare neighboring outputs. The differences are not equal, so the function is not linear." },
+          { latex: `\\frac{${rows[1]![1]}}{${rows[0]![1]}} = \\frac{${rows[2]![1]}}{${rows[1]![1]}} = \\frac{${rows[3]![1]}}{${rows[2]![1]}} = ${step}`, annotation: "Consecutive ratios are constant, so the function is exponential." },
+          { latex: `f(3) = ${start} \\cdot ${step}^{3} = ${rows[3]![1]}`, annotation: `Check with the last row. Start at ${start} and multiply by ${step} three times.` }
+        ]
+      : [
+          { latex: `${rows[1]![1]} - ${rows[0]![1]} = ${rows[2]![1]} - ${rows[1]![1]} = ${rows[3]![1]} - ${rows[2]![1]} = ${diff}`, annotation: "The $x$-values go up by 1 each time, so compare neighboring outputs. Consecutive differences are constant, so the function is linear." },
+          { latex: `f(3) = ${start} + ${diff} \\cdot 3 = ${rows[3]![1]}`, annotation: `Check with the last row. Start at ${start} and add ${diff} three times.` }
+        ],
     wordScaffold: surface === "study" ? scaffold : null
   };
 }

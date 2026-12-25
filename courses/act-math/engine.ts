@@ -7,13 +7,14 @@ import type { AssessmentConfig, CourseEngine, CourseScorer, GeneratedAssessmentI
 import { deriveSeed } from "@vdm/math-kernel";
 import { ACT_SKILLS, ACT_UNITS } from "./curriculum.ts";
 import { IMPLEMENTED_SKILLS, generateSkill } from "./generators/index.ts";
-import { buildCumulative, buildMock, distinctItem, rawToScale } from "./mocks.ts";
+import { STRATEGY_SKILLS, buildCumulative, buildMock, distinctItem, rawToScale, signature } from "./mocks.ts";
 import { staticProbeOrder } from "./diagnostic.ts";
+import { HARD } from "./generators/hard.ts";
+import { isFigure } from "./generators/figures.ts";
+import { isLong } from "./generators/long.ts";
+import { metaOf } from "./generators/kit.ts";
 
 export { IMPLEMENTED_SKILLS, generateSkill, verifyItem } from "./generators/index.ts";
-
-/** Prompt signature used to avoid showing the same question twice in a row. */
-const signature = (p: ProblemObject): string => `${p.promptText}||${p.promptLatex ?? ""}||${JSON.stringify(p.visual)}`;
 
 /** Same skill, fresh numbers: bounded search for a twin whose prompt differs from the original. */
 function twin(p: ProblemObject): ProblemObject {
@@ -25,14 +26,20 @@ function twin(p: ProblemObject): ProblemObject {
   return generateSkill(p.skillId, deriveSeed(p.skillId, p.seed, "twin", 100), { surface: p.surface });
 }
 
-const distinctFrom = distinctItem;
+/** Placement asks whether a skill is known, so it never uses the level 6 and 7 templates, the long types or the types that need a figure. */
+function probeItem(skill: string, base: number, surface: Surface, prev: string | null): ProblemObject {
+  const taken = new Set(prev === null ? [] : [prev]);
+  let p = distinctItem(skill, base, surface, taken);
+  for (let i = 1; i <= 100 && (HARD[skill]?.variant === metaOf(p).variant || isLong(p.variant) || isFigure(p.variant)); i++) p = distinctItem(skill, deriveSeed(base, "probe", i), surface, taken);
+  return p;
+}
 
 const UNIT_ORDER = ACT_UNITS.map((u) => u.id);
 
-/** Prior-unit implemented skills used for the spiral tail on Unit 2+ gate forms. */
+/** Prior-unit math skills used for the spiral tail on Unit 2+ gate forms. Strategy skills appear only on their own unit check. */
 function spiralPool(unitId: string): string[] {
   const idx = UNIT_ORDER.indexOf(unitId);
-  return ACT_SKILLS.filter((s) => UNIT_ORDER.indexOf(s.id.split(".")[0] as string) < idx && IMPLEMENTED_SKILLS.has(s.id)).map((s) => s.id);
+  return ACT_SKILLS.filter((s) => UNIT_ORDER.indexOf(s.id.split(".")[0] as string) < idx && IMPLEMENTED_SKILLS.has(s.id) && !STRATEGY_SKILLS.has(s.id)).map((s) => s.id);
 }
 
 /** Gate-form plan: spread the base items over the unit's skills, core skills first, so a skill repeats only after all appear. */
@@ -56,7 +63,7 @@ export const engine: CourseEngine = {
       const items: GeneratedAssessmentItem[] = [];
       let prev: string | null = null;
       order.forEach((skill, i) => {
-        const problem = distinctFrom(skill, deriveSeed(seed, form, assessment.id, i), surface, prev);
+        const problem = probeItem(skill, deriveSeed(seed, form, assessment.id, i), surface, prev);
         prev = signature(problem);
         items.push({ index: i + 1, problem });
       });
@@ -66,17 +73,18 @@ export const engine: CourseEngine = {
     const base = assessment.itemCount - assessment.spiralTailCount;
     const plan = gatePlan(assessment.unitId, base);
     const items: GeneratedAssessmentItem[] = [];
-    let prev: string | null = null;
+    // Every question already on the check, so none can come up twice.
+    const taken = new Set<string>();
     plan.forEach((skill, i) => {
-      const problem = distinctFrom(skill, deriveSeed(seed, form, assessment.id, i), surface, prev);
-      prev = signature(problem);
+      const problem = distinctItem(skill, deriveSeed(seed, form, assessment.id, i), surface, taken);
+      taken.add(signature(problem));
       items.push({ index: i + 1, problem });
     });
     const pool = spiralPool(assessment.unitId);
     for (let i = 0; i < assessment.spiralTailCount && pool.length > 0; i++) {
       const skill = pool[deriveSeed(seed, form, assessment.id, "spiral", i) % pool.length] as string;
-      const problem = distinctFrom(skill, deriveSeed(seed, form, assessment.id, "spiral-item", i), surface, prev);
-      prev = signature(problem);
+      const problem = distinctItem(skill, deriveSeed(seed, form, assessment.id, "spiral-item", i), surface, taken);
+      taken.add(signature(problem));
       items.push({ index: items.length + 1, problem, spiral: true });
     }
     return { assessmentId: assessment.id, form, seed, items };

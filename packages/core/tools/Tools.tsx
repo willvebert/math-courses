@@ -10,8 +10,10 @@ import { RichText } from "../render/RichMath.tsx";
 import { Visual } from "../visuals/Visual.tsx";
 import { ScientificCalc } from "./ScientificCalc.tsx";
 import { StatsCalc } from "./StatsCalc.tsx";
-import type { ResolvedTools } from "./resolve.ts";
+import { isCalculator, type ResolvedTools } from "./resolve.ts";
 
+/** College Board's testing build of the Desmos scientific calculator: arithmetic and functions, no graphing. */
+export const DESMOS_SCIENTIFIC_URL = "https://www.desmos.com/testing/collegeboard/scientific";
 export const DEFAULT_DESMOS_URL = "https://www.desmos.com/testing/collegeboard/graphing";
 type Pane = "desmos" | "tips" | "sci" | "stats";
 
@@ -38,13 +40,15 @@ export interface ToolsProviderProps {
 
 export function ToolsProvider(props: ToolsProviderProps) {
   const [current, setCurrent] = useState<ResolvedTools>({ tools: [], showTips: false, isAssessment: false });
-  const [calc, setCalc] = useState<{ open: boolean; pane: Pane }>({ open: false, pane: "sci" });
+  const [calc, setCalc] = useState<{ open: boolean; pane: Pane; inTest: boolean }>({ open: false, pane: "sci", inTest: false });
+  // A drawer opened in practice (Tips, the built-in calculator, a graph) never carries over into a test, or back.
+  const open = calc.open && calc.inTest === current.isAssessment;
   const [refOpen, setRefOpen] = useState(false);
 
   // Closing rule: when the item allows no calculator, the drawer closes; Tips never stays open in assessments.
   useEffect(() => {
     const t = current.tools;
-    if (!t.includes("desmos") && !t.includes("scientific") && !t.includes("stats")) setCalc((c) => ({ ...c, open: false }));
+    if (!t.some(isCalculator)) setCalc((c) => ({ ...c, open: false }));
     else if (calc.pane === "tips" && !current.showTips) setCalc((c) => ({ ...c, pane: "desmos" }));
     if (!t.includes("reference-sheet")) setRefOpen(false);
   }, [current]);
@@ -52,7 +56,7 @@ export function ToolsProvider(props: ToolsProviderProps) {
   const api: ToolsApi = {
     current,
     setCurrent,
-    openCalc: (pane) => setCalc({ open: true, pane }),
+    openCalc: (pane) => setCalc({ open: true, pane, inTest: current.isAssessment }),
     toggleReference: () => setRefOpen((o) => !o),
     hasReference: !!props.referenceSheet
   };
@@ -61,12 +65,14 @@ export function ToolsProvider(props: ToolsProviderProps) {
     <Ctx.Provider value={api}>
       {props.children}
       <CalcDrawer
-        open={calc.open}
+        key={current.isAssessment ? "test" : "practice"}
+        open={open}
         pane={calc.pane}
-        onPane={(pane) => setCalc({ open: true, pane })}
+        onPane={(pane) => setCalc((c) => ({ ...c, open: true, pane }))}
         onClose={() => setCalc((c) => ({ ...c, open: false }))}
         tools={current.tools}
         showTips={current.showTips}
+        isAssessment={current.isAssessment}
         desmosUrl={props.desmosUrl ?? DEFAULT_DESMOS_URL}
         guides={props.guides ?? []}
         defaultAngle={props.defaultAngle ?? "deg"}
@@ -93,6 +99,11 @@ export function ToolBar(props: { resolved: ResolvedTools }) {
           Desmos Calculator
         </button>
       ) : null}
+      {t.includes("desmos-scientific") ? (
+        <button type="button" class="btn btn-secondary btn-sm" onClick={() => api.openCalc("desmos")}>
+          Desmos Scientific Calculator
+        </button>
+      ) : null}
       {t.includes("scientific") ? (
         <button type="button" class="btn btn-ghost btn-sm" onClick={() => api.openCalc("sci")}>
           Scientific Calc
@@ -112,27 +123,66 @@ export function ToolBar(props: { resolved: ResolvedTools }) {
   );
 }
 
+function parseSyntaxLines(syntax: string): Array<{ label?: string; code: string }> {
+  return syntax
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const idx = line.indexOf(": ");
+      if (idx > 0 && idx <= 32 && !/[=~<>()[\]^]/.test(line.slice(0, idx))) {
+        return { label: line.slice(0, idx).trim(), code: line.slice(idx + 2).trim() };
+      }
+      return { code: line };
+    });
+}
+
 function TipsPane(props: { guides: readonly DesmosGuide[] }) {
   const [q, setQ] = useState("");
   const term = q.trim().toLowerCase();
   const matched = props.guides.filter((g) => !term || [g.category, g.title, g.trigger, g.syntax, g.verify, g.trap].some((f) => f.toLowerCase().includes(term)));
   return (
     <div class="desmos-tips-pane" data-testid="tips-pane">
-      <input type="text" placeholder="Filter Desmos Tips & Tricks…" aria-label="Filter tips" value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />
+      <input type="text" placeholder="Search Desmos tips (e.g. table, slider, circle)…" aria-label="Filter tips" value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />
       <div class="stack-sm">
         {matched.length === 0 ? <p class="muted">No matching Desmos guides.</p> : null}
-        {matched.map((g) => (
-          <div key={g.id} class="desmos-tip-card stack-xs">
-            <div class="row-between">
-              <strong>{g.title}</strong>
-              <span class="pill pill-indigo">{g.category}</span>
-            </div>
-            <RichText as="div" text={`Trigger: ${g.trigger}`} />
-            <pre class="desmos-syntax">{g.syntax}</pre>
-            {g.verify ? <RichText as="div" class="muted" text={`Verify: ${g.verify}`} /> : null}
-            {g.trap ? <RichText as="div" class="alert alert-warn" text={`Watch-out: ${g.trap}`} /> : null}
-          </div>
-        ))}
+        {matched.map((g) => {
+          const rows = parseSyntaxLines(g.syntax);
+          return (
+            <article key={g.id} class="desmos-tip-card">
+              <header class="desmos-tip-head">
+                <span class="pill pill-indigo">{g.category}</span>
+                <h4 class="desmos-tip-title">{g.title}</h4>
+              </header>
+              <div class="desmos-tip-section">
+                <span class="desmos-tip-label">Use this when</span>
+                <RichText as="div" text={g.trigger} />
+              </div>
+              <div class="desmos-tip-section">
+                <span class="desmos-tip-label">What to type in Desmos</span>
+                <ul class="desmos-recipe-list">
+                  {rows.map((r, i) => (
+                    <li key={i} class="desmos-recipe-row">
+                      {r.label ? <span class="desmos-recipe-name">{r.label}</span> : null}
+                      <code class="desmos-recipe-code">{r.code}</code>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              {g.verify ? (
+                <div class="desmos-tip-check">
+                  <span class="desmos-tip-label">Check your answer</span>
+                  <RichText as="div" text={g.verify} />
+                </div>
+              ) : null}
+              {g.trap ? (
+                <div class="alert alert-warn desmos-tip-warn">
+                  <strong>Watch out:</strong> <RichText text={g.trap} />
+                </div>
+              ) : null}
+            </article>
+          );
+        })}
       </div>
     </div>
   );
@@ -145,6 +195,7 @@ interface DrawerProps {
   onClose: () => void;
   tools: readonly Tool[];
   showTips: boolean;
+  isAssessment: boolean;
   desmosUrl: string;
   guides: readonly DesmosGuide[];
   defaultAngle: "deg" | "rad";
@@ -156,15 +207,35 @@ function CalcDrawer(p: DrawerProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [desmosMounted, setDesmosMounted] = useState(false);
   const [frameKey, setFrameKey] = useState(0);
+  const [, setNetTick] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const returnFocus = useRef<Element | null>(null);
 
   const offline = !p.isOnline();
-  const pane: Pane = p.pane === "desmos" && offline ? "sci" : p.pane;
+  // Tests are Desmos only: no built-in calculator, so offline shows a reconnect note unless Desmos is already loaded.
+  const pane: Pane = p.isAssessment ? "desmos" : p.pane === "desmos" && offline ? "sci" : p.pane;
+  const waiting = p.isAssessment && offline && !desmosMounted;
+  // Questions without a calculator keep the last address, so a loaded Desmos survives moving between questions.
+  const lastUrl = useRef(p.desmosUrl);
+  if (p.tools.includes("desmos")) lastUrl.current = p.desmosUrl;
+  else if (p.tools.includes("desmos-scientific")) lastUrl.current = DESMOS_SCIENTIFIC_URL;
+  const scientific = lastUrl.current === DESMOS_SCIENTIFIC_URL;
+  const calcName = scientific ? "Desmos Scientific Calculator" : "Desmos Graphing Calculator";
+
   useEffect(() => {
-    if (p.open && pane === "desmos") setDesmosMounted(true);
-  }, [p.open, pane]);
+    if (p.open && pane === "desmos" && !offline) setDesmosMounted(true);
+  }, [p.open, pane, offline]);
+  useEffect(() => {
+    if (!p.isAssessment) return;
+    const refresh = () => setNetTick((n) => n + 1);
+    window.addEventListener("online", refresh);
+    window.addEventListener("offline", refresh);
+    return () => {
+      window.removeEventListener("online", refresh);
+      window.removeEventListener("offline", refresh);
+    };
+  }, [p.isAssessment]);
 
   useEffect(() => {
     if (!p.open) {
@@ -215,21 +286,21 @@ function CalcDrawer(p: DrawerProps) {
       ref={aside}
       class={`no-print${p.open ? "" : " hidden"}${expanded ? " calc-expanded" : ""}`}
       role="dialog"
-      aria-label={pane === "desmos" ? "Desmos Graphing Calculator" : "Calculator"}
+      aria-label={pane === "desmos" ? calcName : "Calculator"}
       style={size && !expanded ? { width: `${size.w}px`, height: `${size.h}px` } : undefined}
       data-testid="calc-drawer"
     >
       <div id="calc-resize" title="Drag to resize" onPointerDown={startResize} />
       <div id="calc-header">
         <div class="row-wrap">
-          <strong>{pane === "desmos" || pane === "tips" ? "Desmos Calculator" : pane === "stats" ? "Statistics" : "Scientific Calculator"}</strong>
+          <strong>{pane === "desmos" && scientific ? "Desmos Scientific" : pane === "desmos" || pane === "tips" ? "Desmos Calculator" : pane === "stats" ? "Statistics" : "Scientific Calculator"}</strong>
           {p.defaultAngle === "rad" ? <span class="pill pill-amber">Radians</span> : null}
         </div>
         <div class="row-wrap">
-          {hasDesmos ? tab("desmos", "Graphing") : null}
+          {hasDesmos && !p.isAssessment ? tab("desmos", "Graphing") : null}
           {hasDesmos && p.showTips && p.guides.length > 0 ? tab("tips", "Tips & Tricks") : null}
-          {tab("sci", "Scientific")}
-          {p.tools.includes("stats") ? tab("stats", "Stats Dist") : null}
+          {!p.isAssessment ? tab("sci", "Scientific") : null}
+          {!p.isAssessment && p.tools.includes("stats") ? tab("stats", "Stats Dist") : null}
           <button
             type="button"
             class="btn btn-ghost btn-sm"
@@ -248,17 +319,22 @@ function CalcDrawer(p: DrawerProps) {
       </div>
       <div id="calc-body">
         <div class={`calc-pane calc-pane-desmos${pane === "desmos" ? "" : " hidden"}`}>
+          {waiting ? (
+            <p class="alert alert-warn" role="status" data-testid="desmos-offline">
+              You are offline, and Desmos needs the internet to open. Reconnect and it will load here. Your answers are saved.
+            </p>
+          ) : null}
           {desmosMounted ? (
             <>
               <div class="row-between desmos-bar" style={{ padding: "0.4rem 0.65rem", borderBottom: "1px solid var(--border-subtle)" }}>
-                <button type="button" class="btn btn-ghost btn-sm" onClick={() => setFrameKey(frameKey + 1)}>
-                  Reset Graph
+                <button type="button" class="btn btn-ghost btn-sm" disabled={offline} onClick={() => setFrameKey(frameKey + 1)}>
+                  {scientific ? "Clear Calculator" : "Reset Graph"}
                 </button>
-                <a class="btn btn-ghost btn-sm" href={p.desmosUrl} target="_blank" rel="noopener noreferrer">
+                <a class="btn btn-ghost btn-sm" href={lastUrl.current} target="_blank" rel="noopener noreferrer">
                   Open in new tab ↗
                 </a>
               </div>
-              <iframe key={frameKey} ref={frame} id="desmos-frame" src={p.desmosUrl} title="Desmos Graphing Calculator" loading="lazy" />
+              <iframe key={frameKey} ref={frame} id="desmos-frame" src={lastUrl.current} title={calcName} loading="lazy" />
             </>
           ) : null}
         </div>

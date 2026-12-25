@@ -9,14 +9,15 @@ import type { HintGate } from "./hints.ts";
 
 export function HintList(props: { hints: readonly string[]; shown: number }) {
   return (
-    <>
+    // Always on the page, so a screen reader hears each hint as it appears.
+    <div class="item-live stack-sm" aria-live="polite">
       {props.hints.slice(0, props.shown).map((h, i) => (
-        <div key={i} class="alert alert-info">
+        <div key={i} class="alert alert-info" data-hint={i === props.shown - 1 ? "new" : undefined}>
           <strong>Hint {i + 1}: </strong>
           <RichText text={h} />
         </div>
       ))}
-    </>
+    </div>
   );
 }
 
@@ -53,7 +54,7 @@ export function HelpButtons(props: HelpButtonsProps) {
   if (shown === 0) {
     if (hints.length > 0) {
       return (
-        <button type="button" class="btn btn-ghost btn-sm" onClick={() => props.onShow(1)}>
+        <button type="button" class="btn btn-sm" data-key="hint" onClick={() => props.onShow(1)}>
           Hint
         </button>
       );
@@ -64,10 +65,10 @@ export function HelpButtons(props: HelpButtonsProps) {
   if (!gate.open) {
     return (
       <>
-        <button type="button" class="btn btn-ghost btn-sm" disabled>
+        <button type="button" class="btn btn-sm" disabled>
           More help in {gate.secondsLeft}s
         </button>
-        <button type="button" class="btn btn-ghost btn-sm" onClick={gate.imStuck}>
+        <button type="button" class="btn btn-sm" onClick={gate.imStuck}>
           I'm stuck
         </button>
       </>
@@ -76,12 +77,12 @@ export function HelpButtons(props: HelpButtonsProps) {
   return (
     <>
       {shown >= 1 && shown < 2 && hints.length > 1 ? (
-        <button type="button" class="btn btn-ghost btn-sm" onClick={() => props.onShow(2)}>
+        <button type="button" class="btn btn-sm" data-key="hint" onClick={() => props.onShow(2)}>
           Hint 2
         </button>
       ) : null}
       {props.canSolve === false ? null : (
-        <button type="button" class="btn btn-ghost btn-sm" onClick={props.onSolution}>
+        <button type="button" class="btn btn-sm" onClick={props.onSolution}>
           Full Solution
         </button>
       )}

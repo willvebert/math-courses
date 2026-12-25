@@ -114,16 +114,15 @@ function assessments(): AssessmentConfig[] {
     label: "Estimated SAT Math (EAP simulation)",
     anchors: [[0, 200], [0.5, 500], [1, 800]] as Array<[number, number]>
   };
-  const adaptive = (id: string, title: string, type: "mock-exam" | "final", staffGated: boolean) =>
+  const adaptive = (id: string, title: string) =>
     mk({
       id,
-      type,
+      type: "mock-exam",
       title,
       skillIds: SAT_SKILLS.map((s) => s.id),
       /** 3 pools of 22 (`M1`, `M2E`, `M2H`); a student answers 44 (M1 + the routed M2). */
       itemCount: 66,
       timeLimitMinutes: 70,
-      staffGated,
       scoreScale,
       sections: [
         { id: "M1", title: "Module 1", itemStart: 1, itemEnd: 22, allowedTools: [...TOOLS], timeLimitMinutes: 35, lockOnAdvance: true, instructions: "Routing module. Your result here sets Module 2." },
@@ -137,13 +136,13 @@ function assessments(): AssessmentConfig[] {
     type: "diagnostic",
     title: "Placement Diagnostic (2-stage adaptive)",
     skillIds: SAT_SKILLS.filter((s) => s.id !== "U9.S4" && s.domain !== "META").map((s) => s.id),
-    /** Stage 1 (12) + both Stage 2 pools (12 each); a student answers 24. */
-    itemCount: 36,
-    timeLimitMinutes: 36,
+    /** Stage 1 (12) + both Stage 2 pools (16 each); a student answers 28. */
+    itemCount: 44,
+    timeLimitMinutes: 42,
     sections: [
       { id: "S1", title: "Stage 1", itemStart: 1, itemEnd: 12, allowedTools: [...TOOLS], timeLimitMinutes: 18, lockOnAdvance: true, instructions: "12 mixed items. Your result routes Stage 2." },
-      { id: "S2E", title: "Stage 2", itemStart: 13, itemEnd: 24, allowedTools: [...TOOLS], timeLimitMinutes: 18, lockOnAdvance: true, instructions: "Routed from Stage 1." },
-      { id: "S2H", title: "Stage 2", itemStart: 25, itemEnd: 36, allowedTools: [...TOOLS], timeLimitMinutes: 18, lockOnAdvance: true, instructions: "Routed from Stage 1." }
+      { id: "S2E", title: "Stage 2", itemStart: 13, itemEnd: 28, allowedTools: [...TOOLS], timeLimitMinutes: 24, lockOnAdvance: true, instructions: "Routed from Stage 1." },
+      { id: "S2H", title: "Stage 2", itemStart: 29, itemEnd: 44, allowedTools: [...TOOLS], timeLimitMinutes: 24, lockOnAdvance: true, instructions: "Routed from Stage 1." }
     ]
   });
 
@@ -160,19 +159,18 @@ function assessments(): AssessmentConfig[] {
       spiralTailCount: u === "U0" || u === "U1" ? 0 : 3
     });
   };
-  const checkin = (id: string, title: string, skillIds: string[], itemCount: number, minutes: number) =>
-    mk({ id, type: "checkin", title, skillIds, itemCount, timeLimitMinutes: minutes });
+  const checkin = (id: string, title: string, skillIds: string[], itemCount: number, minutes: number, afterUnits?: string[]) =>
+    mk({ id, type: "checkin", title, skillIds, itemCount, timeLimitMinutes: minutes, ...(afterUnits ? { afterUnits } : {}) });
 
   for (const u of ["U0", "U1", "U2", "U3"]) unitCheck(u);
-  checkin("CI1", "Cumulative Sprint 1 (U0–U3)", skillIdsOfUnits(["U0", "U1", "U2", "U3"]), 22, 35);
+  checkin("CI1", "Cumulative Sprint 1 (U0–U3)", skillIdsOfUnits(["U0", "U1", "U2", "U3"]).filter((id) => id !== "U0.S1"), 22, 35, ["U0", "U1", "U2", "U3"]);
   for (const u of ["U4", "U5", "U6"]) unitCheck(u);
-  checkin("CI2", "Cumulative Sprint 2 (U4–U6)", skillIdsOfUnits(["U4", "U5", "U6"]), 22, 35);
+  checkin("CI2", "Cumulative Sprint 2 (U4–U6)", skillIdsOfUnits(["U4", "U5", "U6"]), 22, 35, ["U4", "U5", "U6"]);
   for (const u of ["U7", "U8", "U9"]) unitCheck(u);
   checkin("MOD1A", "Module 1 Accuracy & Desmos-Discipline Sprint", SAT_SKILLS.filter((s) => s.band[0] <= 3 && s.domain !== "META").map((s) => s.id), 22, 35);
   checkin("MOD2H", "Hard Module 2 Gauntlet (Band 6–7)", SAT_SKILLS.filter((s) => s.band[1] >= 6).map((s) => s.id), 22, 35);
-  adaptive("MOCK1", "Full Adaptive Digital SAT Math Mock 1", "mock-exam", false);
-  adaptive("MOCK2", "Full Adaptive Digital SAT Math Mock 2", "mock-exam", false);
-  adaptive("FINAL", "Cumulative Adaptive Digital SAT Math Final", "final", true);
+  adaptive("MOCK1", "Full Adaptive Digital SAT Math Mock 1");
+  adaptive("MOCK2", "Full Adaptive Digital SAT Math Mock 2");
   return list;
 }
 
@@ -196,10 +194,28 @@ export function buildConfigInput(): unknown {
       diagnosticTestOutSuggestPct: 0.8,
       diagnosticMinClusterItems: 3,
       conceptGraphUnlockPct: 0.8,
-      advisoryBelowWeeks: 6
+      advisoryBelowWeeks: 6,
+      gatePctBasis: "core-base-items"
     },
     spiral: { enabled: true, warmUpCount: 5, practiceInterleaveEvery: 4, blindBadge: true, unitTestSpiralCount: 3, printSheetSpiralRatio: 0.25, includeUnit0InSpiral: true },
-    diagnostic: { enabled: true, assessmentId: "DIAG", seedsMastery: "provisional", unlocksUnits: false, adaptive: { stages: 2, routeAfter: 12, harderAtOrAbove: 7 } },
+    diagnostic: {
+      enabled: true,
+      assessmentId: "DIAG",
+      seedsMastery: "provisional",
+      unlocksUnits: true,
+      /** Owner decision, 2026-12-24: only students who reach the harder half open units; both halves count toward the score. */
+      placement: {
+        minItems: 5,
+        requiresSection: "S2H",
+        areas: [
+          { id: "ALG", label: "Algebra", units: ["U1", "U2"], opens: ["U2"] },
+          { id: "ADV", label: "Advanced Math", units: ["U3", "U4", "U5"], opens: ["U4", "U5"] },
+          { id: "PSDA", label: "Data", units: ["U6", "U7"], opens: ["U7"] },
+          { id: "GEO", label: "Geometry", units: ["U8", "U9"], opens: ["U9"] }
+        ]
+      },
+      adaptive: { stages: 2, routeAfter: 12, harderAtOrAbove: 7 }
+    },
     features: {
       prereqCards: { enabled: true, maxMinutes: 3, checkItems: 2, seenConceptPrefix: HACK_CONCEPT_PREFIX, cardIds: [...HACK_CARD_IDS] },
       desmosSprint: { enabled: true, minViewportWidthPx: 768, tipsHidden: true },

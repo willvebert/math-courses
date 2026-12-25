@@ -3,12 +3,15 @@ import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { config } from "../../courses/act-math/config.ts";
 import { ACT_SKILLS, ACT_UNITS } from "../../courses/act-math/curriculum.ts";
+import { isLate } from "../../courses/act-math/generators/late.ts";
 import { engine, verifyItem } from "../../courses/act-math/engine.ts";
-import { describeMock, estimateRange, rawToScale, scoreMock } from "../../courses/act-math/mocks.ts";
+import { HARD_LATE_MIN, LATE_PLACES, STRATEGY_SKILLS, describeMock, estimateRange, rawToScale, scoreMock } from "../../courses/act-math/mocks.ts";
 import { metaOf } from "../../courses/act-math/generators/kit.ts";
 
 const byId = Object.fromEntries(config.assessments.map((a) => [a.id, a]));
 const SEEDS = Array.from({ length: 25 }, (_, i) => 31 + i * 7919);
+
+const sig = (p: { promptText: string; promptLatex?: string | null; visual?: unknown }) => `${p.promptText}|${p.promptLatex ?? ""}|${JSON.stringify(p.visual)}`;
 
 describe("mock builder", () => {
   const bp = config.mockBlueprint!;
@@ -72,6 +75,14 @@ describe("mock builder", () => {
     expect(mean(middle)).toBeLessThan(mean(late));
     expect(inversions / total).toBeGreaterThan(0.05);
   });
+  it("puts at least four level 6 or 7 questions in the last seven scored places, and never repeats a question on a test", () => {
+    for (let m = 1; m <= 6; m++) for (const form of ["A", "B", "C"]) for (const seed of SEEDS.slice(0, 10)) {
+      const items = engine.generateAssessment(byId[`MOCK${m}`]!, form, seed, "exam").items;
+      const scored = items.filter((i) => !i.unscored);
+      expect(scored.slice(-LATE_PLACES).filter((i) => (i.problem.band as number) >= 6).length, `MOCK${m} ${form} ${seed}`).toBeGreaterThanOrEqual(HARD_LATE_MIN);
+      expect(new Set(items.map((i) => sig(i.problem))).size, `MOCK${m} ${form} ${seed}`).toBe(45);
+    }
+  });
   it("spreads unscored items over the form and keeps the key letter even", () => {
     const where = new Set<number>();
     const key: Record<string, number> = { A: 0, B: 0, C: 0, D: 0 };
@@ -114,16 +125,19 @@ describe("mock scoring", () => {
 });
 
 describe("cumulative tests", () => {
-  for (const [id, units] of [["CUM1", 4], ["CUM2", 7], ["CUM3", 9]] as const) {
-    it(`${id}: 5 items per unit over ${units} units, fully mixed, deterministic, all verify`, () => {
+  for (const [id, units, count, quota] of [
+    ["CUM1", 4, 20, { U1: 7, U2: 6, U3: 7 }],
+    ["CUM2", 7, 35, { U1: 6, U2: 6, U3: 6, U4: 6, U5: 6, U6: 5 }],
+    ["CUM3", 9, 45, { U1: 6, U2: 6, U3: 6, U4: 6, U5: 6, U6: 6, U7: 6, U8: 3 }]
+  ] as const) {
+    it(`${id}: ${count} math questions shared across its units, fully mixed, deterministic, all verify`, () => {
       const a = byId[id]!;
       const g = engine.generateAssessment(a, "A", 42, "exam");
-      expect(g.items).toHaveLength(units * 5);
-      expect(a.itemCount).toBe(units * 5);
+      expect(g.items).toHaveLength(count);
+      expect(a.itemCount).toBe(count);
       const perUnit: Record<string, number> = {};
       for (const it of g.items) perUnit[it.problem.unit] = (perUnit[it.problem.unit] ?? 0) + 1;
-      expect(Object.keys(perUnit)).toEqual(expect.arrayContaining(ACT_UNITS.slice(0, units).map((u) => u.id)));
-      for (const n of Object.values(perUnit)) expect(n).toBe(5);
+      expect(perUnit).toEqual(quota);
       for (let i = 1; i < g.items.length; i++) {
         expect(g.items[i]!.problem.promptText).not.toBe(g.items[i - 1]!.problem.promptText);
         expect(g.items[i]!.problem.skillId).not.toBe(g.items[i - 1]!.problem.skillId);
@@ -140,10 +154,58 @@ describe("cumulative tests", () => {
   }
 });
 
+describe("strategy questions", () => {
+  it("stay off cumulative tests, mocks, placement and other units' checks", () => {
+    expect([...STRATEGY_SKILLS]).toEqual(["U0.S1", "U0.S2", "U0.S3", "U0.S4", "U8.S2"]);
+    for (const a of config.assessments) {
+      for (const form of ["A", "B"]) for (const seed of SEEDS.slice(0, 4)) {
+        for (const it of engine.generateAssessment(a, form, seed, "exam").items) {
+          if (STRATEGY_SKILLS.has(it.problem.skillId)) expect(`${a.type} ${it.problem.unit}`, a.id).toBe(`unit ${a.unitId}`);
+        }
+      }
+    }
+  });
+  it("never repeat a question anywhere on a cumulative test", () => {
+    for (const id of ["CUM1", "CUM2", "CUM3"]) for (const seed of SEEDS) {
+      const seen = engine.generateAssessment(byId[id]!, "A", seed, "exam").items.map((i) => sig(i.problem));
+      expect(new Set(seen).size, `${id} ${seed}`).toBe(seen.length);
+    }
+  });
+});
+
+describe("8.2 full problems", () => {
+  const seeds = Array.from({ length: 1000 }, (_, i) => 300 + i * 7919);
+  it("make up about half of practice, at levels 5 to 7, with every type and at least 40 questions each", () => {
+    const seen: Record<string, Set<string>> = {};
+    let full = 0;
+    for (const seed of seeds) {
+      const p = engine.generate("U8.S2", seed, { surface: "study" });
+      if (!isLate(p.variant)) continue;
+      full++;
+      expect(p.band).toBeGreaterThanOrEqual(5);
+      (seen[p.variant as string] ??= new Set()).add(p.promptText);
+    }
+    expect(full / seeds.length).toBeGreaterThan(0.45);
+    expect(full / seeds.length).toBeLessThan(0.55);
+    expect(Object.keys(seen).sort()).toEqual(["limit", "limitMedian", "reciprocal", "rectangle", "sharedWork", "sumProduct"]);
+    const count = (...ids: string[]): number => ids.reduce((n, id) => n + seen[id]!.size, 0);
+    for (const type of [["rectangle"], ["limit", "limitMedian"], ["sharedWork"], ["reciprocal", "sumProduct"]]) expect(count(...type), type.join()).toBeGreaterThanOrEqual(40);
+  });
+  it("never appear on Drill, and share the Unit 8 check with strategy questions", () => {
+    for (const seed of seeds) expect(isLate(engine.generate("U8.S2", seed, { surface: "drill" }).variant)).toBe(false);
+    const unit8 = config.assessments.find((a) => a.type === "unit" && a.unitId === "U8")!;
+    const items = seeds.slice(0, 60).flatMap((seed) => engine.generateAssessment(unit8, "A", seed, "exam").items).filter((i) => i.problem.skillId === "U8.S2");
+    const full = items.filter((i) => isLate(i.problem.variant)).length / items.length;
+    expect(full).toBeGreaterThan(0.35);
+    expect(full).toBeLessThan(0.65);
+  });
+});
+
 describe("diagnostic form", () => {
-  it("is 30 items from the anchors outward, deterministic, and every item verifies", () => {
+  it("is 32 items from the anchors outward, 6 of them geometry, deterministic, and every item verifies", () => {
     const g = engine.generateAssessment(byId.DIAG!, "A", 9, "exam");
-    expect(g.items).toHaveLength(30);
+    expect(g.items).toHaveLength(32);
+    expect(g.items.filter((i) => i.problem.skillId.startsWith("U5.")).length).toBe(6);
     expect(g.items.slice(0, 8).map((i) => i.problem.skillId)).toEqual(["U1.S1", "U1.S1", "U2.S1", "U2.S1", "U5.S1", "U5.S1", "U7.S1", "U7.S1"]);
     expect(engine.generateAssessment(byId.DIAG!, "A", 9, "exam")).toEqual(g);
     for (let i = 1; i < g.items.length; i++) expect(g.items[i]!.problem.promptText).not.toBe(g.items[i - 1]!.problem.promptText);

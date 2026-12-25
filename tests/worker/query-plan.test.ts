@@ -26,6 +26,7 @@ async function plan(sql: string): Promise<string[]> {
 describe("EXPLAIN QUERY PLAN", () => {
   it.each(Object.entries(V2_SQL))("%s never scans a v2 table", async (_name, sql) => {
     const details = await plan(sql);
+    expect(details.join("\n"), sql).not.toMatch(/^SCAN learning_events\b/m);
     for (const d of details) {
       for (const t of V2_TABLES) {
         expect(d, `${sql}\n→ ${d}`).not.toMatch(new RegExp(`^SCAN ${t}\\b`));

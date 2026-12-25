@@ -52,11 +52,11 @@ describe("SAT CourseConfig", () => {
     expect(CourseConfigSchema.safeParse(buildConfigInput()).success).toBe(true);
   });
 
-  it("has 10 units, 56 skills and 18 assessments with matching conceptIds", () => {
+  it("has 10 units, 56 skills and 17 assessments with matching conceptIds", () => {
     expect(config.units).toHaveLength(10);
     expect(config.units.flatMap((u) => u.skills)).toHaveLength(56);
-    expect(config.assessments).toHaveLength(18);
-    expect(config.assessments.map((a) => a.id)).toEqual(["DIAG", "U0", "U1", "U2", "U3", "CI1", "U4", "U5", "U6", "CI2", "U7", "U8", "U9", "MOD1A", "MOD2H", "MOCK1", "MOCK2", "FINAL"]);
+    expect(config.assessments).toHaveLength(17);
+    expect(config.assessments.map((a) => a.id)).toEqual(["DIAG", "U0", "U1", "U2", "U3", "CI1", "U4", "U5", "U6", "CI2", "U7", "U8", "U9", "MOD1A", "MOD2H", "MOCK1", "MOCK2"]);
     for (const s of config.units.flatMap((u) => u.skills)) expect(SAT_SKILLS.find((r) => r.id === s.id)?.conceptId).toBe(s.conceptId);
   });
 
@@ -75,21 +75,21 @@ describe("SAT CourseConfig", () => {
 
   it("assessment shapes follow the matrix", () => {
     const by = Object.fromEntries(config.assessments.map((a) => [a.id, a]));
-    expect(by.DIAG).toMatchObject({ itemCount: 36, timeLimitMinutes: 36 });
-    expect(by.DIAG?.sections.map((s) => [s.itemStart, s.itemEnd])).toEqual([[1, 12], [13, 24], [25, 36]]);
+    expect(by.DIAG).toMatchObject({ itemCount: 44, timeLimitMinutes: 42 });
+    expect(by.DIAG?.sections.map((s) => [s.itemStart, s.itemEnd])).toEqual([[1, 12], [13, 28], [29, 44]]);
     expect(by.DIAG?.sections.map((s) => s.id)).toEqual(["S1", "S2E", "S2H"]);
-    expect(config.diagnostic).toMatchObject({ assessmentId: "DIAG", unlocksUnits: false, seedsMastery: "provisional", adaptive: { routeAfter: 12, harderAtOrAbove: 7 } });
+    expect(config.diagnostic).toMatchObject({ assessmentId: "DIAG", unlocksUnits: true, placement: { requiresSection: "S2H" }, seedsMastery: "provisional", adaptive: { routeAfter: 12, harderAtOrAbove: 7 } });
     const counts = Object.fromEntries(["U0", "U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9"].map((u) => [u, by[u]?.itemCount]));
     expect(counts).toEqual({ U0: 10, U1: 15, U2: 15, U3: 16, U4: 16, U5: 15, U6: 15, U7: 15, U8: 15, U9: 12 });
     for (const u of ["U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9"]) expect(by[u]?.spiralTailCount, u).toBe(3);
-    for (const id of ["MOCK1", "MOCK2", "FINAL"]) {
+    for (const id of ["MOCK1", "MOCK2"]) {
       expect(by[id]).toMatchObject({ itemCount: 66, timeLimitMinutes: 70 });
       expect(by[id]?.sections.map((s) => s.id)).toEqual(["M1", "M2E", "M2H"]);
       expect(by[id]?.sections.map((s) => s.lockOnAdvance)).toEqual([true, true, true]);
       expect(by[id]?.scoreScale).toMatchObject({ min: 200, max: 800, step: 10 });
     }
-    expect(by.FINAL?.staffGated).toBe(true);
-    expect(by.MOCK1?.staffGated).toBe(false);
+    // The mocks are the final for this course, so nothing waits for a tutor.
+    expect(config.assessments.some((a) => a.staffGated)).toBe(false);
   });
 
   it("every assessment skill exists and unit checks stay within their unit", () => {
@@ -108,8 +108,8 @@ describe("SAT CourseConfig", () => {
 });
 
 describe("watch-out dictionary", () => {
-  it("has 64 tags and 8 refreshers", () => {
-    expect(Object.keys(WATCHOUT_LABELS)).toHaveLength(64);
+  it("has 106 tags and 8 refreshers", () => {
+    expect(Object.keys(WATCHOUT_LABELS)).toHaveLength(106);
     expect(Object.keys(REFRESHERS)).toHaveLength(8);
     expect(Object.keys(REFRESHERS)).toContain("REF.FUNC_NOTATION");
   });

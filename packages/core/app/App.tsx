@@ -1,6 +1,6 @@
 /** Root component: session gate + route switch. */
 import type { ComponentType } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { isAdminUser, isStaffUser } from "../sync/session.ts";
 import { SignInCard, TopBar } from "./auth.tsx";
 import type { CourseShell as CourseShellType } from "./CourseShell.tsx";
@@ -11,8 +11,10 @@ import { useRoute, type Route } from "./router.ts";
 import { useServices, useSessionUser } from "./services.tsx";
 import { warmCourseCache } from "../sw/warm.ts";
 import { CourseAssetContext } from "../visuals/image-path.ts";
+import { focusLost, focusOn, useCatchLostFocus } from "../a11y/focus.ts";
+import { PAGE_NAMES } from "./page-names.ts";
 export function App() {
-  const { session, site, dev } = useServices();
+  const { session, site, dev, courses } = useServices();
   const route = useRoute(dev);
   const user = useSessionUser();
   const [phase, setPhase] = useState<"loading" | "ready">(session.user ? "ready" : "loading");
@@ -30,9 +32,29 @@ export function App() {
     };
   }, [session]);
 
+  useCatchLostFocus();
   const isCourseRoute = "courseId" in route;
+  const course = "courseId" in route ? courses.find((c) => c.id === route.courseId)?.title : null;
+  const title = [phase === "ready" && !user ? "Sign In" : PAGE_NAMES[route.name], course, "Vebert Does Math"].filter(Boolean).join(" · ");
+  const shown = useRef(title);
+  useEffect(() => {
+    document.title = title;
+    // A new page starts at its content, not at the top of the document. The first page is left alone.
+    if (shown.current !== title && focusLost()) focusOn(document.querySelector("main"));
+    shown.current = title;
+  }, [title]);
   return (
     <>
+      <a
+        class="skip-link no-print"
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault();
+          focusOn(document.querySelector("main"));
+        }}
+      >
+        Skip to main content
+      </a>
       {!isCourseRoute || !user ? <TopBar /> : null}
       {offline && user ? (
         <div class="cloud-sync-banner" role="status">

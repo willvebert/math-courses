@@ -22,7 +22,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       ["The formula", r`What is the larger solution of $2x^2 - 3x - 4 = 0$, to the nearest hundredth?`, [["Identify $a = 2$, $b = -3$, $c = -4$."], ["Substitute.", r`x = \frac{3 \pm \sqrt{9 + 32}}{4} = \frac{3 \pm \sqrt{41}}{4}`], ["The larger value is $\\frac{3 + 6.403}{4} \\approx 2.35$."]]]
     ],
     traps: [["Reading the factor's sign backward", r`$(x-2)(x-3)=0$ gives $x=2$ and $x=3$, not $-2$ and $-3$.`, r`x=-2,\ x=-3`, r`x=2,\ x=3`]],
-    dbg: { prompt: "Find the first wrong line.", lines: [r`x^2-5x+6=0`, r`(x+2)(x+3)=0`, r`x=-2\ \text{or}\ x=-3`], err: 1, reasons: ["The factor signs must match the middle term: -2 and -3 multiply to 6 and add to -5", "The equation should be set to 1", "6 cannot be factored"], counter: "At x = -2 the original expression is 4 + 10 + 6 = 20, not 0.", fixed: r`(x-2)(x-3)=0` },
+    dbg: { prompt: "Find the first wrong line.", lines: [r`x^2-5x+6=0`, r`(x+2)(x+3)=0`, r`x=-2\ \text{or}\ x=-3`], err: 1, reasons: ["-2 and -3 are needed: their sum is -5", "-1 and 6 are needed: their sum is 5", "-6 and 1 are needed: their sum is -5"], counter: "At x = -2 the original expression is 4 + 10 + 6 = 20, not 0.", fixed: r`(x-2)(x-3)=0` },
     contrast: ["Three solving tools", "Factor", r`(x-2)(x-3)=0`, "Fast when two nice numbers exist.", "Formula or graph", r`x=\tfrac{-b\pm\sqrt{b^2-4ac}}{2a}`, "Always works; use when factoring is not obvious."]
   }),
 
@@ -43,7 +43,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       ["Reading the zeros", r`The function $g(x) = 2(x - 1)(x + 5)$ crosses the x-axis at which two points? What is its y-intercept?`, [["Zeros come from each factor: $x = 1$ and $x = -5$."], ["The y-intercept is $g(0) = 2(-1)(5) = -10$."]]]
     ],
     traps: [["Reading the wrong sign in vertex form", r`$(x+2)^2-3$ has vertex $(-2,-3)$, not $(2,-3)$.`, r`(x+2)^2-3:\ (2,-3)`, r`(x+2)^2-3:\ (-2,-3)`]],
-    dbg: { prompt: "Find the first wrong line.", lines: [r`x^2-6x+5`, r`x^2-6x+9+5`, r`(x-3)^2+5`], err: 1, reasons: ["Adding 9 without subtracting 9 changes the expression", "6 should be halved to 6", "5 should be removed"], counter: "At x = 0 the original is 5, but (0 - 3)^2 + 5 = 14.", fixed: r`(x-3)^2-4` },
+    dbg: { prompt: "Find the first wrong line.", lines: [r`x^2-6x+5`, r`x^2-6x+9+5`, r`(x-3)^2+5`], err: 1, reasons: ["9 was added but never subtracted", "Half of 6 is 3, so 3 should be added", "The 9 should replace the 5, not join it"], counter: "At x = 0 the original is 5, but (0 - 3)^2 + 5 = 14.", fixed: r`(x-3)^2-4` },
     contrast: ["Which form shows what", "Factored", r`a(x-p)(x-q)`, "Zeros at p and q.", "Vertex", r`a(x-h)^2+k`, "Turning point at (h, k)."]
   }),
 
@@ -63,7 +63,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       ["Finding a missing constant", r`The solutions of $x^2 - 8x + k = 0$ have product 15. What is $k$?`, [["The product is $c/a = k/1$, so $k = 15$."], ["Check: $x^2 - 8x + 15 = (x-3)(x-5)$, roots 3 and 5, with product 15."]]]
     ],
     traps: [["Dropping the negative", r`The sum of the roots is $-b/a$. For $x^2-8x+15$, the sum is $+8$.`, r`\text{sum}=b/a=-8`, r`\text{sum}=-b/a=8`]],
-    dbg: { prompt: "Find the first wrong line for the sum of the solutions of 3x^2 - 12x + 7 = 0.", lines: [r`a=3,\ b=-12`, r`\text{sum}=\tfrac{b}{a}=-4`], err: 1, reasons: ["The sum is -b/a, not b/a", "The sum should use c", "The sum is b times a"], counter: "The roots are (12 +- sqrt(144 - 84))/6, and they add to 24/6 = 4, not -4.", fixed: r`\text{sum}=-\tfrac{b}{a}=4` },
+    dbg: { prompt: "Find the first wrong line for the sum of the solutions of 3x^2 - 12x + 7 = 0.", lines: [r`a=3,\ b=-12,\ c=7`, r`\text{sum}=\tfrac{b}{a}`, r`\text{sum}=\tfrac{-12}{3}`, r`\text{sum}=-4`], err: 1, reasons: ["The sum is -b/a, not b/a", "The sum is c/a, so it should be 7/3", "The sum is b times a, so it should be -36"], counter: "The roots are (12 +- sqrt(144 - 84))/6, and they add to 24/6 = 4, not -4.", fixed: r`\text{sum}=-\tfrac{b}{a}=4` },
     contrast: ["Two readings of a quadratic", "Sum of roots", r`-\tfrac{b}{a}`, "Uses the x coefficient.", "Product of roots", r`\tfrac{c}{a}`, "Uses the constant."]
   }),
 
@@ -84,7 +84,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       ["One solution", r`For what positive value of $k$ does $x^2 + kx + 9 = 0$ have exactly one solution?`, [["$D = k^2 - 36 = 0$."], ["So $k = \\pm 6$, and the positive value is 6."], ["Check: $x^2 + 6x + 9 = (x + 3)^2$, a single root at $-3$."], ["Desmos path: add a slider for k and watch the parabola touch the axis."]]]
     ],
     traps: [["Forgetting the sign of b squared", r`$b^2$ is positive even when $b$ is negative.`, r`D=(-4)^2\to-16`, r`D=(-4)^2=16`]],
-    dbg: { prompt: "Find the first wrong line for x^2 + kx + 9 = 0 having one solution.", lines: [r`D=k^2-4(1)(9)`, r`k^2-36=0`, r`k=6`], err: 2, reasons: ["Squaring gives both 6 and -6; the sign requested must be read from the question", "k^2 - 36 should be k - 36", "D should be 1"], counter: "k = -6 also works: x^2 - 6x + 9 = (x - 3)^2 has exactly one solution.", fixed: r`k=\pm6` }
+    dbg: { prompt: "For which values of k does x^2 + kx + 9 = 0 have exactly one real solution? Find the first wrong line.", lines: [r`D=k^2-4(1)(9)`, r`k^2-36=0`, r`k=6`], err: 2, reasons: ["k = -6 also makes k^2 equal 36", "k^2 should equal 9, so k should be 3", "k should be 18, because half of 36 is 18"], counter: "k = -6 also works: x^2 - 6x + 9 = (x - 3)^2 has exactly one solution.", fixed: r`k=\pm6` }
   }),
 
   "U4.S5": lesson({
@@ -111,9 +111,13 @@ export const U4_LESSONS: Record<string, Lesson> = {
   "U4.S6": lesson({
     id: "U4.S6",
     minutes: 14,
-    why: r`When a problem hands you a table or a few points on a parabola, you can find the equation with a quadratic regression in one line. It saves a lot of algebra, but only if you enter the table with the right brackets, and the check that residuals are zero keeps you honest.`,
-    intuition: r`Three points determine exactly one parabola, so a fit through three points matches perfectly. In Desmos, you can type y1 tilde a x1 squared plus b x1 plus c and read a, b and c. For an input table the entries must align row by row. An equal-step table also lets you find the pattern by hand: the second differences of a quadratic are constant and equal to 2a.`,
-    rule: { label: "Fit and check", latex: r`y_1\sim ax_1^2+bx_1+c,\quad \text{second difference}=2a`, summary: "Enter the table, fit the quadratic, and confirm the residual is 0. Second differences equal 2a for equal x steps." },
+    why: r`When a problem gives you a table or a few points on a parabola, a quadratic regression finds the equation in one line. It works only if you enter the table with the right brackets. Checking that the residuals are zero tells you whether you did.`,
+    intuition: r`Three points with different x-values that are not on one line determine exactly one parabola of the form $y = ax^2 + bx + c$, so a fit through them matches perfectly.
+
+In Desmos, type y1 ~ a*x1^2 + b*x1 + c and read $a$, $b$ and $c$. The entries in the table must align row by row.
+
+When the x-values are equally spaced, you can also find the pattern by hand, because the second differences of a quadratic are constant. When the x-values go up by 1, they equal $2a$.`,
+    rule: { label: "Fit and check", latex: r`y_1\sim ax_1^2+bx_1+c,\quad \text{second difference}=2a`, summary: "Enter the table, fit the quadratic, and confirm the residual is 0. Second differences are constant for equal x steps, and they equal 2a when each step is 1." },
     steps: [
       ["Enter the table", "Put x in the first column and y in the second."],
       ["Type the regression", "y1 ~ a*x1^2 + b*x1 + c."],
@@ -124,7 +128,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       ["Regression", r`The points $(1, 4)$, $(2, 9)$, $(3, 16)$ lie on $y = ax^2 + bx + c$. What is $a + b + c$?`, [["Desmos path: table with those points, then `y1~a*x1^2+b*x1+c`. You get $a = 1$, $b = 2$, $c = 1$."], ["Check with $x = 2$: $4 + 4 + 1 = 9$."], ["Residual 0 confirms the fit. $a + b + c = 4$, which is also $f(1)$."]]]
     ],
     traps: [["Trusting a fit with nonzero residual", r`A perfect parabola through three points has zero residual. A nonzero value means a typo in the table.`, r`R^2\neq 1\ \text{accepted}`, r`\text{check the table}`]],
-    dbg: { prompt: "Find the first wrong line.", lines: [r`f(0)=3,\ f(1)=6,\ f(2)=13`, r`\text{differences: }3,\ 7`, r`\text{next difference }7+3=10`], err: 2, reasons: ["The second difference is 4, so the next difference is 7 + 4 = 11", "The differences should be 6 and 13", "The next value should be 13 times 2"], counter: "With f(x) = 2x^2 + x + 3, f(3) = 24, and 13 + 10 = 23 is not that.", fixed: r`13+11=24` }
+    dbg: { prompt: "A quadratic function has f(0) = 3, f(1) = 6 and f(2) = 13. What is f(3)? Find the first wrong line.", lines: [r`f(0)=3,\ f(1)=6,\ f(2)=13`, r`\text{differences: }3,\ 7`, r`\text{next difference: }7+3=10`, "f(3)=13+10=23"], err: 2, reasons: ["The differences go up by 4, so use 7 + 4", "The next difference should double, so use 7 + 7", "The next difference stays the same, so use 7"], counter: "With f(x) = 2x^2 + x + 3, f(3) = 24, and 13 + 10 = 23 is not that.", fixed: r`13+11=24` }
   }),
 
   "U4.S7": lesson({
@@ -150,21 +154,45 @@ export const U4_LESSONS: Record<string, Lesson> = {
   "U4.S8": lesson({
     id: "U4.S8",
     minutes: 16,
-    why: r`Stretch questions on quadratics ask which integer values make the expression factor, how many factors a number has, or how to see a quadratic hidden inside a larger expression. They look odd, but each has a short method once you recognize the structure.`,
-    intuition: r`If a quadratic must factor over the integers, its roots are integers, so the product and sum of the roots are integers matching the coefficients. Counting those pairs gives the number of valid choices. Another trick treats a repeated piece, like x squared, as one new variable so the expression becomes an ordinary quadratic. For the number of positive integer factors of a number, write its prime factorization and multiply one more than each exponent.`,
-    rule: { label: "Structure and counting", latex: r`x^4-5x^2+4=(x^2-1)(x^2-4),\quad N=p^a q^b\Rightarrow(a+1)(b+1)\ \text{factors}`, summary: "Substitute for a repeated piece. For integer roots, list the factor pairs. Count factors from the prime factorization." },
+    why: r`Stretch questions on quadratics come in three common kinds. One hides a quadratic inside a larger expression. One asks which integer values make an expression factor. One asks how many factors a number has. They look unusual, but each has a short method once you recognize the structure.`,
+    intuition: r`**1. A hidden quadratic.** Solve $x^4 - 13x^2 + 36 = 0$. The piece $x^2$ is repeated, because $x^4 = (x^2)^2$. Let $u = x^2$. The equation becomes an ordinary quadratic:
+
+$u^2 - 13u + 36 = 0$
+
+$(u - 4)(u - 9) = 0$
+
+So $u = 4$ or $u = 9$. Now go back to $x$. From $x^2 = 4$, $x = \pm 2$. From $x^2 = 9$, $x = \pm 3$. There are four real solutions. Using one letter for a repeated piece is called **substitution**.
+
+**2. Integer factors.** For which integers $b$ does $x^2 + bx + 6$ factor over the integers? That means it factors using only integers. The two numbers in the factors must multiply to 6 and add to $b$:
+
+$1$ and $6$ give $b = 7$
+
+$2$ and $3$ give $b = 5$
+
+$-1$ and $-6$ give $b = -7$
+
+$-2$ and $-3$ give $b = -5$
+
+That is 4 values of $b$. When the coefficient of $x^2$ is 1, factoring over the integers also means that the roots are integers. Their product is the constant, 6, and their sum is $-b$. Counting the pairs counts the valid choices.
+
+**3. Counting factors.** How many positive integer factors does 12 have? Write its **prime factorization**, the number as a product of primes: $12 = 2^2 \cdot 3^1$. Add 1 to each exponent and multiply:
+
+$(2 + 1)(1 + 1) = 6$
+
+Check by listing them: 1, 2, 3, 4, 6 and 12. This works because a factor of 12 can use no 2s, one 2 or two 2s, which is 3 choices, and no 3s or one 3, which is 2 choices.`,
+    rule: { label: "Structure and counting", latex: r`x^4-5x^2+4=(x^2-1)(x^2-4),\quad N=p^a q^b\Rightarrow(a+1)(b+1)\ \text{factors}`, summary: "Substitute for a repeated piece. For integer roots, list the factor pairs. To count the positive factors of $N$, write $N$ as a product of powers of different primes $p$ and $q$, add 1 to each exponent and multiply." },
     steps: [
-      ["Spot the structure", "Is a piece repeated, such as x^2 inside a degree-4 expression?"],
-      ["Substitute", "Let u stand for the repeated piece and solve the quadratic in u."],
-      ["Back-substitute", "Replace u and finish."],
-      ["For counting", "List factor pairs of the constant that satisfy the sum."]
+      ["Spot the structure", "Look for a repeated piece, such as $x^2$ inside a degree-4 expression (one whose highest power is $x^4$)."],
+      ["Substitute", "Let $u$ stand for the repeated piece. Solve the quadratic in $u$."],
+      ["Back-substitute", "Replace $u$ with the original piece and solve for $x$. A positive value of $x^2$ gives two real solutions, zero gives one and a negative value gives none."],
+      ["For counting", "List the factor pairs of the constant, including the negative pairs. Each pair's sum is a possible middle coefficient. To count the factors of a number, use its prime factorization."]
     ],
     ex: [
       ["Substitution", r`How many real solutions does $x^4 - 5x^2 + 4 = 0$ have?`, [["Let $u = x^2$: $u^2 - 5u + 4 = 0$, so $u = 1$ or $u = 4$."], ["Back-substitute: $x^2 = 1$ gives $\\pm 1$, and $x^2 = 4$ gives $\\pm 2$."], ["There are 4 real solutions."]]],
       ["Integer roots", r`For how many integers $b$ does $x^2 + bx + 12$ factor into two binomials with integer coefficients?`, [["Factor pairs of 12: $(1,12), (2,6), (3,4)$ and their negatives."], ["Each pair gives $b$ as the sum: $13, 8, 7$ and $-13, -8, -7$."], ["That is 6 integer values of $b$."]]]
     ],
     traps: [["Forgetting negative pairs", r`A positive product can come from two negative factors, giving a negative $b$.`, r`b\in\{13,8,7\}`, r`b\in\{\pm13,\pm8,\pm7\}`]],
-    dbg: { prompt: "Find the first wrong line.", lines: [r`u=x^2,\ u^2-5u+4=0`, r`u=1\ \text{or}\ u=4`, r`x=1\ \text{or}\ x=4`], err: 2, reasons: ["u = x^2, so x = +-1 or +-2", "u should equal x", "The equation has only one solution"], counter: "At x = 4: 256 - 80 + 4 = 180, not 0.", fixed: r`x=\pm1,\ \pm2` },
+    dbg: { prompt: "Find the first wrong line.", lines: [r`u=x^2,\ u^2-5u+4=0`, r`u=1\ \text{or}\ u=4`, r`x=1\ \text{or}\ x=4`], err: 2, reasons: ["$u = x^2$, so $x = \\pm 1$ or $x = \\pm 2$", "u should equal x", "The equation has only one solution"], counter: "At x = 4: 256 - 80 + 4 = 180, not 0.", fixed: r`x=\pm1,\ \pm2` },
     contrast: ["Positive and negative pairs", "Positive pairs", r`(3)(4):\ b=7`, "Both factors positive.", "Negative pairs", r`(-3)(-4):\ b=-7`, "Both factors negative; product still positive."]
   })
 };

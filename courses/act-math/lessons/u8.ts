@@ -50,7 +50,7 @@ export const U8_LESSONS: Record<string, Lesson> = {
       prompt: "A square has perimeter 24 cm. Each side is then increased by 50%. Find the new area. Find the first line that goes wrong.",
       lines: [r`\text{Side } s = \frac{24}{4} = 6\text{ cm}`, r`\text{Original area } = 6^2 = 36\text{ cm}^2`, r`\text{Increase area by } 50\%:\ 36(1.5) = 54\text{ cm}^2`],
       err: 2,
-      reasons: ["Increasing EACH side by 50% (k = 1.5) multiplies area by k² = 1.5² = 2.25, giving 9² = 81 cm², not 54 cm².", "The original side length is 24 / 2 = 12 cm.", "Increasing 6 by 50% gives 7.5 cm."],
+      reasons: ["Each side grows by 1.5, so the area grows by 1.5².", "The original side should be 24 ÷ 2 = 12 cm, not 6 cm.", "The area should grow by 3, because two sides grow 1.5 each."],
       counter: "The new side length is 6(1.5) = 9 cm, and a 9×9 square has area 81 cm², not 54 cm².",
       fixed: r`s_{\text{new}} = 6(1.5) = 9\text{ cm} \implies A_{\text{new}} = 9^2 = 81\text{ cm}^2`
     },
@@ -69,17 +69,27 @@ export const U8_LESSONS: Record<string, Lesson> = {
   "U8.S2": lesson({
     id: "U8.S2",
     minutes: 10,
-    why: r`The last ten questions on the Enhanced ACT carry the highest reading load and the steepest time traps. A disciplined 10-second triage habit, rough magnitude estimation, and post-mock pace review protect the points you can earn instead of burning three minutes on a single stubborn item.`,
-    intuition: r`Every question on the ACT — whether question 4 or question 44 — is worth the exact same one raw point. Spending 190 seconds on one late question you end up missing costs you three solvable questions elsewhere. In the first ten seconds of any hard item, decide one of three moves: (1) Solve now if you see a clear route; (2) Mark and move if you know the method but it looks slow; (3) Eliminate by magnitude or parity and guess now if it sits in a weak topic outside your attempt plan. After every mock, check your Pace Radar to see where time leaked.`,
+    why: r`The last ten questions on the Enhanced ACT have the most reading and take the most time. Three habits protect the points you can earn: a 10-second triage check, rough estimates of size, and a pace review after each mock. They keep you from spending three minutes on one question.`,
+    intuition: r`Every scored question on the ACT is worth the same one raw point, whether it is question 4 or question 44. If you spend 190 seconds on one late question and still miss it, you lose the time for about three questions you could solve.
+
+**Triage** means deciding what to do with a question before you work on it. In the first ten seconds of a hard question, choose one of three moves:
+
+(1) Solve now if you see a clear route.
+
+(2) Mark and move if you know the method but it looks slow.
+
+(3) If it is in a weak topic outside your attempt plan, eliminate choices by size or parity (even or odd) and guess now.
+
+After every mock, check your Pace Radar to see where you lost time.`,
     rule: {
       label: "10-second triage, estimation and pace discipline",
       latex: r`\text{Position budgets: Q1–14 } \approx 50\text{ s},\quad \text{Q15–28 } \approx 65\text{ s},\quad \text{Q29–45 } \approx 80\text{ s}`,
       summary: "Decide solve, mark, or guess-now within 10 seconds, never spend over 2× budget without marking, use rough estimation on 'closest to' items, and bubble every blank before time ends."
     },
     steps: [
-      ["Run a 10-second triage check", "See the path in 10s → solve; know the method but slow → mark and return; stuck on a weak late topic → eliminate and guess now."],
-      ["Estimate by magnitude on 'closest to' items", "Round messy decimals to clean 1-digit numbers to cross off impossible choices in five seconds."],
-      ["Pick the fastest route (mental, back-solve, or calculator)", "Do not open the calculator for arithmetic you can estimate mentally in ten seconds."],
+      ["Run a 10-second triage check", "If you see the path within 10 seconds, solve it. If you know the method but it is slow, mark it and return. If you are stuck on a weak late topic, eliminate choices and guess now."],
+      ["Estimate by magnitude on 'closest to' items", "Round messy decimals to one digit and cross off the choices that are impossible."],
+      ["Pick the fastest route (mental, back-solve, or calculator)", "Do not open the calculator for arithmetic you can estimate mentally."],
       ["Audit every finished mock with Pace Radar", "Flag the two items with the largest over-budget time losses — especially slow wrong answers — and adjust your next attempt plan."]
     ],
     ex: [
@@ -87,7 +97,7 @@ export const U8_LESSONS: Record<string, Lesson> = {
         "Magnitude estimation to beat a time trap",
         r`The value of $\dfrac{4.92 \times 19.8}{0.49}$ is closest to which of the following: A) $20$, B) $50$, C) $200$, D) $400$?`,
         [
-          [r`Round each number to one clean digit: $4.92 \approx 5$, $19.8 \approx 20$, $0.49 \approx 0.5$.`, r`\frac{5 \times 20}{0.5} = \frac{100}{0.5} = 200`],
+          [r`Round each number to one digit: $4.92 \approx 5$, $19.8 \approx 20$, $0.49 \approx 0.5$.`, r`\frac{5 \times 20}{0.5} = \frac{100}{0.5} = 200`],
           ["Choices are far apart (factor of 2 or more), so pick C ($200$) immediately without touching the calculator."]
         ]
       ],
@@ -96,20 +106,20 @@ export const U8_LESSONS: Record<string, Lesson> = {
         r`You have $6$ minutes left and $4$ questions remaining: Q38 (a dense 3D geometry setup in a weak topic), Q40 (a standard two-way probability table), Q42 (a linear system asking for $x + y$), and Q44 (a matrix puzzle). What is the best triage order?`,
         [
           ["Harvest the two high-confidence items first: Q40 and Q42 (~2.5 minutes total for 2 likely raw points)."],
-          ["Spend remaining time on whichever of Q38 or Q44 has a cleaner elimination path, and fill in a bubble on every remaining item with 60–90 seconds left."]
+          ["Spend remaining time on whichever of Q38 or Q44 has choices that are easier to eliminate, and fill in a bubble on every remaining item with 60–90 seconds left."]
         ]
       ]
     ],
     traps: [
-      ["Sinking 3+ minutes into one stubborn question", r`Spending $210\text{ s}$ on one hard question you miss loses the time for three 65-second questions you could have nailed.`, r`1 \text{ miss in } 210\text{ s} = 0\text{ pts}`, r`\text{skip at } 20\text{ s} \to 3\text{ hits in } 190\text{ s} = 3\text{ pts}`],
+      ["Sinking 3+ minutes into one stubborn question", r`Spending $210\text{ s}$ on one hard question you miss loses the time for three 65-second questions you could have solved.`, r`1 \text{ miss in } 210\text{ s} = 0\text{ pts}`, r`\text{skip at } 20\text{ s} \to 3\text{ hits in } 190\text{ s} = 3\text{ pts}`],
       ["Opening the calculator when mental estimation is faster", r`Typing $\frac{4.92 \times 19.8}{0.49}$ takes longer than $\frac{5 \times 20}{0.5} = 200$ when choices are 20, 50, 200, 400.`, r`\text{type all 12 digits}`, r`\frac{5 \cdot 20}{0.5} = 200`],
-      ["Stopping at an intermediate step under clock pressure", r`Rushing the final 2 minutes makes it easy to pick $x$ instead of $3x + 1$ — always re-read the last five words before bubbling.`, r`x = 5`, r`3x + 1 = 16`]
+      ["Stopping at an intermediate step under clock pressure", r`Rushing the final 2 minutes makes it easy to pick $x$ instead of $3x + 1$. Always re-read the last five words before bubbling.`, r`x = 5`, r`3x + 1 = 16`]
     ],
     dbg: {
       prompt: "With 5 minutes left and Q37–Q45 untouched, a student spends 4 minutes grinding Q37 by hand, gets it wrong, and leaves Q40–Q45 blank. Find the first line that goes wrong.",
       lines: ["~Notice Q37 is an unfamiliar 4-step problem and commit to finishing it first", "~Spend 4 minutes testing algebra on Q37", "~Run out of time and leave Q40–Q45 blank"],
       err: 0,
-      reasons: ["Spending 4 minutes on one unfamiliar problem instead of marking it and harvesting easier items violates triage and destroys expected score.", "You should always solve every question strictly in numerical order 1 through 45.", "Leaving blanks earns partial credit on the ACT."],
+      reasons: ["A long, unfamiliar problem should be marked and saved for last.", "Questions should always be solved in order, from 1 to 45.", "Blank answers earn partial credit, so leaving them is safe."],
       counter: "Guessing Q37 in 15 seconds leaves 4:45 to solve 3 easier items (+3 points) and bubble the other 5 (+1.25 expected points) = +4.25 points vs. 0 points.",
       fixed: r`\text{Mark/guess Q37 in 15 s} \implies \text{solve easier items and bubble every blank}`
     },

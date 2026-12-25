@@ -16,6 +16,7 @@ import { TopBar } from "./auth.tsx";
 import { NotFound } from "./NotFound.tsx";
 import { onLinkClick, routePath, type Route } from "./router.ts";
 import { useServices } from "./services.tsx";
+import { PAGE_NAMES } from "./page-names.ts";
 
 type CourseRoute = Extract<Route, { courseId: string }>;
 
@@ -129,6 +130,7 @@ export function CourseShell(props: {
         onNotice={setNotice}
       />
       <main class="hub-main" data-testid="course-shell" data-course={entry.id}>
+        <h1 class="sr-only">{entry.title}: {PAGE_NAMES[props.route.name]}</h1>
         {notice ? (
           <div class="alert" role="status">
             {notice}

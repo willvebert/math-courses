@@ -17,7 +17,7 @@ export const u0m1 = defineLab<Spr>({
   title: "Bluebook SPR Box Validator",
   skillId: "U0.S2",
   missions: [
-    { prompt: "The answer is $\\frac{3}{2}$. Type it as a mixed number, `1 1/2`, and see what the box does.", init: sprInit, done: (s) => SPR_NEED[0].every((t) => s.seen.includes(t)), solve: { seen: ["1 1/2"] } },
+    { prompt: "The answer is $\\frac{3}{2}$. Click **1 1/2** below to test a mixed number and see what the answer box does.", init: sprInit, done: (s) => SPR_NEED[0].every((t) => s.seen.includes(t)), solve: { seen: ["1 1/2"] } },
     { prompt: "The answer is $\\frac{2}{3}$. Compare `.67` with `.6667`: which one fills the box?", init: sprInit, done: (s) => SPR_NEED[1].every((t) => s.seen.includes(t)), solve: { seen: [".67", ".6667"] } },
     { prompt: "The answer is $-0.32\\overline{6}$. Enter `-.3266` and check the six-character limit with a minus sign.", init: sprInit, done: (s) => SPR_NEED[2].every((t) => s.seen.includes(t)), solve: { seen: ["-.3266"] } }
   ],
@@ -48,7 +48,16 @@ export const u0m1 = defineLab<Spr>({
       custom: (
         <label class="row-wrap">
           <span>Type an entry</span>
-          <input class="input-sm" type="text" value={s.text} aria-label="Type an entry" onInput={(e) => set({ text: (e.currentTarget as HTMLInputElement).value })} />
+          <input
+            class="input-sm"
+            type="text"
+            value={s.text}
+            aria-label="Type an entry"
+            onInput={(e) => {
+              const v = (e.currentTarget as HTMLInputElement).value;
+              set({ text: v, seen: s.seen.includes(v) ? s.seen : [...s.seen, v] });
+            }}
+          />
         </label>
       )
     };
@@ -74,27 +83,33 @@ export const u0m2 = defineLab<Core>({
   skillId: "U0.S4",
   custom: <Try inputs={[["x", 6]]} fn={(x) => `f(x) = 2x² − 3 = ${2*x*x-3}${2*x*x-3 > 50 ? " (over 50)" : " (not over 50)"}`} />,
   missions: [
-    { prompt: "Solve $3p+7=19$ in Desmos. It only graphs `x`, so type the equation with the variable swapped to `x`.", init: coreInit, done: (s) => s.swapped, solve: { swapped: true } },
-    { prompt: "Solve $3x+7=18$ the graph way: add $y=\\text{LHS}$ and $y=\\text{RHS}$, click the gray dot, then toggle the fraction icon.", init: coreInit, done: (s) => s.lhs && s.rhs && s.gray && s.frac, solve: { lhs: true, rhs: true, gray: true, frac: true } },
-    { prompt: "For $f(x)=2x^2-3$, open the gear menu, choose Table, and find the first integer $x$ where $f(x)>50$.", init: coreInit, done: (s) => s.table && s.pick === 6, solve: { table: true, pick: 6 } }
+    { prompt: "Solve $3p + 7 = 19$ in Desmos. Because Desmos only graphs $x$ and $y$, click **Swap p → x** below to fix the error.", init: coreInit, done: (s) => s.swapped, solve: { swapped: true } },
+    { prompt: "Solve $3x + 7 = 18$ by graphing both sides: follow steps 1–4 below to graph $y = 3x + 7$ and $y = 18$, click their gray intersection dot, and switch to an exact fraction.", init: coreInit, done: (s) => s.lhs && s.rhs && s.gray && s.frac, solve: { lhs: true, rhs: true, gray: true, frac: true } },
+    { prompt: "For $f(x) = 2x^2 - 3$, click **Gear → Table**, then pick the first whole number $x$ where $f(x) > 50$.", init: coreInit, done: (s) => s.table && s.pick === 6, solve: { table: true, pick: 6 } }
   ],
   view: ({ s, set, m }) => {
     if (m === 0) {
       return {
         stage: Sim({
           window: { x: [-6, 8], y: [-4, 6] },
-          lines: [{ text: s.swapped ? "3x+7=19" : "3p+7=19", flag: s.swapped ? undefined : "error" }],
+          lines: [
+            {
+              text: s.swapped ? "3x + 7 = 19" : "3p + 7 = 19",
+              flag: s.swapped ? undefined : "error",
+              hint: s.swapped ? "Graphed! Vertical line at x = 4" : "Can't graph 'p' — rename to x"
+            }
+          ],
           curves: s.swapped ? [{ kind: "vline", x: 4 }] : [],
           points: s.swapped ? [{ x: 4, y: 0, gray: true, label: "(4, 0)" }] : []
         }),
         controls: <Btn active={s.swapped} on={() => set({ swapped: true })}>Swap p → x</Btn>,
-        takeaway: s.swapped ? "Desmos draws a vertical line at the solution: $x=4$. Read the gray dot." : "Desmos shows an error flag: it only graphs equations in `x` and `y`. Swap the letter."
+        takeaway: s.swapped ? "Desmos draws a vertical line at the solution: $x = 4$. Click the gray dot to read it." : "Desmos shows a red `!` because it only graphs $x$ and $y$. Click **Swap p → x** to fix it."
       };
     }
     if (m === 1) {
       const lines = [
-        ...(s.lhs ? [{ text: "y=3x+7" }] : []),
-        ...(s.rhs ? [{ text: "y=18", tone: "secondary" }] : [])
+        ...(s.lhs ? [{ text: "y = 3x + 7" }] : []),
+        ...(s.rhs ? [{ text: "y = 18", tone: "secondary" }] : [])
       ];
       return {
         stage: Sim({
@@ -107,32 +122,32 @@ export const u0m2 = defineLab<Core>({
         }),
         controls: (
           <>
-            <Btn active={s.lhs} on={() => set({ lhs: true })}>Add y = LHS</Btn>
-            <Btn active={s.rhs} on={() => set({ rhs: true })}>Add y = RHS</Btn>
-            <Btn active={s.gray} on={() => set({ gray: s.lhs && s.rhs })}>Click gray dot</Btn>
-            <Btn active={s.frac} on={() => set({ frac: s.gray })}>Fraction icon</Btn>
+            <Btn active={s.lhs} on={() => set({ lhs: true })}>1. Add y = 3x + 7</Btn>
+            <Btn active={s.rhs} on={() => set({ rhs: true })}>2. Add y = 18</Btn>
+            <Btn active={s.gray} disabled={!(s.lhs && s.rhs)} on={() => set({ gray: s.lhs && s.rhs })}>3. Click gray dot</Btn>
+            <Btn active={s.frac} disabled={!s.gray} on={() => set({ frac: s.gray })}>4. Fraction icon</Btn>
           </>
         ),
-        takeaway: s.frac ? "The $x$-coordinate of the intersection is the solution: $x=\\frac{11}{3}$. Fractions come from the icon, not rounding." : "The solution is the $x$-coordinate of where the two graphs meet."
+        takeaway: s.frac ? "The $x$-coordinate of the intersection is the solution: $x = \\frac{11}{3}$. Use the fraction icon instead of rounding." : "Graph both sides, then click the gray intersection dot to read the $x$-value."
       };
     }
     const rows = [3, 4, 5, 6, 7, 8].map((x) => `${x}   ${f2(x)}`);
     return {
       stage: Sim({
         window: { x: [-3, 9], y: [-10, 130] },
-        lines: [{ text: "f(x)=2x^2-3" }],
+        lines: [{ text: "f(x) = 2x^2 - 3" }],
         curves: [{ kind: "parabola", a: 2, h: 0, k: -3 }],
         readout: s.table ? ["x   f(x)", ...rows] : []
       }),
       controls: (
         <>
-          <Btn active={s.table} on={() => set({ table: true })}>Gear → Table</Btn>
+          <Btn active={s.table} on={() => set({ table: true })}>1. Gear → Table</Btn>
           {[5, 6, 7].map((x) => (
-            <Btn key={x} active={s.pick === x} on={() => set({ pick: s.table ? x : null })}>{`x = ${x}`}</Btn>
+            <Btn key={x} active={s.pick === x} disabled={!s.table} on={() => set({ pick: s.table ? x : null })}>{`x = ${x}`}</Btn>
           ))}
         </>
       ),
-      takeaway: !s.table ? "Open the gear menu and switch the expression to a table." : s.pick === null ? "Read down the table until $f(x)$ passes 50." : s.pick === 6 ? "$f(5)=47$ is still under 50, and $f(6)=69$ is the first value over 50." : `$f(${s.pick})=${f2(s.pick)}$: that is not the first integer past 50. Check the row before it.`
+      takeaway: !s.table ? "Click **Gear → Table** first to see the table of values for $f(x)$." : s.pick === null ? "Read down the table until $f(x)$ first goes over $50$, then click that $x$." : s.pick === 6 ? "$f(5) = 47$ is still under $50$, and $f(6) = 69$ is the first value over $50$." : `$f(${s.pick}) = ${f2(s.pick)}$: that is not the first integer past $50$. Check the row before it.`
     };
   }
 });
@@ -216,7 +231,7 @@ export const u0m3 = defineLab<XRay>({
             {MODELS.map((t, i) => (
               <Btn key={t} active={s.model === i} on={() => set({ model: i, sane: false })}>{t}</Btn>
             ))}
-            <Btn active={s.sane} on={() => set({ sane: s.model === 0 })}>Run sanity gate</Btn>
+            <Btn active={s.sane} disabled={s.model !== 0} on={() => set({ sane: s.model === 0 })}>Run sanity gate</Btn>
           </>
         ),
       takeaway:

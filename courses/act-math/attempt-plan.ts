@@ -5,6 +5,8 @@
 export const SCORED_QUESTIONS = 41;
 export const TOTAL_QUESTIONS = 45;
 export const GUESS_RATE = 0.25;
+/** The formula reaches the target only on average, so students work on this many more questions than it gives. */
+export const CUSHION = 3;
 const TEST_SECONDS = 50 * 60;
 
 export interface AttemptPlan {

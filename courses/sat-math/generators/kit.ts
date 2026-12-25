@@ -4,7 +4,7 @@
  * Zero `Math.random()`: every draw comes from the item's seeded `Rng`; retries are bounded (100).
  */
 import { ProblemObjectSchema, type FadedSteps, type ProblemObject, type Surface, type VisualSpec, type WordScaffold } from "@vdm/contracts";
-import { Rational, type Rng } from "@vdm/math-kernel";
+import { Rational, hideAnswerInFaded, type Rng } from "@vdm/math-kernel";
 import { SAT_SKILLS } from "../curriculum.ts";
 import { SATGridVal } from "../sat-grid-val.ts";
 
@@ -31,6 +31,10 @@ export function lin(a: number, b: number, v = "x"): string {
   if (!head) return String(b);
   return `${head} ${b < 0 ? "-" : "+"} ${Math.abs(b)}`;
 }
+/** `5x`, `x`, `-x`: a coefficient beside a variable, never `1x`. */
+export const co = (n: number, v = "x"): string => (n === 1 ? v : n === -1 ? `-${v}` : `${n}${v}`);
+/** `5` or `(-5)`: a number that follows an operator, so no two signs sit side by side. */
+export const par = (n: number): string => (n < 0 ? `(${n})` : String(n));
 /** `(x + 3)` / `(x - 3)` / `x` factors for a root `r` of `(x - r)`. */
 export const factorOf = (r: number, v = "x"): string => (r === 0 ? v : `(${v} ${r < 0 ? "+" : "-"} ${Math.abs(r)})`);
 
@@ -45,6 +49,7 @@ export interface Cand {
   /** Pure math; set `label` instead (with `latex: null`) for prose. */
   latex?: string;
   label?: string;
+  /** Mistake tag. A leading `+` marks a secondary mistake: it is recorded the same way, but its choice has no reserved place. */
   tag?: string | null;
   fb?: string;
   /** Exact numeric value; when every choice has one they are sorted strictly ascending. */
@@ -81,6 +86,9 @@ export function faded(steps: Step[]): FadedSteps | null {
   return { steps: steps.map((s) => ({ ...(s.latex ? { latex: s.latex } : {}), annotation: s.annotation })), shownStepCounts: [Math.min(2, n - 1), Math.min(1, n - 1), 0] };
 }
 
+/** True for a tag whose choice should always be shown (see `Cand.tag`). */
+export const isMainTag = (tag: string | null | undefined): boolean => !!tag && !tag.startsWith("+");
+
 const candKey = (c: Cand): string => (c.latex ?? c.label ?? "").replace(/\s+/g, "").toLowerCase();
 
 export function assembleChoices(rng: Rng, key: Cand, wrong: Cand[]): { list: Cand[]; keyIndex: number } {
@@ -93,9 +101,9 @@ export function assembleChoices(rng: Rng, key: Cand, wrong: Cand[]): { list: Can
     unique.push(c);
   }
   if (unique.length < 3) throw new Error("Need three distinct distractors");
-  // Always keep the primary (first, usually misconception-tagged) distractor; draw the rest at random so the
+  // Always keep the primary (first main-tagged) distractor; draw the rest at random so the
   // key's position varies instead of following the order candidates were listed in.
-  const lead = unique.find((c) => c.tag);
+  const lead = unique.find((c) => isMainTag(c.tag));
   const rest = rng.shuffle(unique.filter((c) => c !== lead));
   const picked = lead ? [lead, ...rest.slice(0, 2)] : rest.slice(0, 3);
   const all = [key, ...picked];
@@ -123,7 +131,7 @@ export function finish(skillId: string, seed: number, surface: Surface, rng: Rng
     visual: d.visual ?? null,
     hints: d.hints,
     steps: d.steps,
-    fadedSteps: surface === "drill" ? null : (d.fadedSteps ?? null),
+    fadedSteps: surface === "drill" ? null : hideAnswerInFaded(d.fadedSteps ?? (row.faded ? faded(d.steps) : null), [d.choices ? (d.choices.key.label ?? d.choices.key.latex ?? "") : d.answer]),
     wordScaffold: surface === "drill" ? null : (d.wordScaffold ?? null),
     refresherId: d.refresherId ?? null,
     tolerance: null
@@ -141,7 +149,7 @@ export function finish(skillId: string, seed: number, surface: Surface, rng: Rng
         label: c.label ?? "",
         latex: c.label !== undefined ? null : (c.latex ?? ""),
         isCorrect: i === keyIndex,
-        misconceptionTag: i === keyIndex ? null : (c.tag ?? null),
+        misconceptionTag: i === keyIndex ? null : (c.tag?.replace(/^\+/, "") ?? null),
         feedback: i === keyIndex ? "" : (c.fb ?? "")
       })),
       misconceptions: []

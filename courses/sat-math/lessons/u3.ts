@@ -29,20 +29,24 @@ export const U3_LESSONS: Record<string, Lesson> = {
   "U3.S2": lesson({
     id: "U3.S2",
     minutes: 14,
-    why: r`Equivalent-expression and 'true for all x' questions look like algebra but are best attacked with a graph or a list test. They are common in Hard Module 2, and the mistake that sinks them is trusting a match that holds at one point.`,
-    intuition: r`Two expressions are equivalent when they give the same output for every allowed input. On a graph that means one curve lies exactly on top of the other. In the constant version, you are asked for the coefficients that make an identity hold, and a regression across ten test values finds them. Either way, a match at x = 0 or x = 1 proves nothing, so test many values and check the residuals.`,
+    why: r`Equivalent-expression and 'true for all x' questions look like algebra, but a graph or a list test is often the best way in. They are common in Hard Module 2. The usual mistake is trusting a match that holds at one point.`,
+    intuition: r`Two expressions are equivalent when they give the same output for every allowed input. On a graph, one curve lies exactly on top of the other.
+
+In the constant version, you are asked for the coefficients that make an identity hold. A regression across ten test values finds them.
+
+Either way, a match at $x = 0$ or $x = 1$ proves nothing. Test many values and check the residuals.`,
     rule: { label: "Equal for every x", latex: r`f(x)=g(x)\ \text{for all}\ x`, summary: "Overlay the graphs, or test a list of x values and check that every residual is zero." },
     steps: [
       ["Overlay", "Type the stem and each choice as y = lines and look for exact overlap."],
       ["Test more than one point", "Pan across several quadrants, or use the list x1=[1...10]."],
-      ["Check the residuals", "For constants, type LHS - RHS and confirm every entry is 0."]
+      ["Check the residuals", "For constants, subtract left side minus right side and confirm every entry is 0."]
     ],
     ex: [
       ["Overlap", r`Which expression is equivalent to $(x + 3)^2 - (x - 3)^2$?`, [["Expand each square.", r`x^2 + 6x + 9 - (x^2 - 6x + 9)`], ["Combine.", r`12x`], ["Desmos path: graph the stem and `y=12x`; they overlap (Hack Card H4 and H7)."]]],
       ["Finding the constants", r`$(x + a)(x + 4) = x^2 + 7x + b$ for all $x$. What is $b$?`, [["Expand.", r`x^2 + (a + 4)x + 4a`], ["Match x terms: $a + 4 = 7$, so $a = 3$."], ["Then $b = 4a = 12$."], ["List path: `x1=[1...10]`, then `(x1+a)(x1+4)~x1^2+7x1+b`; confirm residuals are all 0."]]]
     ],
     traps: [["Trusting a match at one point", r`Two different expressions can agree at $x=0$ and still be different.`, r`x^2+2x+1 = x^2+1\ \text{at}\ x=0`, r`x^2+2x+1 \ne x^2+1\ \text{at}\ x=1`]],
-    dbg: { prompt: "Find the first wrong line.", lines: ["~Graph y = x^2 + 2x + 1 and y = x^2 + 1", "~Both graphs pass through (0, 1)", "~So the expressions are equivalent"], err: 2, reasons: ["Equivalent means equal for every x, not at one point", "Graphs always meet at the y-axis", "The first expression should be factored"], counter: "At x = 1 the first is 4 and the second is 2.", fixed: r`\text{pan wider before deciding}` },
+    dbg: { prompt: "Find the first wrong line.", lines: ["~Graph y = x^2 + 2x + 1 and y = x^2 + 1", "~Both graphs pass through (0, 1)", "~So the expressions are equivalent"], err: 2, reasons: ["The graphs must match at every x, not just one", "The graphs cross at (0, 2), because 1 + 1 = 2", "The first expression must be factored before graphing"], counter: "At x = 1 the first is 4 and the second is 2.", fixed: r`\text{pan wider before deciding}` },
     refresher: "REF.DESMOS_HACKS"
   }),
 
@@ -63,7 +67,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
       ["Rational exponent", r`What is the value of $16^{3/4}$?`, [["The denominator 4 is the root: $\\sqrt[4]{16} = 2$."], ["The numerator 3 is the power: $2^3 = 8$."], ["So $16^{3/4} = 8$."]]]
     ],
     traps: [["Multiplying when you should add", r`Same bases multiplied add their exponents: $x^3 \cdot x^4 = x^7$, not $x^{12}$.`, r`x^3\cdot x^4=x^{12}`, r`x^3\cdot x^4=x^7`]],
-    dbg: { prompt: "Find the first wrong line.", lines: [r`4^x=8^{x-1}`, r`2^{2x}=2^{3x-1}`, r`2x=3x-1`, r`x=1`], err: 1, reasons: ["8^(x-1) is 2^(3(x-1)) = 2^(3x-3), not 2^(3x-1)", "4 is 2 to the power 3", "The bases should be added"], counter: "At x = 1: 4^1 = 4, but 8^0 = 1.", fixed: r`2^{2x}=2^{3x-3}` },
+    dbg: { prompt: "Find the first wrong line.", lines: [r`4^x=8^{x-1}`, r`2^{2x}=2^{3x-1}`, r`2x=3x-1`, r`x=1`], err: 1, reasons: ["The 3 must multiply all of x - 1", "4 should be written as 2 to the power 3", "The bases 4 and 8 should be added to make 12"], counter: "At x = 1: 4^1 = 4, but 8^0 = 1. The right side should be 2^(3(x-1)) = 2^(3x-3).", fixed: r`2^{2x}=2^{3x-3}` },
     contrast: ["Two lookalikes", "Same base multiplied", r`x^3\cdot x^4=x^7`, "Exponents add.", "Power of a power", r`(x^3)^4=x^{12}`, "Exponents multiply."]
   }),
 
@@ -103,7 +107,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
       ["Parentheses", r`If $3(a + b) = 2c$, which expression equals $a$ in terms of $b$ and $c$?`, [["Divide both sides by 3.", r`a + b = \frac{2c}{3}`], ["Subtract $b$.", r`a = \frac{2c}{3} - b`], ["Check with $b = 1$, $c = 3$: $3(a+1) = 6$ gives $a = 1$, and $\\frac{6}{3} - 1 = 1$."]]]
     ],
     traps: [["Moving a term across with the wrong sign", r`Subtracting $b$ from both sides turns $a+b$ into $a$ and gives $-b$ on the right.`, r`a=\frac{2c}{3}+b`, r`a=\frac{2c}{3}-b`]],
-    dbg: { prompt: "Find the first wrong line.", lines: [r`3(a+b)=2c`, r`a+b=\tfrac{2c}{3}`, r`a=\tfrac{2c}{3}+b`], err: 2, reasons: ["Subtracting b from the left means subtracting b on the right", "The 3 should be added", "The c should be squared"], counter: "With b = 1 and c = 3, the true a is 1, but 6/3 + 1 = 3.", fixed: r`a=\tfrac{2c}{3}-b` },
+    dbg: { prompt: "Find the first wrong line.", lines: [r`3(a+b)=2c`, r`a+b=\tfrac{2c}{3}`, r`a=\tfrac{2c}{3}+b`], err: 2, reasons: ["b should be subtracted on the right, not added", "The 3 should multiply 2c on the right, giving 6c", "b should be divided by 3 as well"], counter: "With b = 1 and c = 3, the true a is 1, but 6/3 + 1 = 3.", fixed: r`a=\tfrac{2c}{3}-b` },
     contrast: ["Number versus expression", "Solve for a number", r`3(a+1)=6\Rightarrow a=1`, "All values are known; the answer is one number.", "Solve for a variable", r`3(a+b)=2c\Rightarrow a=\tfrac{2c}{3}-b`, "Other letters stay; the answer is an expression."]
   }),
 
@@ -123,15 +127,19 @@ export const U3_LESSONS: Record<string, Lesson> = {
       ["Building from zeros", r`A quadratic $p(x)$ has leading coefficient 1 and zeros at $x = 1$ and $x = -2$. What is $p(3)$?`, [["Write the factors.", r`p(x) = (x - 1)(x + 2)`], ["Evaluate at 3: $(2)(5) = 10$."], ["Desmos path: define p(x)=(x-1)(x+2) and type p(3) (Hack Card H3B)."]]]
     ],
     traps: [["Flipping the sign of the zero", r`The factor $x - 4$ means the zero is $+4$, not $-4$.`, r`x-4\Rightarrow p(-4)=0`, r`x-4\Rightarrow p(4)=0`]],
-    dbg: { prompt: "Find the first wrong line when testing whether x - 4 is a factor of x^2 + x - 20.", lines: [r`p(x)=x^2+x-20`, r`p(-4)=16-4-20=-8`, "~So x - 4 is not a factor"], err: 1, reasons: ["The zero of x - 4 is +4, so evaluate p(4)", "The polynomial should be differentiated", "p(-4) should equal 16"], counter: "p(4) = 16 + 4 - 20 = 0, so x - 4 is a factor.", fixed: r`p(4)=0` },
+    dbg: { prompt: "Find the first wrong line when testing whether x - 4 is a factor of x^2 + x - 20.", lines: ["p(x)=x^2+x-20", "~x - 4 is 0 when x = -4", "p(-4)=16-4-20=-8", "~So x - 4 is not a factor"], err: 1, reasons: ["x - 4 is 0 when x = 4, so evaluate p(4)", "The test value should be -20, the constant term", "The test value should be 0, so evaluate p(0)"], counter: "p(4) = 16 + 4 - 20 = 0, so x - 4 is a factor.", fixed: r`p(4)=0` },
     contrast: ["Reading a factor", "Factor x - 4", r`p(4)=0`, "The zero has the opposite sign inside the factor.", "Factor 2x - 1", r`p(\tfrac{1}{2})=0`, "Solve 2x - 1 = 0 for the zero."]
   }),
 
   "U3.S7": lesson({
     id: "U3.S7",
     minutes: 16,
-    why: r`Rational expressions combine three ideas the SAT likes to test together: cancelling common factors, dividing polynomials, and knowing which values are excluded. Desmos hides holes and an unwary division can lose a root, so structure beats typing here.`,
-    intuition: r`Cancelling a common factor simplifies a fraction but does not remove the restriction: the original expression is still undefined where that factor was zero, so the graph has a hole there. Polynomial division splits a fraction into a quotient plus a remainder over the divisor. And when an equation has the same factor on both sides, dividing by it throws away the root where that factor is zero. Factor and compare instead.`,
+    why: r`Rational expressions combine three ideas the SAT tests together: cancelling common factors, dividing polynomials, and knowing which values are excluded. Work by hand here, because Desmos hides holes and dividing by a variable factor can lose a root.`,
+    intuition: r`Cancelling a common factor simplifies a fraction but does not remove the restriction. The original expression is still undefined where that factor was zero. If the factor cancels completely from the denominator, the graph has a hole there.
+
+Polynomial division splits a fraction into a quotient plus a remainder over the divisor.
+
+When an equation has the same factor on both sides, dividing by it throws away the root where that factor is zero. Move everything to one side and factor instead.`,
     rule: { label: "Simplify, but keep the restriction", latex: r`\frac{x^2-9}{x-3}=x+3\ (x\ne3)`, summary: "Cancelling leaves a hole at the cancelled zero. Never divide an equation by a variable factor; factor it out." },
     steps: [
       ["Factor", "Factor numerator and denominator completely."],
@@ -144,7 +152,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
       ["Quotient and remainder", r`The expression $\dfrac{x^2 + 5x + 7}{x + 2}$ is equivalent to $x + a + \dfrac{b}{x + 2}$. What is $a + b$?`, [["Divide: $x^2 + 5x + 7 = (x + 2)(x + 3) + 1$."], ["So $a = 3$ and $b = 1$, and $a + b = 4$."], ["Check the remainder with $p(-2) = 4 - 10 + 7 = 1$."]]]
     ],
     traps: [["Dividing both sides by a variable factor", r`In $x(x-4)=5(x-4)$, dividing by $x-4$ loses the solution $x=4$.`, r`x=5\ \text{only}`, r`x=4\ \text{or}\ x=5`]],
-    dbg: { prompt: "Find the first wrong line.", lines: [r`x(x-4)=5(x-4)`, r`x=5`], err: 1, reasons: ["Dividing by x - 4 lost the solution x = 4", "5 should be subtracted from x", "The equation has no solution"], counter: "At x = 4 both sides equal 0, so x = 4 is also a solution.", fixed: r`(x-4)(x-5)=0` },
+    dbg: { prompt: "Solve the equation. Find the first wrong line.", lines: ["x^2-4x=5x-20", "x(x-4)=5(x-4)", "x=5", "~The only solution is x = 5"], err: 2, reasons: ["Dividing by x - 4 lost the solution x = 4", "5x - 20 should be factored as 5(x - 20)", "Both sides should be divided by x, not by x - 4"], counter: "At x = 4 both sides equal 0, so x = 4 is also a solution.", fixed: r`(x-4)(x-5)=0` },
     refresher: "REF.QUAD_TOOLKIT"
   })
 };

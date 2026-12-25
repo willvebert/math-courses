@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { AttemptSummary, SkillProgress } from "@vdm/contracts";
 import {
+  applyPlacementCredit,
   buildGateStuckPin,
   buildRecoveryChecklist,
   buildUnitSpiralTail,
@@ -126,6 +127,36 @@ describe("Spiral re-checks and Test-Out cold checks", () => {
     const miss = recordRep(skills.B as SkillProgress, { status: "incorrect", assisted: false, context: "warmup", now: T0 + 24 * H });
     expect(miss.lapsed).toBe(true);
     expect(miss.progress.stage).toBe(1);
+  });
+
+  it("a Test-Out skill never practiced here comes back after 24 hours, and one right answer verifies it", () => {
+    const skills = scheduleTestOutColdChecks({}, ["B"], T0);
+    const queue = (now: number) => buildWarmUpQueue({ courseId: "c", dayKey: "2026-09-02", skills, candidates: [{ skillId: "B", unitId: "U2" }], now });
+    expect(queue(T0 + 1 * H)).toEqual([]);
+    expect(queue(T0 + 24 * H)).toMatchObject([{ skillId: "B", reason: "cold_check" }]);
+    const hit = recordRep(skills.B as SkillProgress, { status: "correct", assisted: false, context: "warmup", now: T0 + 24 * H });
+    expect(hit.progress).toMatchObject({ stage: 3, pendingColdChecks: 0 });
+  });
+
+  it("placement credit is a head start: one correct in a row per right answer, none after a miss, never Proficient", () => {
+    const almost = reps(newSkillProgress(), [true, true, true, true]);
+    const stage2 = reps(newSkillProgress(), [true, true, true, true, true]);
+    const ans = (skillId: string, ...oks: boolean[]) => oks.map((ok) => ({ skillId, ok }));
+    const before = { ALMOST: almost, PROF: stage2, V: verified };
+    const out = applyPlacementCredit(before, [...ans("ONE", true), ...ans("TWO", true, true), ...ans("MIXED", true, false), ...ans("MISS", false), ...ans("ALMOST", true), ...ans("PROF", true), ...ans("V", true)], T0);
+    expect(out.ONE).toMatchObject({ stage: 1, streak: 1, reps: 1, correct: 1, proficientAt: null, pendingColdChecks: 0 });
+    expect(out.TWO).toMatchObject({ stage: 1, streak: 2, reps: 2 });
+    expect(out.MIXED).toBeUndefined();
+    expect(out.MISS).toBeUndefined();
+    expect(out.ALMOST).toMatchObject({ stage: 1, streak: 5, proficientAt: null });
+    expect(out.PROF).toBe(stage2);
+    expect(out.V).toBe(verified);
+    expect(out.ONE!.fsrs.stability).toBeLessThan(reps(newSkillProgress(), [true]).fsrs.stability);
+    // Due the next day, and four more right answers make it Proficient.
+    const next = selectDueSkills(out, [{ skillId: "ONE", unitId: "U1" }], { now: T0 + 24 * H });
+    expect(next).toMatchObject([{ skillId: "ONE", reason: "due" }]);
+    expect(reps(out.ONE!, [true, true, true]).stage).toBe(1);
+    expect(reps(out.ONE!, [true, true, true, true]).stage).toBe(2);
   });
 
   it("selectDueSkills spreads picks across units", () => {

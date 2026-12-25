@@ -7,6 +7,7 @@ import { MicroLabHost } from "../../packages/core/lessons/MicroLab.tsx";
 import { LessonView } from "../../packages/core/lessons/LessonView.tsx";
 import { stubEngine } from "../../packages/core/dev/fixtures.ts";
 import type { DefinedLab } from "../../courses/act-math/microlabs/kit.tsx";
+import { CORR_MISSIONS, fitOf, shownPts } from "../../courses/act-math/microlabs/u7.tsx";
 
 afterEach(() => cleanup());
 
@@ -250,6 +251,18 @@ describe("ACT lessons inside the platform lesson view", () => {
         expect(container.querySelectorAll('[data-widget="worked-example"]').length, id).toBeGreaterThanOrEqual(2);
         unmount();
       }
+    }
+  });
+});
+
+describe("ACT 7.2 correlation lab", () => {
+  it("keeps the strongest-to-weakest order at every slider position", () => {
+    for (const mission of CORR_MISSIONS) for (let dy = -3; dy <= 3; dy++) {
+      const r = mission.plots.map((pl, i) => ({ id: pl.id, size: Math.abs(fitOf(shownPts(mission.plots, i, dy)).r) }));
+      r.sort((a, b) => b.size - a.size);
+      expect(r.map((x) => x.id).join(", "), `${mission.prompt} dy=${dy}`).toBe(mission.wantPick);
+      expect(r[0]!.size - r[1]!.size).toBeGreaterThan(0.05);
+      expect(r[1]!.size - r[2]!.size).toBeGreaterThan(0.05);
     }
   });
 });

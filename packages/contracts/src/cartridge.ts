@@ -48,11 +48,15 @@ export interface ModuleRouteInput {
   completedSectionId: string;
   correct: number;
   total: number;
-  /** Per-item correctness in order, for IRT-style scorers. */
-  outcomes: ReadonlyArray<{ skillId: string; ok: boolean }>;
+  /** Per-item correctness in order, for IRT-style scorers, with the question's own level (1–7) and whether it is multiple choice. */
+  outcomes: ReadonlyArray<{ skillId: string; ok: boolean; band?: number; mcq?: boolean }>;
 }
 
 export interface CourseScorer {
+  /** Current scoring method, stored with each scaled score. Raise it when the method changes; saved scores are never recomputed. */
+  version?: number;
+  /** Shown beside a saved scaled score that used an earlier method. */
+  earlierVersionNote?: string;
   /** Returns the next section id to serve, or null to use the default order. */
   routeNextSection?(input: ModuleRouteInput): string | null;
   /** Scaled score for a finished attempt (e.g. 200–800, 1–36). */
@@ -124,6 +128,23 @@ export interface TestDayCard {
   bullets: readonly string[];
 }
 
+/** An earlier skill a student can look back at; `course` and `title` are set only when it lives in another course. */
+export type EarlierSkill = { skill: string; course?: undefined } | { skill: string; course: string; title: string };
+
+/** What the study plan by test date needs to know about one skill, beyond the config. */
+export interface StudyPlanSkill {
+  /** This skill's share of the test (its area's share split between the area's skills). */
+  share: number;
+  tier: "core" | "stretch";
+  lesson: "full" | "lean";
+  microLab: boolean;
+}
+export interface CourseStudyPlan {
+  /** Short test name for sentences: "Your SAT is in 56 days". */
+  testName: string;
+  skills: Readonly<Record<string, StudyPlanSkill>>;
+}
+
 export interface CourseModule {
   config: CourseConfig;
   engine: CourseEngine;
@@ -140,6 +161,10 @@ export interface CourseModule {
   testDayCards?(): Promise<readonly TestDayCard[]>;
   /** Student-facing names for `misconceptionTag`s (the "Personal Watch-Outs" card); unknown tags are humanized. */
   watchoutLabels?: Readonly<Record<string, string>>;
+  /** The earlier skills each skill builds on, most useful first (offered after three misses in a row). */
+  earlierSkills?: Readonly<Record<string, readonly EarlierSkill[]>>;
+  /** Turns on the Study Plan card (test-prep courses). */
+  studyPlan?: CourseStudyPlan;
 }
 
 /** Validates the config once at module load (throws with every Zod issue) and returns the module unchanged. */

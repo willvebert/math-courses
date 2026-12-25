@@ -26,6 +26,7 @@ const ALL_LESSONS: Record<string, Lesson> = {
 };
 
 const FORBIDDEN_COPY = /\b(remediation|teacher mode|class readiness|classroom|homework|your teacher)\b/i;
+const RAW_LATEX_IN_PROSE = /(?:\^\{|_\{|\\(?:frac|sqrt|cdot|times|le|ge|ne|infty|pm|quad|text|left|right|hat)\b)/;
 
 function checkStrictKatex(latex: string, where: string, errors: string[]): void {
   try {
@@ -41,6 +42,9 @@ function checkRichText(text: string, where: string, errors: string[]): void {
   }
   for (const tok of parseRichText(text)) {
     if (tok.type === "math") checkStrictKatex(tok.latex, where, errors);
+    else if (tok.type === "text" && RAW_LATEX_IN_PROSE.test(tok.text)) {
+      errors.push(`${where}: unwrapped raw LaTeX in prose -> ${JSON.stringify(tok.text)}`);
+    }
   }
 }
 

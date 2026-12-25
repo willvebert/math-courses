@@ -2,20 +2,25 @@
  * Drill (§4H): strictly no calculator on every device — the surface is chosen by mode, not screen size, so no
  * tool bar or `#calc` drawer is ever mounted here and items are generated with `surface: "drill"`.
  * Practice mode mixes FSRS-due skills from other unlocked units with the current unit (70/30); 60s sprints use one
- * scope (Current Unit | Cumulative Spiral). Every drill rep is a cold retrieval for Two-Stage Mastery.
+ * scope (Current Unit | Cumulative Spiral). With the timer off, a sprint becomes an Untimed Set: it waits for the
+ * student after every answer and runs until they end it. Misses offer the worked steps (after the sprint, on its
+ * summary); opening them never changes the graded rep. Every drill rep is a cold retrieval for Two-Stage Mastery.
  */
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { CourseModule, GradeResult, ProblemObject, WordScaffold } from "@vdm/contracts";
 import { gradeItem } from "../../items/grade.ts";
 import { ITEM_RENDERERS } from "../../items/renderers.tsx";
+import { SolutionPanel } from "../../lessons/HelpControls.tsx";
 import { RichText } from "../../render/RichMath.tsx";
 import { addSprint, applyRep, unlockedCandidates } from "../../learn/progress.ts";
 import { drillPick, generateDistinct, type DrillScope } from "../../learn/queue.ts";
 import type { CourseSync } from "../../sync/client.ts";
 import { currentUnitId, useCourseData } from "../course-data.ts";
 import { onLinkClick, routePath } from "../router.ts";
-import { useSessionUser } from "../services.tsx";
+import { useServices, useSessionUser } from "../services.tsx";
 import { ItemActions } from "../study/ItemActions.tsx";
+import { useKeepPlace } from "../../a11y/focus.ts";
+import { Shortcuts } from "../../a11y/Shortcuts.tsx";
 
 export const SPRINT_SECONDS = 60;
 const DRILL_EVENT_EVERY = 10;
@@ -34,6 +39,11 @@ interface Item {
   isSpiral: boolean;
 }
 
+interface Miss {
+  problem: ProblemObject;
+  answer: string;
+}
+
 type Mode = "practice" | "sprint" | "summary";
 
 export function DrillApp(props: DrillAppProps) {
@@ -42,7 +52,11 @@ export function DrillApp(props: DrillAppProps) {
   const now = props.now ?? Date.now;
   const user = useSessionUser();
   const data = useCourseData(module, sync, user);
-  const unitId = currentUnitId(module, data);
+  const candidates = useMemo(() => unlockedCandidates(config, data.access), [config, data.access]);
+  // A course can leave Unit 0 out of drills. Then the menu names the unit the questions really come from.
+  const drilled = new Set(candidates.map((c) => c.unitId));
+  const current = currentUnitId(module, data);
+  const unitId = drilled.has(current) ? current : (candidates[0]?.unitId ?? current);
   const nonce = useMemo(now, []);
   const recent = useRef<string[]>([]);
   const blockRef = useRef({ reps: 0, correct: 0, startedAt: now() });
@@ -58,13 +72,14 @@ export function DrillApp(props: DrillAppProps) {
   const [result, setResult] = useState<GradeResult | null>(null);
   const [counted, setCounted] = useState(false);
   const [sprint, setSprint] = useState({ endsAt: 0, left: SPRINT_SECONDS, score: 0, reps: 0, startedAt: 0 });
+  /** Fixed when the set starts, so a preference change (or sync) cannot turn a running set into a sprint. */
+  const [untimed, setUntimed] = useState(false);
+  const [misses, setMisses] = useState<readonly Miss[]>([]);
   // Live copies for the timer callback (state captured by the interval closure would be stale).
   const sprintRef = useRef(sprint);
   sprintRef.current = sprint;
   const scopeRef = useRef(scope);
   scopeRef.current = scope;
-
-  const candidates = useMemo(() => unlockedCandidates(config, data.access), [config, data.access]);
 
   function clearAdvance() {
     if (advanceTimer.current !== null) clearTimeout(advanceTimer.current);
@@ -107,18 +122,20 @@ export function DrillApp(props: DrillAppProps) {
 
   // Sprint clock: derived from the wall clock so a throttled background tab cannot stretch the minute.
   useEffect(() => {
-    if (mode !== "sprint" || timerOff) return;
+    if (mode !== "sprint" || untimed) return;
     const t = setInterval(() => {
       const left = Math.max(0, Math.ceil((sprint.endsAt - now()) / 1000));
       if (left <= 0) finishSprint();
       else setSprint((s) => (s.left === left ? s : { ...s, left }));
     }, 250);
     return () => clearInterval(t);
-  }, [mode, sprint.endsAt, timerOff]);
+  }, [mode, sprint.endsAt, untimed]);
 
   function startSprint() {
     const t = now();
     setSprint({ endsAt: t + SPRINT_SECONDS * 1000, left: SPRINT_SECONDS, score: 0, reps: 0, startedAt: t });
+    setUntimed(timerOff);
+    setMisses([]);
     setMode("sprint");
     next(0, true);
   }
@@ -159,6 +176,7 @@ export function DrillApp(props: DrillAppProps) {
       const s = { ...sprintRef.current, reps: sprintRef.current.reps + 1, score: sprintRef.current.score + (ok ? 1 : 0) };
       sprintRef.current = s;
       setSprint(s);
+      if (!ok) setMisses((m) => [...m, { problem: p, answer: value }]);
     } else {
       const b = blockRef.current;
       b.reps += 1;
@@ -176,23 +194,27 @@ export function DrillApp(props: DrillAppProps) {
         blockRef.current = { reps: 0, correct: 0, startedAt: now() };
       }
     }
-    if (mode === "sprint" || ok) {
+    if (mode === "sprint" ? !untimed : ok) {
       const i = n + 1;
       advanceTimer.current = setTimeout(() => next(i), mode === "sprint" ? SPRINT_ADVANCE_MS : ADVANCE_MS);
     }
   }
 
   const open = data.access.filter((a) => a.unlocked).map((a) => a.unitId);
+  const root = useRef<HTMLDivElement>(null);
+  const { store } = useServices();
+  useKeepPlace(root, [n, item, mode], [".item", ".drill-main .btn-primary"]);
+  useKeepPlace(root, [counted], ['[data-key="next"]', ".item"]);
 
   return (
-    <div class="drill-shell" data-testid="drill-app" data-mode={mode}>
+    <div ref={root} class="drill-shell" data-testid="drill-app" data-mode={mode}>
       <header class="drill-header">
         <strong>{config.title} · Drills</strong>
         <div class="row-wrap">
           {mode === "sprint" ? (
             <>
               <span class="pill pill-amber" data-testid="sprint-timer">
-                {timerOff ? "Untimed Set" : hideTimer ? "Timer Hidden" : `${sprint.left}s`}
+                {untimed ? "Untimed Set" : hideTimer ? "Timer Hidden" : `${sprint.left}s`}
               </span>
               <button type="button" class="btn btn-ghost btn-sm" onClick={finishSprint}>
                 End
@@ -203,7 +225,7 @@ export function DrillApp(props: DrillAppProps) {
               {timerOff ? "Untimed Set" : `${SPRINT_SECONDS}s Sprint`}
             </button>
           )}
-          {config.features?.timerOffOption ? (
+          {config.features?.timerOffOption && mode !== "sprint" ? (
             <button
               type="button"
               class={`btn btn-sm ${timerOff ? "btn-primary" : "btn-ghost"}`}
@@ -243,10 +265,12 @@ export function DrillApp(props: DrillAppProps) {
                 </button>
               ))}
             </div>
-            <label class="checkbox-row">
-              <input type="checkbox" checked={hideTimer} onChange={() => setHideTimer(!hideTimer)} />
-              <span>Hide Timer</span>
-            </label>
+            {untimed ? null : (
+              <label class="checkbox-row">
+                <input type="checkbox" checked={hideTimer} onChange={() => setHideTimer(!hideTimer)} />
+                <span>Hide Timer</span>
+              </label>
+            )}
           </>
         ) : (
           <select
@@ -255,7 +279,7 @@ export function DrillApp(props: DrillAppProps) {
             value={unitId}
             onChange={(e) => sync.updateMeta({ currentUnit: (e.currentTarget as HTMLSelectElement).value })}
           >
-            {config.units.map((u) => (
+            {config.units.filter((u) => drilled.has(u.id) || !open.includes(u.id)).map((u) => (
               <option key={u.id} value={u.id} disabled={!open.includes(u.id)}>
                 {open.includes(u.id) ? "" : "🔒 "}
                 {u.id}: {u.title}
@@ -265,13 +289,21 @@ export function DrillApp(props: DrillAppProps) {
         )}
       </div>
 
-      <main class="drill-main stack-md">
+      <div class="drill-main stack-md">
         {mode === "summary" ? (
           <div class="card stack-md" data-testid="sprint-summary">
-            <h2 style={{ margin: 0 }}>{SPRINT_SECONDS}s Sprint Complete!</h2>
+            <h2 style={{ margin: 0 }}>{untimed ? "Untimed Set Complete!" : `${SPRINT_SECONDS}s Sprint Complete!`}</h2>
             <p>
               Score: {sprint.score} / {sprint.reps} correct
             </p>
+            {!untimed && misses.length > 0 ? (
+              <div class="stack-sm" data-testid="sprint-misses">
+                <strong>Questions You Missed</strong>
+                {misses.map((m, i) => (
+                  <MissedItem key={i} miss={m} {...(props.mathLoader ? { mathLoader: props.mathLoader } : {})} />
+                ))}
+              </div>
+            ) : null}
             <button
               type="button"
               class="btn btn-primary btn-block"
@@ -291,6 +323,7 @@ export function DrillApp(props: DrillAppProps) {
             item={item}
             blindBadge={config.spiral.blindBadge}
             sprint={mode === "sprint"}
+            waits={mode === "sprint" && untimed}
             value={value}
             onChange={(v) => {
               setValue(v);
@@ -304,7 +337,8 @@ export function DrillApp(props: DrillAppProps) {
             {...(props.mathLoader ? { mathLoader: props.mathLoader } : {})}
           />
         )}
-      </main>
+        {mode === "summary" ? null : <Shortcuts root={root} store={store} />}
+      </div>
     </div>
   );
 }
@@ -313,6 +347,8 @@ function DrillItem(props: {
   item: Item;
   blindBadge: boolean;
   sprint: boolean;
+  /** Untimed Set: every answer stays on screen until the student taps Next. */
+  waits: boolean;
   value: string;
   onChange: (v: string) => void;
   onSubmit: () => void;
@@ -327,6 +363,8 @@ function DrillItem(props: {
   const blind = props.item.isSpiral && props.blindBadge && !props.counted;
   const ok = props.result?.status === "correct";
   const [eliminated, setEliminated] = useState<Set<string>>(new Set());
+  const [steps, setSteps] = useState(false);
+  const missed = props.counted && !ok && (!props.sprint || props.waits);
   return (
     <div class="card stack-sm" data-testid="drill-item" data-skill={p.skillId}>
       <div class="row-between">
@@ -353,13 +391,19 @@ function DrillItem(props: {
         },
         ...(props.mathLoader ? { mathLoader: props.mathLoader } : {})
       })}
+      {missed && steps ? <SolutionPanel problem={p} /> : null}
       {!props.counted ? (
-        <button type="button" class="btn btn-primary btn-block" disabled={!renderer.autoGraded} onClick={props.onSubmit}>
+        <button type="button" class="btn btn-primary btn-block" data-key="check" disabled={!renderer.autoGraded} onClick={props.onSubmit}>
           Check
         </button>
-      ) : !ok && !props.sprint ? (
+      ) : missed || props.waits ? (
         <>
-          <button type="button" class="btn btn-primary btn-block" onClick={props.onNext}>
+          {missed && !steps && p.steps.length > 0 ? (
+            <button type="button" class="btn btn-secondary btn-block" onClick={() => setSteps(true)}>
+              Show Worked Steps
+            </button>
+          ) : null}
+          <button type="button" class="btn btn-primary btn-block" data-key="next" onClick={props.onNext}>
             Next Problem →
           </button>
         </>
@@ -375,6 +419,31 @@ function DrillItem(props: {
         />
       ) : null}
     </div>
+  );
+}
+
+/** One missed sprint question on the summary: the question as answered, with its worked steps. */
+function MissedItem(props: { miss: Miss; mathLoader?: () => Promise<boolean> }) {
+  const { problem, answer } = props.miss;
+  return (
+    <details class="card-subtle" data-testid="sprint-miss" data-skill={problem.skillId}>
+      <summary style={{ cursor: "pointer", fontWeight: 700 }}>
+        {problem.skillId}: <RichText text={problem.promptText} />
+      </summary>
+      <div class="stack-sm" style={{ marginTop: "0.6rem" }}>
+        {ITEM_RENDERERS[problem.itemType].renderInteractive({
+          problem,
+          value: answer,
+          onChange: () => undefined,
+          onSubmit: () => undefined,
+          locked: true,
+          reveal: true,
+          result: null,
+          ...(props.mathLoader ? { mathLoader: props.mathLoader } : {})
+        })}
+        {problem.steps.length > 0 ? <SolutionPanel problem={problem} /> : null}
+      </div>
+    </details>
   );
 }
 

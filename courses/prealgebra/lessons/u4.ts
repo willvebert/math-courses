@@ -13,7 +13,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       "U2.S3"
     ],
     "whyItMatters": "Mental guess-and-check works on simple equations like $2x + 3 = 11$, then collapses the moment a negative fraction or decimal enters the picture. Learning systematic inverse operations—doing the exact same move to both sides of the equals sign—gives you a calm, reliable method that works on every linear equation you will ever meet.",
-    "intuition": "Picture an equation as a balanced seesaw: the equals sign is the pivot, and both pans hold the exact same weight. To unwrap $x$ in $2x + 3 = 11$, reverse the order in which $x$ was wrapped up! First $x$ was multiplied by $2$, then $3$ was added—so to unwrap it, peel off the outer layer first by subtracting $3$ from BOTH sides ($2x = 8$), then undo multiplying by $2$ by dividing BOTH sides by $2$ ($x = 4$). When $x$ is multiplied by a fraction like $-\\frac{3}{4}x = 9$, multiplying both sides by its reciprocal $-\\frac{4}{3}$ clears both the negative and the fraction in one clean step!",
+    "intuition": "Picture an equation as a balanced seesaw: the equals sign is the pivot, and both pans hold the exact same weight. To unwrap $x$ in $2x + 3 = 11$, reverse the order in which $x$ was wrapped up. First $x$ was multiplied by $2$, then $3$ was added—so to unwrap it, peel off the outer layer first by subtracting $3$ from BOTH sides ($2x = 8$), then undo multiplying by $2$ by dividing BOTH sides by $2$ ($x = 4$). When $x$ is multiplied by a fraction like $-\\frac{3}{4}x = 9$, multiplying both sides by its reciprocal $-\\frac{4}{3}$ clears both the negative and the fraction in one clean step.",
     "keyRule": {
       "label": "Balance Principle & Unwrapping Order",
       "latex": "ax + b = c \\;\\xrightarrow{-b}\\; ax = c - b \\;\\xrightarrow{\\div a}\\; x = \\frac{c - b}{a}",
@@ -30,7 +30,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       },
       {
         "title": "Undo the coefficient (use the reciprocal for fractions)",
-        "body": "If $x$ has an integer coefficient, divide both sides by it. If $x$ has a fraction coefficient like $-\\frac{3}{4}$, multiply both sides by $-\\frac{4}{3}$. If a whole side sits over a fraction bar like $\\frac{x - 5}{3} = -4$, clear the denominator $3$ first!"
+        "body": "If $x$ has an integer coefficient, divide both sides by it. If $x$ has a fraction coefficient like $-\\frac{3}{4}$, multiply both sides by $-\\frac{4}{3}$. If a whole side sits over a fraction bar like $\\frac{x - 5}{3} = -4$, clear the denominator $3$ first."
       },
       {
         "title": "Plug your answer back into the ORIGINAL equation",
@@ -80,7 +80,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Doing the inverse operation twice on the SAME side",
-        "text": "Subtracting $3$ from only the left side tips the balance—you must subtract $3$ from the right side too. If $2x = 11$, then $x = 5.5$, and $2(5.5) + 3 = 14 \\neq 11$!",
+        "text": "Subtracting $3$ from only the left side tips the balance—you must subtract $3$ from the right side too. If $2x = 11$, then $x = 5.5$, and $2(5.5) + 3 = 14 \\neq 11$.",
         "wrongLatex": "2x + 3 = 11 \\implies 2x + 3 - 3 = 11",
         "rightLatex": "2x + 3 = 11 \\implies 2x = 11 - 3 = 8"
       },
@@ -93,33 +93,40 @@ export const U4_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Doing the inverse operation twice on the SAME side",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the first line that contains a mistake.",
+      "promptLatex": "\\text{Solve: } 4x + 7 = 31",
       "lines": [
         {
-          "text": "Common trap to watch for: Doing the inverse operation twice on the SAME side"
+          "latex": "4x + 7 = 31"
         },
         {
-          "latex": "2x + 3 = 11 \\implies 2x + 3 - 3 = 11"
+          "latex": "4x + 7 - 7 = 31"
+        },
+        {
+          "latex": "4x = 31"
+        },
+        {
+          "latex": "x = \\frac{31}{4}"
         }
       ],
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Subtracting $3$ from only the left side tips the balance—you must subtract $3$ from the right side too.",
+          "label": "$7$ was subtracted from the left side only. Both sides must change.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: dividing by the coefficient before peeling off the constant.",
+          "label": "$7$ should be added to both sides, because the equation has $+7$.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "The left side should be divided by $4$ first, leaving $x + 7 = 31$.",
           "correct": false
         }
       ],
-      "counterexample": "If $2x = 11$, then $x = 5.5$, and $2(5.5) + 3 = 14 \\neq 11$!",
-      "fixedLatex": "2x + 3 = 11 \\implies 2x = 11 - 3 = 8"
+      "counterexample": "Put $x = \\frac{31}{4}$ back in: $4 \\cdot \\frac{31}{4} + 7 = 38$, not $31$. With $x = 6$, $4(6) + 7 = 31\\;\\checkmark$.",
+      "fixedLatex": "4x = 31 - 7 = 24 \\implies x = 6"
     },
     "widgets": [],
     "visual": null,
@@ -137,7 +144,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       "U4.S1"
     ],
     "whyItMatters": "Real algebra equations rarely start out tidy—they often hide parentheses, negative distribution traps from Unit 3, and like terms scattered on the same side. Cleaning up each side independently BEFORE crossing the equals sign turns every messy multi-step equation into a calm 2-step equation.",
-    "intuition": "Think of the equals sign as a wall between two rooms. Before carrying anything across the wall, tidy up each room on its own! In $5 - 2(3x - 4) = 1$, stay on the left side first: distribute $-2$ across $(3x - 4)$ to get $5 - 6x + 8$, then combine $5 + 8 = 13$ to reach $-6x + 13 = 1$. Notice we did NOT touch the right side yet—we only rewrote the left side in simpler equivalent form! Now it is a plain 2-step equation: subtract $13$ from both sides ($-6x = -12$) and divide by $-6$ ($x = 2$). And remember: in Algebra I, reduced improper fractions like $x = -\\frac{7}{3}$ are completely normal answers!",
+    "intuition": "Think of the equals sign as a wall between two rooms. Before carrying anything across the wall, tidy up each room on its own. In $5 - 2(3x - 4) = 1$, stay on the left side first: distribute $-2$ across $(3x - 4)$ to get $5 - 6x + 8$, then combine $5 + 8 = 13$ to reach $-6x + 13 = 1$. Notice we did NOT touch the right side yet—we only rewrote the left side in simpler equivalent form. Now it is a plain 2-step equation: subtract $13$ from both sides ($-6x = -12$) and divide by $-6$ ($x = 2$). And remember: in Algebra I, reduced improper fractions like $x = -\\frac{7}{3}$ are completely normal answers.",
     "keyRule": {
       "label": "Clean Each Side First, Then Cross the Wall",
       "latex": "\\text{1. Distribute} \\;\\to\\; \\text{2. Combine Like Terms (same side)} \\;\\to\\; \\text{3. Undo } \\pm \\;\\to\\; \\text{4. Undo } \\times/\\div",
@@ -145,7 +152,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
     },
     "steps": [
       {
-        "title": "Distribute to clear all parentheses (watch STOP walls!)",
+        "title": "Distribute to clear all parentheses (watch STOP walls)",
         "body": "Multiply outside factors—including their leading minus signs—into every inside term. Never subtract $5 - 2$ before multiplying in $5 - 2(3x - 4)$."
       },
       {
@@ -176,7 +183,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
           },
           {
             "latex": "-6x + 13 = 1",
-            "annotation": "Combine same-side constants: 5 + 8 = 13 (no inverse needed on the same side!)."
+            "annotation": "Combine same-side constants: 5 + 8 = 13 (no inverse needed on the same side)."
           },
           {
             "latex": "-6x = -12 \\implies x = 2",
@@ -212,7 +219,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
           },
           {
             "latex": "x = \\frac{11}{6}",
-            "annotation": "Divide both sides by 6. Leave 11/6 as a reduced improper fraction—do not round to a decimal!"
+            "annotation": "Divide both sides by 6. Leave 11/6 as a reduced improper fraction—do not round to a decimal."
           }
         ]
       }
@@ -253,19 +260,19 @@ export const U4_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Subtracted 7 from the right side instead of ADDING 7 to undo −7",
+          "label": "7 should be added to both sides to undo −7.",
           "correct": true
         },
         {
-          "label": "Divided by 3 incorrectly at the end",
+          "label": "Both sides should be divided by 7 to undo −7.",
           "correct": false
         },
         {
-          "label": "Should have divided by 3 before touching −7",
+          "label": "3 should be subtracted from both sides, not 7.",
           "correct": false
         }
       ],
-      "counterexample": "Plugging x = 7/3 into 3x - 7 gives 7 - 7 = 0, NOT 14! Plugging x = 7 gives 21 - 7 = 14 ✓.",
+      "counterexample": "Plugging x = 7/3 into 3x - 7 gives 7 - 7 = 0, NOT 14. Plugging x = 7 gives 21 - 7 = 14 ✓.",
       "fixedLatex": "3x = 14 + 7 = 21 \\implies x = 7"
     },
     "widgets": [],
@@ -281,8 +288,8 @@ export const U4_LESSONS: Record<string, Lesson> = {
     "prereqs": [
       "U4.S2"
     ],
-    "whyItMatters": "When variables appear on both sides of an equation, moving them together usually gives one exact number—like $x = 0$ or $x = 4$. Occasionally, though, every $x$ cancels out completely! Knowing the crisp difference between **One Solution** ($x = 0$), **All Real Numbers (Identity)**, and **No Solution (Contradiction)** keeps you from ever confusing $x = 0$ with \"No Solution.\"",
-    "intuition": "First, collect all variable terms onto one side (moving the smaller coefficient keeps $x$ positive!). Watch what happens in three look-alike equations. In $4x = 0$, $x$ is STILL THERE: dividing both sides by $4$ gives $x = 0$, which is a completely valid single solution ($4(0) = 0\\;\\checkmark$). Now look at $2(x + 3) = 2x + 6$: both sides simplify to $2x + 6 = 2x + 6$, and subtracting $2x$ leaves $6 = 6$—a true statement that holds for **All Real Numbers** (every $x$ works!). Finally, in $2x + 5 = 2x + 9$, subtracting $2x$ leaves $5 = 9$—an impossible contradiction, meaning **No Solution** exists.",
+    "whyItMatters": "When a variable is on both sides of an equation, collecting it on one side usually gives one number, such as $x = 0$ or $x = 4$. Sometimes every $x$ cancels. In this lesson you will tell apart **One Solution** (including $x = 0$), **All Real Numbers (Identity)** and **No Solution (Contradiction)**.",
+    "intuition": "First, collect all the variable terms on one side. If you move the term with the smaller coefficient, the coefficient of $x$ stays positive. Then compare three equations that look alike.\n\nIn $4x = 0$, $x$ is still there. Divide both sides by $4$ to get $x = 0$. This is one valid solution: $4(0) = 0\\;\\checkmark$.\n\nIn $2(x + 3) = 2x + 6$, both sides simplify to $2x + 6$. Subtract $2x$ and you get $6 = 6$, which is always true. The solution is **All Real Numbers**, because every $x$ works.\n\nIn $2x + 5 = 2x + 9$, subtract $2x$ and you get $5 = 9$, which is never true. This contradiction means **No Solution**.",
     "keyRule": {
       "label": "The Three Possible Outcomes",
       "latex": "kx = 0 \\implies x = 0 \\;(\\text{1 sol}) \\quad|\\quad 5 = 5 \\implies \\text{All Real} \\quad|\\quad 5 = 9 \\implies \\text{No Solution}",
@@ -299,7 +306,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       },
       {
         "title": "Check whether x survived",
-        "body": "If $x$ is still present (including $4x = 0$), solve normally—remember $0 \\div 4 = 0$ is a real, valid answer!"
+        "body": "If $x$ is still present (including $4x = 0$), solve as usual. Remember that $0 \\div 4 = 0$ is a valid answer."
       },
       {
         "title": "If all x terms canceled, read the remaining number statement",
@@ -313,12 +320,12 @@ export const U4_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Identity: 2(x + 3) = 2x + 6",
         "latex": "2x + 6 = 2x + 6",
-        "summary": "Meanwhile, 4x = 0 keeps x alive and gives the single solution x = 0!"
+        "summary": "The $x$ terms cancel and leave $6 = 6$. That is always true, so every real number is a solution."
       },
       "right": {
         "title": "Contradiction: 2x + 5 = 2x + 9",
         "latex": "2x + 5 = 2x + 9",
-        "summary": "Meanwhile, 4x = 0 keeps x alive and gives the single solution x = 0!"
+        "summary": "The $x$ terms cancel and leave $5 = 9$. That is never true, so there is no solution."
       },
       "steps": [
         {
@@ -327,14 +334,14 @@ export const U4_LESSONS: Record<string, Lesson> = {
           "note": "Simplify both sides first."
         },
         {
-          "leftLatex": "6 = 6 \\;(\\text{Always True!})",
-          "rightLatex": "5 = 9 \\;(\\text{Never True!})",
+          "leftLatex": "6 = 6 \\;(\\text{Always True})",
+          "rightLatex": "5 = 9 \\;(\\text{Never True})",
           "note": "Subtract 2x from both sides—all x terms vanish."
         },
         {
           "leftLatex": "\\text{All Real Numbers}",
           "rightLatex": "\\text{No Solution}",
-          "note": "Meanwhile, 4x = 0 keeps x alive and gives the single solution x = 0!"
+          "note": "In 4x = 0, x does not cancel, so there is one solution: x = 0."
         }
       ]
     },
@@ -362,8 +369,16 @@ export const U4_LESSONS: Record<string, Lesson> = {
         "promptLatex": "7x + 4 = 3x + 4",
         "steps": [
           {
-            "latex": "4x = 0 \\implies x = \\frac{0}{4} = 0",
-            "annotation": "Divide both sides by 4: 0 ÷ 4 = 0. Plugging x = 0 gives 4 = 4 ✓."
+            "latex": "4x + 4 = 4",
+            "annotation": "Subtract 3x from both sides."
+          },
+          {
+            "latex": "4x = 0",
+            "annotation": "Subtract 4 from both sides."
+          },
+          {
+            "latex": "x = \\frac{0}{4} = 0",
+            "annotation": "Divide both sides by 4: 0 ÷ 4 = 0. Zero is a number, so this equation has a solution. Plugging x = 0 gives 4 = 4 ✓."
           }
         ]
       }
@@ -371,13 +386,13 @@ export const U4_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Calling x = 0 'No Solution'",
-        "text": "$0$ is a valid number on the number line! $x$ is still in the equation, and $0$ makes both sides equal. Plug $x = 0$ into $4x = 0$: $4(0) = 0\\;\\checkmark$—so $0$ IS a solution!",
+        "text": "$0$ is a number on the number line like any other. In $4x = 0$, $x$ is still in the equation, and $x = 0$ makes both sides equal: $4(0) = 0\\;\\checkmark$. So $0$ is a solution.",
         "wrongLatex": "4x = 0 \\implies \\text{No Solution}",
         "rightLatex": "4x = 0 \\implies x = 0"
       },
       {
         "title": "Writing '5' as the answer when you reach 5 = 5",
-        "text": "$5 = 5$ does NOT say $x = 5$; it says BOTH sides are identical no matter what number you pick for $x$. Test $x = 100$: $2(100) + 5 = 205$ on BOTH sides—not just $x = 5$, EVERY real number works!",
+        "text": "$5 = 5$ does not say that $x = 5$. It says that both sides are equal no matter what number you pick for $x$. Test $x = 100$: $2(100) + 5 = 205$ on both sides. Every real number works, not only $x = 5$.",
         "wrongLatex": "2x + 5 = 2x + 5 \\implies 5 = 5 \\implies x = 5",
         "rightLatex": "2x + 5 = 2x + 5 \\implies 5 = 5 \\implies \\text{All Real Numbers}"
       }
@@ -404,19 +419,19 @@ export const U4_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 3,
       "reasons": [
         {
-          "label": "Confused $4x = 0$ with No Solution — $x$ is still there, and $0 \\div 4 = 0$ is a valid solution",
+          "label": "$4x = 0$ still has a solution: $x = 0$.",
           "correct": true
         },
         {
-          "label": "Subtracted $3x$ from $7x$ incorrectly",
+          "label": "$7x - 3x$ should be $10x$, not $4x$.",
           "correct": false
         },
         {
-          "label": "Should have divided by $4$ before subtracting $4$",
+          "label": "$4x = 0$ is true for every value of $x$.",
           "correct": false
         }
       ],
-      "counterexample": "Test $x = 0$ in the original equation: $7(0) + 4 = 4$ and $3(0) + 4 = 4$ ($4 = 4\\;\\checkmark$), proving $x = 0$ IS a solution!",
+      "counterexample": "Test $x = 0$ in the original equation: $7(0) + 4 = 4$ and $3(0) + 4 = 4$ ($4 = 4\\;\\checkmark$), so $x = 0$ is a solution.",
       "fixedLatex": "4x = 0 \\implies x = \\frac{0}{4} = 0"
     },
     "widgets": [],
@@ -434,29 +449,29 @@ export const U4_LESSONS: Record<string, Lesson> = {
       "U2.S3",
       "U4.S2"
     ],
-    "whyItMatters": "Equations packed with fractions like $\\frac{2}{3}x - 4 = \\frac{1}{2}x + 1$ look intimidating if you try to add and subtract fractions step by step. Multiplying the ENTIRE equation by one Least Common Denominator (LCD) wipes out every denominator in a single move—as long as you remember to multiply the plain whole numbers too!",
-    "intuition": "Because an equation has an equals sign, you can legally scale BOTH entire sides by the same nonzero number without changing the solution. Look at $\\frac{2}{3}x - 4 = \\frac{1}{2}x + 1$: the denominators are $3$ and $2$, whose LCD is $6$. Multiply EVERY SINGLE TERM on both sides by $6$—including the standalone $-4$ and $+1$! Watch every fraction vanish: $6(\\frac{2}{3}x) = 4x$, $6(-4) = -24$, $6(\\frac{1}{2}x) = 3x$, and $6(1) = 6$, turning the whole equation into $4x - 24 = 3x + 6 \\implies x = 30$. The exact same trick clears decimals: multiply every term by $10$ (tenths) or $100$ (hundredths).",
+    "whyItMatters": "Equations with several fractions, like $\\frac{2}{3}x - 4 = \\frac{1}{2}x + 1$, take a lot of work if you add and subtract the fractions step by step. Multiply the whole equation by the least common denominator (LCD) instead, and every denominator is gone. Remember to multiply the whole numbers too.",
+    "intuition": "You can multiply both entire sides of an equation by the same nonzero number without changing the solution.\n\nIn $\\frac{2}{3}x - 4 = \\frac{1}{2}x + 1$, the denominators are $3$ and $2$, so the LCD is $6$. Multiply every term on both sides by $6$, including $-4$ and $+1$:\n\n$6(\\frac{2}{3}x) = 4x$ and $6(-4) = -24$\n\n$6(\\frac{1}{2}x) = 3x$ and $6(1) = 6$\n\nThe equation becomes $4x - 24 = 3x + 6$, so $x = 30$.\n\nDecimals work the same way. Multiply every term by $10$ (for tenths) or $100$ (for hundredths).",
     "keyRule": {
-      "label": "Multiply EVERY Term by the LCD (or Power of 10)",
+      "label": "Multiply Every Term by the LCD (or Power of 10)",
       "latex": "\\text{LCD}\\cdot\\left(\\frac{2}{3}x - 4\\right) = \\text{LCD}\\cdot\\left(\\frac{1}{2}x + 1\\right) \\implies 4x - 24 = 3x + 6",
-      "summary": "Multiply EVERY term on both sides—especially standalone whole numbers—by the LCD (for fractions) or 10/100 (for decimals) to clear denominators in one step."
+      "summary": "Multiply every term on both sides—especially standalone whole numbers—by the LCD (for fractions) or 10/100 (for decimals) to clear denominators in one step."
     },
     "steps": [
       {
-        "title": "Find the LCD of ALL denominators (or largest decimal place)",
+        "title": "Find the LCD of all denominators (or largest decimal place)",
         "body": "For denominators $3$ and $2$, $\\text{LCD} = 6$. For tenths ($0.3x + 1.2 = 0.9$), use $10$; for hundredths ($0.25x - 1 = 0.5$), use $100$."
       },
       {
-        "title": "Put a multiplier tag on EVERY term—including plain constants!",
-        "body": "Do NOT skip plain whole numbers like $-4$ or $+1$. Scaling only the fractions breaks the balance of the equals sign."
+        "title": "Multiply every term, including plain constants",
+        "body": "Do not skip whole numbers like $-4$ or $+1$. If you multiply only the fractions, the two sides are no longer equal."
       },
       {
         "title": "Pre-cancel each denominator before multiplying",
-        "body": "In $6 \\cdot \\frac{2}{3}x$, shrink $6 \\div 3 = 2$ first, then $2 \\cdot 2x = 4x$. Every denominator disappears cleanly."
+        "body": "In $6 \\cdot \\frac{2}{3}x$, divide first: $6 \\div 3 = 2$. Then $2 \\cdot 2x = 4x$. Every denominator disappears."
       },
       {
         "title": "Solve the resulting integer equation and check",
-        "body": "Solve $4x - 24 = 3x + 6 \\implies x = 30$, and plug $30$ into the ORIGINAL fraction equation to verify: $\\frac{2}{3}(30) - 4 = 16$ and $\\frac{1}{2}(30) + 1 = 16\\;\\checkmark$."
+        "body": "Solve $4x - 24 = 3x + 6 \\implies x = 30$, and plug $30$ into the original fraction equation to verify: $\\frac{2}{3}(30) - 4 = 16$ and $\\frac{1}{2}(30) + 1 = 16\\;\\checkmark$."
       }
     ],
     "microLabId": "U4.M2",
@@ -470,7 +485,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
         "steps": [
           {
             "latex": "6\\left(\\frac{2}{3}x\\right) - 6(4) = 6\\left(\\frac{1}{2}x\\right) + 6(1)",
-            "annotation": "Multiply EVERY term (including −4 and +1!) by LCD(3, 2) = 6."
+            "annotation": "Multiply every term (including −4 and +1) by LCD(3, 2) = 6."
           },
           {
             "latex": "4x - 24 = 3x + 6",
@@ -484,7 +499,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       },
       {
         "type": "worked-example",
-        "title": "Example 2 — Don't Skip the Standalone Integer!",
+        "title": "Example 2 — Don't Skip the Standalone Integer",
         "prompt": "Solve for $x$:",
         "promptLatex": "\\frac{3}{4}x + 2 = \\frac{1}{2}x + 5",
         "steps": [
@@ -518,13 +533,13 @@ export const U4_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Forgetting to multiply plain integer constants by the LCD",
-        "text": "Multiplying only the fractions scales part of each side while leaving $-4$ and $+1$ unscaled, breaking the equals sign. The wrong line gives $x = 5$, yet $\\frac{2}{3}(5) - 4 = -\\frac{2}{3} \\neq \\frac{7}{2}$! The right line gives $x = 30$, where both sides equal $16\\;\\checkmark$.",
+        "text": "If you multiply only the fractions, $-4$ and $+1$ are left unscaled and the two sides are no longer equal. The wrong line gives $x = 5$, but then the left side is $\\frac{2}{3}(5) - 4 = -\\frac{2}{3}$ and the right side is $\\frac{7}{2}$. The right line gives $x = 30$, where both sides equal $16\\;\\checkmark$.",
         "wrongLatex": "\\frac{2}{3}x - 4 = \\frac{1}{2}x + 1 \\xrightarrow{\\times 6} 4x - 4 = 3x + 1",
         "rightLatex": "\\frac{2}{3}x - 4 = \\frac{1}{2}x + 1 \\xrightarrow{\\times 6} 4x - 24 = 3x + 6"
       },
       {
-        "title": "Trying to clear denominators in an EXPRESSION (no equals sign)",
-        "text": "You can only multiply by the LCD when an EQUALS SIGN balances both sides—multiplying a standalone expression by $6$ makes it $6\\times$ too big! At $x = 6$: $\\frac{1}{2}(6) + \\frac{1}{3}(6) = 3 + 2 = 5$, which matches $\\frac{5}{6}(6) = 5$, NOT $5(6) = 30$!",
+        "title": "Trying to clear denominators in an expression (no equals sign)",
+        "text": "You can multiply by the LCD only when there is an equals sign, because then both sides change together. Multiplying an expression by $6$ makes it $6$ times too big. At $x = 6$: $\\frac{1}{2}(6) + \\frac{1}{3}(6) = 3 + 2 = 5$, which matches $\\frac{5}{6}(6) = 5$, not $5(6) = 30$.",
         "wrongLatex": "\\text{Simplify } \\frac{1}{2}x + \\frac{1}{3}x \\xrightarrow{\\times 6} 3x + 2x = 5x",
         "rightLatex": "\\frac{1}{2}x + \\frac{1}{3}x = \\frac{3}{6}x + \\frac{2}{6}x = \\frac{5}{6}x"
       }
@@ -548,19 +563,19 @@ export const U4_LESSONS: Record<string, Lesson> = {
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Multiplied the fractions by 6 but forgot to multiply the standalone constants +2 and −1 by 6",
+          "label": "The 2 and the −1 were not multiplied by 6.",
           "correct": true
         },
         {
-          "label": "Used the wrong LCD for 3 and 2",
+          "label": "The LCD should be 5, because 3 + 2 = 5.",
           "correct": false
         },
         {
-          "label": "Subtracted 2x from 3x incorrectly",
+          "label": "6 times 1/3 should be 3, and 6 times 1/2 should be 2.",
           "correct": false
         }
       ],
-      "counterexample": "At x = 3: Left = 3, Right = 0.5 (mismatch!). Scaling all terms gives 2x + 12 = 3x - 6 → x = 18 (both sides = 8 ✓).",
+      "counterexample": "At x = 3, the left side is 3 and the right side is 0.5, so they do not match. Scaling all terms gives 2x + 12 = 3x - 6 → x = 18 (both sides = 8 ✓).",
       "fixedLatex": "2x + 12 = 3x - 6 \\implies x = 18"
     },
     "widgets": [],
@@ -578,7 +593,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       "U4.S2"
     ],
     "whyItMatters": "A literal equation is just a formula with more than one letter—like $d = rt$, $P = 2l + 2w$, or $Ax + By = C$. Rearranging a formula for a target letter lets you solve for slope-intercept form ($y = mx + b$) in Unit 8 and find missing heights or bases in Unit 9 geometry formulas without memorizing ten separate versions of the same rule.",
-    "intuition": "Students freeze on literal equations because you cannot combine letters like $12 - 2x$ into a single number—you just leave the operation written down! Whenever a formula feels abstract, write a **number twin** right beside it. Compare $2x + 3y = 12$ (solve for $y$) with $Ax + By = C$ (solve for $y$). On the left, you subtract $2x$ ($3y = 12 - 2x$) and divide by $3$ ($y = \\frac{12 - 2x}{3}$). On the right, you do the EXACT same two moves: subtract $Ax$ ($By = C - Ax$) and divide by $B$ ($y = \\frac{C - Ax}{B}$). Treat every non-target letter as if it were an ordinary number!",
+    "intuition": "Students freeze on literal equations because you cannot combine letters like $12 - 2x$ into a single number—you just leave the operation written down. Whenever a formula feels abstract, write a **number twin** right beside it. Compare $2x + 3y = 12$ (solve for $y$) with $Ax + By = C$ (solve for $y$). On the left, you subtract $2x$ ($3y = 12 - 2x$) and divide by $3$ ($y = \\frac{12 - 2x}{3}$). On the right, you do the EXACT same two moves: subtract $Ax$ ($By = C - Ax$) and divide by $B$ ($y = \\frac{C - Ax}{B}$). Treat every non-target letter as if it were an ordinary number.",
     "keyRule": {
       "label": "Same Inverse Moves, Treat Other Letters as Numbers",
       "latex": "Ax + By = C \\;\\xrightarrow{-Ax}\\; By = C - Ax \\;\\xrightarrow{\\div B}\\; y = \\frac{C - Ax}{B}",
@@ -599,7 +614,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       },
       {
         "title": "Divide the ENTIRE other side by the target's multiplier",
-        "body": "Dividing $P - 2l = 2w$ by $2$ gives $w = \\frac{P - 2l}{2}$ (or $\\frac{P}{2} - l$). Make sure EVERY term on the other side gets divided!"
+        "body": "Dividing $P - 2l = 2w$ by $2$ gives $w = \\frac{P - 2l}{2}$ (or $\\frac{P}{2} - l$). Make sure EVERY term on the other side gets divided."
       }
     ],
     "microLabId": "U4.M2",
@@ -609,12 +624,12 @@ export const U4_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Numeric: 2x + 3y = 12 (for y)",
         "latex": "2x + 3y = 12",
-        "summary": "Divide EVERY term on the right by the coefficient of y."
+        "summary": "Divide every term on the right by 3, the coefficient of $y$."
       },
       "right": {
         "title": "Literal: Ax + By = C (for y)",
         "latex": "Ax + By = C",
-        "summary": "Divide EVERY term on the right by the coefficient of y."
+        "summary": "Divide the whole right side by $B$, the coefficient of $y$."
       },
       "steps": [
         {
@@ -658,6 +673,10 @@ export const U4_LESSONS: Record<string, Lesson> = {
         "promptLatex": "P = 2l + 2w \\quad (\\text{solve for } w)",
         "steps": [
           {
+            "latex": "P - 2l = 2w",
+            "annotation": "Subtract 2l from both sides."
+          },
+          {
             "latex": "w = \\frac{P - 2l}{2}",
             "annotation": "Divide the entire left side by 2 (equivalently, P/2 − l)."
           }
@@ -675,7 +694,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
           },
           {
             "latex": "F = \\frac{9}{5}C + 32",
-            "annotation": "Add 32 to both sides. Check C = 0° → F = 32° ✓!"
+            "annotation": "Add 32 to both sides. Check C = 0° → F = 32° ✓."
           }
         ]
       }
@@ -683,7 +702,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
     "traps": [
       {
         "title": "Dividing only ONE term on the other side",
-        "text": "Dividing the right side by $3$ means BOTH $12$ and $-2x$ get divided by $3$, not just $12$. Test $x = 3$: Original gives $3y = 12 - 6 = 6 \\implies y = 2$. Wrong gives $4 - 6 = -2 \\neq 2$!",
+        "text": "Dividing the right side by $3$ means BOTH $12$ and $-2x$ get divided by $3$, not just $12$. Test $x = 3$: Original gives $3y = 12 - 6 = 6 \\implies y = 2$. Wrong gives $4 - 6 = -2 \\neq 2$.",
         "wrongLatex": "3y = 12 - 2x \\implies y = 4 - 2x",
         "rightLatex": "3y = 12 - 2x \\implies y = \\frac{12 - 2x}{3} = 4 - \\frac{2}{3}x"
       },
@@ -696,33 +715,37 @@ export const U4_LESSONS: Record<string, Lesson> = {
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Dividing only ONE term on the other side",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "Find the first line that contains a mistake.",
+      "promptLatex": "\\text{Solve for } y\\text{: } 5x + 4y = 20",
       "lines": [
         {
-          "text": "Common trap to watch for: Dividing only ONE term on the other side"
+          "latex": "5x + 4y = 20"
         },
         {
-          "latex": "3y = 12 - 2x \\implies y = 4 - 2x"
+          "latex": "4y = 20 - 5x"
+        },
+        {
+          "latex": "y = 5 - 5x"
         }
       ],
-      "errorLineIndex": 1,
+      "errorLineIndex": 2,
       "reasons": [
         {
-          "label": "Dividing the right side by $3$ means BOTH $12$ and $-2x$ get divided by $3$, not just $12$.",
+          "label": "Only the $20$ was divided by $4$. The $-5x$ must be divided by $4$ too.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: forgetting to flip the sign when moving a letter term across =.",
+          "label": "$5x$ should be added to the right side when it crosses the equals sign.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "The $4$ should be subtracted from both sides, because it is next to $y$.",
           "correct": false
         }
       ],
-      "counterexample": "Test $x = 3$: Original gives $3y = 12 - 6 = 6 \\implies y = 2$. Wrong gives $4 - 6 = -2 \\neq 2$!",
-      "fixedLatex": "3y = 12 - 2x \\implies y = \\frac{12 - 2x}{3} = 4 - \\frac{2}{3}x"
+      "counterexample": "Test $x = 4$. The original gives $20 + 4y = 20$, so $y = 0$. But Line 3 gives $y = 5 - 5(4) = -15$.",
+      "fixedLatex": "4y = 20 - 5x \\implies y = \\frac{20 - 5x}{4} = 5 - \\frac{5}{4}x"
     },
     "widgets": [],
     "visual": null,
@@ -739,29 +762,29 @@ export const U4_LESSONS: Record<string, Lesson> = {
       "U4.S2",
       "U4.S3"
     ],
-    "whyItMatters": "Word problems feel hard only when you try to jump straight from a paragraph to a final number in your head. Breaking every problem into four calm boxes—Define the unknown, Write the equation, Solve it, and Check back into the story—turns gym-plan comparisons, perimeter puzzles, and consecutive-integer riddles into routine Unit 4 equations.",
-    "intuition": "Almost every Prealgebra equation word problem belongs to one of four simple blueprints. A **flat fee + per-unit rate** story (like \"45-dollar signup plus 12 dollars per month equals 117 dollars\") always builds `Start + Rate × x = Total` ($45 + 12m = 117$). A **break-even comparison** sets two plans equal ($45 + 12m = 20 + 17m$). An **algebraic perimeter** adds ALL FOUR sides of a rectangle ($2l + 2w = P$, not just $l + w$!). And **consecutive integers** step by $+1$ ($n, n+1, n+2$), while consecutive *even* or *odd* integers step by $+2$ ($n, n+2, n+4$). Separating the setup from the solving keeps your head completely clear.",
+    "whyItMatters": "Word problems feel hard when you try to go from the story to the answer in one jump. Four smaller steps make them manageable. Define the unknown, write the equation, solve it, then check the answer in the story. The same four steps work for gym plans, perimeters and puzzles about consecutive integers.",
+    "intuition": "A gym charges \\$45 to join and \\$12 per month. You have paid \\$117 in total. How many months is that? Let $m$ be the number of months:$$45 + 12m = 117$$$$12m = 72$$$$m = 6$$\n\nThe \\$45 is paid once, so it stands alone. The \\$12 is paid every month, so it is multiplied by $m$. This is a **flat fee plus a rate**: `Start + Rate × x = Total`.\n\nMost equation word problems in this course fit one of four patterns. That was the first. Here are the other three.\n\n**Break-even comparison.** Two plans cost the same amount, so set them equal. A second gym charges \\$20 to join and \\$17 per month:$$45 + 12m = 20 + 17m$$\n\n**Perimeter.** The perimeter is the distance all the way around a shape. A rectangle has four sides: two lengths and two widths. With length $l$ and width $w$:$$2l + 2w = P$$\n\nAdding only $l + w$ covers half of the way around.\n\n**Consecutive integers.** These are integers in a row, such as 5, 6, 7. Each is 1 more than the one before, so call them:$$n,\\ n + 1,\\ n + 2$$\n\nConsecutive even integers, such as 4, 6, 8, go up by 2. So do consecutive odd integers, such as 5, 7, 9. Both use:$$n,\\ n + 2,\\ n + 4$$",
     "keyRule": {
       "label": "The Four Word-Problem Blueprints",
       "latex": "\\text{Start} + \\text{Rate}\\cdot x = \\text{Total} \\qquad|\\qquad \\text{Plan A} = \\text{Plan B} \\qquad|\\qquad 2l + 2w = P",
-      "summary": "Always name your variable with units first, match the story to its structure, solve with Unit 4 steps, and verify your final answer back in the original English sentences."
+      "summary": "Name the variable first, with its units. Match the story to a pattern: one total, two equal plans, a perimeter or consecutive integers ($n,\\ n + 1,\\ n + 2$, or $n$, $n + 2$, $n + 4$ for even or odd). Solve with the Unit 4 steps. Then check your answer in the original story."
     },
     "steps": [
       {
-        "title": "Box 1 — Define the unknown with units",
-        "body": "Read the final question sentence and assign one clear letter (e.g., \"Let $m$ = number of months\")."
+        "title": "Box 1: Define the unknown, with units",
+        "body": "Read the final question first. Choose one letter for what it asks, and write down what it stands for: \"Let $m$ = number of months.\""
       },
       {
-        "title": "Box 2 — Write the math equation from clue words",
-        "body": "Pair every recurring word (*per, each, every*) with $x$, keep one-time fees constant, and translate *is / equals / same cost* as `=`."
+        "title": "Box 2: Write the equation from clue words",
+        "body": "Words such as *per*, *each* and *every* point to a rate, so that number is multiplied by the variable. A one-time fee stands alone. Words such as *is*, *equals* and *same cost* become =."
       },
       {
-        "title": "Box 3 — Solve the equation cleanly",
-        "body": "Ignore the story for a moment and solve your equation using Unit 4 inverse operations."
+        "title": "Box 3: Solve the equation",
+        "body": "Set the story aside for a moment. Solve with the inverse operations from Unit 4."
       },
       {
-        "title": "Box 4 — Sanity-check units and story",
-        "body": "Plug your answer back into the English story! Check that the sign, size, and units make sense—and verify whether the question asked for $x$ or for a larger piece like the rectangle's length ($2w + 3$)."
+        "title": "Box 4: Check the units and the story",
+        "body": "Put your answer back into the story. Do the sign, size and units make sense? Then read the question again. It may ask for $x$, or for something built from $x$, such as a rectangle's length, $2w + 3$."
       }
     ],
     "microLabId": null,
@@ -771,12 +794,12 @@ export const U4_LESSONS: Record<string, Lesson> = {
       "left": {
         "title": "Single Plan (Total Given)",
         "latex": "\\text{\"\\$45 fee + \\$12/mo = \\$117\"}",
-        "summary": "Check both in the story: at 5 months both plans cost $105 ✓."
+        "summary": "One plan with a known total. At 6 months the cost is $45 + 12(6) = \\$117$."
       },
       "right": {
         "title": "Break-Even (Two Plans Equal)",
         "latex": "\\text{\"\\$45 + \\$12/mo vs. \\$20 + \\$17/mo\"}",
-        "summary": "Check both in the story: at 5 months both plans cost $105 ✓."
+        "summary": "Two plans set equal. At 5 months both cost \\$105: $45 + 12(5)$ and $20 + 17(5)$."
       },
       "steps": [
         {
@@ -792,7 +815,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
         {
           "leftLatex": "12m = 72 \\implies m = 6 \\text{ months}",
           "rightLatex": "25 = 5m \\implies m = 5 \\text{ months}",
-          "note": "Check both in the story: at 5 months both plans cost $105 ✓."
+          "note": "Check in the story. Left: at 6 months the plan costs $117 ✓. Right: at 5 months both plans cost $105 ✓."
         }
       ]
     },
@@ -836,47 +859,53 @@ export const U4_LESSONS: Record<string, Lesson> = {
     ],
     "traps": [
       {
-        "title": "Using only TWO sides instead of all FOUR sides for rectangle perimeter",
-        "text": "Perimeter walks all the way around all FOUR sides: two widths plus two lengths. If $w = 15.5$ and $l = 18.5$, all 4 sides add to $68 \\neq 34$! With $w = 7, l = 10$, $2(7) + 2(10) = 34\\;\\checkmark$.",
+        "title": "Adding only two sides for a rectangle's perimeter",
+        "text": "The perimeter goes around all four sides: two widths and two lengths. The wrong equation gives $w = 15.5$ and a length of 18.5, and those four sides add to 68, not 34. With $w = 7$ and length 10, $2(7) + 2(10) = 34$, which is correct.",
         "wrongLatex": "(w + 3) + w = 34 \\implies w = 15.5",
         "rightLatex": "2(w + 3) + 2w = 34 \\implies w = 7"
       },
       {
-        "title": "Stepping consecutive ODD integers by +1 instead of +2",
-        "text": "Odd integers skip every even number—from $11$ to $13$ to $15$ adds $+2$ each time, NOT $+1$! $11 + 13 + 15 = 39\\;\\checkmark$, whereas $n + (n+1) + (n+2) = 39$ gives $12, 13, 14$ (not all odd!).",
+        "title": "Adding 1 instead of 2 for consecutive odd integers",
+        "text": "Between two odd integers there is always an even one, so 11, 13, 15 go up by 2. Check: $11 + 13 + 15 = 39$. Using $n$, $n + 1$, $n + 2$ gives 12, 13, 14. They also add to 39, but they are not all odd.",
         "wrongLatex": "n + (n + 1) + (n + 2) = 39",
-        "rightLatex": "n + (n + 2) + (n + 4) = 39 \\implies n = 11 \\; (11, 13, 15)"
+        "rightLatex": "\\begin{gathered}n + (n + 2) + (n + 4) = 39 \\\\ \\implies n = 11 \\; (11, 13, 15)\\end{gathered}"
       }
     ],
     "errorDebugger": {
       "type": "error-debugger",
-      "title": "Spot the Trap: Using only TWO sides instead of all FOUR sides for rectangle perimeter",
-      "prompt": "Look at the student work below and identify why Line 2 is wrong:",
+      "title": "Spot the First Mistake",
+      "prompt": "A rectangle is $5$ m longer than it is wide. Its perimeter is $46$ m. Find the width $w$. Find the first line that contains a mistake.",
       "lines": [
         {
-          "text": "Common trap to watch for: Using only TWO sides instead of all FOUR sides for rectangle perimeter"
+          "latex": "\\text{Width} = w, \\quad \\text{length} = w + 5"
         },
         {
-          "latex": "(w + 3) + w = 34 \\implies w = 15.5"
+          "latex": "w + (w + 5) = 46"
+        },
+        {
+          "latex": "2w = 41"
+        },
+        {
+          "latex": "w = 20.5"
         }
       ],
       "errorLineIndex": 1,
       "reasons": [
         {
-          "label": "Perimeter walks all the way around all FOUR sides: two widths plus two lengths.",
+          "label": "Only two sides were added. The perimeter goes around all four sides.",
           "correct": true
         },
         {
-          "label": "The mistake is actually: stepping consecutive odd integers by +1 instead of +2.",
+          "label": "The length should be $5w$, because the rectangle is $5$ m longer.",
           "correct": false
         },
         {
-          "label": "Every step shown is mathematically valid.",
+          "label": "The perimeter should be found by multiplying the width and the length.",
           "correct": false
         }
       ],
-      "counterexample": "If $w = 15.5$ and $l = 18.5$, all 4 sides add to $68 \\neq 34$! With $w = 7, l = 10$, $2(7) + 2(10) = 34\\;\\checkmark$.",
-      "fixedLatex": "2(w + 3) + 2w = 34 \\implies w = 7"
+      "counterexample": "A width of $20.5$ and a length of $25.5$ give a perimeter of $2(20.5) + 2(25.5) = 92$, not $46$. A width of $9$ and a length of $14$ give $18 + 28 = 46\\;\\checkmark$.",
+      "fixedLatex": "2w + 2(w + 5) = 46 \\implies 4w = 36 \\implies w = 9"
     },
     "widgets": [],
     "visual": null,

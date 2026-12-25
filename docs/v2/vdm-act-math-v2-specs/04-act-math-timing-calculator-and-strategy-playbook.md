@@ -108,6 +108,8 @@ Short rule shown on `U0.S4` and on `contrastCard`s: if you can see the first ste
 
 ## 8. Practice schedule defaults (for `testDatePlan`)
 
+> **Built differently (2026-12-24):** `docs/v2/audit/study-plan-plan.md` holds the study plan rules as built and wins over this section.
+
 | Weeks to test | Pattern |
 | :--- | :--- |
 | 12 or more | Diagnostic, skills along the frontier, one mock every 2 weeks, 4 hours per week |

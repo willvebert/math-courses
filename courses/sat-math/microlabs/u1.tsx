@@ -129,15 +129,15 @@ export const u1m3 = defineLab<Tilde>({
   skillId: "U1.S1",
   custom: <Try inputs={[["b", 40]]} fn={(b) => `x² − ${b} = 3x → positive root x = ${fmt((3+Math.sqrt(9+4*b))/2)}`} />,
   missions: [
-    { prompt: "$x^2-40=3x$ has a root far off-screen. Type `LHS(x1) ~ RHS(x1)` and restrict it with `{x1 > 0}`.", init: tdInit, done: (s) => s.mode === "x1" && s.brace, solve: { mode: "x1", brace: true } },
-    { prompt: "Type the same tilde with plain `x` and see why Desmos refuses, then fix it with `x1`.", init: tdInit, done: (s) => s.seenErr && s.fixed, solve: { seenErr: true, fixed: true } },
-    { prompt: "Solve a one-unknown fact in one line: type `16 ~ (p-3)*4 + (2p+4)`.", init: tdInit, done: (s) => s.single, solve: { single: true } }
+    { prompt: "$x^2 - 40 = 3x$ has a root far off-screen. Use the buttons below to enter the tilde regression with $x_1$ and add the positive-root filter.", init: tdInit, done: (s) => s.mode === "x1" && s.brace, solve: { mode: "x1", brace: true } },
+    { prompt: "Try entering the tilde with plain $x$ to see why Desmos refuses, then fix it with $x_1$.", init: tdInit, done: (s) => s.seenErr && s.fixed, solve: { seenErr: true, fixed: true } },
+    { prompt: "Solve a one-unknown equation in a single line: click the button below to run `16 ~ (p-3)*4 + (2p+4)`.", init: tdInit, done: (s) => s.single, solve: { single: true } }
   ],
   view: ({ s, set, m }) => {
     if (m === 2) {
       return {
         stage: Sim({ window: { x: [-6, 6], y: [-6, 6] }, lines: [{ text: s.single ? "16 ~ (p-3)*4 + (2p+4)" : "" }], readout: s.single ? ["p = 4", "residual: 0"] : [] }),
-        controls: <Btn active={s.single} on={() => set({ single: true })}>Type the line</Btn>,
+        controls: <Btn active={s.single} on={() => set({ single: true })}>Enter tilde line</Btn>,
         takeaway: s.single ? "The tilde solves for the unknown constant directly: $6p-8=16$, so $p=4$. Residual 0 means it is exact." : "No graph needed: a tilde with one unknown constant solves it."
       };
     }
@@ -146,20 +146,20 @@ export const u1m3 = defineLab<Tilde>({
     return {
       stage: Sim({
         window: { x: [-6, 6], y: [-45, 20] },
-        lines: [{ text, flag: plain ? "error" : undefined }],
+        lines: [{ text, flag: plain ? "error" : undefined, hint: plain ? "Plain x won't regress — use x1" : undefined }],
         curves: s.mode === "idle" ? [] : [{ kind: "parabola", a: 1, h: 0, k: -40 }, { kind: "line", m: 3, b: 0 }],
         readout: plain ? ["x is the graph", "variable: no fit"] : s.mode === "x1" || s.fixed ? ["x1 = 8", "residual: 0"] : []
       }),
       controls:
         m === 0 ? (
           <>
-            <Btn active={s.mode === "x1"} on={() => set({ mode: "x1" })}>Type with x1</Btn>
-            <Btn active={s.brace} on={() => set({ brace: s.mode === "x1" })}>Add {"{x1 > 0}"}</Btn>
+            <Btn active={s.mode === "x1"} on={() => set({ mode: "x1" })}>1. Enter with x1</Btn>
+            <Btn active={s.brace} disabled={s.mode !== "x1"} on={() => set({ brace: s.mode === "x1" })}>2. Add {"{x1 > 0}"}</Btn>
           </>
         ) : (
           <>
-            <Btn active={s.mode === "plain"} on={() => set({ mode: "plain", seenErr: true, fixed: false })}>Type with plain x</Btn>
-            <Btn active={s.fixed} on={() => set({ fixed: s.seenErr, mode: s.seenErr ? "x1" : s.mode })}>Fix with x1</Btn>
+            <Btn active={s.mode === "plain"} on={() => set({ mode: "plain", seenErr: true, fixed: false })}>1. Try plain x</Btn>
+            <Btn active={s.fixed} disabled={!s.seenErr} on={() => set({ fixed: s.seenErr, mode: s.seenErr ? "x1" : s.mode })}>2. Fix with x1</Btn>
           </>
         ),
       takeaway:

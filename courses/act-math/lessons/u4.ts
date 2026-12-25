@@ -46,9 +46,9 @@ export const U4_LESSONS: Record<string, Lesson> = {
     ],
     dbg: {
       prompt: "Given f(x) = x + 3 and g(x) = 2x, find g(f(5)). Find the first line that goes wrong.",
-      lines: [r`g(5) = 2(5) = 10`, r`f(10) = 10 + 3 = 13`, r`\text{So } g(f(5)) = 13`],
+      lines: ["~g is written first, so apply g first", "g(5) = 2(5) = 10", "f(10) = 10 + 3 = 13", r`\text{So } g(f(5)) = 13`],
       err: 0,
-      reasons: ["In g(f(5)), f is the inner function and must be evaluated first: f(5) = 8, then g(8) = 16.", "2 times 5 is 7, not 10.", "You must multiply f(5) and g(5) together."],
+      reasons: ["The inside function goes first, so start with f(5).", "The two functions should be multiplied, giving f(5) · g(5).", "The 5 should go into both functions, and the results added."],
       counter: "Working inside-out gives f(5) = 5 + 3 = 8 and then g(8) = 2(8) = 16, whereas 13 is f(g(5)).",
       fixed: r`f(5) = 8 \implies g(f(5)) = g(8) = 16`
     },
@@ -72,8 +72,12 @@ export const U4_LESSONS: Record<string, Lesson> = {
   "U4.S2": lesson({
     id: "U4.S2",
     minutes: 6,
-    why: r`Inverse-function questions appear on roughly half of Enhanced ACT forms, often asking you to find $f^{-1}(x)$, read an inverse value from a table, or justify whether two functions truly undo each other using composition.`,
-    intuition: r`An inverse function $f^{-1}$ runs the original function backward, swapping every input and output: if $f(4) = 7$, then $f^{-1}(7) = 4$. On a graph, swapping x and y reflects the curve across the diagonal line $y = x$. To find the formula for $f^{-1}(x)$, write $y = f(x)$, swap the letters $x$ and $y$, and solve for the new $y$. To verify that $g$ is the inverse of $f$, check that $f(g(x)) = x$ and $g(f(x)) = x$.`,
+    why: r`Inverse-function questions appear on roughly half of Enhanced ACT forms. They ask you to find $f^{-1}(x)$, to read an inverse value from a table, or to use composition to justify whether two functions undo each other.`,
+    intuition: r`An **inverse function** $f^{-1}$ runs the original function backward, swapping every input and output. If $f(4) = 7$, then $f^{-1}(7) = 4$. On a graph, swapping $x$ and $y$ reflects the curve across the diagonal line $y = x$.
+
+To find the formula for $f^{-1}(x)$, write $y = f(x)$, swap the letters $x$ and $y$, and solve for the new $y$.
+
+To verify that $g$ is the inverse of $f$, check that $f(g(x)) = x$ and $g(f(x)) = x$. Putting one function inside another like this is called **composition**.`,
     rule: {
       label: "Swap inputs and outputs",
       latex: r`f(a) = b \iff f^{-1}(b) = a;\qquad f(f^{-1}(x)) = x \text{ and } f^{-1}(f(x)) = x`,
@@ -82,7 +86,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
     steps: [
       ["Swap x and y first", "Replace f(x) with y, swap x and y, then solve for y to get f⁻¹(x)."],
       ["Read tables backward for f⁻¹(b)", "Do not plug b into the x column; locate b in the f(x) column and read its matching x."],
-      ["Verify inverse pairs by composition", "Check that both f(g(x)) = x and g(f(x)) = x (or test a non-trivial number like x = 5)."]
+      ["Verify inverse pairs by composition", "Check that both f(g(x)) = x and g(f(x)) = x. Testing one number, such as x = 5, can show that a pair is wrong, but it cannot prove that the pair is right."]
     ],
     ex: [
       [
@@ -106,13 +110,13 @@ export const U4_LESSONS: Record<string, Lesson> = {
     ],
     traps: [
       ["Confusing f⁻¹(x) with the reciprocal 1/f(x)", r`The $-1$ superscript on a function name means inverse, not $\frac{1}{3x - 5}$.`, r`f^{-1}(x) = \frac{1}{3x - 5}`, r`f^{-1}(x) = \frac{x + 5}{3}`],
-      ["Forgetting to undo operations in reverse order", r`For $f(x) = 3x - 5$, undoing $-5$ comes BEFORE dividing by 3, giving $\frac{x + 5}{3}$, not $\frac{x}{3} + 5$.`, r`\frac{x}{3} + 5`, r`\frac{x + 5}{3}`]
+      ["Forgetting to undo operations in reverse order", r`For $f(x) = 3x - 5$, undoing $-5$ comes before dividing by 3, giving $\frac{x + 5}{3}$, not $\frac{x}{3} + 5$.`, r`\frac{x}{3} + 5`, r`\frac{x + 5}{3}`]
     ],
     dbg: {
       prompt: "Find the inverse of f(x) = 2x + 6. Find the first line that goes wrong.",
       lines: [r`y = 2x + 6`, r`x = 2y + 6`, r`y = \frac{x}{2} + 6`],
       err: 2,
-      reasons: ["You must subtract 6 from x before dividing by 2, giving (x - 6)/2 = x/2 - 3.", "You should not swap x and y.", "The inverse of 2x + 6 is 1/(2x + 6)."],
+      reasons: ["6 must be subtracted before dividing by 2.", "The inverse should be the reciprocal, 1/(2x + 6).", "x and y should not be swapped when finding an inverse."],
       counter: "At x = 1, f(1) = 8; plugging 8 into x/2 + 6 gives 10 instead of 1, whereas (8 - 6)/2 = 1.",
       fixed: r`x - 6 = 2y \implies f^{-1}(x) = \frac{x - 6}{2}`
     },
@@ -122,17 +126,29 @@ export const U4_LESSONS: Record<string, Lesson> = {
   "U4.S3": lesson({
     id: "U4.S3",
     minutes: 10,
-    why: r`Graph-reading questions — average rate of change, even and odd symmetry, increasing intervals and function shifts — average 1.5 items per Enhanced ACT form. They require almost no heavy algebra once you read the graph's coordinates and inside-vs-outside transformation rules accurately.`,
-    intuition: r`Average rate of change over $[a, b]$ is just the slope of the straight secant line connecting $(a, f(a))$ and $(b, f(b))$ — never a single y-value. For transformations, changes OUTSIDE the parentheses (like $f(x) + 5$ or $-f(x)$) act vertically exactly as they look, while changes INSIDE the parentheses (like $f(x - 3)$) act horizontally in the opposite direction because $x$ must be 3 larger to feed the same input into $f$. Even functions mirror across the y-axis ($f(-x) = f(x)$); odd functions spin 180 degrees around the origin ($f(-x) = -f(x)$).`,
+    why: r`Each Enhanced ACT form has one or two graph-reading questions like these. They ask how fast a function changes, where it is **increasing** (rising from left to right), whether its graph is symmetric, or how the graph moves when the rule changes. This lesson takes the ideas one at a time. Most of these questions need careful reading more than long algebra.`,
+    intuition: r`**1. Average rate of change.** Take $f(x) = x^2$ from $x = 1$ to $x = 3$. The outputs are $f(1) = 1$ and $f(3) = 9$. The output rose 8 while $x$ rose 2:
+
+$\frac{9 - 1}{3 - 1} = 4$
+
+This is the slope of the straight line through $(1, 1)$ and $(3, 9)$. A line through two points of a graph is called a **secant line**. For any **interval** $[a, b]$, meaning $x$ from $a$ to $b$, the **average rate of change** is the slope of the secant line through $(a, f(a))$ and $(b, f(b))$. It is a slope, so one y-value is never enough to find it.
+
+**2. Shifts.** The graph of $f(x) = x^2$ has its lowest point at $(0, 0)$. Add 5 outside the function: $x^2 + 5$. Every output is 5 larger, so the lowest point moves up to $(0, 5)$. A change **outside** the parentheses is vertical, and it acts the way it looks. Likewise, $-f(x)$ changes the sign of every output, so the graph flips over the x-axis.
+
+Now subtract 3 inside: $(x - 3)^2$. The lowest point comes where $x - 3 = 0$, so $x = 3$. The graph moved right 3, not left. Adding or subtracting **inside** the parentheses is horizontal, and it acts opposite to its sign. This is because $x$ must be 3 larger to give $f$ the same input as before.
+
+**3. Symmetry.** For $f(x) = x^2$, $f(2) = 4$ and $f(-2) = 4$. Opposite inputs give the same output, so the y-axis is a mirror line. A function like this is **even**: $f(-x) = f(x)$.
+
+For $f(x) = x^3$, $f(2) = 8$ and $f(-2) = -8$. Opposite inputs give opposite outputs. The graph looks the same after a half turn ($180^\circ$) around the origin. A function like this is **odd**: $f(-x) = -f(x)$.`,
     rule: {
       label: "Average rate of change, symmetry and shifts",
       latex: r`\text{AROC} = \frac{f(b) - f(a)}{b - a};\qquad f(x - h) + k \text{ shifts right } h,\text{ up } k`,
-      summary: "Average rate of change is change in y over change in x. Outside changes act vertically as written; inside changes act horizontally opposite to their sign."
+      summary: "Average rate of change (AROC) is the change in y divided by the change in x. Outside changes act vertically, as written. Inside changes act horizontally, opposite to their sign."
     },
     steps: [
       ["Compute average rate of change as slope", "Find both endpoints (a, f(a)) and (b, f(b)), then divide (f(b) - f(a)) by (b - a)."],
-      ["Check even vs. odd symmetry", "Even means f(-x) = f(x) (y-axis mirror, like x²); odd means f(-x) = -f(x) (origin symmetry, like x³)."],
-      ["Separate inside (horizontal, opposite) from outside (vertical, direct)", "In f(x - 3) + 5, the -3 inside shifts RIGHT 3 and the +5 outside shifts UP 5."]
+      ["Check for even or odd symmetry", "Even means f(-x) = f(x), a mirror image across the y-axis, like x². Odd means f(-x) = -f(x), symmetry about the origin, like x³."],
+      ["Separate inside from outside", "In f(x - 3) + 5, the -3 is inside, so the graph shifts right 3. The +5 is outside, so the graph shifts up 5."]
     ],
     ex: [
       [
@@ -154,24 +170,24 @@ export const U4_LESSONS: Record<string, Lesson> = {
     ],
     traps: [
       ["Giving f(b) - f(a) without dividing by b - a", r`From $x = 1$ to $x = 4$, the change in $y$ is 21, but the average rate of change divides by $4 - 1 = 3$ to get 7.`, r`24 - 3 = 21`, r`\frac{24 - 3}{4 - 1} = 7`],
-      ["Shifting f(x - 3) left instead of right", r`To get the same input as $f(0)$, $x - 3 = 0$ needs $x = +3$, so $f(x - 3)$ moves RIGHT 3.`, r`f(x - 3) \to \text{left } 3`, r`f(x - 3) \to \text{right } 3`]
+      ["Shifting f(x - 3) left instead of right", r`To get the same input as $f(0)$, $x - 3 = 0$ needs $x = +3$, so $f(x - 3)$ moves right 3.`, r`f(x - 3) \to \text{left } 3`, r`f(x - 3) \to \text{right } 3`]
     ],
     dbg: {
       prompt: "Describe how the graph of y = (x + 2)² - 4 shifts from y = x². Find the first line that goes wrong.",
       lines: ["~Compare y = (x + 2)² - 4 to y = x²", "~The +2 inside moves the graph 2 units to the right", "~The -4 outside moves the graph 4 units down"],
       err: 1,
-      reasons: ["Inside changes act opposite to their sign: (x + 2)² shifts the graph 2 units to the LEFT, not right.", "The -4 outside moves the graph 4 units up.", "Squaring cancels the +2 shift completely."],
-      counter: "The vertex of y = (x + 2)² - 4 sits at (-2, -4), which is 2 units LEFT of (0, 0), not 2 units right.",
-      fixed: r`\text{Vertex }(-2, -4):\ \text{2 units LEFT and 4 units DOWN}`
+      reasons: ["A change inside the parentheses moves the graph the opposite way.", "A change inside the parentheses moves the graph up or down.", "The +2 has no effect, because squaring removes the sign."],
+      counter: "The vertex of y = (x + 2)² - 4 sits at (-2, -4), which is 2 units left of (0, 0), not 2 units right.",
+      fixed: r`\text{Vertex }(-2, -4):\ \text{2 units left and 4 units down}`
     },
     contrast: [
       "Inside vs. outside transformation",
       "Inside: f(x - 3)",
       r`(0, f(0)) \mapsto (3, f(0))`,
-      "Shifts horizontally 3 units RIGHT (opposite of the minus sign).",
+      "Shifts horizontally 3 units right (opposite of the minus sign).",
       "Outside: f(x) - 3",
       r`(0, f(0)) \mapsto (0, f(0) - 3)`,
-      "Shifts vertically 3 units DOWN (matches the minus sign)."
+      "Shifts vertically 3 units down (matches the minus sign)."
     ],
     prereqs: ["U4.S1", "U2.S2"]
   }),
@@ -213,13 +229,13 @@ export const U4_LESSONS: Record<string, Lesson> = {
     ],
     traps: [
       ["Reading factor 1.008 as 8% or 100.8% growth", r`Always subtract 1 first: $1.008 - 1 = 0.008 = 0.8\%$ growth, not $8\%$.`, r`1.008 \to 8\%\text{ growth}`, r`1.008 - 1 = 0.008 = 0.8\%\text{ growth}`],
-      ["Multiplying t by the period instead of dividing", r`Tripling every 4 years uses $3^{t/4}$, not $3^{4t}$ (which would triple 4 times per year!).`, r`500(3)^{4t}`, r`500(3)^{t/4}`]
+      ["Multiplying t by the period instead of dividing", r`Tripling every 4 years uses $3^{t/4}$, not $3^{4t}$ (which would triple 4 times per year).`, r`500(3)^{4t}`, r`500(3)^{t/4}`]
     ],
     dbg: {
       prompt: "A bacteria count starts at 200 and doubles every 3 hours. Find the formula after t hours. Find the first line that goes wrong.",
       lines: ["~Start is 200 and factor is 2", r`N(t) = 200(2)^{3t}`, r`\text{Check at } t = 3:\ N(3) = 200(2^9) = 102{,}400`],
       err: 1,
-      reasons: ["Doubling once every 3 hours requires exponent t/3 so t = 3 gives one doubling (400), not 3t.", "The factor should be 3 instead of 2.", "Doubling means adding 2t instead of multiplying."],
+      reasons: ["The count doubles t/3 times in t hours, not 3t times.", "The factor should be 3, because it takes 3 hours to double.", "The exponent should be t + 3, because each step adds 3 hours."],
       counter: "After 3 hours the count should double once from 200 to 400; 200(2)^(3/3) = 400, whereas 200(2)^(3·3) = 102,400.",
       fixed: r`N(t) = 200(2)^{t/3}`
     },
@@ -229,17 +245,37 @@ export const U4_LESSONS: Record<string, Lesson> = {
   "U4.S5": lesson({
     id: "U4.S5",
     minutes: 6,
-    why: r`Asymptotes, piecewise boundary evaluations and step-function billing models show up in the second half of the Enhanced ACT. Factoring first to distinguish a canceled hole from a vertical asymptote, and checking strict vs. inclusive boundary inequalities, makes these fast points.`,
-    intuition: r`In a rational function $p(x)/q(x)$, factor top and bottom before judging the denominator. A factor $(x - c)$ that cancels from both numerator and denominator punches a single open hole at $x = c$, whereas a factor remaining in the denominator creates a vertical asymptote at $x = c$. For horizontal asymptotes, compare degrees: higher degree on bottom gives $y = 0$; equal degrees give the ratio of leading coefficients. In piecewise functions, always match the input to the single branch whose inequality includes it.`,
+    why: r`Three kinds of questions in the second half of the Enhanced ACT belong together: lines that a graph approaches, functions with different rules on different intervals, and costs that rise in steps. Two habits handle them. Factor before you judge a denominator, and check whether a boundary uses $<$ or $\le$.`,
+    intuition: r`**1. Holes and vertical asymptotes.** Start with a function that is already factored:
+
+$f(x) = \frac{(x - 1)(x + 4)}{(x - 1)(x - 2)}$
+
+A fraction made of two polynomials, $\frac{p(x)}{q(x)}$, is called a **rational function**. This one has no value at $x = 1$ or at $x = 2$, because each makes the denominator 0. The graph does something different at each.
+
+At $x = 1$, the factor $(x - 1)$ cancels. What is left is $\frac{x + 4}{x - 2}$, and at $x = 1$ that equals $-5$. The graph heads toward $(1, -5)$ but is missing that one point. This is a **hole**.
+
+At $x = 2$, the factor $(x - 2)$ stays in the denominator. Try $x = 2.01$: $\frac{6.01}{0.01} = 601$. Closer to 2, the values are larger still. The graph shoots up or down beside the line $x = 2$. This line is a **vertical asymptote** (VA). An **asymptote** is a line that a graph gets closer and closer to.
+
+So a factor that cancels completely makes a hole, and a factor left in the denominator makes a vertical asymptote.
+
+**2. Horizontal asymptotes.** These describe the graph far to the left or right. Compare the **degrees**, the highest powers of $x$ on the top and bottom.
+
+In $\frac{x}{x^2 + 1}$ the bottom has the higher degree. At $x = 100$ the value is about 0.01, so the graph approaches $y = 0$.
+
+In $\frac{2x + 1}{x - 3}$ the degrees are equal. At $x = 1000$ the value is about 2.007, so the graph approaches $y = 2$. That is the ratio of the **leading coefficients**, the numbers in front of the highest powers: $\frac{2}{1}$.
+
+If the top has the higher degree, there is no horizontal asymptote.
+
+**3. Piecewise functions.** A **piecewise function** uses different rules, called branches, for different inputs. Suppose $f(x) = x + 1$ when $x < 2$, and $f(x) = 3x$ when $x \ge 2$. To find $f(2)$, choose the one branch whose inequality includes 2. That is $x \ge 2$, so $f(2) = 3(2) = 6$.`,
     rule: {
       label: "Holes, asymptotes and piecewise branches",
       latex: r`\text{canceled } (x - c) \to \text{hole};\qquad \text{remaining } (x - d) \text{ in denom} \to \text{VA } x = d`,
-      summary: "Factor before finding vertical asymptotes: canceled factors make holes, leftover denominator factors make vertical asymptotes. For piecewise rules, check <= vs. < at the boundary."
+      summary: "Factor before you look for vertical asymptotes. Canceled factors make holes, and factors left in the denominator make vertical asymptotes. For piecewise rules, check $\\le$ or $<$ at the boundary: the first is inclusive (it includes the boundary) and the second is strict (it does not)."
     },
     steps: [
-      ["Factor numerator and denominator first", "Cancel any shared factor (that x-value is a hole, not an asymptote); set leftover denominator factors to 0 for vertical asymptotes."],
-      ["Compare leading degrees for horizontal asymptote", "Bottom degree > top gives y = 0; equal degrees give ratio of leading coefficients."],
-      ["Match the exact branch in piecewise or step rules", "Read whether the boundary uses < or <=, and round up for 'each hour or fraction thereof' ceiling models."]
+      ["Factor numerator and denominator first", "Cancel any shared factor. That x-value is a hole, not an asymptote. Set each factor left in the denominator equal to 0 to find the vertical asymptotes."],
+      ["Compare degrees for the horizontal asymptote", "If the bottom has the higher degree, the asymptote is y = 0. If the degrees are equal, it is y = the ratio of the leading coefficients."],
+      ["Match the exact branch in piecewise or step rules", "Read whether the boundary uses < or ≤. A price for \"each hour or fraction thereof\" is a step function: any part of an hour is billed as a full hour, so round up. This is also called a ceiling model."]
     ],
     ex: [
       [
@@ -255,7 +291,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
         "Ceiling / step-function cost model",
         r`A garage charges 4 dollars for up to 1 hour, plus 3 dollars for each additional hour or fraction of an hour. How much does parking for $2.4$ hours cost, in dollars?`,
         [
-          ["Round $2.4$ hours UP to the next whole hour: 3 billed hours."],
+          ["Round $2.4$ hours up to the next whole hour: 3 billed hours."],
           ["First hour costs 4 dollars; the 2 additional hours cost $2(3) = 6$ dollars.", r`4 + 2(3) = 10 \text{ dollars}`]
         ]
       ]
@@ -267,7 +303,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       prompt: "Find all vertical asymptotes of f(x) = (x² - 4) / (x - 2). Find the first line that goes wrong.",
       lines: [r`\text{Denominator is } x - 2 = 0`, r`x = 2`, "~So f(x) has a vertical asymptote at x = 2"],
       err: 2,
-      reasons: ["Factoring gives (x - 2)(x + 2)/(x - 2), so (x - 2) cancels and x = 2 is a hole, not a vertical asymptote.", "The denominator equals zero at x = -2, not x = 2.", "Rational functions never have vertical asymptotes."],
+      reasons: ["x - 2 also cancels with the top, so x = 2 is a hole.", "The denominator is 0 at x = -2, so that is the asymptote.", "A rational function never has a vertical asymptote."],
       counter: "Near x = 2 (for instance x = 2.001), f(2.001) = 4.001 approaches 4 instead of shooting off, confirming a hole at (2, 4).",
       fixed: r`\frac{(x - 2)(x + 2)}{x - 2} = x + 2\ (x \neq 2) \implies \text{hole at } x = 2,\ \text{no VA}`
     },
@@ -323,7 +359,7 @@ export const U4_LESSONS: Record<string, Lesson> = {
       prompt: "Evaluate log₂(8 + 8). Find the first line that goes wrong.",
       lines: [r`\log_2(8 + 8)`, r`= \log_2(8) + \log_2(8)`, r`= 3 + 3 = 6`],
       err: 1,
-      reasons: ["Logarithms do not split across addition: add inside first to get log₂(16) = 4.", "log₂(8) equals 4, not 3.", "You should multiply 3 by 3 instead of adding."],
+      reasons: ["A log cannot be split across addition.", "log₂(8) should be 4, because 8 ÷ 2 = 4.", "The two logs should be multiplied, giving 9."],
       counter: "8 + 8 = 16 = 2⁴, so log₂(16) = 4, whereas log₂(8) + log₂(8) = 6 (which is log₂(64)).",
       fixed: r`\log_2(8 + 8) = \log_2(16) = 4`
     },

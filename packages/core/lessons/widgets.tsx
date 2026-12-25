@@ -2,6 +2,7 @@
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import type { ContrastCardWidget as ContrastCardW, ErrorDebuggerWidget as ErrorDebuggerW, WorkedExampleWidget as WorkedExampleW, WordScaffold } from "@vdm/contracts";
+import { createRng } from "@vdm/math-kernel";
 import { RichText, TeX } from "../render/RichMath.tsx";
 
 /** Annotated example; `predict` reveals one step at a time (predict before reveal). */
@@ -10,7 +11,7 @@ export function WorkedExample(props: { widget: WorkedExampleW; predict?: boolean
   const [revealed, setRevealed] = useState(props.predict ? 0 : w.steps.length);
   return (
     <div class="card-subtle stack-sm" data-widget="worked-example">
-      <strong>{w.title}</strong>
+      <strong><RichText text={w.title} /></strong>
       <RichText as="div" class="problem-prompt" text={w.prompt} />
       {w.promptLatex ? <TeX class="problem-latex" latex={w.promptLatex} display /> : null}
       <div class="stack-xs">
@@ -32,9 +33,21 @@ export function WorkedExample(props: { widget: WorkedExampleW; predict?: boolean
   );
 }
 
+/** Mixes the reasons so the correct one has no fixed place. The order is the same every time for a given activity. */
+export function orderedReasons(w: ErrorDebuggerW): ErrorDebuggerW["reasons"] {
+  return createRng([w.prompt, w.promptLatex ?? "", ...w.reasons.map((r) => r.label)].join("|")).shuffle(w.reasons);
+}
+
+function lineMessage(picked: number, errorLine: number): string {
+  if (picked === errorLine) return `Good catch — the mistake happens on Line ${picked + 1}. Now pick why.`;
+  if (picked < errorLine) return `Line ${picked + 1} is valid. Check the move to the next line.`;
+  return `Line ${picked + 1} is not where it starts. An earlier line already has a mistake.`;
+}
+
 /** 3-step debugger: click the wrong line → pick why → prove it with a number. */
 export function ErrorDebugger(props: { widget: ErrorDebuggerW }) {
   const w = props.widget;
+  const reasons = orderedReasons(w);
   const [picked, setPicked] = useState<Record<number, "right" | "wrong">>({});
   const [found, setFound] = useState(false);
   const [reason, setReason] = useState<{ ok: boolean; label: string } | null>(null);
@@ -42,7 +55,7 @@ export function ErrorDebugger(props: { widget: ErrorDebuggerW }) {
   return (
     <div class="card-subtle stack-sm" data-widget="error-debugger">
       <div class="eyebrow">Error Debugger — Spot the Mistake</div>
-      {w.title ? <strong>{w.title}</strong> : null}
+      {w.title ? <strong><RichText text={w.title} /></strong> : null}
       <RichText as="div" text={w.prompt} />
       {w.promptLatex ? <TeX class="problem-latex" latex={w.promptLatex} display /> : null}
       <div class="stack-xs">
@@ -55,7 +68,7 @@ export function ErrorDebugger(props: { widget: ErrorDebuggerW }) {
               const ok = i === w.errorLineIndex;
               setPicked({ ...picked, [i]: ok ? "right" : "wrong" });
               if (ok) setFound(true);
-              setMessage({ ok, text: ok ? `Good catch — the mistake happens on Line ${i + 1}. Now pick why.` : `Line ${i + 1} is valid. Check the move to the next line.` });
+              setMessage({ ok, text: lineMessage(i, w.errorLineIndex) });
             }}
           >
             <span class="pill pill-slate">Line {i + 1}</span>
@@ -72,7 +85,7 @@ export function ErrorDebugger(props: { widget: ErrorDebuggerW }) {
         <div class="stack-xs">
           <div class="field-label">Step 2 — Why is that move invalid?</div>
           <div class="row-wrap">
-            {w.reasons.map((r, i) => (
+            {reasons.map((r, i) => (
               <button key={i} type="button" class="btn btn-sm" onClick={() => setReason({ ok: r.correct, label: r.label })}>
                 <RichText text={r.label} />
               </button>
@@ -100,11 +113,11 @@ export function ContrastCard(props: { widget: ContrastCardW }) {
   const w = props.widget;
   return (
     <div class="card-subtle stack-sm" data-widget="contrast-card">
-      {w.title ? <strong>{w.title}</strong> : null}
+      {w.title ? <strong><RichText text={w.title} /></strong> : null}
       <div class="contrast-grid">
         {[w.left, w.right].map((side, idx) => (
           <div key={idx} class="card stack-xs">
-            <span class={`pill ${idx === 0 ? "pill-teal" : "pill-indigo"}`}>{side.title}</span>
+            <span class={`pill ${idx === 0 ? "pill-teal" : "pill-indigo"}`}><RichText text={side.title} /></span>
             {side.latex ? <TeX class="problem-latex" latex={side.latex} display /> : null}
             <RichText as="div" text={side.summary} />
             {(w.steps ?? []).map((st, i) => {
@@ -137,15 +150,25 @@ function Reveal(props: { label: string; children: ComponentChildren }) {
   return open ? (
     <>{props.children}</>
   ) : (
-    <button type="button" class="btn btn-ghost btn-sm" onClick={() => setOpen(true)}>
+    <button type="button" class="btn btn-sm" onClick={() => setOpen(true)}>
       {props.label}
     </button>
   );
 }
 
 /** 5-step word-problem deconstruction: Strip & Target → Tag Roles → Variable + Anchor → Translate → Sanity. */
-export function WordScaffoldView(props: { scaffold: WordScaffold }) {
+/**
+ * Steps 2 and 4 show the equation or parts of it. Where answers count, `onEquationStep` runs when one is opened, so the
+ * rep can be marked as helped (like Hint 2), and `warn` says so before they open it. Steps 1, 3 and 5 are always free.
+ */
+export function WordScaffoldView(props: { scaffold: WordScaffold; onEquationStep?: () => void; warn?: boolean }) {
   const s = props.scaffold;
+  const equationStep = {
+    onToggle: (e: Event) => {
+      if ((e.currentTarget as HTMLDetailsElement).open) props.onEquationStep?.();
+    }
+  };
+  const warning = props.warn ? <span class="ws-step-note">Shows math for this problem. Counts like Hint 2.</span> : null;
   const [varPick, setVarPick] = useState<boolean | null>(null);
   return (
     <div class="word-scaffold stack-xs" data-widget="word-scaffold">
@@ -169,13 +192,16 @@ export function WordScaffoldView(props: { scaffold: WordScaffold }) {
           ) : null}
         </div>
       </details>
-      <details class="ws-step">
-        <summary class="ws-step-head">Step 2 — Tag Roles &amp; Units</summary>
+      <details class="ws-step" {...equationStep}>
+        <summary class="ws-step-head">
+          Step 2 — Tag Roles &amp; Units
+          {warning}
+        </summary>
         <div class="ws-clue-list">
           {s.cluePhrases.map((c, i) => (
             <div key={i} class="ws-clue-row">
-              <span class={`ws-role-badge ${roleClass(c.role)}`}>{c.role}</span>
-              <span>“{c.text}”</span>
+              <span class={`ws-role-badge ${roleClass(c.role)}`}><RichText text={c.role} /></span>
+              <span>“<RichText text={c.text} />”</span>
               {c.mathPiece ? (
                 <>
                   <span class="muted">→</span>
@@ -212,8 +238,11 @@ export function WordScaffoldView(props: { scaffold: WordScaffold }) {
           </div>
         </div>
       </details>
-      <details class="ws-step">
-        <summary class="ws-step-head">Step 4 — Clause-by-Clause Translation</summary>
+      <details class="ws-step" {...equationStep}>
+        <summary class="ws-step-head">
+          Step 4 — Clause-by-Clause Translation
+          {warning}
+        </summary>
         <div class="stack-xs">
           {s.translationSteps.map((t, i) => (
             <div key={i} class="ws-translation-row">

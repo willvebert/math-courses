@@ -1,5 +1,6 @@
 /** Algebra 1 Unit 1 canonical v2 lessons (U1.S1–U1.S7). */
 import type { Lesson } from "@vdm/contracts";
+import { PICTURES } from "./pictures.ts";
 
 const r = String.raw;
 
@@ -11,18 +12,18 @@ export const U1_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: [],
     whyItMatters:
-      "Real-world linear data almost never hands you the y-intercept on a silver platter. Instead, you usually know a rate of change and a single measurement point, or two snapshots in time. Point-slope form lets you write an exact line equation immediately from any anchor point without guessing or back-solving for the intercept first.",
+      "Real-world linear data often does not include the y-intercept. You usually know a rate of change and one measurement, or two measurements taken at different times. With point-slope form you can write an exact equation of the line from any known point, without finding the intercept first.",
     intuition:
-      "Slope measures the constant ratio of vertical change to horizontal change between ANY two points on a line. If you anchor one known point $(x_1, y_1)$ and let $(x, y)$ be any other point on the line, then the slope formula says $\\frac{y - y_1}{x - x_1} = m$. Multiply both sides by $(x - x_1)$ and point-slope form appears automatically: $y - y_1 = m(x - x_1)$. Notice why signs flip when coordinates are negative: subtracting a negative turns into addition, so $x - (-4)$ becomes $(x + 4)$.",
+      "Slope is the constant ratio of vertical change to horizontal change between any two points on a line. Take one known point $(x_1, y_1)$ and let $(x, y)$ be any other point on the line. The slope formula says $\\frac{y - y_1}{x - x_1} = m$.\n\nMultiply both sides by $(x - x_1)$ and you have point-slope form: $y - y_1 = m(x - x_1)$.\n\nSigns flip when a coordinate is negative, because subtracting a negative is adding: $x - (-4)$ becomes $x + 4$.",
     keyRule: {
       label: "Point-Slope Form",
       latex: r`y - y_1 = m(x - x_1)`,
-      summary: "Anchor any point $(x_1, y_1)$ and slope $m$ directly into $y - y_1 = m(x - x_1)$, watching double negatives when coordinates are negative."
+      summary: "Put a known point $(x_1, y_1)$ and the slope $m$ into $y - y_1 = m(x - x_1)$. Watch for double negatives when a coordinate is negative."
     },
     steps: [
       { title: "Identify slope and anchor point", body: "Read $m$ directly or compute $m = \\frac{y_2 - y_1}{x_2 - x_1}$ from two given points." },
-      { title: "Substitute with parentheses", body: "Replace $x_1$ and $y_1$ inside parentheses so $x - (-4)$ cleanly simplifies to $x + 4$." },
-      { title: "Distribute the slope", body: "Multiply $m$ across both terms inside $(x - x_1)$, reducing any fractions cleanly." },
+      { title: "Substitute with parentheses", body: "Replace $x_1$ and $y_1$ inside parentheses, so that $x - (-4)$ simplifies to $x + 4$." },
+      { title: "Distribute the slope", body: "Multiply $m$ by both terms inside $(x - x_1)$. Reduce any fractions." },
       { title: "Isolate y for slope-intercept form", body: "Add or subtract $y_1$ on both sides to finish in $y = mx + b$ form and verify the anchor point satisfies it." }
     ],
     microLabId: "U1.M1",
@@ -61,23 +62,25 @@ export const U1_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Sign Flip",
-      prompt: "Find the mistake in converting slope $m = -2$ through $(-3, 4)$:",
+      title: "Spot the First Mistake",
+      prompt: "Write the line with slope $-2$ through $(-3, 4)$ in slope-intercept form. Find the first line that contains a mistake.",
       lines: [
+        { latex: r`m = -2,\quad (x_1, y_1) = (-3, 4)` },
         { latex: r`y - 4 = -2(x - 3)` },
+        { latex: r`y - 4 = -2x + 6` },
         { latex: r`y = -2x + 10` }
       ],
-      errorLineIndex: 0,
+      errorLineIndex: 1,
       reasons: [
-        { label: "Subtracting $x_1 = -3$ gives $(x + 3)$, not $(x - 3)$.", correct: true },
-        { label: "The slope $-2$ should be positive $+2$.", correct: false },
-        { label: "The $y$-value $4$ should be written as $y + 4$.", correct: false }
+        { label: "Subtracting $-3$ gives $x + 3$, not $x - 3$.", correct: true },
+        { label: "The left side should be $y + 4$, not $y - 4$.", correct: false },
+        { label: "$-2$ times $-3$ should be $-6$, not $+6$.", correct: false }
       ],
-      counterexample: "Plug $(-3, 4)$ into $y = -2x + 10$: $-2(-3) + 10 = 16 \\neq 4$.",
-      fixedLatex: r`y - 4 = -2(x + 3) \Rightarrow y = -2x - 2`
+      counterexample: "In $y = -2x + 10$, $x = -3$ gives $y = 16$. The line should pass through $(-3, 4)$.",
+      fixedLatex: r`\begin{gathered}y - 4 = -2(x + 3) \\ y = -2x - 2\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U1.S1"]!,
     hasWordScaffold: false,
     refresherId: "REF.SLOPE_INT"
   },
@@ -89,25 +92,25 @@ export const U1_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 11,
     prereqs: ["U1.S1"],
     whyItMatters:
-      "Standard form $Ax + By = C$ shines whenever two quantities share a fixed budget, weight limit, or resource cap. It also lets you sketch any line in seconds using the cover-up method to read the $x$- and $y$-intercepts without converting to slope-intercept form first.",
+      "Suppose apples cost \\$3 each, melons cost \\$4 each, and you spend exactly \\$12. If $x$ is the number of apples and $y$ is the number of melons, then $3x + 4y = 12$. This is **standard form**. It fits any two quantities that share one budget, weight limit or other fixed total.\n\nStandard form also makes a line easy to draw. You can find the two points where it crosses the axes without changing the equation to slope-intercept form.",
     intuition:
-      "Every point on the $x$-axis has $y = 0$, and every point on the $y$-axis has $x = 0$. In $Ax + By = C$, setting $y = 0$ immediately leaves $Ax = C$ so the $x$-intercept is $(C/A, 0)$, and setting $x = 0$ leaves $By = C$ so the $y$-intercept is $(0, C/B)$. When rewriting $y = mx + b$ into standard form, standard conventions require three checks: clear all fractions so $A, B, C$ are integers, keep $A > 0$, and divide out any common factor so $\\gcd(A, B, C) = 1$.",
+      "Graph $3x + 4y = 12$. Every point on the $x$-axis has $y = 0$, so put 0 in for $y$:$$3x + 4(0) = 12$$$$x = 4$$\n\nThe line crosses the $x$-axis at $(4,\\ 0)$. This point is the **x-intercept**.\n\nEvery point on the $y$-axis has $x = 0$, so put 0 in for $x$:$$3(0) + 4y = 12$$$$y = 3$$\n\nThe line crosses the $y$-axis at $(0,\\ 3)$. This point is the **y-intercept**. Two points are enough to draw the line.\n\nA quick way to do this is the **cover-up method**. Cover the $4y$ with a finger and solve $3x = 12$. Then cover the $3x$ and solve $4y = 12$.\n\nThe general form is $Ax + By = C$, where $A$, $B$ and $C$ are numbers. The same two steps work each time. If $A$ and $B$ are not 0, setting $y = 0$ leaves $Ax = C$, and setting $x = 0$ leaves $By = C$. The intercepts are:$$\\left(\\frac{C}{A},\\ 0\\right)\\text{ and }\\left(0,\\ \\frac{C}{B}\\right)$$\n\nNow go from slope-intercept form to standard form. Take $y = -\\frac{3}{4}x + 3$. Multiply every term by 4, then add $3x$ to both sides:$$4y = -3x + 12$$$$3x + 4y = 12$$\n\nOne line can be written in many ways. For example, $6x + 8y = 24$ is this same line. So that everyone writes the same equation, standard form follows three rules. $A$, $B$ and $C$ are integers, with no fractions. $A$ is positive. No whole number larger than 1 divides all three.",
     keyRule: {
       label: "Standard Form Conventions",
       latex: r`Ax + By = C \quad (A, B, C \in \mathbb{Z},\; A > 0,\; \gcd(A, B, C) = 1)`,
-      summary: "Keep integer coefficients with positive leading coefficient $A$, and find intercepts by setting the opposite variable to $0$."
+      summary: "$A$, $B$ and $C$ must be **integers** (whole numbers and their negatives, written $\\mathbb{Z}$). $A$, the **leading coefficient**, must be positive. The **greatest common divisor**, or gcd, of $A$, $B$ and $C$ is the largest whole number that divides all three. It must be 1. To find an intercept, set the other variable to 0."
     },
     steps: [
-      { title: "Clear fractions first", body: "Multiply every term on both sides by the denominator of the slope." },
-      { title: "Group variables on the left", body: "Add or subtract the $x$-term to move it onto the same side as $y$." },
-      { title: "Make A positive and reduced", body: "If $A < 0$, multiply every term by $-1$, then divide out any common integer factor." }
+      { title: "Clear the fractions first", body: "Multiply every term on both sides by the denominator of the slope. If the constant is a fraction too, use the least common denominator of both." },
+      { title: "Put $x$ and $y$ on the left", body: "Add or subtract the $x$-term so that it is on the same side as $y$. The constant stays on the right." },
+      { title: "Make $A$ positive, then reduce", body: "If $A$ is negative, multiply every term by $-1$. Then divide every term by any common factor." }
     ],
     microLabId: null,
     contrastCard: {
       type: "contrast-card",
       title: "Slope-Intercept vs. Standard Form",
-      left: { title: "Slope-Intercept", latex: r`y = -\frac{3}{4}x + 3`, summary: "Shows slope $-\\frac{3}{4}$ and $y$-intercept $(0, 3)$ immediately." },
-      right: { title: "Standard Form", latex: r`3x + 4y = 12`, summary: "Shows both intercepts $(4, 0)$ and $(0, 3)$ via cover-up with zero fractions." }
+      left: { title: "Slope-Intercept", latex: r`y = -\frac{3}{4}x + 3`, summary: "You can read the slope, $-\\frac{3}{4}$, and the $y$-intercept, $(0,\\ 3)$." },
+      right: { title: "Standard Form", latex: r`3x + 4y = 12`, summary: "You can find both intercepts, $(4,\\ 0)$ and $(0,\\ 3)$, by covering one term at a time." }
     },
     examples: [
       {
@@ -132,31 +135,33 @@ export const U1_LESSONS: Record<string, Lesson> = {
     ],
     traps: [
       {
-        title: "Forgetting to scale the constant term when clearing fractions",
-        text: "Multiplying by a denominator applies to EVERY term on both sides, including standalone constants.",
+        title: "Forgetting to multiply the constant when you clear a fraction",
+        text: "Both sides must be multiplied as a whole, so every term is multiplied. In $y = \\frac{2}{3}x - 4$, the $-4$ is also multiplied by 3, which gives $-12$.",
         wrongLatex: r`y = \frac{2}{3}x - 4 \Rightarrow 3y = 2x - 4`,
         rightLatex: r`y = \frac{2}{3}x - 4 \Rightarrow 3y = 2x - 12`
       }
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Unscaled Constant",
-      prompt: "Identify the error when rewriting $y = \\frac{3}{5}x + 2$ in standard form:",
+      title: "Spot the First Mistake",
+      prompt: "Rewrite the equation in standard form. Find the first line that contains a mistake.",
+      promptLatex: r`y = \frac{3}{5}x + 2`,
       lines: [
         { latex: r`5y = 3x + 2` },
+        { latex: r`-3x + 5y = 2` },
         { latex: r`3x - 5y = -2` }
       ],
       errorLineIndex: 0,
       reasons: [
-        { label: "The constant $+2$ must also be multiplied by $5$ to become $+10$.", correct: true },
-        { label: "Standard form allows fractions on $x$.", correct: false },
-        { label: "The $5y$ term should remain positive in the final line.", correct: false }
+        { label: "The $2$ was not multiplied by $5$. It should become $10$.", correct: true },
+        { label: "$\\frac{3}{5}x$ times $5$ should be $15x$, not $3x$. The $5$s do not cancel.", correct: false },
+        { label: "Only the $y$ should be multiplied by $5$. The $\\frac{3}{5}x$ should stay.", correct: false }
       ],
-      counterexample: "At $x = 0$, $y = 2$, so $3(0) - 5(2) = -10 \\neq -2$.",
-      fixedLatex: r`5y = 3x + 10 \Rightarrow 3x - 5y = -10`
+      counterexample: "The point $(0, 2)$ is on the original line, but $3(0) - 5(2) = -10$, not $-2$.",
+      fixedLatex: r`\begin{gathered}5y = 3x + 10 \\ 3x - 5y = -10\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U1.S2"]!,
     hasWordScaffold: false,
     refresherId: "REF.SLOPE_INT"
   },
@@ -219,23 +224,25 @@ export const U1_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Missing Negative Sign",
-      prompt: "Find the mistake when finding a line perpendicular to $y = 2x - 3$ through $(4, 5)$:",
+      title: "Spot the First Mistake",
+      prompt: "Write the line through $(4, 5)$ that is perpendicular to $y = 2x - 3$. Find the first line that contains a mistake.",
       lines: [
-        { latex: r`m_{\perp} = \frac{1}{2}` },
-        { latex: r`y - 5 = \frac{1}{2}(x - 4) \Rightarrow y = \frac{1}{2}x + 3` }
+        { text: "The slope of the given line is $2$." },
+        { text: "The perpendicular slope is $\\frac{1}{2}$." },
+        { latex: r`y - 5 = \frac{1}{2}(x - 4)` },
+        { latex: r`y = \frac{1}{2}x + 3` }
       ],
-      errorLineIndex: 0,
+      errorLineIndex: 1,
       reasons: [
-        { label: "Perpendicular slopes must be opposite reciprocals: $-\\frac{1}{2}$, not $+\\frac{1}{2}$.", correct: true },
-        { label: "The reciprocal of $2$ is $-2$.", correct: false },
-        { label: "Point-slope form should use $x + 4$.", correct: false }
+        { label: "The sign must change too, so the slope is $-\\frac{1}{2}$.", correct: true },
+        { label: "The slope should stay $2$, the same as the given line.", correct: false },
+        { label: "The slope should be $-2$. Only the sign changes.", correct: false }
       ],
-      counterexample: "Multiply the slopes: $2 \\cdot \\frac{1}{2} = +1 \\neq -1$, so they are not perpendicular.",
-      fixedLatex: r`m_{\perp} = -\frac{1}{2} \Rightarrow y = -\frac{1}{2}x + 7`
+      counterexample: "Perpendicular slopes multiply to $-1$, but $2 \\cdot \\frac{1}{2} = 1$.",
+      fixedLatex: r`\begin{gathered}y - 5 = -\frac{1}{2}(x - 4) \\ y = -\frac{1}{2}x + 7\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U1.S3"]!,
     hasWordScaffold: false,
     refresherId: "REF.SLOPE_INT"
   },
@@ -249,7 +256,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
     whyItMatters:
       "Equations become genuinely useful when you can translate a real-world pricing plan, budget constraint, or travel rate into math and interpret what each number means. Mastering the distinction between slope-intercept models and standard-form models eliminates guessing on word problems.",
     intuition:
-      "Linear word problems fall into two clean structural families. Whenever a story gives a one-time starting value plus a repeated rate per unit (words like 'per hour', 'each month', 'flat deposit'), use slope-intercept form $y = mx + b$ where $m$ is the per-unit rate and $b$ is the fixed start. Whenever a story combines two different items with unit prices adding up to a fixed budget or total (no dependent output variable), use standard form $Ax + By = C$. Always check units: multiplying $(\\text{dollars/hour}) \\times (\\text{hours})$ yields dollars!",
+      "Linear word problems fall into two clean structural families. Whenever a story gives a one-time starting value plus a repeated rate per unit (words like 'per hour', 'each month', 'flat deposit'), use slope-intercept form $y = mx + b$ where $m$ is the per-unit rate and $b$ is the fixed start. Whenever a story combines two different items with unit prices adding up to a fixed budget or total (no dependent output variable), use standard form $Ax + By = C$. Always check units: multiplying $(\\text{dollars/hour}) \\times (\\text{hours})$ yields dollars.",
     keyRule: {
       label: "Two Linear Modeling Templates",
       latex: r`\text{Start + Rate: } y = mx + b \qquad \text{Two-Item Budget: } Ax + By = C`,
@@ -298,23 +305,25 @@ export const U1_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Swapped Rate",
-      prompt: "A gym charges a \\$40 sign-up fee and \\$25 per month. Spot the error:",
+      title: "Spot the First Mistake",
+      prompt: "A gym charges a \\$40 sign-up fee and \\$25 per month. Find the total cost for 6 months. Find the first line that contains a mistake.",
       lines: [
+        { text: "Let $m$ be the number of months and $C$ the total cost in dollars." },
         { latex: r`C = 40m + 25` },
-        { latex: r`C(6) = 40(6) + 25 = 265` }
+        { latex: r`C = 40(6) + 25` },
+        { latex: r`C = 265` }
       ],
-      errorLineIndex: 0,
+      errorLineIndex: 1,
       reasons: [
-        { label: "The recurring monthly rate is \\$25, so it should be $C = 25m + 40$.", correct: true },
-        { label: "The sign-up fee should be subtracted.", correct: false },
-        { label: "Six months should multiply both 40 and 25.", correct: false }
+        { label: "The monthly rate and the one-time fee are in each other's places.", correct: true },
+        { label: "The sign-up fee should be subtracted from the monthly cost.", correct: false },
+        { label: "Both amounts should be multiplied by the number of months.", correct: false }
       ],
-      counterexample: "For 1 month, you pay \\$40 + \\$25 = \\$65, and for 2 months \\$40 + \\$50 = \\$90, not \\$105.",
-      fixedLatex: r`C = 25m + 40 \Rightarrow C(6) = 190`
+      counterexample: "Two months cost \\$40 + \\$25 + \\$25 = \\$90, but $40(2) + 25 = 105$.",
+      fixedLatex: r`\begin{gathered}C = 25m + 40 \\ C = 25(6) + 40 = 190\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U1.S4"]!,
     hasWordScaffold: true,
     refresherId: "REF.INT_FRAC"
   },
@@ -326,16 +335,16 @@ export const U1_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U1.S2"],
     whyItMatters:
-      "Science, finance, and geometry formulas rarely come pre-solved for the specific quantity you need. Rearranging a literal equation once in symbolic form lets you reuse the formula across dozens of measurements and unlocks factoring-based isolation tricks tested heavily in Algebra 2 and SAT Math.",
+      "Formulas in science, finance and geometry are often not solved for the quantity you need. Rearrange a literal equation once, using letters, and you can reuse it for every measurement. Isolating a variable by factoring also comes up often in Algebra 2 and SAT Math.",
     intuition:
-      "Solving a literal equation uses the exact same inverse-operation moves as solving $3x + 5 = 17$—you simply carry the other letters along instead of collapsing them into one number. Clear fractions first, move every term containing your target variable onto one side, and move everything else to the opposite side. If the target variable appears in TWO terms (like $ax + bx = c$), you cannot combine $a$ and $b$ directly, so factor the target variable out to write $x(a + b) = c$ and then divide by the entire parenthesized factor $(a + b)$.",
+      "You solve a **literal equation** with the same inverse operations you use for $3x + 5 = 17$. You carry the other letters along instead of combining them into one number.\n\nClear fractions first. Move every term containing your target variable to one side, and move everything else to the other side.\n\nIf the target variable appears in two terms, as in $ax + bx = c$, you cannot combine $a$ and $b$ into one number. Factor the target variable out to get $x(a + b) = c$. Then divide by the entire factor $(a + b)$.",
     keyRule: {
       label: "Factoring Out a Repeated Target Variable",
       latex: r`ax + bx = c \;\Rightarrow\; x(a + b) = c \;\Rightarrow\; x = \frac{c}{a + b}`,
       summary: "Isolate all terms with the target variable on one side; if it appears more than once, factor it out before dividing."
     },
     steps: [
-      { title: "Clear fractions or denominators", body: "Multiply both sides by any denominator to work on one clean horizontal line." },
+      { title: "Clear fractions or denominators", body: "Multiply both sides by any denominator, so that no fractions remain." },
       { title: "Collect target-variable terms", body: "Move every term containing the target variable to one side and all other terms to the opposite side." },
       { title: "Factor if repeated", body: "If the target variable appears in two or more terms, factor it out as a GCF." },
       { title: "Divide the entire other side", body: "Divide the whole opposite side (in parentheses or as one fraction) by the coefficient multiplying your target variable." }
@@ -377,19 +386,21 @@ export const U1_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Partial Division",
-      prompt: "Find the mistake when solving $Ax + By = C$ for $y$:",
+      title: "Spot the First Mistake",
+      prompt: "Solve for $y$. Find the first line that contains a mistake.",
+      promptLatex: r`Ax + By = C`,
       lines: [
+        { latex: r`Ax + By = C` },
         { latex: r`By = C - Ax` },
         { latex: r`y = \frac{C}{B} - Ax` }
       ],
-      errorLineIndex: 1,
+      errorLineIndex: 2,
       reasons: [
-        { label: "Dividing by $B$ must divide both $C$ and $-Ax$, giving $y = \\frac{C - Ax}{B}$.", correct: true },
-        { label: "You must add $Ax$ instead of subtracting it.", correct: false },
-        { label: "You should multiply both sides by $B$.", correct: false }
+        { label: "$Ax$ was not divided by $B$. Every term must be.", correct: true },
+        { label: "$Ax$ should be added to both sides, not subtracted.", correct: false },
+        { label: "Both sides should be multiplied by $B$, not divided.", correct: false }
       ],
-      counterexample: "Try $2x + 4y = 12$ at $x = 2$: $y = 2$, but $\\frac{12}{4} - 2(2) = -1 \\neq 2$.",
+      counterexample: "Try $2x + 4y = 12$ at $x = 2$. The equation gives $y = 2$, but Line 3 gives $\\frac{12}{4} - 2(2) = -1$.",
       fixedLatex: r`y = \frac{C - Ax}{B}`
     },
     widgets: [],
@@ -405,13 +416,13 @@ export const U1_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U1.S1"],
     whyItMatters:
-      "Absolute-value equations model tolerance limits in manufacturing, physics, and quality control—whenever a measurement can sit within a fixed distance above or below a target. Learning to isolate the bars before splitting prevents the classic one-branch and negative-RHS traps.",
+      "Absolute-value equations describe tolerance limits in manufacturing, physics and quality control, where a measurement can be a fixed distance above or below a target. If you isolate the bars before you split the equation, you avoid the two most common mistakes: writing only one branch and missing a negative right side.",
     intuition:
-      "Think of $|u| = k$ as a distance statement on a number line: the quantity $u$ sits exactly $k$ units away from zero. If $k > 0$, there are ALWAYS two spots at distance $k$ from zero: $+k$ to the right and $-k$ to the left. If $k = 0$, only zero itself is distance $0$ from zero (one solution). And if $k < 0$, stop immediately—distance is never negative, so there is NO solution. Always isolate the absolute-value bars completely before checking the sign of $k$ or splitting into branches!",
+      "Read $|u| = k$ as a distance on a number line: $u$ is exactly $k$ units from zero.\n\nIf $k > 0$, two numbers are at distance $k$ from zero: $k$ to the right and $-k$ to the left.\n\nIf $k = 0$, only zero is at distance 0 from zero, so there is one case, $u = 0$.\n\nIf $k < 0$, stop. Distance is never negative, so there is no solution.\n\nIsolate the absolute-value bars completely before you check the sign of $k$ or split into branches.",
     keyRule: {
       label: "Isolate First, Then Split",
       latex: r`|u| = k \;(k > 0) \;\iff\; u = k \text{ or } u = -k; \qquad |u| = k \;(k < 0) \;\Rightarrow\; \text{No solution}`,
-      summary: "Strip all outside operations from the absolute-value bars first, check whether the right side is positive, zero, or negative, then branch."
+      summary: "Undo everything outside the absolute-value bars first. Check whether the right side is positive, zero or negative. Then branch."
     },
     steps: [
       { title: "Isolate the absolute-value bars", body: "Undo outside addition/subtraction first, then divide by any outside multiplier." },
@@ -452,23 +463,26 @@ export const U1_LESSONS: Record<string, Lesson> = {
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the Single-Branch Miss",
-      prompt: "Find what is missing in this solution of $|x + 4| - 3 = 6$:",
+      title: "Spot the First Mistake",
+      prompt: "Solve the equation. Find the first line that contains a mistake.",
+      promptLatex: r`|x + 4| - 3 = 6`,
       lines: [
         { latex: r`|x + 4| = 9` },
-        { latex: r`x + 4 = 9 \Rightarrow x = 5 \text{ (only solution)}` }
+        { latex: r`x + 4 = 9` },
+        { latex: r`x = 5` },
+        { text: "The only solution is $x = 5$." }
       ],
       errorLineIndex: 1,
       reasons: [
-        { label: "The negative branch $x + 4 = -9$ (giving $x = -13$) was omitted.", correct: true },
-        { label: "Adding $3$ to $6$ gives $3$, not $9$.", correct: false },
-        { label: "Absolute-value equations always have No Solution.", correct: false }
+        { label: "$x + 4$ can also equal $-9$, so a second equation is missing.", correct: true },
+        { label: "$3$ should be subtracted from $6$, so the right side is $3$, not $9$.", correct: false },
+        { label: "The $4$ should be subtracted from $9$ before the bars are removed.", correct: false }
       ],
-      counterexample: "Check $x = -13$: $|-13 + 4| - 3 = |-9| - 3 = 9 - 3 = 6$ works!",
-      fixedLatex: r`x + 4 = 9 \text{ or } x + 4 = -9 \Rightarrow x = 5,\; -13`
+      counterexample: "Check $x = -13$: $|-13 + 4| - 3 = 9 - 3 = 6$. It works, but the work never finds it.",
+      fixedLatex: r`\begin{gathered}x + 4 = 9 \text{ or } x + 4 = -9 \\ x = 5 \text{ or } x = -13\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U1.S6"]!,
     hasWordScaffold: false,
     refresherId: "REF.INT_FRAC"
   },
@@ -480,9 +494,9 @@ export const U1_LESSONS: Record<string, Lesson> = {
     estimatedMinutes: 12,
     prereqs: ["U1.S6"],
     whyItMatters:
-      "Real-world safety bands and acceptable tolerances are ranges, not single numbers. Distinguishing bounded AND intervals from two-tailed OR intervals builds the exact visual foundation needed for domain, range, and piecewise functions in Unit 3.",
+      "Safety limits and acceptable tolerances are ranges, not single numbers. In this lesson you will tell a bounded interval (AND) from two separate rays (OR). You will need both pictures for domain, range and piecewise functions in Unit 3.",
     intuition:
-      "Read absolute-value inequalities using the word 'distance.' Saying $|x - c| < r$ means the distance from $x$ to $c$ is LESS than $r$—so $x$ is trapped BETWEEN $c - r$ and $c + r$ (a single bounded AND segment: $-r < x - c < r$). Saying $|x - c| > r$ means the distance from $x$ to $c$ is GREATER than $r$—so $x$ sits OUTSIDE in two opposite rays (an OR union: $x - c < -r$ or $x - c > r$). Remember: multiplying or dividing by a negative number flips EVERY inequality sign.",
+      "Read an absolute-value inequality with the word \"distance.\"\n\n$|x - c| < r$ says that the distance from $x$ to $c$ is less than $r$. So $x$ is between $c - r$ and $c + r$. This is one bounded segment, an AND statement: $-r < x - c < r$.\n\n$|x - c| > r$ says that the distance from $x$ to $c$ is greater than $r$. So $x$ is outside, on one of two opposite rays. This is an OR statement: $x - c < -r$ or $x - c > r$.\n\nMultiplying or dividing by a negative number flips every inequality sign.",
     keyRule: {
       label: "Less-ThAND vs. GreatOR",
       latex: r`|u| < k \iff -k < u < k \qquad |u| > k \iff u < -k \text{ or } u > k \quad (k > 0)`,
@@ -490,7 +504,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
     },
     steps: [
       { title: "Isolate the absolute-value bars", body: "Undo outside additions/multiplications first, flipping the inequality sign if dividing by a negative." },
-      { title: "Choose AND vs. OR", body: "Use a single bounded chain $-k < u < k$ for $<, \\le$, or two separate OR rays for $>, \\ge$." },
+      { title: "Choose AND or OR", body: "Use a single bounded chain $-k < u < k$ for $<, \\le$, or two separate OR rays for $>, \\ge$." },
       { title: "Solve all parts for x", body: "Apply inverse operations to all three parts (AND) or both branches (OR), watching negative sign flips." },
       { title: "Match endpoints on the number line", body: "Use open circles for $<, >$ and solid dots for $\\le, \\ge$." }
     ],
@@ -523,31 +537,33 @@ export const U1_LESSONS: Record<string, Lesson> = {
     ],
     traps: [
       {
-        title: "Writing a GreatOR inequality as an impossible AND chain",
-        text: "Never write $-5 > x > 5$ as one single interval — no number is simultaneously smaller than $-5$ and larger than $5$. Use 'or'!",
+        title: "Writing an OR inequality as an impossible AND chain",
+        text: "Never write $-5 > x > 5$ as one interval. No number is both smaller than $-5$ and larger than $5$. Use \"or.\"",
         wrongLatex: r`5 < x < -5`,
         rightLatex: r`x < -5 \text{ or } x > 5`
       }
     ],
     errorDebugger: {
       type: "error-debugger",
-      title: "Spot the AND/OR Mix-Up",
-      prompt: "Find the mistake in solving $|x - 2| > 3$:",
+      title: "Spot the First Mistake",
+      prompt: "Solve the inequality. Find the first line that contains a mistake.",
+      promptLatex: r`|x - 2| > 3`,
       lines: [
         { latex: r`-3 < x - 2 < 3` },
+        { latex: r`-3 + 2 < x < 3 + 2` },
         { latex: r`-1 < x < 5` }
       ],
       errorLineIndex: 0,
       reasons: [
-        { label: "$|x - 2| > 3$ means distance is GREATER than 3, which is an OR inequality ($x < -1$ or $x > 5$).", correct: true },
-        { label: "You must subtract $2$ instead of adding $2$.", correct: false },
-        { label: "The inequality symbols should be $\\le$.", correct: false }
+        { label: "More than $3$ units away means two outside pieces, not one piece in between.", correct: true },
+        { label: "$x - 2 > 3$ is the only case, because a distance can never be negative.", correct: false },
+        { label: "The symbols should be $\\le$, because a distance of exactly $3$ is allowed here.", correct: false }
       ],
-      counterexample: "Test $x = 2$ (inside $(-1, 5)$): $|2 - 2| = 0$, which is NOT greater than $3$.",
-      fixedLatex: r`x - 2 < -3 \text{ or } x - 2 > 3 \Rightarrow x < -1 \text{ or } x > 5`
+      counterexample: "$x = 2$ is in $-1 < x < 5$, but $|2 - 2| = 0$, which is not greater than $3$.",
+      fixedLatex: r`\begin{gathered}x - 2 < -3 \text{ or } x - 2 > 3 \\ x < -1 \text{ or } x > 5\end{gathered}`
     },
     widgets: [],
-    visual: null,
+    visual: PICTURES["U1.S7"]!,
     hasWordScaffold: false,
     refresherId: "REF.INT_FRAC"
   }

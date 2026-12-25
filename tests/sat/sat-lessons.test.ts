@@ -124,8 +124,8 @@ describe("SAT lessons", () => {
     }
   });
 
-  it("every lesson has an inline practice check on its own skill", async () => {
-    for (const [id, l] of Object.entries(await loadAll())) expect(l.widgets.some((w) => w.type === "inline-check" && w.skillId === id), id).toBe(true);
+  it("no lesson embeds a Quick Check, because LessonView adds the only one", async () => {
+    for (const [id, l] of Object.entries(await loadAll())) expect(l.widgets.some((w) => w.type === "inline-check"), id).toBe(false);
   });
 
   it("every LaTeX fragment parses in KaTeX (HTML output only, no MathML) and no prose has a doubled backslash command", async () => {

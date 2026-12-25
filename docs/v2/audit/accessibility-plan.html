@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Accessibility: plan for approval</title>
+<style>
+:root{color-scheme:light}
+body{font:17px/1.55 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#263344;background:#F6F5F1;margin:0;padding:1.5rem 1rem 3rem}
+main{max-width:760px;margin:auto}
+h1{font-size:1.6rem;line-height:1.25;margin:0 0 .5rem}h2{font-size:1.25rem;margin:2.2rem 0 .5rem}h3{font-size:1.05rem;margin:0 0 .6rem}
+section.s{background:#fff;border:1px solid #DCE0E1;border-radius:12px;padding:1rem 1.1rem;margin:1rem 0}
+.q{font-family:Georgia,serif;font-size:1.15rem;margin:.2rem 0 .8rem}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:1rem}@media(max-width:600px){.two{grid-template-columns:1fr}}
+.lab{font-size:.85rem;font-weight:700;color:#546172;margin:0 0 .3rem}
+.now{background:#FAE6E8;border-radius:8px;padding:.7rem .8rem}.new{background:#E4F4EB;border-radius:8px;padding:.7rem .8rem}
+p{margin:.4rem 0}li{margin:.35rem 0}
+button{font:inherit;cursor:pointer;border-radius:8px}
+.play{min-height:44px;padding:.3rem .9rem;border:1.5px solid #316C78;background:#fff;color:#316C78;font-weight:700;margin-top:.6rem}
+button:focus-visible{outline:3px solid #316C78;outline-offset:2px}
+.b{background:#EDF3F1;border:1px solid #DCE0E1;color:#263344;font-weight:600;font-size:.82rem;padding:0 .65rem}
+.b.o{height:33px}.b.n{height:44px;font-size:.9rem}
+.p{background:#fff;border:1px solid #DCE0E1;color:#263344;padding:0;margin-right:4px;font-weight:700}.p.o{width:36px;height:34px}.p.n{width:44px;height:44px}
+.c{border:1px solid #DCE0E1;border-radius:8px;background:#fff;padding:.55rem .8rem;margin:.4rem 0;display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.c.g{border-color:#316C78;box-shadow:inset 4px 0 0 #316C78}.c.r{border-color:#A33140;box-shadow:inset 4px 0 0 #A33140}
+.c b{font-size:.9rem}.g b{color:#316C78}.r b{color:#A33140}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;border-bottom:1px solid #DCE0E1;padding:.45rem .5rem .45rem 0;vertical-align:top}
+kbd{font:600 .9rem ui-monospace,Menlo,monospace;border:1px solid #B9C1C7;border-radius:5px;padding:.05rem .4rem;background:#fff;white-space:nowrap}
+svg{width:100%;max-width:260px;display:block}
+</style>
+</head>
+<body>
+<main>
+<h1>Accessibility: plan for approval</h1>
+<p>This is item 33, the last numbered item in the fix plan. Nothing in the app has changed. The goal is that a student who can't see the screen, can't use a mouse or can't tell colors apart can do the same math as everyone else.</p>
+
+<h2>What I found</h2>
+<ul>
+<li><b>Math is silent.</b> A screen reader is software that reads the page aloud to a blind student. It skips every formula in all four courses, including the answer choices.</li>
+<li><b>Some Algebra 1 graphs have no useful description.</b> SAT and ACT graphs already have good ones.</li>
+<li><b>Keyboard users lose their place.</b> After starting a test or checking an answer, they are sent back to the top of the page. Arrow keys don't move between answer choices.</li>
+<li><b>Many buttons are small on a phone.</b> Hint, Next and test question numbers are about 33 pixels tall. The usual finger-sized target is 44.</li>
+<li><b>Right and wrong choices are marked only by color.</b></li>
+<li><b>Already good:</b> text stands out clearly from its background on the student screens I checked, every button I checked has a name, and labs work without dragging.</li>
+</ul>
+
+<h2>Samples</h2>
+
+<section class="s">
+<h3>1. Math read aloud</h3>
+<p class="q">Solve: x² + 5x + 6 = 0</p>
+<div class="two">
+<div class="now"><p class="lab">What a student hears now</p><p>“Solve.”</p></div>
+<div class="new"><p class="lab">What they would hear</p><p>“Solve. x squared plus 5 x plus 6 equals 0.”</p></div>
+</div>
+<button class="play" type="button" data-say="Solve. x squared plus 5 x plus 6 equals 0.">▶ Play the new version</button>
+<p>The math would look exactly the same on screen and on paper. Each screen reader words math a little differently, and some can also send it to a braille display.</p>
+</section>
+
+<section class="s">
+<h3>2. A graph described (Algebra 1, skill 2.1)</h3>
+<p class="q">Find the solution (x, y) to the linear system shown on the graph: y = x + 2 and 2x + y = −10</p>
+<svg viewBox="-7.5 -7.5 15 15" role="img" aria-label="Two solid lines on a coordinate plane. Line 1 rises through (−2, 0) and (0, 2). Line 2 falls through (−5, 0) and (−3, −4).">
+<g stroke="#DCE0E1" stroke-width=".04"><path d="M-7-7V7M-6-7V7M-5-7V7M-4-7V7M-3-7V7M-2-7V7M-1-7V7M1-7V7M2-7V7M3-7V7M4-7V7M5-7V7M6-7V7M7-7V7M-7-7H7M-7-6H7M-7-5H7M-7-4H7M-7-3H7M-7-2H7M-7-1H7M-7 1H7M-7 2H7M-7 3H7M-7 4H7M-7 5H7M-7 6H7M-7 7H7"/></g>
+<path d="M-7 0H7M0-7V7" stroke="#263344" stroke-width=".08"/>
+<path d="M-7 5L5-7" stroke="#316C78" stroke-width=".16"/><path d="M-7-4L-1.5 7" stroke="#455365" stroke-width=".16"/>
+</svg>
+<div class="two">
+<div class="now"><p class="lab">Description now</p><p>“Coordinate plane, x from −7 to 7, y from −7 to 7; 2 graphed curves.”</p></div>
+<div class="new"><p class="lab">New description</p><p>“Coordinate plane, x from −7 to 7, y from −7 to 7. Two solid lines. Line 1 rises through (−2, 0) and (0, 2). Line 2 falls through (−5, 0) and (−3, −4).”</p></div>
+</div>
+<p>It says what a sighted student can see, but not the crossing point, because that is the answer.</p>
+</section>
+
+<section class="s">
+<h3>3. Right and wrong without color</h3>
+<div class="two">
+<div><p class="lab">Now</p><div class="c g"><span>A &nbsp; 51</span></div><div class="c r"><span>C &nbsp; 66</span></div></div>
+<div><p class="lab">New</p><div class="c g"><span>A &nbsp; 51</span><b>✓ Correct answer</b></div><div class="c r"><span>C &nbsp; 66</span><b>✗ Your answer</b></div></div>
+</div>
+</section>
+
+<section class="s">
+<h3>4. Bigger buttons on phones</h3>
+<div class="two">
+<div><p class="lab">Now (33 to 34 pixels tall)</p><p><button type="button" class="b o">Hint</button> <button type="button" class="b o">Pin for Check-In</button></p><p><button type="button" class="p o">1</button><button type="button" class="p o">2</button><button type="button" class="p o">3</button><button type="button" class="p o">4</button></p></div>
+<div><p class="lab">New (44 pixels tall)</p><p><button type="button" class="b n">Hint</button> <button type="button" class="b n">Pin for Check-In</button></p><p><button type="button" class="p n">1</button><button type="button" class="p n">2</button><button type="button" class="p n">3</button><button type="button" class="p n">4</button></p></div>
+</div>
+<p>Screens get slightly longer on phones. Computer screens stay the same.</p>
+</section>
+
+<section class="s">
+<h3>5. Keyboard shortcuts</h3>
+<table>
+<tr><th>Key</th><th>What it does</th><th>Where</th></tr>
+<tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>Move between answer choices</td><td>Everywhere</td></tr>
+<tr><td><kbd>A</kbd> to <kbd>D</kbd></td><td>Pick that choice</td><td>Practice and drills</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>Check the answer, then go to the next problem</td><td>Practice and drills</td></tr>
+<tr><td><kbd>H</kbd></td><td>Show a hint</td><td>Practice</td></tr>
+<tr><td><kbd>?</kbd></td><td>List the shortcuts</td><td>Practice and drills</td></tr>
+</table>
+<p>Letter keys do nothing while a student is typing an answer. Students can turn them off, because some screen readers use the same keys. Tests get only the arrow keys, so students don't practice shortcuts the real test may not have.</p>
+</section>
+
+<h2>The work, in order</h2>
+<ol>
+<li><b>Reading aloud:</b> make all math readable, and describe the Algebra 1 graphs, dot plots and scatter plots. Check the Prealgebra pictures too.</li>
+<li><b>Keyboard:</b> keep the student's place after Start, Check, Next and Submit. Add the shortcuts, a “Skip to main content” link, and a title and heading for each page.</li>
+<li><b>Sight and touch:</b> bigger phone buttons, and words beside the right and wrong colors.</li>
+<li><b>Tutor pages:</b> check them for the same problems. I haven't looked at them yet.</li>
+</ol>
+<p>I would save each part separately and run all the tests after each one.</p>
+
+<h2>What stays the same</h2>
+<ul>
+<li>No question, answer, number or math term changes.</li>
+<li>No description gives away an answer or a step the student has to work out.</li>
+<li>Printed pages look the same.</li>
+<li>The Desmos calculator isn't part of this. It is Desmos's own tool.</li>
+</ul>
+
+<h2>What I can't check alone</h2>
+<p>I can confirm that the math is there for a screen reader, but not how it sounds. Before this goes live, someone should listen to one lesson and one practice question using VoiceOver, the reader built into iPhones.</p>
+</main>
+<script>
+document.querySelectorAll("[data-say]").forEach(function(b){b.onclick=function(){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(b.dataset.say))}});
+</script>
+</body>
+</html>

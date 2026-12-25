@@ -127,6 +127,7 @@ describe("SAT visuals inside the platform renderer", () => {
       { type: "sat-angle-tri", data: { kind: "parallel", labels: { a: "x°" } } },
       { type: "sat-circle-geo", data: { kind: "sector", angle: 60 } },
       { type: "sat-solid-3d", data: { solid: "cone", labels: { h: "h", r: "r", l: "ℓ" } } },
+      { type: "sat-graph", data: { region: [{ m: 1, b: 0, side: "above" }], curves: [{ kind: "line", m: 1, b: 0 }], points: [[1, 1]] } },
       { type: "sat-ref-card", data: {} },
       { type: "sat-desmos-sim", data: { lines: [{ text: "y=x" }], curves: [{ kind: "line", m: 1, b: 0 }] } },
       { type: "sat-stats-plot", data: { kind: "box", values: [1, 2, 3, 4, 9] } }
@@ -168,7 +169,8 @@ describe("SAT lessons in the Study Desk lesson view", () => {
       expect(text, id).toContain("Error Debugger");
       expect(container.querySelectorAll('[data-widget="worked-example"]').length, id).toBeGreaterThanOrEqual(2);
       expect(container.querySelector(".katex-error"), id).toBeNull();
-      expect(container.querySelector("math"), id).toBeNull();
+      // The only MathML is the hidden copy that screen readers use.
+      expect([...container.querySelectorAll("math")].filter((m) => !m.closest(".katex-mathml")), id).toEqual([]);
       unmount();
     }
   }, 60000);

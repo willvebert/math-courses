@@ -131,15 +131,47 @@ describe("Study Desk", () => {
     expect(runner.dataset.mode).toBe("skill");
     const ans = Number(answerOf(runner, "study"));
     type(runner, `${ans * 2}/2`);
-    expect(within(runner).getByRole("status").getAttribute("data-status")).toBe("needs_format");
+    expect(runner.querySelector(".item-live > [data-status]")?.getAttribute("data-status")).toBe("needs_format");
     expect(sync.state().skills["M1.S1"]?.reps ?? 0).toBe(0);
     type(runner, String(ans + 1));
-    expect(within(runner).getByRole("status").getAttribute("data-status")).toBe("incorrect");
+    expect(runner.querySelector(".item-live > [data-status]")?.getAttribute("data-status")).toBe("incorrect");
     expect(sync.state().skills["M1.S1"]).toMatchObject({ reps: 1, correct: 0 });
     type(runner, String(ans));
-    expect(within(runner).getByRole("status").getAttribute("data-status")).toBe("correct");
+    expect(runner.querySelector(".item-live > [data-status]")?.getAttribute("data-status")).toBe("correct");
     expect(sync.state().skills["M1.S1"]).toMatchObject({ reps: 1, correct: 0 });
     expect(sync.state().dailyLog[Object.keys(sync.state().dailyLog)[0]!]).toMatchObject({ reps: 1, correct: 0 });
+  });
+
+  it("counts steps 2 and 4 of the word-problem breakdown like Hint 2, only when opened before the first answer", async () => {
+    const open = (step: number) => {
+      const d = document.querySelectorAll<HTMLDetailsElement>(".word-breakdown .ws-step")[step - 1]!;
+      d.open = true;
+      fireEvent(d, new Event("toggle"));
+    };
+    const streak = () => sync.state().skills["M3.S2"]?.recent?.length ?? 0;
+    const next = async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Next Problem →" }));
+      await waitFor(() => expect(screen.queryByRole("button", { name: "Next Problem →" })).toBeNull());
+    };
+    for (const [step, counts] of [[1, true], [3, true], [5, true], [2, false], [4, false]] as const) {
+      history.replaceState(null, "", "/c/fixture-algebra/study?tab=practice&skill=M3.S2");
+      const { study } = await setup({ attempts: [passedU1, { ...passedU1, id: "att_U2", assessmentId: "U2" }] });
+      study();
+      const runner = await screen.findByTestId("practice-runner");
+      expect(document.querySelectorAll(".ws-step-note")).toHaveLength(2);
+      open(step);
+      expect(document.querySelector(".ws-clue-list")!.textContent).not.toMatch(/[\\]\$/);
+      type(runner, answerOf(runner, "study"));
+      expect(sync.state().skills["M3.S2"]!.reps, `step ${step}`).toBe(1);
+      expect(streak(), `step ${step}`).toBe(counts ? 1 : 0);
+      // The first answer is in, so the warning goes away and opening a step costs nothing.
+      expect(document.querySelectorAll(".ws-step-note")).toHaveLength(0);
+      open(4);
+      await next();
+      type(runner, answerOf(runner, "study"));
+      expect(streak(), `after step ${step}`).toBe(counts ? 2 : 1);
+      cleanup();
+    }
   });
 
   it("runs a blind warm-up that reveals the source skill after answering, then completes", async () => {
@@ -203,6 +235,93 @@ describe("Study Desk", () => {
   });
 });
 
+describe("Back button", () => {
+  const activeTab = () => screen.getByRole("tab", { selected: true }).textContent;
+  const back = async (tab: string) => {
+    history.back();
+    await waitFor(() => expect(activeTab()).toBe(tab));
+  };
+
+  it("steps back through the screens and skills inside the course", async () => {
+    const { study } = await setup();
+    study();
+    fireEvent.click(await screen.findByRole("button", { name: "Open Lesson" }));
+    expect(location.search).toBe("?tab=lesson&skill=M1.S1");
+    fireEvent.click(screen.getByRole("tab", { name: "Practice" }));
+    fireEvent.click(screen.getByRole("button", { name: /M1\.S2 Two-Step Equations/ }));
+    await waitFor(() => expect(screen.getByTestId("skill-badge").textContent).toContain("M1.S2"));
+    await back("Practice");
+    await waitFor(() => expect(screen.getByTestId("skill-badge").textContent).toContain("M1.S1"));
+    expect(sync.meta().activeSkill).toBe("M1.S1");
+    await back("Lesson");
+    await back("Today's Session");
+    expect(location.pathname + location.search).toBe("/c/fixture-algebra/study");
+    history.forward();
+    await waitFor(() => expect(activeTab()).toBe("Lesson"));
+  });
+
+  it("does not stack a screen that is already showing", async () => {
+    const { study } = await setup();
+    study();
+    fireEvent.click(await screen.findByRole("tab", { name: "Lesson" }));
+    const n = history.length;
+    fireEvent.click(screen.getByRole("tab", { name: "Lesson" }));
+    expect(history.length).toBe(n);
+  });
+
+  it("reopens the same tab and skill after a refresh", async () => {
+    history.replaceState(null, "", "/c/fixture-algebra/study?tab=practice&skill=M1.S2");
+    const { study } = await setup();
+    study();
+    expect((await screen.findByTestId("skill-badge")).textContent).toContain("M1.S2");
+  });
+
+  it("never replays a warm-up whose answers already counted", async () => {
+    const { study } = await setup({ state: { ...emptySyncStateV2(), skills: { "M1.S1": practiced(clock), "M1.S2": practiced(clock) } } });
+    study();
+    const start = await screen.findByRole("button", { name: "Start Warm-Up" });
+    await waitFor(() => expect((start as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(start);
+    expect((await screen.findByTestId("practice-runner")).dataset.mode).toBe("warmup");
+    await back("Today's Session");
+    history.forward();
+    await new Promise((r) => setTimeout(r, 100));
+    expect(location.search).toBe("");
+    expect(screen.queryByTestId("practice-runner")).toBeNull();
+    expect(activeTab()).toBe("Today's Session");
+  });
+});
+
+describe("Skill progress", () => {
+  it("counts up to Proficient Today, says the skill is done and leads to the next one", async () => {
+    const { study } = await setup();
+    study("practice");
+    for (let i = 0; i < 5; i++) {
+      const runner = await screen.findByTestId("practice-runner");
+      expect(screen.getByTestId("skill-progress").textContent).toContain(i === 0 ? "Get 5 correct in a row" : `${i} correct in a row. ${5 - i} more`);
+      type(runner, answerOf(runner, "study"));
+      if (i < 4) fireEvent.click(within(runner).getByRole("button", { name: "Next Problem →" }));
+    }
+    const card = await screen.findByTestId("skill-done");
+    expect(card.textContent).toContain("M1.S1 is done for today!");
+    expect(card.textContent).toContain("Verified Mastered");
+    fireEvent.click(within(card).getByRole("button", { name: "Keep Practicing" }));
+    await waitFor(() => expect(screen.queryByTestId("skill-done")).toBeNull());
+    expect(screen.getByTestId("skill-progress").dataset.stage).toBe("2");
+    const next = screen.getByTestId("next-step");
+    expect(next.textContent).toContain("M1.S2");
+    fireEvent.click(next);
+    expect(location.search).toBe("?tab=lesson&skill=M1.S2");
+    expect(sync.meta().activeSkill).toBe("M1.S2");
+  });
+
+  it("shows the same line on Today's Session", async () => {
+    const { study } = await setup();
+    study();
+    expect((await screen.findByTestId("skill-progress")).textContent).toContain("Get 5 correct in a row");
+  });
+});
+
 describe("Mobile Drill", () => {
   it("the real drill route mounts no calculator or reference drawer; the study route does", async () => {
     server = new FakeServer();
@@ -241,6 +360,11 @@ describe("Mobile Drill", () => {
     item = screen.getByTestId("drill-item");
     type(item, String(Number(answerOf(item, "drill")) + 1));
     expect(within(item).getByRole("button", { name: "Next Problem →" })).toBeTruthy();
+    expect(within(item).queryByTestId("full-solution")).toBeNull();
+    const before = JSON.stringify(sync.state().skills);
+    fireEvent.click(within(item).getByRole("button", { name: "Show Worked Steps" }));
+    expect(within(item).getByTestId("full-solution")).toBeTruthy();
+    expect(JSON.stringify(sync.state().skills)).toBe(before);
     expect(sync.state().skills).toSatisfy((s: SyncStateV2["skills"]) => Object.values(s).reduce((n, p) => n + p.reps, 0) === 2);
     expect(app.dataset.mode).toBe("practice");
   });
@@ -254,11 +378,19 @@ describe("Mobile Drill", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cumulative Spiral" }));
     const item = await screen.findByTestId("drill-item");
     type(item, answerOf(item, "drill"));
+    const first = item.querySelector<HTMLElement>(".item")!.dataset.seed;
+    await waitFor(() => expect(screen.getByTestId("drill-item").querySelector<HTMLElement>(".item")!.dataset.seed).not.toBe(first));
+    const miss = screen.getByTestId("drill-item");
+    type(miss, String(Number(answerOf(miss, "drill")) + 1));
+    expect(within(miss).queryByRole("button", { name: "Show Worked Steps" })).toBeNull();
     clock += 61_000;
     const summary = await screen.findByTestId("sprint-summary", {}, { timeout: 2000 });
-    expect(summary.textContent).toContain("Score: 1 / 1 correct");
+    expect(summary.textContent).toContain("60s Sprint Complete!");
+    expect(summary.textContent).toContain("Score: 1 / 2 correct");
+    expect(within(summary).getAllByTestId("sprint-miss")).toHaveLength(1);
+    expect(within(summary).getByTestId("full-solution")).toBeTruthy();
     expect(Object.values(sync.state().dailyLog)[0]?.sprints).toBe(1);
     const ev = sync.pendingEvents().find((e) => e.eventType === "Drill");
-    expect(ev).toMatchObject({ device: "Phone", subSkill: "CUMULATIVE-SPIRAL", reps: 1 });
+    expect(ev).toMatchObject({ device: "Phone", subSkill: "CUMULATIVE-SPIRAL", reps: 2 });
   });
 });

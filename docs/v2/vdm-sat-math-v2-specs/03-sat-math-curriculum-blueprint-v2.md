@@ -162,6 +162,8 @@
 
 ## 2. Authoritative `WATCHOUT_LABELS` Dictionary (64 Synced Tags)
 
+> **Updated 2026-12-25:** 42 more tags were added so that every wrong choice names its mistake, which makes 106. The full list is `courses/sat-math/watchouts.ts`. The 64 below keep their names.
+
 Every `misconceptionTag` returned by `engine.ts` and every `units[u].defaultWatchOuts` entry MUST match one of these 64 canonical keys in `courses/sat-math/watchouts.ts`:
 
 1. `sat_spr_no_mixed_number`: "Never type a mixed number like $1\ 1/2$ in a Bluebook SPR box — enter it as an improper fraction ($3/2$) or decimal ($1.5$)."
@@ -211,7 +213,7 @@ Every `misconceptionTag` returned by `engine.ts` and every `units[u].defaultWatc
 45. `margin_of_error_bounds`: "A plausible population value lies inside $\text{estimate} \pm \text{margin of error}$; larger samples shrink the margin of error."
 46. `scale_area_forgot_square`: "If similar lengths scale by $k$, perimeters scale by $k$, areas scale by $k^2$, and volumes scale by $k^3$."
 47. `trig_opp_adj_swap`: "Check which acute angle is referenced before labeling Opposite and Adjacent; $\sin x^\circ = \cos(90^\circ - x^\circ)$."
-48. `desmos_deg_rad_mismatch`: "Bluebook Desmos resets to **Degrees** on every reload — click the wrench menu to switch to **Radians** for radian trig problems."
+48. `desmos_deg_rad_mismatch`: "Bluebook Desmos can open in **Degrees** or **Radians** — click the wrench menu to switch to **Radians** for radian trig problems."
 49. `circle_radius_not_squared`: "In $(x - h)^2 + (y - k)^2 = r^2$, the right side is $r^2$, so take the square root to get the radius $r$ (and double for diameter)."
 50. `circle_center_sign_flip`: "In $(x - h)^2 + (y - k)^2 = r^2$, flip the signs inside the parentheses to read the center $(h, k)$."
 51. `inscribed_vs_central_half`: "An inscribed angle measures *half* its intercepted arc, while a central angle equals its intercepted arc."
@@ -222,7 +224,7 @@ Every `misconceptionTag` returned by `engine.ts` and every `units[u].defaultWatc
 56. `divided_by_variable_lost_root`: "Never divide both sides of an equation by an expression containing $x$ — move terms to one side and factor so you don't lose a root."
 57. `structure_sub_expanded_slow`: "Look for a repeated chunk like $(2x-5)$ or $(x+3)$ before expanding — substitute $u$ to solve in half the time."
 58. `non_consecutive_table_step`: "Check $\Delta x$ between rows in a table — when $x$ jumps by 3 instead of 1, divide $\Delta y$ by $\Delta x$ (linear) or take the $\Delta x$-th root (exponential)."
-59. `combined_dataset_median_bound`: "When combining two data sets, track total counts and position indices — you cannot simply average the two medians."
+59. `combined_dataset_median_bound`: "When combining two data sets, track total counts and position indices — you cannot simply average the two means or medians."
 60. `histogram_bin_median_trap`: "In a binned histogram, locate the bar containing the middle item's rank, remembering the exact median can be anywhere inside that bin's interval."
 61. `pyramid_height_vs_slant`: "Pyramid volume uses perpendicular height $h$, while triangular face surface area requires the slant height $\ell = \sqrt{h^2 + (s/2)^2}$."
 62. `desmos_time_sink_m1`: "If you don't know what to type and what to read in 2 seconds, stop — on Module 1, direct algebra or Vieta often beats graphing by 45+ seconds."
@@ -250,7 +252,7 @@ Every `misconceptionTag` returned by `engine.ts` and every `units[u].defaultWatc
 
 | ID | Type | Title | Forms (Open) | Base Items (MCQ / SPR) | Time | Adaptive / Gating & Skill Distribution |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `DIAG` | `diagnostic` | Placement Diagnostic (2-stage adaptive) | A (A) | 24 (18 / 6) | 36m | Stage 1: 12 items (4 ALG, 4 ADV, 2 PSDA, 2 GEO; Levels 1–4). Stage 2: 12 items routed by Stage 1 (>= 7/12 -> Harder, Bands 4–7; else Easier, Bands 1–4) with the same 4/4/2/2 mix. Seeds plan priority and *provisional* FSRS state; **never unlocks a unit** (suggests Test-Out for clusters with >= 3 items at >= 80%); generates the Test-Date Study Plan (`01` §8) |
+| `DIAG` | `diagnostic` | Placement Diagnostic (2-stage adaptive) | A (A) | 28 | 42m (18 + 24) | Stage 1: 12 items (4 ALG, 4 ADV, 2 PSDA, 2 GEO; Levels 1–4). Stage 2: 16 items (4 ALG, 4 ADV, 4 PSDA, 4 GEO) routed by Stage 1 (>= 7/12 -> Harder, Bands 4–7; else Easier, Bands 1–4). In the Harder half the four GEO items come from four skills and the four PSDA items are four different types. Seeds plan priority and *provisional* FSRS state. **Opens units by area (2026-12-24), only for students served the Harder half, counting both stages:** ALG 7/8 opens `U2`; ADV 7/8 opens `U4` and `U5`; PSDA 5/6 opens `U7`; GEO 5/6 opens `U9`. Opened units still have to be passed. Generates the Test-Date Study Plan (`01` §8) |
 | `U0` | `unit` | Unit 0 Check: Playbook, Desmos & Word Problems | A, B, C (A) | 10 (8 / 2) | 15m | `U0.S1–S5` (2 each; `U0.S2` SPR) |
 | `U1` | `unit` | Unit 1 Check: Linear Core | A, B, C (A) | 15 (11 / 4) | 22m | `U1.S1`(3), `S2`(3), `S3`(2), `S4`(3), `S5`(2), `S6`(2) — gates `U2` |
 | `U2` | `unit` | Unit 2 Check: Systems & Constants *(+3 Spiral)* | A, B, C (A) | 15 (11 / 4) | 22m | `U2.S1`(3), `S2`(3), `S3`(4), `S4`(3), `S5`(2) |

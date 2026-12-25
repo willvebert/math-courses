@@ -224,7 +224,19 @@ export default defineConfig({
       output: {
         entryFileNames: (chunk) => (chunk.name === "sw" ? "sw.js" : "assets/[name]-[hash].js"),
         chunkFileNames: "assets/[name]-[hash].js",
-        assetFileNames: "assets/[name]-[hash][extname]"
+        assetFileNames: "assets/[name]-[hash][extname]",
+        // The ACT and SAT question generators each get their own file, so the course chunks stay inside the single-chunk budget.
+        // Each course imports its file statically, so it is loaded and cached with the course.
+        codeSplitting: {
+          includeDependenciesRecursively: false,
+          // The shared ACT helpers sit with the late questions so the two files never import each other, which would break loading.
+          groups: [
+            { name: "act-math-questions-late", test: /[\\/]courses[\\/]act-math[\\/]generators[\\/](kit|build|util|hard|late|long)\.ts$/, priority: 2 },
+            { name: "act-math-figures", test: /[\\/]courses[\\/]act-math[\\/]generators[\\/]figure(-kit|s|s-graphs|s-shapes)\.ts$/, priority: 2 },
+            { name: "act-math-questions", test: /[\\/]courses[\\/]act-math[\\/]generators[\\/]/, priority: 1 },
+            { name: "sat-math-questions", test: /[\\/]courses[\\/]sat-math[\\/]generators[\\/]/ }
+          ]
+        }
       }
     }
   }
