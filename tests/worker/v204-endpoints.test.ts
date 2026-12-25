@@ -46,6 +46,8 @@ describe("goals", () => {
     expect((await call(v2Worker, "/api/staff/learning/goals", { method: "PUT", cookie: tutor, body })).status).toBe(200);
     const ben = await login(v2Worker, "ben@example.test");
     expect((await json<{ goals: { targetScore: number } }>(await call(v2Worker, "/api/learning/goals?course=sat-math", { cookie: ben }))).goals.targetScore).toBe(720);
+    const snap = (id: string) => call(v2Worker, `/api/staff/learning/student/${id}?course=sat-math`, { cookie: tutor });
+    expect((await json<{ goals: Record<string, unknown> }>(await snap(IDS.student2))).goals).toMatchObject({ targetScore: 720, testDate: "2027-03-13" });
     const ava = await login(v2Worker, "ava.student");
     expect((await call(v2Worker, "/api/staff/learning/goals", { method: "PUT", cookie: ava, body })).status).toBe(403);
     expect((await call(v2Worker, "/api/staff/learning/goals", { method: "PUT", cookie: tutor, body: { ...body, studentId: IDS.admin } })).status).toBe(403);

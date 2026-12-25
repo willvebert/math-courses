@@ -83,7 +83,7 @@ I simulated 750 students at each of ten true levels, on 30 mocks. The average sc
 Checked in the code on 2026-12-24. These came from `audit/student-audit.md` or the strict quality test. The smaller audit repairs were spot-checked, not all retested.
 
 - **Strict quality test:** all four courses pass it. It still runs only on request, because the exemption (`LEGACY_AUDIT_DEBT`) is still in place (section 8).
-- **No study plan by test date,** and no place to enter an SAT target score.
+- **Study plan by test date (`audit/study-plan-plan.md`, approved 2026-12-24):** built for SAT and ACT, for students and tutors, with locks unchanged. Still to do: look at the card at phone width in the signed-in preview, and mark the plan's "Left out on purpose" extras as "not built" in the SAT, ACT and platform specs.
 
 ### Leftover groups 1 to 4 (done 2026-12-24)
 
@@ -305,4 +305,4 @@ A student who scores at least 80% in an area, on at least five questions, opens 
 
 - Turn on the strict quality test for all four live courses and remove their exemption (`LEGACY_AUDIT_DEBT`).
 - Have a tutor run the blind comparison in ACT spec `07` §8B. The packet is `docs/v2/vdm-act-math-v2-specs/review/act-review-packet.md`; regenerate it after the questions change.
-- Finalize `docs/v2/05-cartridge-authoring-and-quality-spec.md` as the model for new courses.
+- Give `docs/v2/05-cartridge-authoring-and-quality-spec.md` its final sign-off. It was updated with the lessons from rounds 1 to 4 on 2026-12-24, and `docs/v2/07-cartridge-build-playbook.md` now gives the build order for new courses. What remains is the strict quality test on the live courses.

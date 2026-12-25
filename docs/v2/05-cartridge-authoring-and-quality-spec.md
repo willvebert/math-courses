@@ -1,6 +1,7 @@
 # 05 — Course Cartridge Authoring & Quality Specification
 
-**Status:** Draft v1.1, revised 2026-12-23 (Derived from Platform v2 Architecture & 12-Persona End-to-End Audit)  
+**Status:** v1.2, revised 2026-12-24 after rounds 1 to 4 of the fix plan. This is the working standard for new courses. Final sign-off waits until the four live courses pass the strict quality test.  
+**Build order and tests:** `docs/v2/07-cartridge-build-playbook.md`. Read it before starting a course.  
 **Applies to:** All new TypeScript course cartridges (`courses/<slug>/`) and all content/generator upgrades to existing live cartridges (`prealgebra`, `algebra1`, `sat-math`, `act-math`).  
 **Precedence:** Complements `docs/v2/v2-handoff.md`, `docs/v2/04-platform-v2-refactor-spec-and-handoff.md`, and `docs/v2/concept-id-taxonomy.md`. Where platform mechanics conflict, `v2-handoff.md` and `04-platform-v2-refactor-spec-and-handoff.md` win.
 
@@ -24,7 +25,7 @@ Every cartridge authored for Vebert Does Math serves real students spanning wide
 
 1. **Lazy Chunk Isolation:** Register new courses in `courses/registry.ts` as `devOnly` until every gate in Section 8 passes. Keep `PRODUCTION_COURSES` in `vite.config.ts` strictly in sync with `LIVE_COURSES` so each course ships as its own lazy chunk (never in the initial route or service worker precache).
 2. **Authoritative `conceptId` Naming:** Every skill and cross-course prerequisite must map to `docs/v2/concept-id-taxonomy.md`.
-3. **Assessment Tool Inheritance:** Never leave `sections: []` on an assessment if it relies on `config.defaultTools` unless core `buildExam` explicitly inherits `defaultTools`. Audit the resolved tool list for **every** assessment (`DIAG`, Unit Checks, Cumulative Checks, Test-Outs, Mocks, Finals) so calculator-allowed exams never display `"No calculator"`.
+3. **Assessment Tool Inheritance:** A test with `sections: []` inherits `config.defaultTools`. A test with its own `sections` uses only the tools those sections list. Core courses keep `defaultTools: []` and set `testCalculator: "rounded-items"`, which opens Desmos scientific only on questions that ask for a rounded decimal. Audit the resolved tool list for **every** assessment (`DIAG`, Unit Checks, Cumulative Checks, Test-Outs, Mocks, Finals) so calculator-allowed exams never display `"No calculator"`.
 4. **Desmos Build & Guides Verification:**
    - Set `CourseConfig.desmosUrl` to the exam-matched testing build (e.g., `https://www.desmos.com/testing/collegeboard/graphing` for SAT / Algebra 1 graphing units; `https://www.desmos.com/testing/digital-act/graphing` for ACT).
    - Keep `desmosGuides[]` hidden during assessments and mocks, and **populate `desmosGuides[]` on every calculator-enabled course** (never leave it empty on a Desmos-enabled test-prep course).
@@ -40,6 +41,12 @@ Every cartridge authored for Vebert Does Math serves real students spanning wide
    - Ensure `diagnostic.unlocksUnits` matches the course's actual gating behavior so UI copy never promises unit unlocks that do not occur. Placement opens units only in the area where the student scored well (`v2-handoff.md` decision 16).
    - Core math courses (`prealgebra`, `algebra1`, future `geometry`/`algebra2`) should keep Unit Checks and Check-Ins **untimed** (`timeLimitMinutes: null`) to prevent clock panic during mastery building.
    - Test-prep courses should enable `timerOffOption: true` for Drills and Practice, and `exam.hideTimerToggle: true` on timed assessments so anxious students can hide the live countdown without breaking exam pacing fidelity.
+7. **Test Rules:**
+   - Every cumulative check that students open themselves lists its units in `afterUnits`. A midterm or final that a tutor opens sets `staffGated: true`.
+   - Review questions are marked `spiral` and never count toward passing a unit.
+   - Test-prep `stretch` skills count toward passing unless the course sets `gatePctBasis: "core-base-items"`. Ask the owner which applies.
+   - Keep the shared pass mark (80%) and retake count. The server assumes them (`tests/learn/stuck-rule.test.ts`).
+8. **Readiness Check:** a core course that builds on an earlier one gets a readiness plan in `packages/core/learn/readiness.ts`. It gives advice only and never opens or locks a unit.
 
 ---
 
@@ -48,7 +55,7 @@ Every cartridge authored for Vebert Does Math serves real students spanning wide
 ### Voice, Density & Vocabulary
 - **Independent-Study Voice:** Write directly to a self-studying student. Zero classroom jargon (`homework`, `your teacher`, `classroom`, `teacher mode`, `remediation`, `class readiness`).
 - **Scannable Structure (High Rigor, Low Wall-of-Text Friction):**
-  - `whyItMatters`: 2–3 crisp, concrete sentences (max 1–2 inline math expressions). Avoid 40-word run-on opening hooks that cause younger or ADHD learners to bounce before reaching the body.
+  - `whyItMatters`: 2–3 crisp, concrete sentences (max 1–2 inline math expressions). `LessonSchema` requires at least 35 words here and 55 in `intuition`. Avoid 40-word run-on opening hooks that cause younger or ADHD learners to bounce before reaching the body.
   - `intuition`: Break into 2–3 short visual beats/paragraphs rather than a single 100–120 word block.
   - `keyRule`: Concise (`<45` words), mathematically exact, and self-contained.
   - `steps`: Maximum `5` numbered steps.
@@ -57,13 +64,17 @@ Every cartridge authored for Vebert Does Math serves real students spanning wide
 
 - **Split, never cut:** length limits are met by splitting or reordering. Never drop a term, case, condition or step to meet one; exceed the limit instead.
 - **Example before rule:** each paragraph carries one idea, and a number example comes before the general rule.
-- **Pictures:** when a lesson is about something visual, fill the lesson's `visual` slot with a labeled figure.
+- **Pictures:** when a lesson is about something visual, fill the lesson's `visual` slot with a labeled figure. Use the lesson's own numbers, draw triangles and graphs to scale, and keep labels off the lines and off each other at phone size. Build them with `packages/core/visuals/figure-kit.ts`.
+- **Tone:** no capitals for emphasis, exclamation marks, or speed and ease claims ("simply," "effortless," "in two seconds").
+- **True in every case:** check each general statement against zero, negatives, right angles and equal values. State the condition when it has one.
 
 ### Worked Examples, Widgets & Prerequisites
 - **Worked Examples (`examples[]`):** Author at least `2` worked examples per lesson. Every example must show concrete step-by-step arithmetic/algebra (never 1-step abstract rule restatements) so it works both on screen and in printed Guided Notes (`PrintSheets.tsx`).
 - **Error Debuggers (100% Coverage):** Every lesson must include a valid Error Debugger with an in-bounds `errorLineIndex`, at least `2` plausible reasons, and a concrete numeric `counterexample`.
+  - **No giveaways:** the title and instructions name neither the line nor the mistake. Show at least 3 lines of real student work, never a label such as "Common trap."
+  - Give 3 believable reasons, with no filler. The correct one must not stand out as the longest. Vary which line holds the mistake across the course.
 - **Single Quick Check Rule:** Never author an embedded `inline-check` widget that causes `LessonView.tsx` to render two back-to-back Quick Checks. Each lesson must present **one** completion-wired Quick Check.
-- **Prerequisites & Refreshers:** Populate `prereqs[]` and `refresherId` on every non-foundational lesson and skill so the platform's 3-miss refresher banner can offer a 1-click bridge to the missing prerequisite instead of looping gap-heavy students back to the same advanced lesson.
+- **Links to Earlier Skills:** give every non-foundational skill one or two entries in `earlierSkills` (exported from `index.ts`), most useful first. After three misses in a row, the app offers them. Each must be an earlier skill with a lesson. `prereqs[]` and `refresherId` alone show nothing to students.
 
 ---
 
@@ -90,17 +101,18 @@ Every generated problem—across core math and test prep alike—must provide **
   - Unescaped or double-escaped currency markers (`\\$35` leaking into `WordScaffold` prose).
 
 ### Answers That Measure Learning
-- **No copied answers:** typing the question back, or any unfinished form of it, must not be marked correct in practice or on tests.
+- **No copied answers:** typing the question back, or any unfinished form of it, must not be marked correct in practice or on tests. The grader reads the instruction wording ("simplify," "lowest terms," "on the left") to decide what finished means, so reuse existing wording or set `answer.meta.requiredForm`.
 - **Fair format:** accept the same math in another reasonable format (`12` for `x = 12`), or tell the student what to change before it counts.
-- **No giveaways:** the prompt, visual, hint 1 and `wordScaffold` must not show the answer. Scaffold examples use different numbers from the item's solution.
-- **Enough variety:** at least 40 distinct questions per skill at the skill's intended difficulty.
+- **No giveaways:** the prompt, visual, picture description, choices, both hints and `wordScaffold` must not show the answer. No choice may stand out by length, detail or style. Scaffold examples use different numbers from the item's solution.
+- **Enough variety:** at least 40 distinct questions per skill at the skill's intended difficulty, in practice and on drill. Count wording and numbers; a new picture alone is not a new question. Word problems use at least 5 settings per skill.
+- **Checked twice:** recalculate every hint and step, not only the final answer. Test each question type directly, including its backup numbers, because rare types slip past sampling.
 
 ### Diagnostic Error Feedback
 - **Multiple Choice (100% Coverage):** Every distractor must include both a mapped `misconceptionTag` **and** a non-empty, 1-sentence `feedback` explaining why that specific trap is wrong. Set `choice.latex: null` on prose or mixed choices; balance choice lengths; sort purely numeric choices in ascending order.
 - **Free Response:** Author at least the top 3 domain misconceptions (sign flip, distribution drop, inverse-operation swap, ratio inversion) on free-response skills so students receive actionable feedback instead of repetitive generic `"Not quite"` prompts.
 
 ### Scaffolds, Drill Surface & Ceiling Rigor
-- **100% Scaffold Consistency:** If a skill declares `hasWordScaffold: true` or `hasFadedSteps: true` in `config.ts`, **100% of generated variants and seeds** for that skill must emit the scaffold—never return `null` on a subset of variants.
+- **Scaffold Consistency:** If a skill declares `hasWordScaffold: true`, every *story* question in that skill must have a word-problem breakdown, on every seed. Plain-math question types have none; list them in `PLAIN_MATH` in the quality test. If a skill declares `hasFadedSteps: true`, every generated question must have faded steps.
 - **Phone Drill Surface (`surface === "drill"`):** Always return `allowedTools: []`. Never shorten or simplify an SAT or ACT stem for the phone. Prefer templates that are naturally short, and leave long-stem templates to Practice.
 - **Capstone & Top-Band Rigor:** Late-unit and capstone skills (e.g., Hard Module 2 Synthesis, ACT Last Ten, Advanced Proofs/Modeling) must generate **genuine top-band multi-step solving problems**. Reserve meta-strategy MC (*"Which method is fastest?"*) for early playbook lessons, never as the sole output of a capstone skill.
 
@@ -121,9 +133,15 @@ Every generated problem—across core math and test prep alike—must provide **
 - **3-Mission Click-First Architecture:** Exactly 3 missions per lab, click-first controls (no dragging), takeaways announced in an `aria-live="polite"` strip, a closed `"Try Your Own Numbers"` drawer, and no color-only signals.
 - **Mobile & Touch Ergonomics:** SVG text must remain legible at 390px width; interactive inputs and buttons must meet `>=44px` touch targets; group multi-category buttons into clear labeled rows (never 10+ unlabeled buttons in one flat row).
 - **Preserve Final Visual State:** Keep the completed SVG stage visible when Mission 3 finishes so the student can connect the final takeaway to the diagram (do not blank the stage on completion).
-- **Decide Before Reveal:** each mission asks the student to predict or choose before the result appears. The prompt never states the answer. The ACT labs are the model.
-- **Reachable:** every mission must be finishable using only the on-screen controls, and every takeaway must be true of what the screen shows.
+- **Decide Before Reveal:** each mission asks for a prediction, hides the result and the lab controls until it is locked in, then explains a wrong prediction and asks the student to correct it. The prompt never states the answer. Use the `microlabs/predict.tsx` pattern; the approved text is in `audit/lab-prediction-samples.md`.
+- **Reachable:** every mission must be finishable using only the on-screen controls, and every takeaway must be true in every state a student can reach.
 - **Core Parity:** Any Micro-Lab teaching platform mechanics (e.g., SPR input rules) must match the live behavior of `packages/core` and `packages/math-kernel` verbatim.
+
+### Accessibility
+- Send all math through the shared `RichText` and `TeX` components, which add the version that screen readers use. No two answer choices may sound the same when read aloud.
+- Every custom picture has an `ariaLabel` that says what a sighted student can see: shapes, values, direction and open or closed points. It never states the answer or a step the student must work out, such as where two lines cross.
+- Never use color alone to show right, wrong or selected.
+- Long math must wrap or scroll in the shared box at 390px.
 
 ---
 
@@ -150,7 +168,7 @@ When authoring a new course, **do not duplicate platform mechanics inside `cours
 
 ## 8. Pre-Ship Verification Gate (Required Before Moving Out of `devOnly`)
 
-A new cartridge (or major cartridge revision) is ready for `LIVE_COURSES` only after passing all six checks. The four live courses are not exempt: they must reach the same bar as the fix plan proceeds.
+A new cartridge (or major cartridge revision) is ready for `LIVE_COURSES` only after passing all seven checks. The automatic quality test covers only part of this list, on 5 seeds per skill. Section 4 of `07-cartridge-build-playbook.md` lists the tests that must be extended by hand, and its Section 9 is the scorecard to fill in. The four live courses are not exempt: they must reach the same bar as the fix plan proceeds.
 
 1. **Build, Types, Tests & Bundle Budget:**
    - `npm run typecheck`, `npx vitest run`, and `npm run build` all pass cleanly (including `tests/build/budget.test.ts`).
@@ -168,8 +186,10 @@ A new cartridge (or major cartridge revision) is ready for `LIVE_COURSES` only a
    - `resolveTools` matches expected Desmos / Reference Sheet availability on **100%** of assessments (no accidental `"No calculator"`).
    - `0` whole-exam duplicate prompts across every Mock and Diagnostic; verified Band 6–7 slot distribution on adaptive Hard modules; strictly monotonic score curves.
 5. **Lesson, Lab & Desmos Audit:**
-   - `100%` valid Error Debuggers; `0` duplicate Quick Checks; `0` classroom jargon hits; `prereqs` + `refresherId` populated on non-foundational skills.
+   - `100%` valid Error Debuggers; `0` duplicate Quick Checks; `0` classroom jargon hits; `earlierSkills` filled in for every non-foundational skill.
    - Every `desmosGuides[]` and strategy-card expression verified copy-pasteable against the live Desmos testing build with consistent angle-mode guidance.
    - `0` lessons with math cut off at a 390px width; `0` lab missions that cannot be finished with the on-screen controls.
-6. **Human Fidelity Review (test prep only):**
+6. **Walk-Through by a Person or Agent in the Running App:**
+   - Complete a unit as a student at 390px and on a computer: lesson, lab, practice, three misses in a row, a failed check, recovery, a pass and the test review. Then check the same student on the tutor's page. Record who did it and when.
+7. **Human Fidelity Review (test prep only):**
    - A tutor compares generated questions with real ones without knowing which is which, following ACT spec `07` §8B. Official questions stay in the owner's private files and never enter the repo. Automated checks do not replace this step.

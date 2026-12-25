@@ -18,6 +18,7 @@ import type { Env, Row } from "../env.ts";
 import { VALID_COURSE_ID, invalidOrigin, isObject, isObjectLike, jsonResponse, readJsonBody, renewHeaders, safeJsonParse, validOrigin, zodMessage } from "../http.ts";
 import { STUCK_FAILED_TRIES, V1_SQL, V2_SQL } from "../sql.ts";
 import type { Authed } from "./learning.ts";
+import { goalsFromRow } from "./v2.ts";
 
 // Zero-D1-cost in-memory tune-up interval lookup (matches CourseConfig.features.spiral.intervalsDays max)
 const COURSE_TUNEUP_DAYS: Record<string, number> = { "sat-math": 7, "act-math": 7 };
@@ -213,9 +214,10 @@ export async function handleStaffStudentSnapshot(request: Request, env: Env, aut
   let unitOverrides: AnyObj[] = [];
   let attempts: AnyObj[] = [];
   let unitChecks: AnyObj[] = [];
+  let goals: AnyObj | null = null;
 
   if (effectiveCourseId) {
-    const [stateBatch, eventsRes, notesRes, overridesRes, attemptsRes, checksRes] = await env.DB.batch<Row>([
+    const [stateBatch, eventsRes, notesRes, overridesRes, attemptsRes, checksRes, goalsRes] = await env.DB.batch<Row>([
       env.DB.prepare(V1_SQL.courseState).bind(targetUserId, effectiveCourseId),
       env.DB.prepare(
         `SELECT id, device, event_type, sub_skill, reps, accuracy, top_misconception, review_link, elapsed_ms, meta_json, created_at
@@ -231,8 +233,10 @@ export async function handleStaffStudentSnapshot(request: Request, env: Env, aut
       ).bind(targetUserId, effectiveCourseId),
       env.DB.prepare(V2_SQL.overridesForStudent).bind(targetUserId, effectiveCourseId),
       env.DB.prepare(V2_SQL.staffAttempts).bind(targetUserId, effectiveCourseId),
-      env.DB.prepare(V2_SQL.unitCheckStatus).bind(JSON.stringify([targetUserId]), effectiveCourseId, effectiveCourseId)
+      env.DB.prepare(V2_SQL.unitCheckStatus).bind(JSON.stringify([targetUserId]), effectiveCourseId, effectiveCourseId),
+      env.DB.prepare(V2_SQL.bootstrapGoals).bind(targetUserId, effectiveCourseId)
     ]);
+    goals = goalsRes?.results?.[0] ? goalsFromRow(goalsRes.results[0]) : null;
     stateRow = stateBatch?.results?.[0] ?? null;
     events = (eventsRes?.results ?? []).map((e) => ({ ...e, meta: safeJsonParse(e.meta_json, {}) }));
     notes = notesRes?.results ?? [];
@@ -295,7 +299,8 @@ export async function handleStaffStudentSnapshot(request: Request, env: Env, aut
       notes,
       unitOverrides,
       attempts,
-      unitChecks
+      unitChecks,
+      goals
     },
     200,
     env,

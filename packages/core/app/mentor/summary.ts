@@ -307,6 +307,8 @@ export function snapshotBoot(snap: StudentSnapshot): BootstrapCache {
     unitOverrides: snap.unitOverrides.map((o) => ({ ...o })),
     usedChallenges: [...new Set(snap.attempts.filter((a) => a.mode === "challenge").map((a) => a.assessmentId))],
     recentAttempts: attempts,
+    goals: snap.goals ?? null,
+    accommodations: { timeMultiplier: snap.timeMultiplier ?? 1 },
     fetchedAt: snap.updatedAt
   };
 }

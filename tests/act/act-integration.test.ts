@@ -1,11 +1,10 @@
 /** Phase F gate: unscored items in the exam machine, mock scaling, readiness resolver, test-date plan and pace review for ACT. */
 import { describe, expect, it } from "vitest";
 import { defineCourse, emptySyncStateV2 } from "@vdm/contracts";
-import { buildTestDatePlan, resolveReadiness } from "@vdm/math-kernel";
+import { resolveReadiness } from "@vdm/math-kernel";
 import { config } from "../../courses/act-math/config.ts";
 import { engine, scorer } from "../../courses/act-math/engine.ts";
 import { ACT_SKILLS } from "../../courses/act-math/curriculum.ts";
-import { actPlanInput } from "../../courses/act-math/plan.ts";
 import { PACE_CHECKPOINTS, paceSummary, planAdherence, attemptPlan } from "../../courses/act-math/attempt-plan.ts";
 import { buildExam } from "../../packages/core/exam/build.ts";
 import { initialState, scoreExam, setAnswer, start, submit } from "../../packages/core/exam/machine.ts";
@@ -94,35 +93,6 @@ describe("readiness resolver on the ACT rubric (06 §8)", () => {
   it("flags weak core categories from per-category accuracy", () => {
     const r = resolveReadiness({ ...base, eapMock: { score: 29, at: NOW }, domains: config.readinessDomains, domainAccuracy: { N: 0.9, A: 0.5, F: 0.9, G: 0.9, S: 0.9, IES: 0.9 } });
     expect(r.weakCoreDomains).toEqual(["A"]);
-  });
-});
-
-describe("test-date plan on the ACT config", () => {
-  const plan = (weeks: number, target = 24, extra = {}) => buildTestDatePlan(actPlanInput({ now: NOW, testDate: NOW + weeks * 7 * DAY, targetScore: target, ...extra }));
-  it("is deterministic and schedules or cuts every skill exactly once", () => {
-    for (const w of [2, 4, 8, 16]) {
-      const p = plan(w);
-      expect(plan(w)).toEqual(p);
-      const cut = new Set(p.cuts.map((c) => c.skillId));
-      for (const s of ACT_SKILLS) expect(p.scheduledSkills.includes(s.id) !== cut.has(s.id), `${w}w ${s.id}`).toBe(true);
-      expect(p.usedMinutes).toBeLessThanOrEqual(p.budgetMinutes);
-    }
-  });
-  it("keeps Support and Watch skills for stretch targets and puts the strategy unit first", () => {
-    const low = plan(6, 24);
-    const stretch = ACT_SKILLS.filter((s) => s.tier === "Support" || s.tier === "Watch").map((s) => s.id);
-    expect(low.cuts.filter((c) => c.reason === "stretch-below-target").map((c) => c.skillId).sort()).toEqual([...stretch].sort());
-    const first = low.days.flatMap((d) => d.items).find((i) => i.kind === "skill")!;
-    expect(first.id.startsWith("U0.") || first.id.startsWith("U1.")).toBe(true);
-    const high = plan(26, 33);
-    for (const id of stretch) expect(high.scheduledSkills).toContain(id);
-  });
-  it("studies weak skills before untested ones within a unit's runway", () => {
-    const buckets = { "U2.S4": "weak" as const, "U2.S5": "mastered" as const };
-    const p = plan(8, 24, { buckets });
-    const order = p.days.flatMap((d) => d.items).filter((i) => i.kind === "skill").map((i) => i.id);
-    expect(p.scheduledSkills).not.toContain("U2.S5");
-    expect(order.indexOf("U2.S4")).toBeLessThan(order.indexOf("U2.S3") === -1 ? 999 : order.indexOf("U2.S3") + 1);
   });
 });
 

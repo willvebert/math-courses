@@ -2,7 +2,7 @@
  * Typed client for the staff endpoints (`/api/staff/*`, tutor/admin only; the Worker returns 403 to students).
  * Every call is on demand: Mentor View never polls.
  */
-import type { ReportStatus, StaffReport, TimeMultiplier, UnitOverrideState } from "@vdm/contracts";
+import type { Goals, ReportStatus, StaffReport, TimeMultiplier, UnitOverrideState } from "@vdm/contracts";
 import type { Api, ApiResult } from "../../sync/api.ts";
 
 /** Standing on one unit check. `stuck` follows the server's rule: three failed tries, not passed, not cleared since. */
@@ -84,6 +84,8 @@ export interface SnapshotAttempt {
 export interface StudentSnapshot {
   /** Extra time on timed tests, in every course. */
   timeMultiplier?: TimeMultiplier;
+  /** Test date and target score for this course (null until set). */
+  goals?: Goals | null;
   courseId: string;
   syncedCourses: Array<{ courseId: string; revision: number; updatedAt: number }>;
   student: {
@@ -130,6 +132,7 @@ export function createStaffApi(api: Api) {
       api<{ ok: true; clearedAt: number }>("/api/staff/learning/stuck-alert", { method: "DELETE", body }),
     setExtraTime: (body: { studentId: string; timeMultiplier: TimeMultiplier }) =>
       api<{ ok: true; timeMultiplier: TimeMultiplier }>("/api/staff/learning/accommodations", { method: "PUT", body }),
+    setGoals: (body: Goals & { studentId: string; courseId: string }) => api<{ ok: true }>("/api/staff/learning/goals", { method: "PUT", body }),
     reports: (status: ReportStatus) => api<{ reports: StaffReport[] }>(`/api/staff/learning/reports?status=${enc(status)}`),
     updateReport: (id: string, status: ReportStatus) => api<{ ok: true }>(`/api/staff/learning/reports/${enc(id)}`, { method: "PATCH", body: { status } })
   };

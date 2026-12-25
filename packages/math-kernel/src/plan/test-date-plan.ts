@@ -1,285 +1,185 @@
 /**
- * Backward test-date study plan (SAT PRD §8–9): minute-based, target-score aware, DAG/early-access/skill-gate
- * aware, with Hack Card insertion, advisory gates on short runways, a student-visible cut list and a replan diff.
- * Pure and deterministic: the same inputs always yield the same plan.
+ * Study plan by test date: whole weeks counted back from the test, filled by minutes. Weak skills come first, then
+ * skills by their share of the test. It follows the locks (a unit opens when the units before it have passed their
+ * checks), so it never lists a skill the student could not reach. Pure and deterministic.
  */
-export type PlanBucket = "weak" | "retention" | "untested" | "mastered";
+export type PlanBucket = "weak" | "started" | "untested" | "mastered";
 export type PlanTier = "core" | "stretch";
-
-export const BUCKET_WEIGHT: Record<Exclude<PlanBucket, "mastered">, number> = { weak: 130, retention: 65, untested: 30 };
 
 export interface PlanSkill {
   id: string;
   unitId: string;
   tier: PlanTier;
   lesson: "full" | "lean";
+  /** The lesson is already finished, so only practice is left. */
+  lessonDone?: boolean;
   microLab: boolean;
-  /** Official exam share of the skill's domain (0–1); weights priority. */
-  domainShare: number;
+  /** This one skill's share of the test. */
+  share: number;
   bucket: PlanBucket;
-  earlyAccess?: { prereqUnits: string[] };
-  skillGate?: { requiresUnits: string[] };
-  teachesCards?: string[];
-  requiresCards?: string[] | "all";
-  /** Post-Test Error Audit tallies; concept gaps (`c`) raise priority. */
-  errors?: { c?: number; a?: number; r?: number; t?: number };
+  skillGate?: { requiresUnits: readonly string[] };
 }
 
 export interface PlanUnit {
   id: string;
-  /** In curriculum order. */
-  prereqUnits: string[];
+  prereqUnits: readonly string[];
+  /** Its check is passed (or it was tested out of), so the units after it are open. */
+  finished?: boolean;
+  /** Open now, whatever the units before it say (placement or the tutor). */
+  open?: boolean;
+  /** Closed by the tutor. */
+  held?: boolean;
 }
 
 export interface PlanConfig {
   daysPerWeek: number;
   dailyTargetMinutes: number;
-  defaultWeeks: number;
-  minWeeks: number;
-  bufferDaysBeforeTest: number;
-  advisoryBelowWeeks?: number;
-  labsOptionalBelowWeeks?: number;
-  checkpointEveryWeeks?: number;
   stretchThreshold: number;
-  timeBudgetMin: { warmUp: number; lessonFull: number; lessonLean: number; hackCard: number; microLab: number; practiceReps: number };
-  /** Minutes for a unit check day (default warm-up + 24). */
-  unitCheckMinutes?: number;
+  /** Labs are left out of the time a skill needs when fewer weeks than this remain. */
+  labsOptionalBelowWeeks?: number;
+  timeBudgetMin: { warmUp: number; lessonFull: number; lessonLean: number; microLab: number; practiceReps: number };
+  unitCheckMinutes: number;
+  mockMinutes: number;
 }
 
 export interface PlanInput {
-  now: number;
-  /** Epoch ms of the test; omit/null for the default-weeks fallback. */
-  testDate?: number | null;
+  /** Whole days until the test (0 is test day). */
+  daysLeft: number;
   targetScore: number;
   units: readonly PlanUnit[];
+  /** In course order. */
   skills: readonly PlanSkill[];
-  /** Units already open/passed/tested-out at plan time. */
-  doneUnits?: readonly string[];
-  /** Cards already seen (see `seenCardIds`). */
-  seenCards?: readonly string[];
-  cardIds?: readonly string[];
+  /** Days since the last practice test and since the placement test (null when there is none). */
+  daysSinceMock?: number | null;
+  daysSincePlacement?: number | null;
   config: PlanConfig;
 }
 
-export type PlanItemKind = "skill" | "hack-card" | "unit-check" | "checkpoint" | "mock" | "review";
 export interface PlanItem {
-  kind: PlanItemKind;
-  /** Skill id, card id, unit id, or checkpoint/mock label. */
+  kind: "skill" | "unit-check";
+  /** Skill id, or unit id for a check. */
   id: string;
   minutes: number;
-  /** Why this is here (Home "Why this?"). */
-  why: string;
+  weak: boolean;
 }
-export interface PlanDay {
-  /** 1-based study-day index. */
-  day: number;
+export interface PlanWeek {
+  /** 1 is the week that starts today. */
   week: number;
+  /** Days in this week: 7, except the first, which takes up the odd days (3 to 9). */
+  days: number;
+  /** Study minutes available after warm-ups, and how many are planned. */
+  budget: number;
   minutes: number;
+  practiceTest: boolean;
   items: PlanItem[];
+  /** The final 7 days: no new skills. */
+  last: boolean;
 }
-export type CutReason = "no-time" | "prereq-cut" | "stretch-below-target" | "review-only-runway";
-export interface PlanCut {
-  skillId: string;
-  reason: CutReason;
-  text: string;
-}
+export type CutReason = "no-time" | "stretch" | "held";
 export interface TestDatePlan {
-  mode: "full" | "short" | "review-only";
-  weeks: number;
-  studyDays: number;
-  budgetMinutes: number;
-  usedMinutes: number;
-  /** Gates are advisory (short runway). */
-  advisory: boolean;
-  labsOptional: boolean;
-  days: PlanDay[];
+  /** `review` is under two weeks: weak spots, review and one practice test. */
+  mode: "full" | "review";
+  weeks: PlanWeek[];
   scheduledSkills: string[];
-  cuts: PlanCut[];
+  cuts: Array<{ skillId: string; reason: CutReason }>;
 }
 
-const DAY = 86_400_000;
+const REVIEW_BELOW_DAYS = 14;
+const MOCK_EVERY_WEEKS = 3;
+/** A practice test isn't asked for this soon after another one or after placement. */
+const TEST_GAP_DAYS = 14;
 
-export function planWeeks(now: number, testDate: number | null | undefined, defaultWeeks: number): number {
-  if (testDate == null) return defaultWeeks;
-  return Math.max(0, Math.floor((testDate - now) / (7 * DAY)));
+/** Days in each week, first to last. The odd days join the first week, so the rest always count back from the test. */
+export function planWeekLengths(daysLeft: number): number[] {
+  if (daysLeft < REVIEW_BELOW_DAYS) return daysLeft > 0 ? [daysLeft] : [];
+  const odd = daysLeft % 7;
+  const full = Math.floor(daysLeft / 7);
+  if (odd === 0) return Array<number>(full).fill(7);
+  // One or two days can't hold a skill, so they lengthen the first week instead (never the final one).
+  if (odd < 3) return [7 + odd, ...Array<number>(full - 1).fill(7)];
+  return [odd, ...Array<number>(full).fill(7)];
 }
 
 export function buildTestDatePlan(input: PlanInput): TestDatePlan {
-  const { config: cfg } = input;
-  const weeks = planWeeks(input.now, input.testDate, cfg.defaultWeeks);
-  const hasDate = input.testDate != null;
-  const advisory = hasDate && cfg.advisoryBelowWeeks !== undefined && weeks < cfg.advisoryBelowWeeks;
-  const labsOptional = hasDate && cfg.labsOptionalBelowWeeks !== undefined && weeks < cfg.labsOptionalBelowWeeks;
-  const reviewOnly = hasDate && weeks < cfg.minWeeks;
+  const { config: cfg, daysLeft } = input;
+  const review = daysLeft < REVIEW_BELOW_DAYS;
+  const lengths = planWeekLengths(daysLeft);
+  const perWeek = cfg.daysPerWeek * (cfg.dailyTargetMinutes - cfg.timeBudgetMin.warmUp);
+  const sinceMock = input.daysSinceMock ?? Infinity;
+  const sinceTest = Math.min(sinceMock, input.daysSincePlacement ?? Infinity);
 
-  const totalDays = hasDate ? Math.max(0, Math.ceil(((input.testDate as number) - input.now) / DAY)) : weeks * 7;
-  const buffer = hasDate ? cfg.bufferDaysBeforeTest : 0;
-  const checkpoints = cfg.checkpointEveryWeeks ? Math.floor((weeks - 1) / cfg.checkpointEveryWeeks) : 0;
-  const rawDays = Math.floor((totalDays / 7) * cfg.daysPerWeek);
-  const studyDays = Math.max(0, rawDays - buffer - Math.max(0, checkpoints));
-  const budget = studyDays * cfg.dailyTargetMinutes;
+  const weeks: PlanWeek[] = lengths.map((days, i) => {
+    const left = lengths.length - i;
+    const last = !review && left === 1;
+    // Counted back from the test, so a practice test stays in its own week as the weeks go by.
+    const budget = last ? 0 : Math.floor((perWeek * days) / 7);
+    const due = review ? daysLeft >= 4 : left === 2 || (left > 2 && left % MOCK_EVERY_WEEKS === 0);
+    // Not asked for again once it is taken: the last one in the week it belongs to, the earlier ones after any recent test.
+    const lastOne = review || left === 2;
+    const taken = i === 0 && (lastOne ? daysLeft + sinceMock <= (review ? REVIEW_BELOW_DAYS : 7 + days) : sinceTest < TEST_GAP_DAYS);
+    const practiceTest = due && !taken && cfg.mockMinutes <= budget;
+    return { week: i + 1, days, budget, minutes: 0, practiceTest, items: [], last };
+  });
+  for (const w of weeks) if (w.practiceTest) w.minutes = cfg.mockMinutes;
 
+  const labs = cfg.labsOptionalBelowWeeks === undefined || daysLeft >= cfg.labsOptionalBelowWeeks * 7;
   const t = cfg.timeBudgetMin;
-  const unitCheck = cfg.unitCheckMinutes ?? t.warmUp + 24;
-  const done = new Set(input.doneUnits ?? []);
-  const cardIds = input.cardIds ?? [];
-  const seen = new Set(input.seenCards ?? []);
-  const unitById = new Map(input.units.map((u) => [u.id, u]));
-  const orderOf = new Map(input.skills.map((s, i) => [s.id, i]));
+  const costOf = (s: PlanSkill) => t.practiceReps + (s.lessonDone ? 0 : (s.lesson === "full" ? t.lessonFull : t.lessonLean) + (s.microLab && labs ? t.microLab : 0));
 
-  const cuts: PlanCut[] = [];
-  const placed = new Set<string>();
-  const cut = (skillId: string, reason: CutReason, text: string) => cuts.push({ skillId, reason, text });
+  const order = new Map(input.skills.map((s, i) => [s.id, i]));
+  const value = (s: PlanSkill) => s.share * (s.bucket === "started" ? 2 : 1);
+  const first = (a: PlanSkill, b: PlanSkill) =>
+    Number(b.bucket === "weak") - Number(a.bucket === "weak") || value(b) - value(a) || order.get(a.id)! - order.get(b.id)!;
+
+  const unit = new Map(input.units.map((u) => [u.id, u]));
+  const finished = new Set(input.units.filter((u) => u.finished).map((u) => u.id));
+  const isOpen = (id: string): boolean => {
+    const u = unit.get(id);
+    return !!u && !u.held && (!!u.open || !!u.finished || u.prereqUnits.every((p) => finished.has(p)));
+  };
 
   const live = input.skills.filter((s) => s.bucket !== "mastered");
-  if (reviewOnly) {
-    for (const s of live) cut(s.id, "review-only-runway", "Runway is under the minimum, so the plan is high-return review plus mocks only.");
-    return finish("review-only", [], 0);
-  }
-
   const stretchOk = input.targetScore >= cfg.stretchThreshold;
-  const core = live.filter((s) => s.tier === "core");
-  const stretch = live.filter((s) => s.tier === "stretch");
-  const candidates = stretchOk ? [...core, ...stretch] : core;
-  if (!stretchOk) for (const s of stretch) cut(s.id, "stretch-below-target", `Stretch skill, planned only for a target of ${cfg.stretchThreshold}+ (or after every core skill).`);
+  let pending = live.filter((s) => (review ? s.bucket === "weak" : true) && (stretchOk || s.tier === "core"));
+  let extra = review || stretchOk ? [] : live.filter((s) => s.tier === "stretch");
+  const placed = new Set<string>();
 
-  const score = (s: PlanSkill): number => {
-    const base = BUCKET_WEIGHT[s.bucket as Exclude<PlanBucket, "mastered">] * s.domainShare * 100;
-    const gap = s.errors?.c ? 1 + Math.min(0.5, 0.1 * s.errors.c) : 1;
-    return base * gap;
-  };
+  const reachable = (s: PlanSkill) => isOpen(s.unitId) && (s.skillGate?.requiresUnits ?? []).every((u) => finished.has(u));
+  /** Open units with every planned skill done: their check comes next. A skill held for other units doesn't hold it up. */
+  const checksDue = () => input.units.filter((u) => !finished.has(u.id) && isOpen(u.id) && !pending.some((s) => s.unitId === u.id && !s.skillGate));
 
-  const scheduled: PlanItem[] = [];
-  const skillsOfUnit = (u: string) => input.skills.filter((s) => s.unitId === u && s.bucket !== "mastered" && s.tier === "core");
-  const unitDone = (u: string) => done.has(u) || skillsOfUnit(u).every((s) => placed.has(s.id));
-  const prereqsMet = (units: readonly string[]) => units.every(unitDone);
-  const checked = new Set<string>();
-  let used = 0;
-
-  const ready = (s: PlanSkill): boolean => {
-    if (advisory) return true;
-    const own = unitById.get(s.unitId)?.prereqUnits ?? [];
-    const open = done.has(s.unitId) || prereqsMet(own) || (s.earlyAccess !== undefined && prereqsMet(s.earlyAccess.prereqUnits));
-    return open && (s.skillGate ? prereqsMet(s.skillGate.requiresUnits) : true);
-  };
-
-  const missingFor = (s: PlanSkill): string[] => {
-    const need = s.requiresCards === "all" ? cardIds : (s.requiresCards ?? []);
-    return need.filter((c) => !seen.has(c));
-  };
-  const costOf = (s: PlanSkill) => {
-    let m = (s.lesson === "full" ? t.lessonFull : t.lessonLean) + t.practiceReps;
-    if (s.microLab && !labsOptional) m += t.microLab;
-    return m;
-  };
-
-  let pending = [...candidates];
-  for (;;) {
-    const open = pending.filter(ready).sort((a, b) => score(b) - score(a) || (orderOf.get(a.id) as number) - (orderOf.get(b.id) as number));
-    let progressed = false;
-    for (const s of open) {
-      const missing = missingFor(s);
-      const first = !checked.has(s.unitId) && !done.has(s.unitId) && s.tier === "core";
-      const cost = costOf(s) + missing.length * t.hackCard + (first ? unitCheck : 0);
-      if (used + cost > budget) continue;
-      for (const c of missing) {
-        scheduled.push({ kind: "hack-card", id: c, minutes: t.hackCard, why: `Needed before ${s.id}.` });
-        seen.add(c);
-      }
-      for (const c of s.teachesCards ?? []) seen.add(c);
-      scheduled.push({ kind: "skill", id: s.id, minutes: costOf(s), why: reasonFor(s) });
-      if (first) {
-        checked.add(s.unitId);
-        scheduled.push({ kind: "unit-check", id: s.unitId, minutes: unitCheck, why: `Check ${s.unitId} before moving on.` });
-      }
-      used += cost;
-      placed.add(s.id);
-      pending = pending.filter((p) => p.id !== s.id);
-      progressed = true;
-      break;
-    }
-    if (!progressed) break;
-  }
-
-  // Stretch skills run after all core work when the target alone didn't include them.
-  if (!stretchOk) {
-    const coreAllPlaced = core.every((s) => placed.has(s.id));
-    if (coreAllPlaced) {
-      for (const s of stretch.sort((a, b) => score(b) - score(a))) {
-        const cost = costOf(s);
-        if (used + cost > budget || !ready(s)) continue;
-        scheduled.push({ kind: "skill", id: s.id, minutes: cost, why: "Core work is done, so a stretch skill fits." });
-        placed.add(s.id);
-        used += cost;
-        const i = cuts.findIndex((c) => c.skillId === s.id);
-        if (i >= 0) cuts.splice(i, 1);
-      }
-    }
-  }
-
-  for (const s of pending) {
-    const blocked = !ready(s);
-    cut(s.id, blocked ? "prereq-cut" : "no-time", blocked ? "A prerequisite unit did not fit in the runway." : "Lowest return that fits no more time before the test.");
-  }
-  return finish(advisory ? "short" : "full", scheduled, used);
-
-  function reasonFor(s: PlanSkill): string {
-    if (s.bucket === "weak") return "Highest return: this is a weak spot.";
-    if (s.bucket === "retention") return "Due for a refresh.";
-    return "New material in an exam-weighted domain.";
-  }
-
-  function finish(mode: TestDatePlan["mode"], items: PlanItem[], usedMinutes: number): TestDatePlan {
-    const days: PlanDay[] = [];
-    let cur: PlanDay | null = null;
-    const open = (): PlanDay => {
-      const n = days.length + 1;
-      cur = { day: n, week: Math.floor((n - 1) / cfg.daysPerWeek) + 1, minutes: 0, items: [] };
-      days.push(cur);
-      return cur;
+  for (const w of weeks) {
+    if (w.last) break;
+    const add = (item: PlanItem): boolean => {
+      if (w.minutes + item.minutes > w.budget) return false;
+      w.items.push(item);
+      w.minutes += item.minutes;
+      return true;
     };
-    for (const it of items) {
-      let d: PlanDay = cur ?? open();
-      if (d.minutes > 0 && d.minutes + it.minutes > cfg.dailyTargetMinutes) d = open();
-      d.items.push(it);
-      d.minutes += it.minutes;
+    for (let moved = true; moved; ) {
+      moved = false;
+      if (!review) {
+        for (const u of checksDue()) {
+          if (!add({ kind: "unit-check", id: u.id, minutes: cfg.unitCheckMinutes, weak: false })) continue;
+          finished.add(u.id);
+          moved = true;
+        }
+      }
+      if (pending.length === 0 && extra.length > 0) {
+        pending = extra;
+        extra = [];
+      }
+      const next = pending.filter(reachable).sort(first).find((s) => add({ kind: "skill", id: s.id, minutes: costOf(s), weak: s.bucket === "weak" }));
+      if (next) {
+        placed.add(next.id);
+        pending = pending.filter((s) => s !== next);
+        moved = true;
+      }
     }
-    if (hasDate) {
-      const last = open();
-      last.items.push({ kind: "mock", id: "final-mock", minutes: cfg.dailyTargetMinutes, why: "Final full mock under test conditions." });
-      last.minutes = cfg.dailyTargetMinutes;
-    }
-    return { mode, weeks, studyDays, budgetMinutes: budget, usedMinutes, advisory, labsOptional, days, scheduledSkills: [...placed], cuts };
   }
-}
 
-export interface PlanSnapshot {
-  builtAt: number;
-  /** skill id -> week it was planned in. */
-  weeks: Record<string, number>;
-  cuts: string[];
-}
-
-export function snapshotPlan(plan: TestDatePlan, builtAt: number): PlanSnapshot {
-  const weeks: Record<string, number> = {};
-  for (const d of plan.days) for (const it of d.items) if (it.kind === "skill") weeks[it.id] = d.week;
-  return { builtAt, weeks, cuts: plan.cuts.map((c) => c.skillId).sort() };
-}
-
-export interface PlanDiff {
-  added: string[];
-  cut: string[];
-  moved: Array<{ skillId: string; from: number; to: number }>;
-}
-
-/** "What changed and why": skills newly planned, newly cut, or moved to a different week. */
-export function diffPlans(prev: PlanSnapshot | null | undefined, next: PlanSnapshot): PlanDiff {
-  if (!prev) return { added: [], cut: [], moved: [] };
-  const added = Object.keys(next.weeks).filter((id) => !(id in prev.weeks)).sort();
-  const cut = Object.keys(prev.weeks).filter((id) => !(id in next.weeks) && next.cuts.includes(id)).sort();
-  const moved = Object.keys(next.weeks)
-    .filter((id) => id in prev.weeks && prev.weeks[id] !== next.weeks[id])
-    .sort()
-    .map((id) => ({ skillId: id, from: prev.weeks[id] as number, to: next.weeks[id] as number }));
-  return { added, cut, moved };
+  const cuts = live
+    .filter((s) => !placed.has(s.id))
+    .map((s): TestDatePlan["cuts"][number] => ({ skillId: s.id, reason: unit.get(s.unitId)?.held ? "held" : s.tier === "stretch" && !stretchOk ? "stretch" : "no-time" }));
+  return { mode: review ? "review" : "full", weeks, scheduledSkills: [...placed], cuts };
 }

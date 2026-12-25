@@ -1,6 +1,6 @@
 # Study plan by test date: plan with samples
 
-**Drafted 2026-12-24. Nothing here is built. It waits for the owner's approval.** This is the last feature before going live.
+**Approved and built 2026-12-24.** This is the last feature before going live. The sections below are the plan as approved.
 
 SAT and ACT only. Prealgebra and Algebra 1 have no test date.
 

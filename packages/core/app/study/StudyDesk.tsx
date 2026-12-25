@@ -7,6 +7,7 @@ import type { AssessmentConfig, CourseConfig, CourseModule, FormulaDeckEntry, Le
 import { buildWarmUpQueue, hashSeed, isRecoveryComplete, type QueueItem } from "@vdm/math-kernel";
 import { LessonView } from "../../lessons/LessonView.tsx";
 import { humanizeTag, localDayKey, pendingTutorAlerts, topWatchouts, unlockedCandidates } from "../../learn/progress.ts";
+import { planTarget } from "../../learn/study-plan.ts";
 import { earlierLinks, linkKey, type EarlierLink } from "../../learn/earlier.ts";
 import { FROM_READINESS, hasStarted, readinessLinks, readinessPlan } from "../../learn/readiness.ts";
 import type { CourseSync } from "../../sync/client.ts";
@@ -28,6 +29,7 @@ import { lessonRecorder } from "./lesson-recorder.ts";
 import { LookBack } from "./LookBack.tsx";
 import { ReadinessCard, ReadinessView } from "./Readiness.tsx";
 import { examHref } from "./next-step.ts";
+import { StudyPlanCard } from "./StudyPlan.tsx";
 import { SkillProgressLine } from "./SkillProgress.tsx";
 import { UnitMap } from "./UnitMap.tsx";
 import { RichText } from "../../render/RichMath.tsx";
@@ -225,6 +227,10 @@ export function StudyDesk(props: StudyDeskProps) {
             formulaEntries={formulaEntries}
             testDayCards={testDayCards}
             onTab={openTab}
+            onSkill={(id) => {
+              rememberSkill(id);
+              show("lesson", id);
+            }}
             onRun={startRun}
           />
         ) : tab === "lesson" ? (
@@ -318,6 +324,7 @@ function TodayTab(
     formulaEntries: readonly FormulaDeckEntry[];
     testDayCards: readonly TestDayCard[];
     onTab: (t: StudyTab) => void;
+    onSkill: (id: string) => void;
     onRun: (m: PracticeMode) => void;
   }
 ) {
@@ -478,8 +485,12 @@ function TodayTab(
         </div>
       </div>
 
+      {module.studyPlan ? (
+        <StudyPlanCard module={module} data={data} sync={sync} role={user?.role ?? "student"} placementDone={!diag || diagDone} now={now} onSkill={props.onSkill} />
+      ) : null}
+
       {config.features?.attemptPlan || config.features?.calcPreferences?.length || config.features?.testModes?.length || config.features?.timerOffOption ? (
-        <StudyPreferencesCard config={config} data={data} sync={sync} activeCalc={activeCalc} activeMode={activeMode} now={now} />
+        <StudyPreferencesCard key={planTarget(config, data)} config={config} data={data} sync={sync} activeCalc={activeCalc} activeMode={activeMode} now={now} />
       ) : null}
 
       {orderedTestDay.length > 0 ? (
@@ -595,7 +606,7 @@ function StudyPreferencesCard(props: {
   const { config, data, sync } = props;
   const prefs = data.state.preferences;
   const savedPlan = data.state.attemptPlan;
-  const [targetScale, setTargetScale] = useState(savedPlan?.targetScale ?? config.targetScore?.default ?? 24);
+  const [targetScale, setTargetScale] = useState(planTarget(config, data) ?? 24);
   const [accPct, setAccPct] = useState(Math.round((savedPlan?.accuracy ?? 0.8) * 100));
   const plan = computeAttemptPlan(config, targetScale, accPct / 100);
 
@@ -695,7 +706,8 @@ function StudyPreferencesCard(props: {
             <button
               type="button"
               class="btn btn-secondary btn-sm"
-              onClick={() =>
+              onClick={() => {
+                sync.setGoals({ targetScore: targetScale });
                 sync.update((s) => {
                   s.attemptPlan = {
                     targetScale,
@@ -705,8 +717,9 @@ function StudyPreferencesCard(props: {
                     guess: plan.guess,
                     updatedAt: props.now()
                   };
-                })
-              }
+                });
+                void sync.syncNow();
+              }}
             >
               Save Attempt Plan
             </button>

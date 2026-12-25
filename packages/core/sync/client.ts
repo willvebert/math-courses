@@ -10,7 +10,9 @@
  */
 import {
   AccommodationsSchema,
+  GoalsSchema,
   type Accommodations,
+  type Goals,
   MAX_CONCEPT_DELTAS,
   MAX_EVENTS_BATCH,
   migrateSyncState,
@@ -42,13 +44,15 @@ export interface BootstrapCache {
   mentorNote: MentorNote | null;
   /** Staff-set extra time, kept for tests taken offline. */
   accommodations: Accommodations;
+  /** Test date and target score, set by the student or a tutor (null until set). */
+  goals: Goals | null;
   fetchedAt: number;
 }
 
 interface OutboxEntry {
   id: string;
-  kind: "attempt" | "audit" | "report" | "dismiss";
-  method: "POST" | "PATCH";
+  kind: "attempt" | "audit" | "report" | "dismiss" | "goals";
+  method: "POST" | "PATCH" | "PUT";
   path: string;
   body: unknown;
   tries: number;
@@ -72,7 +76,7 @@ const MAX_OUTBOX = 100;
 const MAX_EVENT_BATCHES_PER_SYNC = 8;
 
 export function emptyBootstrapCache(): BootstrapCache {
-  return { unitOverrides: [], conceptMastery: [], usedChallenges: [], recentAttempts: [], mentorNote: null, accommodations: { timeMultiplier: 1 }, fetchedAt: 0 };
+  return { unitOverrides: [], conceptMastery: [], usedChallenges: [], recentAttempts: [], mentorNote: null, accommodations: { timeMultiplier: 1 }, goals: null, fetchedAt: 0 };
 }
 
 export function newClientId(prefix: string): string {
@@ -271,8 +275,19 @@ export class CourseSync {
     this.changed();
   }
 
+  /** Saves the test date and target. The server replaces the whole row, so the other fields are carried over. */
+  setGoals(patch: Partial<Pick<Goals, "targetScore" | "testDate">>): void {
+    const b = this.boot();
+    const goals: Goals = { ...(b.goals ?? { targetScore: null, testDate: null, selfScore: null, selfScoreAt: null, selfDomainBars: {} }), ...patch };
+    if (b.goals && b.goals.targetScore === goals.targetScore && b.goals.testDate === goals.testDate) return;
+    this.writeBoot({ ...b, goals });
+    if (this.uid) this.pushOutbox({ id: newClientId("goals"), kind: "goals", method: "PUT", path: "/api/learning/goals", body: { ...goals, courseId: this.courseId }, tries: 0 });
+    this.changed();
+  }
+
   private pushOutbox(e: OutboxEntry): void {
-    this.writeOutbox([...this.outbox().filter((x) => x.id !== e.id), e]);
+    // Only the newest unsent date and target matter.
+    this.writeOutbox([...this.outbox().filter((x) => x.id !== e.id && !(e.kind === "goals" && x.kind === "goals")), e]);
   }
 
   // ---------------------------------------------------------------- JSON backup
@@ -336,6 +351,7 @@ export class CourseSync {
       const serverAttempts = (d.recentAttempts as AttemptSummary[] | undefined) ?? [];
       const keep = prevBoot.recentAttempts.filter((a) => pendingIds.has(a.id) && !serverAttempts.some((s) => s.id === a.id));
       const accommodations = AccommodationsSchema.safeParse(d.accommodations);
+      const goals = GoalsSchema.nullable().safeParse(d.goals ?? null);
       const used = new Set((d.usedChallenges as string[] | undefined) ?? []);
       for (const a of keep) if (a.mode === "challenge") used.add(a.assessmentId);
       this.writeBoot({
@@ -348,6 +364,8 @@ export class CourseSync {
           (d.mentorNote as MentorNote | null | undefined) ?? null
         ),
         accommodations: accommodations.success ? accommodations.data : prevBoot.accommodations,
+        // A change still waiting to be sent wins over the server copy.
+        goals: !goals.success || this.outbox().some((e) => e.kind === "goals") ? prevBoot.goals : goals.data,
         fetchedAt: this.now()
       });
       this.lastSyncAt = this.now();

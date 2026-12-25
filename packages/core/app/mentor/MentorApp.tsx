@@ -7,11 +7,13 @@ import { Suspense, lazy } from "preact/compat";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { TIME_MULTIPLIERS, type CourseModule, type ReportStatus, type StaffReport, type TimeMultiplier, type UnitAccess } from "@vdm/contracts";
 import { reviewLink, humanizeTag } from "../../learn/progress.ts";
+import { daysUntil, planTarget, studyPlan } from "../../learn/study-plan.ts";
 import { readinessPlan, readinessRecord, readinessReview } from "../../learn/readiness.ts";
 import { reviewQuestion } from "../../exam/questions.ts";
 import { tutorTests, tutorTestStatus } from "../../exam/openings.ts";
-import { pacingSummary, testRecord } from "../../exam/records.ts";
+import { pacingSummary, testRecord, testRecords } from "../../exam/records.ts";
 import type { CallSheetData, PortfolioData } from "../../print/PrintSheets.tsx";
+import { countdown, GoalFields, StudyPlanBody } from "../study/StudyPlan.tsx";
 import { ReviewItem } from "../review/ReviewItem.tsx";
 import { onLinkClick } from "../router.ts";
 import { useServices } from "../services.tsx";
@@ -427,6 +429,66 @@ async function clearAlert(api: StaffApi, snap: StudentSnapshot, assessmentId: st
   } else setStatus(errorText(res, "Could not clear the alert."));
 }
 
+/** The student's test date, target score and study plan (SAT and ACT). */
+export function StudentPlan(props: { api: StaffApi; snap: StudentSnapshot; module: CourseModule; summary: Pick<MentorSummary, "state">; now: number; onSaved: () => Promise<void> }) {
+  const { api, snap, module, now } = props;
+  const { state } = props.summary;
+  const data = useMemo(() => ({ state, boot: snapshotBoot(snap), access: studentAccess(module.config, snap, state) }), [snap, module, state]);
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("");
+  const testDate = snap.goals?.testDate ?? null;
+  const target = planTarget(module.config, data)!;
+  const days = testDate ? daysUntil(testDate, now) : null;
+  const diag = module.config.diagnostic?.enabled ? module.config.diagnostic.assessmentId : null;
+  // The snapshot lists only the newest attempts; the saved record of a placement is never dropped.
+  const placed = !diag || snap.attempts.some((a) => a.assessmentId === diag) || testRecords(state).some((r) => r.assessmentId === diag);
+  const plan = placed ? studyPlan(module, data, now) : null;
+  const form = editing || days === null || days < 0;
+  const save = async (goal: { testDate: string | null; targetScore: number }) => {
+    setBusy(true);
+    setStatus("Saving…");
+    const kept = snap.goals ?? { selfScore: null, selfScoreAt: null, selfDomainBars: {} };
+    const res = await safeCall(api.setGoals({ ...kept, ...goal, studentId: snap.student.userId, courseId: snap.courseId }));
+    if (res.ok) {
+      await props.onSaved();
+      setEditing(false);
+    }
+    setStatus(res.ok ? "Saved. The student sees it after their device syncs." : errorText(res, "Could not save the test date."));
+    setBusy(false);
+  };
+  return (
+    <section class="student-progress-block" data-testid="student-plan">
+      <h3>Study Plan</h3>
+      {days !== null ? (
+        <div class="row-between">
+          <strong>
+            {countdown(module.studyPlan!.testName, days, "Their")} Target: {target}.
+          </strong>
+          {form ? null : (
+            <button type="button" class="btn btn-secondary btn-sm" onClick={() => setEditing(true)}>
+              Change date or target
+            </button>
+          )}
+        </div>
+      ) : (
+        <p class="muted" style={{ margin: 0 }}>No test date set for this course.</p>
+      )}
+      {form ? (
+        <GoalFields key={`${testDate}|${target}`} module={module} testDate={days !== null && days >= 0 ? testDate : null} target={target} now={now} busy={busy} onSave={(g) => void save(g)} {...(editing ? { onCancel: () => setEditing(false) } : {})} />
+      ) : null}
+      {days !== null && days >= 0 && !placed ? <p style={{ margin: 0 }}>The plan starts once they finish the Placement Diagnostic.</p> : null}
+      {plan ? (
+        <details>
+          <summary>Show the plan as the student sees it</summary>
+          <StudyPlanBody module={module} data={data} plan={plan} now={now} />
+        </details>
+      ) : null}
+      <Status text={status} />
+    </section>
+  );
+}
+
 /** Extra time for the whole account. It counts from the next test the student starts; a test in progress keeps its time. */
 function ExtraTime(props: { api: StaffApi; snap: StudentSnapshot; onSaved: () => Promise<void> }) {
   const { api, snap } = props;
@@ -595,6 +657,8 @@ function Overview(props: {
         )}
         <Status text={status} />
       </section>
+
+      {module.studyPlan ? <StudentPlan key={`${snap.student.userId}|${snap.courseId}`} api={api} snap={snap} module={module} summary={summary} now={props.now} onSaved={props.onSaved} /> : null}
 
       <ExtraTime api={api} snap={snap} onSaved={props.onSaved} />
 

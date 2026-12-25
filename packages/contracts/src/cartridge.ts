@@ -131,6 +131,20 @@ export interface TestDayCard {
 /** An earlier skill a student can look back at; `course` and `title` are set only when it lives in another course. */
 export type EarlierSkill = { skill: string; course?: undefined } | { skill: string; course: string; title: string };
 
+/** What the study plan by test date needs to know about one skill, beyond the config. */
+export interface StudyPlanSkill {
+  /** This skill's share of the test (its area's share split between the area's skills). */
+  share: number;
+  tier: "core" | "stretch";
+  lesson: "full" | "lean";
+  microLab: boolean;
+}
+export interface CourseStudyPlan {
+  /** Short test name for sentences: "Your SAT is in 56 days". */
+  testName: string;
+  skills: Readonly<Record<string, StudyPlanSkill>>;
+}
+
 export interface CourseModule {
   config: CourseConfig;
   engine: CourseEngine;
@@ -149,6 +163,8 @@ export interface CourseModule {
   watchoutLabels?: Readonly<Record<string, string>>;
   /** The earlier skills each skill builds on, most useful first (offered after three misses in a row). */
   earlierSkills?: Readonly<Record<string, readonly EarlierSkill[]>>;
+  /** Turns on the Study Plan card (test-prep courses). */
+  studyPlan?: CourseStudyPlan;
 }
 
 /** Validates the config once at module load (throws with every Zod issue) and returns the module unchanged. */
