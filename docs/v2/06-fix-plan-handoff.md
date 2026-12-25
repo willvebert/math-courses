@@ -4,13 +4,13 @@
 **Owner:** Will, who runs a tutoring company
 **Read next:** `AGENTS.md`, then `docs/v2/v2-handoff.md` (decisions 12 to 19). Evidence is in `docs/v2/audit/student-audit.md`.
 
-## 0. Where things stand (updated 2026-12-24)
+## 0. Where things stand (updated 2026-12-25)
 
-**Start here in a new session.** Rounds 1 to 4 are finished. All finished work is combined and committed on the local branch `fix-plan`. Nothing is pushed, `main` is unchanged, and the live site does not have any of this yet.
+**Start here in a new session.** Rounds 1 to 4 are finished. All finished work is on `main` and live since 2026-12-25 (`9f70022`, then `b8bab43` for SAT 0.5). `fix-plan` may hold small document edits that are not pushed.
 
 - **Checks on the combined version:** `npm run typecheck` and `npm run build` pass, and 2,765 tests pass with 1 skipped, plus 21 build tests (2026-12-25, after the last small gaps were combined on `fix-plan`). At phone width, a made-up offline student also finished the readiness check and saw the ACT 5.5 lesson picture. Before that merge, a made-up student, working offline on the development version, also tried the ACT placement test, SAT and ACT start pages with 1.5× time, ACT hints and mistake notes, a look back after three misses, an ACT Quick Check and a long formula at phone width. The combined tutor page was not opened in a browser; its own session did that before the merge. None of this is the same as the signed-in app.
-- **Old branches:** every `claude/…` branch so far, including `lesson-pictures-e8a001` and `readiness-check-565211`, and `lab-predictions`, is fully merged into `fix-plan`. Do not continue work on them. Cut new branches from `fix-plan`.
-- **Next tasks:** every numbered item is done. What remains is smaller work that never got a number (see "Still open beyond the numbered items") and the checks under "Before this goes live". Show a short plan and samples, and get approval before starting any of it.
+- **Old branches:** every `claude/…` branch so far, including `lesson-pictures-e8a001` and `readiness-check-565211`, and `lab-predictions`, is merged into `fix-plan`, except one document-only commit on `question-gaps-08e49c` (`1e17478`) that was left out because `fix-plan` already covers it. Do not continue work on them. Cut new branches from `fix-plan`.
+- **Next tasks:** every numbered item is done. What remains is smaller work that never got a number (see "Still open beyond the numbered items") and the owner's checks under "Checks left for the owner". Show a short plan and samples, and get approval before starting any of it.
 - **Sessions:** ask the owner before starting any new session. At most 3 may run on the computer at once, counting other projects.
 
 ### Status of every item
