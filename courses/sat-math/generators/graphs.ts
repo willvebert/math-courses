@@ -5,9 +5,9 @@
  */
 import { Rational } from "@vdm/math-kernel";
 import type { ProblemObject, VisualSpec } from "@vdm/contracts";
-import { R, choiceIntegrity, co, faded, fits, par, rs, sample, tex, valueAt, type Cand, type Draft, type SkillGen } from "./kit.ts";
+import { R, choiceIntegrity, co, faded, fits, numeric, par, rs, sample, tex, valueAt, type Cand, type Draft, type SkillGen } from "./kit.ts";
 import { chain, div, fracEq, sg, st, subAt, undo, ws } from "./kit2.ts";
-import { mcq } from "./hard.ts";
+import { mcq, spreadWithTrap, type Wrong } from "./hard.ts";
 
 /** Prefix of `variant` on every question from this file. */
 export const GRAPH_PREFIX = "graph-";
@@ -391,13 +391,15 @@ const scatterPlot: SkillGen = {
           st("Read the height of the line at the same place. This is the predicted value.", String(pred)),
           st(`Residual is actual minus predicted. The point is ${off > 0 ? "above" : "below"} the line, so the residual is ${off > 0 ? "positive" : "negative"}.`, `${act} - ${pred} = ${off}`)
         ];
+      const wrong: Wrong = [[-off, "residual_order_reversed", "Subtract the predicted value from the actual value, not the other way round."], [act, "wrong_target_quantity", "This is the actual value."], [pred, "wrong_target_quantity", "This is the value the line predicts."], [act + pred, "+residual_order_reversed", "A residual is a difference, not a sum."], [off - m, "+wrong_point_read", `This compares the point with the line at ${x0 + 1} ${at}, not at ${x0}.`], [off + m, "+wrong_point_read", `This compares the point with the line at ${x0 - 1} ${at}, not at ${x0}.`], [act - b, "+wrong_point_read", `This compares the point with the line at 0 ${at}, not at ${x0}.`], [m - off, "+wrong_point_read", `This reads the line at ${x0 + 1} ${at}, not at ${x0}, and subtracts in the wrong order.`], [-m - off, "+wrong_point_read", `This reads the line at ${x0 - 1} ${at}, not at ${x0}, and subtracts in the wrong order.`]];
       const d = mcq(rng, 3, `The scatterplot shows the relationship between ${about}. A line of best fit is also shown. For the data point at ${x0} ${at}, what is the residual?`, R(off),
-        [[-off, "residual_order_reversed", "Subtract the predicted value from the actual value, not the other way round."], [act, "wrong_target_quantity", "This is the actual value."], [pred, "wrong_target_quantity", "This is the value the line predicts."], [act + pred, "+residual_order_reversed", "A residual is a difference, not a sum."], [off - m, "+wrong_point_read", `This compares the point with the line at ${x0 + 1} ${at}, not at ${x0}.`], [off + m, "+wrong_point_read", `This compares the point with the line at ${x0 - 1} ${at}, not at ${x0}.`]], steps, [], { variant: "graph-residual", x0 });
+        wrong, steps, [], { variant: "graph-residual", x0 });
       if (!d) return null;
       const line: Pt[] = [[0, b], [10, b + 10 * m]];
       return {
         ...d,
         variant: "graph-residual",
+        choices: numeric(R(off), spreadWithTrap(rng, R(off), wrong)),
         fadedSteps: faded(steps),
         wordScaffold: ws({ target: "the residual", units: yTitle.toLowerCase(), clues: [[`data point at ${x0} ${at}`, "actual value", String(act)], ["line of best fit", "predicted value", String(pred)]], good: "$r$ = actual minus predicted", bad: "$r$ = predicted minus actual", anchorQ: `What does the line predict at ${x0} ${at}?`, anchorA: String(pred), trans: [["actual value", String(act)], ["predicted value", String(pred)]], canon: `${act}-${pred}`, latex: `${act} - ${pred}`, sanityQ: "Is the point above the line?", sanityA: off > 0 ? "Yes, so the residual is positive." : "No, so the residual is negative." }),
         hints: ["A residual compares a data point with the line of best fit.", `At ${x0} on the horizontal axis, the line of best fit is at a height of ${pred}. Read the height of the data point there, and then subtract the line's height.`],

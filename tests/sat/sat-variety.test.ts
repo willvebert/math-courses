@@ -45,3 +45,29 @@ it("0.5 does not favor one place for the right answer", () => {
     }
   }
 });
+
+it("7.3 does not favor one place for the right answer", () => {
+  for (const surface of ["study", "drill"] as const) {
+    const byKind = new Map<string, number[]>();
+    for (const p of questions("U7.S3", surface)) {
+      expect(verifyItem(p), wording(p)).toBe(true);
+      expect(new Set(p.choices!.map((c) => c.latex)).size, wording(p)).toBe(4);
+      const kind = p.variant ?? "other";
+      const places = byKind.get(kind) ?? [0, 0, 0, 0];
+      places[p.choices!.findIndex((c) => c.isCorrect)]!++;
+      byKind.set(kind, places);
+      // Subtracting in the wrong order is the main trap, so every residual question offers it.
+      if (kind.includes("residual")) {
+        const key = Number(p.choices!.find((c) => c.isCorrect)!.latex);
+        expect(p.choices!.some((c) => Number(c.latex) === -key), wording(p)).toBe(true);
+      }
+    }
+    for (const [kind, places] of byKind) {
+      const total = places.reduce((a, b) => a + b, 0);
+      for (const n of places) {
+        expect(n / total, `${surface} ${kind}: ${places.join(", ")}`).toBeGreaterThan(0.15);
+        expect(n / total, `${surface} ${kind}: ${places.join(", ")}`).toBeLessThan(0.35);
+      }
+    }
+  }
+});

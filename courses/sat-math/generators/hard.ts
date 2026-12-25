@@ -37,6 +37,22 @@ export const spread = (rng: Rng, key: Rational, wrong: Wrong): Wrong => {
   }
   return rng.pick(byPlace.get(rng.pick([...byPlace.keys()].sort()))!);
 };
+/**
+ * Three wrong answers that always include the first one, the main trap. That trap is above some keys and below others,
+ * so the first and last places are drawn twice as often as the middle ones, which evens out all four.
+ */
+export const spreadWithTrap = (rng: Rng, key: Rational, all: Wrong): Wrong => {
+  const [trap, ...rest] = distinct(key, all) ?? [];
+  if (!trap || rest.length < 2) throw new Error("Need three different wrong answers");
+  const byPlace = new Map<number, Wrong[]>();
+  for (let i = 0; i < rest.length; i++) for (let j = i + 1; j < rest.length; j++) {
+    const set = [trap, rest[i]!, rest[j]!];
+    const place = set.filter(([v]) => val(v).cmp(key) < 0).length;
+    byPlace.set(place, [...(byPlace.get(place) ?? []), set]);
+  }
+  const places = [...byPlace.keys()].sort().flatMap((n) => (n === 0 || n === 3 ? [n, n] : [n]));
+  return rng.pick(byPlace.get(rng.pick(places))!);
+};
 export const mcq = (rng: Rng, band: number, stem: string, key: Rational, wrong: Wrong, steps: Draft["steps"], hints: [] | [string, string], params: Record<string, unknown>, unit = "", visual: Draft["visual"] = null): Draft | null => {
   const w = distinct(key, wrong);
   if (!w) return null;
