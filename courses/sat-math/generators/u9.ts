@@ -30,7 +30,11 @@ export const u9s1: SkillGen = {
           return { stem: `The equation of a circle in the $xy$-plane is $${sq("x", hh)} + ${sq("y", kk)} = ${r * r}$. What is the ${askX ? "$x$" : "$y$"}-coordinate of the center of the circle?`, variant, band: 3, spr: true, answer: String(ans), steps: [
             st("At the center both squared parts are 0.", `x ${sg(-hh)} = 0 \\Rightarrow x = ${hh},\\quad y ${sg(-kk)} = 0 \\Rightarrow y = ${kk}`),
             st(`The center is $(${hh}, ${kk})$. The question asks for the ${askX ? "$x$" : "$y$"}-coordinate.`, `${askX ? "x" : "y"} = ${ans}`)
-          ], hints: ["The center is $(h, k)$, the numbers subtracted in the squares.", askX ? `At the center, the squared part with $x$ is 0. Solve $x ${sg(-hh)} = 0$.` : `At the center, the squared part with $y$ is 0. Solve $y ${sg(-kk)} = 0$.`], traps: [{ tag: "circle_center_sign_flip", match: String(-ans), feedback: "$(x - h)$ has center coordinate $+h$." }], params: { variant, hh, kk, askX } };
+          ], fadedSteps: faded([
+            // The worked solution finds both coordinates in one line, which would leave the student nothing to do.
+            st("At the center both squared parts are 0.", `x ${sg(-hh)} = 0,\\quad y ${sg(-kk)} = 0`),
+            st(`Solve. The question asks for the ${askX ? "$x$" : "$y$"}-coordinate.`, `x = ${hh},\\quad y = ${kk}`)
+          ]), hints: ["The center is $(h, k)$, the numbers subtracted in the squares.", askX ? `At the center, the squared part with $x$ is 0. Solve $x ${sg(-hh)} = 0$.` : `At the center, the squared part with $y$ is 0. Solve $y ${sg(-kk)} = 0$.`], traps: [{ tag: "circle_center_sign_flip", match: String(-ans), feedback: "$(x - h)$ has center coordinate $+h$." }], params: { variant, hh, kk, askX } };
         }
         if (variant === "point") {
           const a = h + rng.int(1, 6);

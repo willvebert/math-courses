@@ -175,10 +175,20 @@ export const wholeUnits: SkillGen = {
           { latex: `${n} \\cdot ${q.c} = ${n * q.c}`, annotation: "Find the cost of the carpet." },
           { latex: `${n * q.c} + ${q.f} = ${key}`, annotation: "Add the installation cost." }
         ],
-        hints: ["How many square feet are in one square yard? Draw a square that is 3 feet on each side.", `The floor is $${q.L} \\times ${q.W}$ square feet. Divide that by 9. You cannot buy part of a square yard, so which way must you round?`]
+        hints: ["How many square feet are in one square yard? Draw a square that is 3 feet on each side.", `The floor is $${q.L} \\times ${q.W}$ square feet. Divide that by 9. You cannot buy part of a square yard, so which way must you round?`],
+        scaffold: {
+          target: "the least possible total cost", units: "dollars",
+          clues: [{ text: `${q.L} feet long and ${q.W} feet wide`, role: "floor size", math: `${q.L} \\cdot ${q.W}` }, { text: "only in whole square yards", role: "what you can buy", math: "\\text{round up}" }, { text: `${money(q.c)} per square yard`, role: "price", math: `\\cdot ${q.c}` }, { text: `installation costs ${money(q.f)}`, role: "paid once", math: `+ ${q.f}` }],
+          variable: { good: "$n$ = number of square yards to buy", bad: "$n$ = number of square feet in the floor" },
+          anchor: { prompt: "If a floor needed 3.2 square yards, how many would you buy?", answer: "4. Three would not cover the floor." },
+          translation: [{ english: "square yards needed", math: `\\frac{${q.L} \\cdot ${q.W}}{9}` }, { english: "round up to a whole number", math: "n" }, { english: "carpet plus installation", math: `${q.c}n + ${q.f}` }],
+          model: { canonical: `${q.c}*n+${q.f}`, latex: `C = ${q.c}n + ${q.f}` },
+          unitTrap: "The sides are in feet, but the price is for one square yard. One square yard is 9 square feet.",
+          sanity: { q: "Would one square yard less still cover the floor?", a: "It should not. If it would, you bought too much." }
+        }
       });
     }
-    const k = CUTS.find((x) => x.kind === q.kind)!, all = q.L * q.W, cut = q.l * q.w, A = all - cut, n = up(A, q.cov), key = n * q.c;
+    const k = CUTS.find((x) => x.kind === q.kind)!, all = q.L * q.W, cut = q.l * q.w, A = all - cut, n = up(A, q.cov), key = n * q.c, side = q.kind === "paint" ? "high" : "wide";
     if (A % q.cov === 0 || n < 3 || q.w > q.l || q.w >= q.W - 2 || up(all, q.cov) < n + 2) return null;
     return numDraft({
       variant: "wholeUnits", level: 5, steps: 4, closer: "what", modeling: true, key, params: q, errs: costErr,
@@ -195,7 +205,16 @@ export const wholeUnits: SkillGen = {
         { latex: `${A} \\div ${q.cov} > ${n - 1}`, annotation: `More than ${n - 1} ${k.pack}s are needed, so ${n} must be bought.` },
         { latex: `${n} \\cdot ${q.c} = ${key}`, annotation: `Multiply by the price of one ${k.pack}.` }
       ],
-      hints: [`What area does the ${k.pack === "bag" ? "seed" : "paint"} have to cover? It is not the whole rectangle.`, `Subtract $${q.l} \\times ${q.w}$ from $${q.L} \\times ${q.W}$, and then divide by ${q.cov}. You cannot buy part of a ${k.pack}, so which way must you round?`]
+      hints: [`What area does the ${k.pack === "bag" ? "seed" : "paint"} have to cover? It is not the whole rectangle.`, `Subtract $${q.l} \\times ${q.w}$ from $${q.L} \\times ${q.W}$, and then divide by ${q.cov}. You cannot buy part of a ${k.pack}, so which way must you round?`],
+      scaffold: {
+        target: `the least possible cost of the ${k.kind}`, units: "dollars",
+        clues: [{ text: `${q.L} feet long and ${q.W} feet ${side}`, role: "whole area", math: `${q.L} \\cdot ${q.W}` }, { text: `${q.l} feet long and ${q.w} feet ${side}`, role: `the ${k.cut}, which is not covered`, math: `- ${q.l} \\cdot ${q.w}` }, { text: `covers ${q.cov} square feet`, role: `one ${k.pack}`, math: `\\div ${q.cov}` }, { text: `costs ${money(q.c)}`, role: `price of one ${k.pack}`, math: `\\cdot ${q.c}` }],
+        variable: { good: `$n$ = number of ${k.pack}s to buy`, bad: "$n$ = number of square feet to cover" },
+        anchor: { prompt: `If you needed 1.5 ${k.pack}s, how many would you buy?`, answer: "2. You can't buy part of one." },
+        translation: [{ english: "area to cover", math: `${q.L} \\cdot ${q.W} - ${q.l} \\cdot ${q.w}` }, { english: `${k.pack}s needed, rounded up`, math: `n \\ge \\frac{\\text{area}}{${q.cov}}` }, { english: "times the price", math: `${q.c}n` }],
+        model: { canonical: `${q.c}*n`, latex: `C = ${q.c}n` },
+        sanity: { q: `Would one ${k.pack} less still be enough?`, a: "It should not. If it would, you bought too much." }
+      }
     });
   }, { kind: "carpet", L: 20, W: 12, c: 9, f: 50 }); },
   verify(p) {
@@ -243,7 +262,16 @@ export const pens: SkillGen = {
         { latex: `2(${len}) + 2(${q.w}) = ${2 * len + 2 * q.w}`, annotation: `Find the ${fence} around the outside.` },
         { latex: `${2 * len + 2 * q.w} + ${one ? "" : `${q.p}(`}${q.w}${one ? "" : ")"} = ${key}`, annotation: `Add ${one ? `the inside ${fence}, which is` : `the ${q.p} inside ${fence}s, each`} as long as the width.` }
       ],
-      hints: ["Draw the rectangle. Call the width $w$ and write the length and the area with $w$.", `The width times the length is $w \\cdot ${q.k}w = ${A}$. Find $w$. Then mark every ${fence} on your drawing. How many are as long as the width?`]
+      hints: ["Draw the rectangle. Call the width $w$ and write the length and the area with $w$.", `The width times the length is $w \\cdot ${q.k}w = ${A}$. Find $w$. Then mark every ${fence} on your drawing. How many are as long as the width?`],
+      scaffold: {
+        target: `the total length of ${stuff}, outside and inside`, units: unit,
+        clues: [{ text: `${times(q.k)} its width`, role: "length", math: `${q.k}w` }, { text: `area of the ${thing} is ${A} square ${unit}`, role: "area", math: `${q.k}w \\cdot w = ${A}` }, { text: `${COUNT[q.p]} more ${one ? fence : `${fence}s`} parallel to the width`, role: `inside ${fence}s`, math: one ? "+ w" : `+ ${q.p}w` }],
+        variable: { good: `$w$ = width of the ${thing} in ${unit}`, bad: `$w$ = area of the ${thing}` },
+        anchor: { prompt: `If the width were 10 ${unit}, how long would the length be?`, answer: `${q.k * 10} ${unit}` },
+        translation: [{ english: "length times width is the area", math: `${q.k}w \\cdot w = ${A}` }, { english: "around the outside", math: `2(${q.k}w) + 2w` }, { english: "plus the inside", math: one ? "+ w" : `+ ${q.p}w` }],
+        model: { canonical: `2*${q.k}*w+2*w+${q.p}*w`, latex: `2(${q.k}w) + 2w + ${one ? "" : q.p}w` },
+        sanity: { q: `Multiply your length by your width. Do you get ${A} square ${unit}?`, a: "You should. If not, check your width first." }
+      }
     });
   }, { c: 0, k: 3, w: 20, p: 1 }),
   verify(p) {
@@ -262,9 +290,9 @@ export const pens: SkillGen = {
 /* ---------- U4.S4 · two amounts growing at different paces (level 5) ---------- */
 
 const PACE = [
-  { unit: "hour", stem: (q: any, a: number, b: number, v: string) => `Culture A starts with ${a} bacteria, and its number of bacteria ${v} every ${q.p1} hours. Culture B starts with ${b} bacteria, and its number of bacteria ${v} every ${q.p2} hours. After how many hours will the two cultures have the same number of bacteria?` },
-  { unit: "day", stem: (q: any, a: number, b: number, v: string) => `One video has ${a} views today, and its number of views ${v} every ${q.p1} days. A second video has ${b} views today, and its number of views ${v} every ${q.p2} days. In how many days will the two videos have the same number of views?` },
-  { unit: "year", stem: (q: any, a: number, b: number, v: string) => `There are ${a} fish in North Lake, and the number of fish ${v} every ${q.p1} years. There are ${b} fish in South Lake, and the number of fish ${v} every ${q.p2} years. In how many years will the two lakes have the same number of fish?` }
+  { unit: "hour", noun: "bacteria", stem: (q: any, a: number, b: number, v: string) => `Culture A starts with ${a} bacteria, and its number of bacteria ${v} every ${q.p1} hours. Culture B starts with ${b} bacteria, and its number of bacteria ${v} every ${q.p2} hours. After how many hours will the two cultures have the same number of bacteria?` },
+  { unit: "day", noun: "views", stem: (q: any, a: number, b: number, v: string) => `One video has ${a} views today, and its number of views ${v} every ${q.p1} days. A second video has ${b} views today, and its number of views ${v} every ${q.p2} days. In how many days will the two videos have the same number of views?` },
+  { unit: "year", noun: "fish", stem: (q: any, a: number, b: number, v: string) => `There are ${a} fish in North Lake, and the number of fish ${v} every ${q.p1} years. There are ${b} fish in South Lake, and the number of fish ${v} every ${q.p2} years. In how many years will the two lakes have the same number of fish?` }
 ] as const;
 const paceErr = {
   reach: (q: any) => q.j * q.p1,
@@ -298,7 +326,16 @@ export const twoPaces: SkillGen = {
         { latex: `\\frac{t}{${q.p1}} = ${q.j} + \\frac{t}{${q.p2}}`, annotation: "The bases match, so the exponents must be equal." },
         { latex: `\\frac{t}{${q.p1}} - \\frac{t}{${q.p2}} = ${q.j} \\quad\\Rightarrow\\quad t = ${t}`, annotation: `Solve for $t$. Check: the first amount ${v} ${nA} times and the second ${nB === 1 ? "once" : `${nB} times`}, and both reach ${q.P * q.b ** nA}.` }
       ],
-      hints: [`How many times would ${q.P} have to ${q.b === 2 ? "double" : "triple"} to reach ${B}?`, `After $t$ ${c.unit}s, the first amount is $${q.P} \\cdot ${q.b}^{t/${q.p1}}$. Write the second amount the same way, starting from ${B}, and set them equal.`]
+      hints: [`How many times would ${q.P} have to ${q.b === 2 ? "double" : "triple"} to reach ${B}?`, `After $t$ ${c.unit}s, the first amount is $${q.P} \\cdot ${q.b}^{t/${q.p1}}$. Write the second amount the same way, starting from ${B}, and set them equal.`],
+      scaffold: {
+        target: `the number of ${c.unit}s until the two amounts match, not the amount`, units: `${c.unit}s`,
+        clues: [{ text: `${q.P} ${c.noun}`, role: "first start", math: String(q.P) }, { text: `${v} every ${q.p1} ${c.unit}s`, role: "first pace", math: `\\cdot ${q.b}^{t/${q.p1}}` }, { text: `${B} ${c.noun}`, role: "second start", math: String(B) }, { text: `${v} every ${q.p2} ${c.unit}s`, role: "second pace", math: `\\cdot ${q.b}^{t/${q.p2}}` }],
+        variable: { good: `$t$ = number of ${c.unit}s`, bad: `$t$ = number of ${c.noun}` },
+        anchor: { prompt: `Try $t = ${q.p1}$. Do the two amounts match?`, answer: `No. The first is ${q.P * q.b}, and the second is more than ${B}.` },
+        translation: [{ english: `first amount after $t$ ${c.unit}s`, math: `${q.P} \\cdot ${q.b}^{t/${q.p1}}` }, { english: `second amount after $t$ ${c.unit}s`, math: `${B} \\cdot ${q.b}^{t/${q.p2}}` }],
+        model: { canonical: `${q.P}*${q.b}^(t/${q.p1})=${B}*${q.b}^(t/${q.p2})`, latex: `${q.P} \\cdot ${q.b}^{t/${q.p1}} = ${B} \\cdot ${q.b}^{t/${q.p2}}` },
+        sanity: { q: "Put your time into both amounts. Do you get the same number?", a: "You should. If not, check your steps." }
+      }
     });
   }, { c: 0, p1: 3, p2: 6, b: 3, j: 1, P: 50 }),
   verify(p) {

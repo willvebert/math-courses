@@ -46,14 +46,18 @@ export function useKeepPlace(root: RefObject<HTMLElement>, keys: readonly unknow
  */
 export function useCatchLostFocus(): void {
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const onClick = (e: MouseEvent) => {
       const control = e.target instanceof Element ? e.target.closest("button, a, summary") : null;
       const around: Element[] = [];
       for (let el = control?.parentElement; el && el !== document.body; el = el.parentElement) around.push(el);
-      if (around.length > 0) setTimeout(() => focusLost() && focusOn(around.find((el) => el.isConnected && el.closest("main"))), 120);
+      if (around.length > 0) timer = setTimeout(() => focusLost() && focusOn(around.find((el) => el.isConnected && el.closest("main"))), 120);
     };
     document.addEventListener("click", onClick, true);
-    return () => document.removeEventListener("click", onClick, true);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("click", onClick, true);
+    };
   }, []);
 }
 

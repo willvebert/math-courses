@@ -950,6 +950,33 @@ function genU6S5(rng: Rng, surface: Surface): RawDraft {
   const tPeak = v0 / 32;
   const maxH = -16 * tPeak * tPeak + v0 * tPeak + h0;
   const rounded = Math.round(maxH * 100) / 100;
+  const scaffold: WordScaffold = {
+    targetPrompt: "Find the greatest height, not the time when it happens.",
+    targetQuantity: "maximum height",
+    targetUnits: "feet",
+    noisePhrases: [],
+    cluePhrases: [
+      { text: `$${h0}$`, role: "starting height", mathPiece: `h(0) = ${h0}` },
+      { text: `$${v0}t$`, role: "the upward throw", mathPiece: `b = ${v0}` },
+      { text: "$-16t^2$", role: "the pull of gravity", mathPiece: "a = -16" }
+    ],
+    varPrompt: "What does $h(t)$ stand for?",
+    varOptions: [
+      { label: "The height in feet after $t$ seconds", correct: true },
+      { label: "The time in seconds", correct: false }
+    ],
+    concreteCheck: { prompt: "What is the height after 1 second?", answer: `$h(1) = -16 + ${v0} + ${h0} = ${v0 + h0 - 16}$ feet.` },
+    translationSteps: [
+      { english: "The time of the highest point", mathLatex: `t = -\\frac{${v0}}{2(-16)}` },
+      { english: "Put that time into the height model", mathLatex: `h(t) = -16t^2 + ${v0}t + ${h0}` }
+    ],
+    modelCanonical: rounded.toFixed(2),
+    modelLatex: `h\\left(-\\frac{b}{2a}\\right)`,
+    unitLabel: "feet",
+    sanityQuestion: `Is your height at least ${v0 + h0 - 16} feet, the height at 1 second?`,
+    sanityAnswer: "It must be, because it is the greatest height.",
+    unitTrapCheck: "Report the height in feet, not the time in seconds."
+  };
   return {
     answerType: "decimal",
     canonical: rounded.toFixed(2),
@@ -966,7 +993,8 @@ function genU6S5(rng: Rng, surface: Surface): RawDraft {
       { latex: `h(${tPeak}) = -16(${tPeak})^2 + ${v0}(${tPeak}) + ${h0}`, annotation: "Evaluate $h(t)$ at that time." },
       { latex: `h(${tPeak}) = ${-16 * tPeak * tPeak} + ${v0 * tPeak} + ${h0}`, annotation: `Square first: $${tPeak}^2 = ${tPeak * tPeak}$. Then multiply.` },
       { latex: `h(${tPeak}) = ${rounded.toFixed(2)}`, annotation: "Add, and write the height to the nearest hundredth." }
-    ]
+    ],
+    wordScaffold: surface === "study" ? scaffold : null
   };
 }
 

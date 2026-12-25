@@ -21,6 +21,7 @@ import {
 } from "@vdm/contracts";
 import { PREALG_SKILL_BY_ID, PREALG_UNITS } from "./curriculum.ts";
 import { ASSESSMENT_BLUEPRINTS, generateCore, hashSeed, type RawProblem, type RawWordScaffold } from "./generators/v1-core.js";
+import { breakdownFor } from "./generators/breakdowns.ts";
 
 function toV1Surface(surface: Surface): "desktop" | "mobile" | "print" {
   if (surface === "drill") return "mobile";
@@ -293,7 +294,7 @@ function adaptProblem(raw: RawProblem, skillId: string, seed: number, surface: S
       .map((m) => ({ tag: m.tag, match: String(m.match ?? ""), feedback: m.feedback })),
     choices,
     multiSelectOptions,
-    wordScaffold: adaptWordScaffold(raw.wordScaffold, raw.promptText),
+    wordScaffold: adaptWordScaffold(raw.wordScaffold, raw.promptText) ?? (surface === "study" || surface === "drill" ? breakdownFor(skillId, raw) : null),
     refresherId: null
   });
 }

@@ -1,6 +1,6 @@
 # Word-problem breakdowns: plan with samples
 
-**Drafted 2026-12-24. Nothing here is built. It waits for the owner's approval.**
+**The owner approved all three parts on 2026-12-24, and they are built.** "Now" below means before the change.
 
 ## What I found
 

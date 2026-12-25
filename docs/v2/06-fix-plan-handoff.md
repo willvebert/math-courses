@@ -8,7 +8,7 @@
 
 **Start here in a new session.** Rounds 1 to 4 are finished. All finished work is combined and committed on the local branch `fix-plan`. Nothing is pushed, `main` is unchanged, and the live site does not have any of this yet.
 
-- **Checks on the combined version:** `npm run typecheck` and `npm run build` pass, and 2,598 tests pass with 1 skipped, plus 21 build tests (2026-12-24, after leftover groups 1 to 4). At phone width, a made-up offline student also finished the readiness check and saw the ACT 5.5 lesson picture. Before that merge, a made-up student, working offline on the development version, also tried the ACT placement test, SAT and ACT start pages with 1.5× time, ACT hints and mistake notes, a look back after three misses, an ACT Quick Check and a long formula at phone width. The combined tutor page was not opened in a browser; its own session did that before the merge. None of this is the same as the signed-in app.
+- **Checks on the combined version:** `npm run typecheck` and `npm run build` pass, and 2,616 tests pass with 1 skipped, plus 21 build tests (2026-12-24, after leftover groups 1 to 4). At phone width, a made-up offline student also finished the readiness check and saw the ACT 5.5 lesson picture. Before that merge, a made-up student, working offline on the development version, also tried the ACT placement test, SAT and ACT start pages with 1.5× time, ACT hints and mistake notes, a look back after three misses, an ACT Quick Check and a long formula at phone width. The combined tutor page was not opened in a browser; its own session did that before the merge. None of this is the same as the signed-in app.
 - **Old branches:** every `claude/…` branch so far, including `lesson-pictures-e8a001` and `readiness-check-565211`, and `lab-predictions`, is fully merged into `fix-plan`. Do not continue work on them. Cut new branches from `fix-plan`.
 - **Next tasks:** every numbered item is done. What remains is smaller work that never got a number (see "Still open beyond the numbered items") and the checks under "Before this goes live". Show a short plan and samples, and get approval before starting any of it.
 - **Sessions:** ask the owner before starting any new session. At most 3 may run on the computer at once, counting other projects.
@@ -82,7 +82,9 @@ I simulated 750 students at each of ten true levels, on 30 mocks. The average sc
 
 Checked in the code on 2026-12-24. These came from `audit/student-audit.md` or the strict quality test. The smaller audit repairs were spot-checked, not all retested.
 
-- **Strict quality test:** all four courses fail it, mostly because some skills promise a word-problem breakdown or faded steps that some questions lack. The plan is `audit/breakdown-plan.md`; it is not approved yet.
+- **Strict quality test:** Prealgebra, Algebra 1 and ACT pass. SAT fails on two calculator cards in `courses/sat-math/desmos-guides.ts`: `sat-desmos-regressions` (`b^{x1}`) and `sat-desmos-utilities-selector` (`midpoint(A,B)` and `repeat(Values, Freqs)`, with nothing named A, B, Values or Freqs). Not approved yet.
+- **Breakdown and worked-step leaks, found 2026-12-24, not approved yet:** in ACT 8.1's two-integers question, step 3 names the answer pair. In ACT 1.4's scale question, step 4 prints the answer. In Algebra 1 1.2 and 5.6, SAT 5.3 and ACT 0.3, the first Quick Check's finished steps can already include the answer.
+- **Account menu on phones:** when the course title is long (ACT), the menu runs about 16 px off the left edge.
 - **No study plan by test date,** and no place to enter an SAT target score.
 
 ### Leftover groups 1 to 4 (done 2026-12-24)
@@ -100,6 +102,15 @@ Checked in the code on 2026-12-24. These came from `audit/student-audit.md` or t
 - **SAT and ACT placement:** each right answer counts as one of the 5 in a row, and the skill is Learning, not Proficient. A miss on a skill means no head start for it. The skill is due for review the next day. Code: `applyPlacementCredit` in `packages/math-kernel/src/learning/spiral.ts`.
 - **Test-Out reviews, all four courses:** skills the student never practiced now come back in Warm-Ups 24 hours after a passed Test-Out. Before, they never did. Skills an earlier placement marked Proficient come back too.
 - Plan and samples: `audit/placement-credit-plan.md`.
+
+### Word-problem breakdowns (done 2026-12-24)
+
+- **Ten skills gained breakdowns** on the story questions that had none: Prealgebra 5.5, 6.5, 8.6 and 9.5, Algebra 1 4.3 and 6.5, and ACT 1.6, 2.3, 4.4 and 5.5. Prealgebra's are in `courses/prealgebra/generators/breakdowns.ts`.
+- **Partly worked steps** now appear on every question type in the SAT and ACT skills labeled for them.
+- **Labels:** six Prealgebra skills with no stories lost `hasWordScaffold`: 1.5, 2.4, 3.5, 6.3, 7.5 and 9.4.
+- **Quality test:** in `tests/ui/cartridge-quality-gate.test.ts`, every question type in a labeled skill needs a breakdown unless `PLAIN_MATH` lists it. This runs for all courses, not only in strict mode. Free steps are checked in `tests/ui/breakdowns.test.ts`.
+- **Test time limit:** 20 seconds, up from 5, because big tests timed out on a busy computer. Waits for something to appear on screen get 5 seconds, up from 1 (`tests/ui/setup.ts`).
+- Plan and samples: `audit/breakdown-plan.md`.
 
 ### Changes in round 4 that students or tutors will notice
 

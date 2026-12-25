@@ -594,7 +594,7 @@ export const U2_LESSONS: Record<string, Lesson> = {
     },
     "widgets": [],
     "visual": null,
-    "hasWordScaffold": true,
+    "hasWordScaffold": false,
     "refresherId": null
   },
   "U2.S5": {

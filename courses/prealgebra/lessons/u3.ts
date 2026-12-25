@@ -733,7 +733,7 @@ export const U3_LESSONS: Record<string, Lesson> = {
     },
     "widgets": [],
     "visual": null,
-    "hasWordScaffold": true,
+    "hasWordScaffold": false,
     "refresherId": null
   }
 };

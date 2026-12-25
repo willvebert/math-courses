@@ -17,6 +17,9 @@ const alias = {
   "@vdm/courses": r("./courses")
 };
 
+/** The biggest tests take 1 to 2 seconds alone but passed 5 (the default limit) when the computer was busy. */
+const SLOW_COMPUTER_MS = 20_000;
+
 export default defineConfig(async () => {
   const authSchema = await readD1Migrations(r("./tests/fixtures/practice-auth-migrations"));
   const learning = (await readD1Migrations(r("./migrations"))).filter((m) => /^00(19|20)_/.test(m.name));
@@ -30,6 +33,7 @@ export default defineConfig(async () => {
           resolve: { alias },
           test: {
             name: "node",
+            testTimeout: SLOW_COMPUTER_MS,
             environment: "node",
             include: ["tests/**/*.test.ts"],
             exclude: ["tests/worker/**", "tests/ui/**", "node_modules/**"]
@@ -40,7 +44,9 @@ export default defineConfig(async () => {
           oxc: { jsx: { runtime: "automatic" as const, importSource: "preact" } },
           test: {
             name: "ui",
+            testTimeout: SLOW_COMPUTER_MS,
             environment: "happy-dom",
+            setupFiles: [r("./tests/ui/setup.ts")],
             // Never fetch anything from the network in UI tests (Desmos iframe, scripts, styles).
             environmentOptions: {
               happyDOM: {

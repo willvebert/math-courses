@@ -752,7 +752,15 @@ export const u5s5: SkillGen = {
               { latex: `${q.s}^2 = ${q.s * q.s}`, annotation: "Find the area of the square." },
               { latex: `${q.L * q.W} - ${q.s * q.s} = ${key}`, annotation: "Subtract." }
             ],
-          hints: ["Shaded region = whole shape minus the cutout.", `The whole sheet is $${q.L} \\times ${q.W}$ square inches. What is the area of the ${q.s}-inch square that is cut out?`]
+          hints: ["Shaded region = whole shape minus the cutout.", `The whole sheet is $${q.L} \\times ${q.W}$ square inches. What is the area of the ${q.s}-inch square that is cut out?`],
+          scaffold: {
+            target: "the area that is left", units: "square inches",
+            clues: [{ text: `${q.L} inches long and ${q.W} inches wide`, role: "whole sheet", math: `${q.L} \\cdot ${q.W}` }, { text: `square with side length ${q.s} inches is cut out`, role: "part removed", math: `- ${q.s}^2` }],
+            variable: { good: "$A$ = area of the metal that is left", bad: "$A$ = area of the square that is cut out" },
+            anchor: { prompt: `If a square with side length ${q.s === 2 ? 3 : 2} inches were cut out instead, what would be left?`, answer: `$${q.L * q.W} - ${q.s === 2 ? 9 : 4} = ${q.L * q.W - (q.s === 2 ? 9 : 4)}$ square inches` },
+            translation: [{ english: "whole sheet", math: `${q.L} \\cdot ${q.W}` }, { english: "minus the square", math: `- ${q.s}^2` }],
+            model: { canonical: `${q.L}*${q.W}-${q.s}^2`, latex: `A = ${q.L} \\cdot ${q.W} - ${q.s}^2` }, sanity: { q: "Is your area less than the area of the whole sheet?", a: "It should be, because a piece was cut out." }
+          }
         });
       }, { L: 12, W: 8, s: 3 });
     }

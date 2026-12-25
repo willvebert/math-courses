@@ -31,7 +31,16 @@ const figFill = figure({
       visual: table(["Time (minutes)", unit], ts.map((t, i) => [t, ys[i]!])),
       sol: [["Find how much the amount and the time change from one row to the next.", `${ys[1]} - ${ys[0]} = ${rise}, \\quad ${ts[1]} - ${ts[0]} = ${q.d}`], ["Divide to find the rate for one minute.", `${rise} \\div ${q.d} = ${q.r}`], ["Multiply by 60 minutes in an hour.", `${q.r} \\cdot 60 = ${60 * q.r}`]],
       hints: ["The amount does not start at 0, so compare two rows.", `From ${ts[0]} to ${ts[1]} minutes, the amount goes from ${ys[0]} to ${ys[1]}. How much is that for one minute? For 60 minutes?`],
-      wrong: [["perMin", "unit_mismatch_in_setup", "stop-early", "Found the rate for one minute, not one hour."], ["prop", "fixed_vs_rate_swapped", "overgeneralize", "Divided the first amount by the first time, as if the amount started at 0."], ["last", "fixed_vs_rate_swapped", "wrong-base", "Divided the last amount by the last time, as if the amount started at 0."], ["rise", "answered_intermediate_value", "read-input", "Gave the change between two rows."], ["hour", "wrong_target_quantity", "wrong-operation", "Found the amount after 1 hour instead of the rate."], ["half", "unit_mismatch_in_setup", "scale-unit", "Multiplied by 30 instead of 60."]]
+      wrong: [["perMin", "unit_mismatch_in_setup", "stop-early", "Found the rate for one minute, not one hour."], ["prop", "fixed_vs_rate_swapped", "overgeneralize", "Divided the first amount by the first time, as if the amount started at 0."], ["last", "fixed_vs_rate_swapped", "wrong-base", "Divided the last amount by the last time, as if the amount started at 0."], ["rise", "answered_intermediate_value", "read-input", "Gave the change between two rows."], ["hour", "wrong_target_quantity", "wrong-operation", "Found the amount after 1 hour instead of the rate."], ["half", "unit_mismatch_in_setup", "scale-unit", "Multiplied by 30 instead of 60."]],
+      scaffold: {
+        target: `the rate in ${unit.toLowerCase()} per hour. The table uses minutes.`, units: `${unit.toLowerCase()} per hour`,
+        clues: [{ text: "constant rate", role: "any two rows work", math: `\\frac{${ys[1]} - ${ys[0]}}{${ts[1]} - ${ts[0]}}` }, { text: `in ${unit.toLowerCase()} per hour`, role: "unit to end with", math: "\\cdot 60" }],
+        variable: { good: `$r$ = ${unit.toLowerCase()} per minute`, bad: `$r$ = total ${unit.toLowerCase()}` },
+        anchor: { prompt: `If the rate were ${q.r === 5 ? 4 : 5} ${unit.toLowerCase()} per minute, how many would that be per hour?`, answer: String(q.r === 5 ? 240 : 300) },
+        translation: [{ english: `${unit.toLowerCase()} per minute`, math: `\\frac{${ys[1]} - ${ys[0]}}{${ts[1]} - ${ts[0]}}` }, { english: "times 60 minutes in an hour", math: "\\cdot 60" }],
+        model: { canonical: `(${ys[1]}-${ys[0]})/(${ts[1]}-${ts[0]})*60`, latex: `\\frac{${ys[1]} - ${ys[0]}}{${ts[1]} - ${ts[0]}} \\cdot 60` },
+        sanity: { q: "Is your answer for a whole hour, not one minute?", a: "It should be. The times in the table are in minutes." }
+      }
     };
   },
   read: (d) => { const [[a, b], [c, e]] = d.rows.map((r: string[]) => r.map(Number)); return exact(60 * (e - b), c - a); }
@@ -53,7 +62,16 @@ const figGrowth = figure({
       visual: table([x, y], [0, 2, 4].map((t, i) => [t, v[i]!])),
       sol: [[`Find the factor for two ${x.toLowerCase()}s.`, `${v[1]} \\div ${v[0]} = ${q.b * q.b}`], [`The factor for one ${x.toLowerCase()} is the square root.`, `\\sqrt{${q.b * q.b}} = ${q.b}`], [`Go from ${x.toLowerCase()} 4 to ${x.toLowerCase()} ${q.n}.`, `${v[2]} \\cdot ${q.b}${q.n > 5 ? `^${q.n - 4}` : ""} = ${key}`]],
       hints: ["What do you multiply by to get from one row to the next?", `From ${v[0]} to ${v[1]} is 2 ${x.toLowerCase()}s. What number, multiplied by itself, equals $${v[1]} \\div ${v[0]}$?`],
-      wrong: [["line", "growth_factor_vs_rate", "wrong-operation", "Added the same amount each time instead of multiplying."], ["pair", "exponent_period_mult_vs_div", "wrong-base", `Used the factor for two ${x.toLowerCase()}s as the factor for one.`], ["less", "sequence_term_slip", "off-by-one", "Used one factor too few."], ["times", "exponent_period_mult_vs_div", "overgeneralize", "Multiplied by the number of steps instead of using a power."], ["noP", "answered_intermediate_value", "missing-term", "Left out the starting amount."], ["step", "growth_factor_vs_rate", "read-input", "Added an amount from the table."], ["more", "sequence_term_slip", "off-by-one", "Used one factor too many."], ["again", "growth_factor_vs_rate", "sign-slip", "Multiplied the last amount in the table, and then added that amount again."]]
+      wrong: [["line", "growth_factor_vs_rate", "wrong-operation", "Added the same amount each time instead of multiplying."], ["pair", "exponent_period_mult_vs_div", "wrong-base", `Used the factor for two ${x.toLowerCase()}s as the factor for one.`], ["less", "sequence_term_slip", "off-by-one", "Used one factor too few."], ["times", "exponent_period_mult_vs_div", "overgeneralize", "Multiplied by the number of steps instead of using a power."], ["noP", "answered_intermediate_value", "missing-term", "Left out the starting amount."], ["step", "growth_factor_vs_rate", "read-input", "Added an amount from the table."], ["more", "sequence_term_slip", "off-by-one", "Used one factor too many."], ["again", "growth_factor_vs_rate", "sign-slip", "Multiplied the last amount in the table, and then added that amount again."]],
+      scaffold: {
+        target: `the number of ${y.toLowerCase()} for ${x.toLowerCase()} ${q.n}`, units: y.toLowerCase(),
+        clues: [{ text: `multiplied by the same number every ${x.toLowerCase()}`, role: "growth", math: `b \\cdot b = \\frac{${v[1]}}{${v[0]}}` }, { text: `${x.toLowerCase()} ${q.n}`, role: "time", math: String(q.n) }],
+        variable: { good: `$b$ = the number you multiply by each ${x.toLowerCase()}`, bad: `$b$ = the number you add each ${x.toLowerCase()}` },
+        anchor: { prompt: `If an amount starts at 10 and doubles every ${x.toLowerCase()}, what is it after 3 ${x.toLowerCase()}s?`, answer: "80. It goes 10, 20, 40, 80." },
+        translation: [{ english: "starting amount", math: String(v[0]) }, { english: `multiplied by $b$ for ${q.n} ${x.toLowerCase()}s`, math: `\\cdot b^{${q.n}}` }],
+        model: { canonical: `${v[0]}*b^${q.n}`, latex: `${v[0]} \\cdot b^{${q.n}}, \\quad b^2 = \\frac{${v[1]}}{${v[0]}}` },
+        sanity: { q: `Is your number more than ${v[2]}, the last number in the table?`, a: "It should be, because the amount keeps growing." }
+      }
     };
   },
   read: (d, q) => { const [[, a], [, b]] = d.rows.map((r: string[]) => r.map(Number)); return a * Math.round(Math.sqrt(b / a)) ** q.n; }
@@ -181,7 +199,16 @@ const figEll = figure({
   item: (q) => {
     if (!ellOk(q)) return null;
     const [lead, unit, ask] = PLOTS[q.c]!;
-    return { key: area(q), stem: `${lead} All of its corners are right angles, and the lengths of some sides are given in ${unit}. ${ask}`, visual: ell(q, unit), sol: ellSteps(q), hints: ["Which two side lengths are missing from the figure?", `The full rectangle would be ${q.W} by ${q.H}. The missing corner is $${q.W} - ${q.w}$ by $${q.H} - ${q.h}$.`], wrong: ellWrong };
+    return { key: area(q), stem: `${lead} All of its corners are right angles, and the lengths of some sides are given in ${unit}. ${ask}`, visual: ell(q, unit), sol: ellSteps(q), hints: ["Which two side lengths are missing from the figure?", `The full rectangle would be ${q.W} by ${q.H}. The missing corner is $${q.W} - ${q.w}$ by $${q.H} - ${q.h}$.`], wrong: ellWrong,
+      scaffold: {
+        target: "the area of the shape in the figure", units: `square ${unit}`,
+        clues: [{ text: "All of its corners are right angles", role: "shape", math: "\\text{a rectangle with a corner missing}" }, { text: "the lengths of some sides are given", role: "find the missing sides", math: `${q.W} - ${q.w}, \\quad ${q.H} - ${q.h}` }],
+        variable: { good: "$A$ = area of the shape shown", bad: "$A$ = area of the full rectangle" },
+        anchor: { prompt: `If a ${area(q) === 54 ? 8 : 10} by 6 rectangle had a 3 by 2 corner missing, what would its area be?`, answer: area(q) === 54 ? "$48 - 6 = 42$" : "$60 - 6 = 54$" },
+        translation: [{ english: "full rectangle", math: `${q.W} \\cdot ${q.H}` }, { english: "missing corner", math: `(${q.W} - ${q.w})(${q.H} - ${q.h})` }],
+        model: { canonical: `${q.W}*${q.H}-(${q.W}-${q.w})*(${q.H}-${q.h})`, latex: `${q.W} \\cdot ${q.H} - (${q.W} - ${q.w})(${q.H} - ${q.h})` },
+        sanity: { q: "Is your area less than the area of the full rectangle?", a: "It should be, because a corner is missing." }
+      } };
   },
   read: readEll
 });
@@ -200,7 +227,17 @@ const figFloor = figure({
       visual: ell(q, "feet"),
       sol: [...ellSteps(q), ["One square yard is 9 square feet.", `${A} \\div 9 = ${A / 9}`], ["Multiply by the price for one square yard.", `${A / 9} \\cdot ${q.p} = ${(A / 9) * q.p}`]],
       hints: ["Find the two missing side lengths, and then the area in square feet.", `The full rectangle would be ${q.W} by ${q.H} feet, with one corner missing. One square yard is 3 feet by 3 feet. How many square feet is that?`],
-      wrong: [["full", "composite_area_double_count", "overgeneralize", "Covered the full rectangle, including the missing corner."], ["twice", "composite_area_double_count", "wrong-base", "Added two rectangles that overlap, so one part was counted twice."], ["three", "unit_mismatch_in_setup", "not-powered", "Divided by 3 instead of 9 to change to square yards."], ["yards", "answered_intermediate_value", "stop-early", "Found the number of square yards, not the cost."], ["feet", "wrong_target_quantity", "read-input", "Gave the area in square feet."], ["cut", "composite_area_double_count", "wrong-side", "Took away a rectangle made from the wrong two labels."]]
+      wrong: [["full", "composite_area_double_count", "overgeneralize", "Covered the full rectangle, including the missing corner."], ["twice", "composite_area_double_count", "wrong-base", "Added two rectangles that overlap, so one part was counted twice."], ["three", "unit_mismatch_in_setup", "not-powered", "Divided by 3 instead of 9 to change to square yards."], ["yards", "answered_intermediate_value", "stop-early", "Found the number of square yards, not the cost."], ["feet", "wrong_target_quantity", "read-input", "Gave the area in square feet."], ["cut", "composite_area_double_count", "wrong-side", "Took away a rectangle made from the wrong two labels."]],
+      scaffold: {
+        target: `the cost of the ${stuff!.toLowerCase()}`, units: "dollars",
+        clues: [{ text: "All of its corners are right angles", role: "shape", math: "\\text{a rectangle with a corner missing}" }, { text: "the lengths of some sides are given", role: "find the missing sides", math: `${q.W} - ${q.w}, \\quad ${q.H} - ${q.h}` }, { text: `${money(q.p)} per square yard`, role: "price", math: `\\cdot ${q.p}` }],
+        variable: { good: "$C$ = total cost in dollars", bad: "$C$ = area in square feet" },
+        anchor: { prompt: "How many square feet are in one square yard?", answer: "9, because a square yard is 3 feet by 3 feet." },
+        translation: [{ english: "full rectangle", math: `${q.W} \\cdot ${q.H}` }, { english: "missing corner", math: `(${q.W} - ${q.w})(${q.H} - ${q.h})` }, { english: "change square feet to square yards", math: "\\div 9" }, { english: "times the price", math: `\\cdot ${q.p}` }],
+        model: { canonical: `(${q.W}*${q.H}-(${q.W}-${q.w})*(${q.H}-${q.h}))/9*${q.p}`, latex: `\\frac{${q.W} \\cdot ${q.H} - (${q.W} - ${q.w})(${q.H} - ${q.h})}{9} \\cdot ${q.p}` },
+        unitTrap: "The sides are in feet, but the price is for one square yard.",
+        sanity: { q: "Did you change square feet to square yards before you used the price?", a: "You should. One square yard is 9 square feet." }
+      }
     };
   },
   read: (d, q) => exact(readEll(d) * q.p, 9)

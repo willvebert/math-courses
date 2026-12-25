@@ -541,7 +541,7 @@ export const U9_LESSONS: Record<string, Lesson> = {
     },
     "widgets": [],
     "visual": PICTURES["U9.S4"]!,
-    "hasWordScaffold": true,
+    "hasWordScaffold": false,
     "refresherId": null
   },
   "U9.S5": {

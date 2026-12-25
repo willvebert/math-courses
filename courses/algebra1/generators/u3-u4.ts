@@ -608,6 +608,39 @@ function genU4S3(rng: Rng, surface: Surface): RawDraft {
   const amount = P * Math.pow(1 + (rPct / 100) / n, n * t);
   const rounded = Math.round(amount * 100) / 100;
   const nWord = n === 1 ? "annually" : n === 4 ? "quarterly" : "monthly";
+  const period = n === 1 ? "year" : n === 4 ? "quarter" : "month";
+  const earned = (P * rPct) / 100 / n;
+  const about = Number.isInteger(earned) ? "" : "about ";
+  const dollars = (v: number): string => `\\$${Number.isInteger(v) ? v : v.toFixed(2)}`;
+  const model = `A = ${P}\\left(1 + \\frac{${rPct / 100}}{${n}}\\right)^{${n} \\cdot ${t}}`;
+  const scaffold: WordScaffold = {
+    targetPrompt: "Find the ending balance, not just the interest.",
+    targetQuantity: "ending balance $A$",
+    targetUnits: "dollars",
+    noisePhrases: [],
+    cluePhrases: [
+      { text: `An investment of \\$${P}`, role: "starting amount", mathPiece: `P = ${P}` },
+      { text: `${rPct}% annual interest`, role: "yearly rate", mathPiece: `r = ${rPct / 100}` },
+      { text: `compounded ${nWord}`, role: "times per year", mathPiece: `n = ${n}` },
+      { text: `for ${t} years`, role: "time", mathPiece: `t = ${t}` }
+    ],
+    varPrompt: "What does $A$ stand for?",
+    varOptions: [
+      { label: "The ending balance, in dollars", correct: true },
+      { label: "The interest earned, in dollars", correct: false }
+    ],
+    concreteCheck: { prompt: `What is the balance after one ${period}?`, answer: `The interest is ${about}${dollars(earned)}, so the balance is ${about}${dollars(P + earned)}.` },
+    translationSteps: [
+      { english: `Growth in one ${period}`, mathLatex: `1 + \\frac{${rPct / 100}}{${n}}` },
+      { english: `Number of ${period}s in ${t} years`, mathLatex: `${n} \\cdot ${t}` }
+    ],
+    modelCanonical: rounded.toFixed(2),
+    modelLatex: model,
+    unitLabel: "dollars",
+    sanityQuestion: `Without compounding, the balance would be \\$${P + (P * rPct * t) / 100}. Is yours a little more?`,
+    sanityAnswer: "It should be. With compounding, the interest earns interest too.",
+    unitTrapCheck: `Write ${rPct}% as ${rPct / 100} before you put it into the formula.`
+  };
 
   return {
     answerType: "decimal",
@@ -625,7 +658,8 @@ function genU4S3(rng: Rng, surface: Surface): RawDraft {
       { latex: n === 1 ? `1 + ${rPct / 100} = ${1 + rPct / 100}` : `${n} \\cdot ${t} = ${n * t}`, annotation: n === 1 ? `Interest is added once a year, so dividing by 1 changes nothing. Add inside the parentheses. The exponent is ${t}.` : `Multiply in the exponent. Interest is added ${n * t} times.` },
       { latex: n === 1 ? `(${1 + rPct / 100})^{${t}} \\approx ${Math.pow(1 + rPct / 100, t).toFixed(6)}` : `\\left(1 + \\frac{${rPct / 100}}{${n}}\\right)^{${n * t}} \\approx ${Math.pow(1 + rPct / 100 / n, n * t).toFixed(6)}`, annotation: "Evaluate the power with a calculator. Keep every digit on the calculator, and do not round yet." },
       { latex: `A \\approx ${rounded.toFixed(2)}`, annotation: `Multiply the unrounded power by ${P}. Then round to two decimal places (nearest cent).` }
-    ]
+    ],
+    wordScaffold: surface === "study" ? scaffold : null
   };
 }
 

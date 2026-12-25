@@ -7,6 +7,7 @@
  */
 import { ProblemObjectSchema, type FadedSteps, type ProblemObject, type Surface, type VisualSpec, type WordScaffold } from "@vdm/contracts";
 import { Rational, createRng, type Rng } from "@vdm/math-kernel";
+import { FADED_STEPS } from "../config.ts";
 import { ACT_SKILLS } from "../curriculum.ts";
 
 export const LETTERS = ["A", "B", "C", "D"] as const;
@@ -252,7 +253,7 @@ export function finish(skillId: string, seed: number, surface: Surface, rng: Rng
     visual: d.visual ?? null,
     hints: d.hints,
     steps: d.solution,
-    fadedSteps: surface === "drill" ? null : (d.fadedSteps ?? null),
+    fadedSteps: surface === "drill" ? null : (d.fadedSteps ?? (FADED_STEPS.has(skillId) ? faded(d.solution) : null)),
     wordScaffold: surface === "drill" ? null : (d.wordScaffold ?? null),
     refresherId: d.refresherId ?? null,
     tolerance: null,

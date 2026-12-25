@@ -127,7 +127,7 @@ export function finish(skillId: string, seed: number, surface: Surface, rng: Rng
     visual: d.visual ?? null,
     hints: d.hints,
     steps: d.steps,
-    fadedSteps: surface === "drill" ? null : (d.fadedSteps ?? null),
+    fadedSteps: surface === "drill" ? null : (d.fadedSteps ?? (row.faded ? faded(d.steps) : null)),
     wordScaffold: surface === "drill" ? null : (d.wordScaffold ?? null),
     refresherId: d.refresherId ?? null,
     tolerance: null

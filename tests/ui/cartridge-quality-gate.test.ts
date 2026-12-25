@@ -18,6 +18,20 @@ const SEEDS = [1001, 2002, 3003, 4004, 5005] as const;
  */
 const LEGACY_AUDIT_DEBT = new Set(["prealgebra", "algebra1", "sat-math", "act-math"]);
 
+/**
+ * Question types that tell no story, in skills labeled `hasWordScaffold` (owner, 2026-12-24). Every other type in a labeled
+ * skill must carry a breakdown, so a new type fails until it has one or is listed here as plain math. A type is a
+ * variant name, or a pattern for the question text where the engine does not name its variants.
+ */
+const PLAIN_MATH: Record<string, Record<string, ReadonlyArray<string | RegExp>>> = {
+  prealgebra: { "U9.S5": ["mean", "median"] },
+  algebra1: { "U7.S3": [/^Solve using the Quadratic Formula/], "U8.S5": [/exact simplified distance/, /^Find the midpoint/] },
+  "sat-math": { "U1.S1": ["target", "solve"], "U1.S5": ["flip", "point"] },
+  "act-math": { "U0.S3": ["target"], "U2.S4": ["count", "paramk", "combo", "figSystem"], "U4.S4": ["solve", "figExp"], "U5.S5": ["house"] }
+};
+const isPlain = (courseId: string, p: ProblemObject): boolean =>
+  (PLAIN_MATH[courseId]?.[p.skillId] ?? []).some((t) => (typeof t === "string" ? t === p.variant : t.test(p.promptText)));
+
 const FORCE_STRICT = process.env.STRICT_CARTRIDGE_GATE === "1";
 
 const JARGON_RE = /\b(homework|your teacher|teacher mode|class readiness|remediation)\b/i;
@@ -132,6 +146,23 @@ describe("Cartridge Quality Gate (Spec 05 §8)", () => {
         expect(jargonErrors, "classroom jargon found").toEqual([]);
       });
 
+      it("gives every story question a breakdown and every question partly worked steps, in the skills labeled for them", () => {
+        const missing = new Set<string>();
+        const unused = new Set(Object.entries(PLAIN_MATH[entry.id] ?? {}).flatMap(([id, types]) => types.map((t) => `${id} ${t}`)));
+        for (const s of allSkills(mod).filter((k) => k.hasWordScaffold || k.hasFadedSteps)) {
+          for (let seed = 1; seed <= 150; seed++) {
+            const p = mod.engine.generate(s.id, seed * 7919, { surface: "study" });
+            const type = `${s.id} ${p.variant ?? p.promptText}`;
+            if (s.hasFadedSteps && !p.fadedSteps) missing.add(`${type}: worked steps`);
+            if (!s.hasWordScaffold) continue;
+            for (const t of PLAIN_MATH[entry.id]?.[s.id] ?? []) if (typeof t === "string" ? t === p.variant : t.test(p.promptText)) unused.delete(`${s.id} ${t}`);
+            if (!p.wordScaffold && !isPlain(entry.id, p)) missing.add(`${type}: breakdown`);
+          }
+        }
+        expect([...missing], "types with nothing to show").toEqual([]);
+        expect([...unused], "listed as plain math but never asked").toEqual([]);
+      });
+
       if (strict) {
         it("strict: 100% graduated >=2 hints, 100% MC distractor feedback, and 0 double-sign/notation hits", () => {
           const singleHint: string[] = [];
@@ -157,17 +188,9 @@ describe("Cartridge Quality Gate (Spec 05 §8)", () => {
           expect(signHits, "raw double-sign or subtract-negative phrasing").toEqual([]);
         });
 
-        it("strict: 100% scaffold consistency, no duplicate inline-check, and clean Desmos guides", () => {
-          const missingScaffold: string[] = [];
+        it("strict: no duplicate inline-check, and clean Desmos guides", () => {
           const dupInlineCheck: string[] = [];
           const desmosErrors: string[] = [];
-
-          const skillMeta = new Map(allSkills(mod).map((s) => [s.id, s]));
-          for (const p of studyProblems) {
-            const meta = skillMeta.get(p.skillId);
-            if (meta?.hasWordScaffold && !p.wordScaffold) missingScaffold.push(`${p.skillId}@${p.seed}:wordScaffold`);
-            if (meta?.hasFadedSteps && !p.fadedSteps) missingScaffold.push(`${p.skillId}@${p.seed}:fadedSteps`);
-          }
 
           for (const l of lessons) {
             if ((l.widgets ?? []).some((w) => w.type === "inline-check")) {
@@ -181,7 +204,6 @@ describe("Cartridge Quality Gate (Spec 05 §8)", () => {
             if (UNBOUND_DESMOS_PLACEHOLDER_RE.test(text)) desmosErrors.push(`${g.id}: unbound placeholder syntax`);
           }
 
-          expect(missingScaffold, "declared scaffolds missing on some seeds").toEqual([]);
           expect(dupInlineCheck, "embedded inline-check duplicates LessonView Quick Check").toEqual([]);
           expect(desmosErrors, "Desmos guide syntax errors").toEqual([]);
         });

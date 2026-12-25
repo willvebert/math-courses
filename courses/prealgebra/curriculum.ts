@@ -53,7 +53,7 @@ export const PREALG_UNITS: readonly PrealgUnitRow[] = [
       { id: "U1.S2", unit: "U1", title: "Adding & subtracting integers", conceptId: "num.integers.add_sub", domain: "A", drill: "free_response", microLabId: "U1.M2", hasWordScaffold: false, prereqs: ["U1.S1"] },
       { id: "U1.S3", unit: "U1", title: "Multiplying, dividing & zero rules", conceptId: "num.integers.mul_div_zero", domain: "A", drill: "free_response", microLabId: null, hasWordScaffold: false, prereqs: ["U0.S1", "U1.S2"] },
       { id: "U1.S4", unit: "U1", title: "Exponents with negative signs", conceptId: "num.exponents.neg_base", domain: "A", drill: "free_response", microLabId: null, hasWordScaffold: false, prereqs: ["U1.S3"] },
-      { id: "U1.S5", unit: "U1", title: "Order of operations (GEMS) with negatives", conceptId: "num.ops.gems_order", domain: "A", drill: "free_response", microLabId: null, hasWordScaffold: true, prereqs: ["U1.S1", "U1.S2", "U1.S4"] }
+      { id: "U1.S5", unit: "U1", title: "Order of operations (GEMS) with negatives", conceptId: "num.ops.gems_order", domain: "A", drill: "free_response", microLabId: null, hasWordScaffold: false, prereqs: ["U1.S1", "U1.S2", "U1.S4"] }
     ]
   },
   {
@@ -66,7 +66,7 @@ export const PREALG_UNITS: readonly PrealgUnitRow[] = [
       { id: "U2.S1", unit: "U2", title: "Reducing fractions via GCF & sign normalization", conceptId: "num.fractions.reduce_sign", domain: "A", drill: "free_response", microLabId: null, hasWordScaffold: false, prereqs: ["U0.S2", "U0.S4", "U1.S3"] },
       { id: "U2.S2", unit: "U2", title: "Adding & subtracting signed fractions", conceptId: "num.fractions.add_sub", domain: "A", drill: "free_response", microLabId: "U2.M1", hasWordScaffold: false, prereqs: ["U0.S4", "U1.S2", "U2.S1"] },
       { id: "U2.S3", unit: "U2", title: "Multiplying & dividing signed fractions", conceptId: "num.fractions.mul_div", domain: "A", drill: "free_response", microLabId: "U2.M2", hasWordScaffold: false, prereqs: ["U0.S2", "U1.S3", "U2.S1"] },
-      { id: "U2.S4", unit: "U2", title: "Complex fractions", conceptId: "num.fractions.complex", domain: "A", drill: "free_response", microLabId: null, hasWordScaffold: true, prereqs: ["U1.S5", "U2.S2", "U2.S3"] },
+      { id: "U2.S4", unit: "U2", title: "Complex fractions", conceptId: "num.fractions.complex", domain: "A", drill: "free_response", microLabId: null, hasWordScaffold: false, prereqs: ["U1.S5", "U2.S2", "U2.S3"] },
       { id: "U2.S5", unit: "U2", title: "Signed decimals & FDP benchmarks", conceptId: "num.fractions.decimals", domain: "A", drill: "free_response", microLabId: null, hasWordScaffold: false, prereqs: ["U1.S2", "U1.S3", "U2.S1"] }
     ]
   },
@@ -81,7 +81,7 @@ export const PREALG_UNITS: readonly PrealgUnitRow[] = [
       { id: "U3.S2", unit: "U3", title: "Combining like terms", conceptId: "alg.expr.like_terms", domain: "B", drill: "free_response", microLabId: "U3.M1", hasWordScaffold: false, prereqs: ["U1.S2", "U2.S2", "U3.S1"] },
       { id: "U3.S3", unit: "U3", title: "Distributive property & negative distribution traps", conceptId: "alg.expr.distribute_neg", domain: "B", drill: "free_response", microLabId: "U3.M2", hasWordScaffold: false, prereqs: ["U1.S3", "U3.S2"] },
       { id: "U3.S4", unit: "U3", title: "Factoring out the GCF", conceptId: "alg.expr.factor_gcf", domain: "B", drill: "free_response", microLabId: null, hasWordScaffold: false, prereqs: ["U0.S4", "U3.S3"] },
-      { id: "U3.S5", unit: "U3", title: "Translating English phrases to expressions", conceptId: "alg.expr.translate_words", domain: "B", drill: "choice", microLabId: null, hasWordScaffold: true, prereqs: ["U3.S1", "U3.S3"] }
+      { id: "U3.S5", unit: "U3", title: "Translating English phrases to expressions", conceptId: "alg.expr.translate_words", domain: "B", drill: "choice", microLabId: null, hasWordScaffold: false, prereqs: ["U3.S1", "U3.S3"] }
     ]
   },
   {
@@ -122,7 +122,7 @@ export const PREALG_UNITS: readonly PrealgUnitRow[] = [
     skills: [
       { id: "U6.S1", unit: "U6", title: "Unit rates & proportional tables", conceptId: "ratio.unit_rates.tables", domain: "C", drill: "choice", microLabId: null, hasWordScaffold: false, prereqs: ["U2.S1", "U2.S4"] },
       { id: "U6.S2", unit: "U6", title: "Algebraic proportions", conceptId: "ratio.proportion.scale", domain: "C", drill: "free_response", microLabId: null, hasWordScaffold: false, prereqs: ["U3.S3", "U4.S2", "U6.S1"] },
-      { id: "U6.S3", unit: "U6", title: "Dimensional analysis / unit conversion", conceptId: "ratio.rates.units", domain: "C", drill: "free_response", microLabId: "U6.M2", hasWordScaffold: true, prereqs: ["U2.S3", "U6.S1"] },
+      { id: "U6.S3", unit: "U6", title: "Dimensional analysis / unit conversion", conceptId: "ratio.rates.units", domain: "C", drill: "free_response", microLabId: "U6.M2", hasWordScaffold: false, prereqs: ["U2.S3", "U6.S1"] },
       { id: "U6.S4", unit: "U6", title: "Mental-math percent equation", conceptId: "ratio.percent.equation", domain: "C", drill: "free_response", microLabId: null, hasWordScaffold: false, prereqs: ["U2.S5", "U4.S1"] },
       { id: "U6.S5", unit: "U6", title: "Percent increase/decrease & reverse-percent", conceptId: "ratio.percent.change", domain: "C", drill: "choice", microLabId: "U6.M1", hasWordScaffold: true, prereqs: ["U6.S4", "U4.S1"] }
     ]
@@ -138,7 +138,7 @@ export const PREALG_UNITS: readonly PrealgUnitRow[] = [
       { id: "U7.S2", unit: "U7", title: "Zero & negative exponents", conceptId: "num.exponents.zero_neg", domain: "D", drill: "free_response", microLabId: "U7.M2", hasWordScaffold: false, prereqs: ["U1.S4", "U7.S1"] },
       { id: "U7.S3", unit: "U7", title: "Perfect squares, cubes & bounding roots", conceptId: "num.roots.squares_bounds", domain: "D", drill: "free_response", microLabId: null, hasWordScaffold: false, prereqs: ["U0.S1", "U1.S4"] },
       { id: "U7.S4", unit: "U7", title: "Simplifying square roots (exact radicals)", conceptId: "num.radicals.simplify_exact", domain: "D", drill: "free_response", microLabId: "U7.M3", hasWordScaffold: false, prereqs: ["U0.S3", "U7.S3"] },
-      { id: "U7.S5", unit: "U7", title: "Scientific notation convert, multiply & divide", conceptId: "num.sci_notation.ops", domain: "D", drill: "free_response", microLabId: null, hasWordScaffold: true, prereqs: ["U2.S5", "U7.S1", "U7.S2"] }
+      { id: "U7.S5", unit: "U7", title: "Scientific notation convert, multiply & divide", conceptId: "num.sci_notation.ops", domain: "D", drill: "free_response", microLabId: null, hasWordScaffold: false, prereqs: ["U2.S5", "U7.S1", "U7.S2"] }
     ]
   },
   {
@@ -166,7 +166,7 @@ export const PREALG_UNITS: readonly PrealgUnitRow[] = [
       { id: "U9.S1", unit: "U9", title: "Angle pairs & triangle angle sum", conceptId: "geo.angles.pairs_triangle", domain: "E", drill: "free_response", microLabId: null, hasWordScaffold: false, prereqs: ["U4.S2"] },
       { id: "U9.S2", unit: "U9", title: "Perimeter, area & circumference (exact in π)", conceptId: "geo.area.perimeter_circle_pi", domain: "E", drill: "free_response", microLabId: "U9.M2", hasWordScaffold: false, prereqs: ["U4.S5", "U7.S1"] },
       { id: "U9.S3", unit: "U9", title: "Volume of prisms & cylinders (exact in π)", conceptId: "geo.volume.prisms_cylinders", domain: "E", drill: "free_response", microLabId: "U9.M2", hasWordScaffold: false, prereqs: ["U4.S5", "U9.S2"] },
-      { id: "U9.S4", unit: "U9", title: "Pythagorean theorem (triples, exact radicals, decimal)", conceptId: "geo.triangles.pythagorean", domain: "E", drill: "choice", microLabId: "U9.M1", hasWordScaffold: true, prereqs: ["U4.S2", "U7.S3", "U7.S4"] },
+      { id: "U9.S4", unit: "U9", title: "Pythagorean theorem (triples, exact radicals, decimal)", conceptId: "geo.triangles.pythagorean", domain: "E", drill: "choice", microLabId: "U9.M1", hasWordScaffold: false, prereqs: ["U4.S2", "U7.S3", "U7.S4"] },
       { id: "U9.S5", unit: "U9", title: "Mean, median, mode, range & missing value", conceptId: "stats.center.mean_median_missing", domain: "E", drill: "free_response", microLabId: "U9.M3", hasWordScaffold: true, prereqs: ["U4.S1"] }
     ]
   }

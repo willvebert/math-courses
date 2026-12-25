@@ -432,7 +432,7 @@ export const U6_LESSONS: Record<string, Lesson> = {
     },
     "widgets": [],
     "visual": null,
-    "hasWordScaffold": true,
+    "hasWordScaffold": false,
     "refresherId": null
   },
   "U6.S4": {

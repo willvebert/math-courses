@@ -751,7 +751,7 @@ export const U1_LESSONS: Record<string, Lesson> = {
     },
     "widgets": [],
     "visual": null,
-    "hasWordScaffold": true,
+    "hasWordScaffold": false,
     "refresherId": null
   }
 };

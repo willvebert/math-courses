@@ -4,7 +4,7 @@
  */
 import type { ProblemObject, VisualSpec } from "@vdm/contracts";
 import { Rational, type Rng } from "@vdm/math-kernel";
-import { tex, tracesMatch, type Cand, type Closer, type Draft, type Recipe, type SkillGen } from "./kit.ts";
+import { tex, tracesMatch, type Cand, type Closer, type Draft, type Recipe, type ScaffoldInput, type SkillGen } from "./kit.ts";
 import { attempt, numDraft, readItem, textDraft, type Errs } from "./build.ts";
 
 export type Q = Record<string, any>;
@@ -20,6 +20,8 @@ export interface Item {
   sol: ReadonlyArray<readonly [string, string?]>;
   hints: string[];
   wrong: readonly Wrong[];
+  /** "Break Down This Word Problem", for questions that tell a story. */
+  scaffold?: ScaffoldInput;
 }
 export interface FigureSpec {
   skill: string;
@@ -39,9 +41,6 @@ export interface FigureSpec {
 }
 export interface FigureType { skill: string; variant: string; level: number; steps: number; modeling: boolean; gen: SkillGen }
 
-/** Skills whose questions carry faded worked steps (`hasFadedSteps` in the config). */
-const FADED: ReadonlySet<string> = new Set(["U1.S6", "U2.S3", "U2.S4", "U3.S4", "U4.S4", "U5.S3", "U5.S5", "U5.S6", "U7.S4"]);
-
 export function figure(t: FigureSpec): FigureType {
   const build = (q: Q) => {
     const it = t.item(q);
@@ -54,7 +53,7 @@ export function figure(t: FigureSpec): FigureType {
     };
     const common = {
       variant: t.variant, level: t.level, steps: t.steps, closer: t.closer, stem: it.stem, hints: it.hints, params: q, errs: t.errs,
-      ...(t.modeling ? { modeling: true } : {}), ...(FADED.has(t.skill) ? { fade: true } : {}),
+      ...(t.modeling ? { modeling: true } : {}), ...(it.scaffold ? { scaffold: it.scaffold } : {}),
       solution: it.sol.map(([annotation, latex]) => ({ annotation, ...(latex ? { latex } : {}) })),
       specs: it.wrong.filter(([why]) => fair(why)).map(([why, tag, recipe, trace]) => ({ why, tag, recipe, trace }))
     };
