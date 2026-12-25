@@ -1,9 +1,10 @@
 /** Unit 0 generators: playbook, SPR formatting, backsolving, core Desmos reads, 5-step word problems. */
 import type { ProblemObject } from "@vdm/contracts";
-import { Rational } from "@vdm/math-kernel";
+import { Rational, type Rng } from "@vdm/math-kernel";
 import { SATGridVal } from "../sat-grid-val.ts";
 import { R, choiceIntegrity, co, faded, finish, fits, gcd, lin, metaOf, numeric, pickDistinct, rs, sample, scaffold, tex, type Draft, type SkillGen } from "./kit.ts";
 import { chain, div, sg, st, subAt, undo } from "./kit2.ts";
+import { distinct, spread, type Wrong } from "./hard.ts";
 
 /* ---------- U0.S1 · adaptive pacing & choice elimination (strategy scenarios) ---------- */
 
@@ -411,6 +412,13 @@ export const u0s4: SkillGen = {
 
 /* ---------- U0.S5 · 5-step word-problem deconstruction ---------- */
 
+/** Whole-number choices, with the right answer equally likely in every place the mistakes allow. */
+const evenly = (rng: Rng, key: number, wrong: Wrong) => {
+  const usable = distinct(R(key), wrong.filter(([v]) => typeof v === "number" && v > 0));
+  if (!usable) throw new Error("U0.S5 needs three different wrong answers");
+  return numeric(R(key), spread(rng, R(key), usable));
+};
+
 export const u0s5: SkillGen = {
   make(rng) {
     const variant = rng.pick(["solve", "atmost"] as const);
@@ -434,11 +442,13 @@ export const u0s5: SkillGen = {
         variant,
         band: 3,
         answer: String(n),
-        choices: numeric(R(n), [
+        choices: evenly(rng, n, [
           [Math.ceil(total / rate), "word_rate_vs_fixed_swap", "Take out the one-time amount before dividing by the rate."],
           [rate * n, "+wrong_target_quantity", `That is the dollars left after the one-time amount. Divide by the $\\$${rate}$ rate.`],
           [n + 1, "+word_rate_vs_fixed_swap", `The $\\$${fee}$ is only the starting charge. It does not pay for a first ${thing.unit}.`],
           [Math.round((total + fee) / rate), "+word_rate_vs_fixed_swap", "Subtract the one-time amount from the total. This adds it."],
+          [n - 1, "word_rate_vs_fixed_swap", `This takes out one $\\$${rate}$ charge along with the $\\$${fee}$. Only the $\\$${fee}$ is paid once.`],
+          [Math.round((total - fee) / (fee + rate)), "word_rate_vs_fixed_swap", `The $\\$${fee}$ is already taken out. Divide what is left by $\\$${rate}$ only.`],
           [Math.round(total / (fee + rate)), "+word_rate_vs_fixed_swap", "The one-time amount is paid once, so do not add it to the rate."],
           [Math.round((total - rate) / fee), "+word_rate_vs_fixed_swap", `This trades the two amounts. The $\\$${rate}$ repeats, and the $\\$${fee}$ is paid once.`]
         ]),
@@ -481,10 +491,13 @@ export const u0s5: SkillGen = {
       variant,
       band: 4,
       answer: String(maxN),
-      choices: numeric(R(maxN), [
+      choices: evenly(rng, maxN, [
         [maxN + 1, "word_at_least_vs_at_most", "A ceiling means round down, not up."],
         [Math.floor(budget / rate), "word_rate_vs_fixed_swap", "Subtract the one-time amount first."],
         [budget - fee, "+wrong_target_quantity", `That is the dollars left after the one-time amount. Divide by the $\\$${rate}$ rate.`],
+        [Math.floor((budget + fee) / rate), "+word_rate_vs_fixed_swap", "Subtract the one-time amount from the budget. This adds it."],
+        [maxN - 1, "word_rate_vs_fixed_swap", `This takes out one $\\$${rate}$ charge along with the $\\$${fee}$. Only the $\\$${fee}$ is paid once.`],
+        [Math.floor((budget - fee) / (fee + rate)), "word_rate_vs_fixed_swap", `The $\\$${fee}$ is already taken out. Divide what is left by $\\$${rate}$ only.`],
         [Math.floor(budget / (fee + rate)), "+word_rate_vs_fixed_swap", "The one-time amount is paid once, so do not add it to the rate."],
         [Math.floor((budget - rate) / fee), "+word_rate_vs_fixed_swap", `This trades the two amounts. The $\\$${rate}$ repeats, and the $\\$${fee}$ is paid once.`]
       ]),

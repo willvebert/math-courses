@@ -174,8 +174,15 @@ Done on a local copy with made-up accounts and its own database.
 - **Tested by code only, not looked at by hand:** most "spot the mistake" activities on a phone, and most new figures and solutions one by one.
 - **No database step is needed.** `migrations/` and `wrangler.toml` match the live version, and the format of saved student progress is unchanged. By the platform spec, one push to `main` rebuilds both the Worker and the Pages site; watch both.
 
-### Before this goes live
+### Live since 2026-12-25
 
+Pushed to `main` as `9f70022`, with the owner's approval. All 121 app files on the live site matched the tested build, the public pages loaded, and the site opened offline in Chrome. The version before it was `69ba0a3`; to go back, run `git revert -m 1 9f70022` on `main` and push, only with the owner's approval. The owner still has to check it signed in and on an iPhone (below).
+
+**Fixed and pushed after the launch (2026-12-25):** in SAT 0.5 the right answer was choice B 59% of the time and never D. Each place now holds it 21% to 28% of the time, with new wrong answers smaller than the right one. Test: `tests/sat/sat-variety.test.ts`.
+
+### Checks left for the owner, and rules for the next push
+
+- At 390 px in the built-in browser (2026-12-25), no formula in ACT 5.5, Prealgebra 6.2, Algebra 1 3.3 or SAT 7.1 is cut off; five long ones slide sideways in their own box. A real iPhone and VoiceOver are still not checked: the simulator needs Xcode, which is not installed.
 - On a real iPhone, open ACT 5.5, Prealgebra 6.2, Algebra 1 3.3 and SAT 7.1 to check long math. Only the owner can do this.
 - With iPhone VoiceOver on, listen to one lesson and one practice question that have formulas.
 - The SAT level changes and scoring by question level must go live together. On `fix-plan`, they are together.

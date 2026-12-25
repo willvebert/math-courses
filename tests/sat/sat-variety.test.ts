@@ -29,3 +29,19 @@ it("8.5 never offers a zero or negative angle", () => {
     for (const c of p.choices!) expect(Number(c.latex), wording(p)).toBeGreaterThan(0);
   }
 });
+
+it("0.5 does not favor one place for the right answer", () => {
+  for (const surface of ["study", "drill"] as const) {
+    const places = [0, 0, 0, 0];
+    for (const p of questions("U0.S5", surface)) {
+      expect(verifyItem(p), wording(p)).toBe(true);
+      expect(new Set(p.choices!.map((c) => c.latex)).size, wording(p)).toBe(4);
+      for (const c of p.choices!) expect(Number(c.latex), wording(p)).toBeGreaterThan(0);
+      places[p.choices!.findIndex((c) => c.isCorrect)]!++;
+    }
+    for (const n of places) {
+      expect(n / 1500, `${surface}: ${places.join(", ")}`).toBeGreaterThan(0.15);
+      expect(n / 1500, `${surface}: ${places.join(", ")}`).toBeLessThan(0.35);
+    }
+  }
+});
