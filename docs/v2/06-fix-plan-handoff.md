@@ -6,7 +6,7 @@
 
 ## 0. Where things stand (updated 2026-12-25)
 
-**Start here in a new session.** Rounds 1 to 4 are finished. All finished work is on `main` and live since 2026-12-25 (`9f70022`, then `b8bab43` for SAT 0.5). `fix-plan` may hold small document edits that are not pushed.
+**Start here in a new session.** Rounds 1 to 4 are finished. All finished work is on `main` and live since 2026-12-25 (`9f70022`, then `b8bab43` for SAT 0.5 and `6379d96` for SAT 7.3). `fix-plan` may hold small document edits that are not pushed.
 
 - **Checks on the combined version:** `npm run typecheck` and `npm run build` pass, and 2,765 tests pass with 1 skipped, plus 21 build tests (2026-12-25, after the last small gaps were combined on `fix-plan`). At phone width, a made-up offline student also finished the readiness check and saw the ACT 5.5 lesson picture. Before that merge, a made-up student, working offline on the development version, also tried the ACT placement test, SAT and ACT start pages with 1.5× time, ACT hints and mistake notes, a look back after three misses, an ACT Quick Check and a long formula at phone width. The combined tutor page was not opened in a browser; its own session did that before the merge. None of this is the same as the signed-in app.
 - **Old branches:** every `claude/…` branch so far, including `lesson-pictures-e8a001` and `readiness-check-565211`, and `lab-predictions`, is merged into `fix-plan`, except one document-only commit on `question-gaps-08e49c` (`1e17478`) that was left out because `fix-plan` already covers it. Do not continue work on them. Cut new branches from `fix-plan`.
@@ -178,7 +178,7 @@ Done on a local copy with made-up accounts and its own database.
 
 Pushed to `main` as `9f70022`, with the owner's approval. All 121 app files on the live site matched the tested build, the public pages loaded, and the site opened offline in Chrome. The version before it was `69ba0a3`; to go back, run `git revert -m 1 9f70022` on `main` and push, only with the owner's approval. The owner still has to check it signed in and on an iPhone (below).
 
-**Fixed and pushed after the launch (2026-12-25):** in SAT 0.5 the right answer was choice B 59% of the time and never D. Each place now holds it 21% to 28% of the time, with new wrong answers smaller than the right one. Test: `tests/sat/sat-variety.test.ts`. **SAT 7.3, fixed but not live yet:** the right answer was choice B 49% of the time and almost never D. Each place now holds it 24% to 26% of the time, and every residual question still offers the reversed subtraction. Same test file. Full check after this fix: 2,767 passed, 1 skipped, plus 21 build tests.
+**Fixed and pushed after the launch (2026-12-25):** in SAT 0.5 the right answer was choice B 59% of the time and never D. Each place now holds it 21% to 28% of the time, with new wrong answers smaller than the right one. Test: `tests/sat/sat-variety.test.ts`. **SAT 7.3 (live as `6379d96`):** the right answer was choice B 49% of the time and almost never D. Each place now holds it 24% to 26% of the time, and every residual question still offers the reversed subtraction. Same test file. Full check after this fix: 2,767 passed, 1 skipped, plus 21 build tests.
 
 ### Checks left for the owner, and rules for the next push
 
