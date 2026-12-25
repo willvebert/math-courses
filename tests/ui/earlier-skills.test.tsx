@@ -2,6 +2,7 @@
  * After three misses in a row, Practice offers the earlier skills the current one builds on: the links in all four
  * courses, and the look back itself (open, locked, another course, missing, offline, the way back).
  */
+import { readFileSync } from "node:fs";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { emptySyncStateV2, type AttemptSummary, type CourseModule, type EarlierSkill, type SyncStateV2 } from "@vdm/contracts";
@@ -36,7 +37,7 @@ describe("Links in the live courses", () => {
   const NONE: Record<string, string[]> = {
     prealgebra: ["U0.S1", "U1.S1"],
     algebra1: [],
-    "sat-math": ["U0.S1"],
+    "sat-math": ["U0.S1", "U7.S5"],
     "act-math": ["U0.S1", "U0.S4"]
   };
 
@@ -141,6 +142,19 @@ describe("Look back after three misses", () => {
     expect(location.search).toBe("?tab=practice&skill=M1.S2");
     expect(sync.state().skills["M1.S2"]).toEqual(before);
     expect(sync.state().skills["M1.S2"]!.stage).toBeLessThan(2);
+  });
+
+  it("the second link still looks like a button inside the note", async () => {
+    await open([{ skill: "M1.S1" }, { skill: "M2.S1" }]);
+    await miss(3);
+    const [first, second] = within(offer()).getAllByRole("button", { name: /M[12]\.S1/ });
+    expect(first!.classList.contains("btn-primary")).toBe(true);
+    expect(second!.matches(".alert-info .btn-secondary")).toBe(true);
+    // The note and the plain secondary button share one tint, so the button needs its own background and outline there.
+    const css = readFileSync("packages/core/app/styles/components.css", "utf8");
+    const rule = /\.alert-info \.btn-secondary\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rule).toContain("background: var(--bg-card)");
+    expect(rule).toContain("border-color: var(--accent-indigo)");
   });
 
   it("finishing an open earlier lesson saves it and returns to the original skill", async () => {
