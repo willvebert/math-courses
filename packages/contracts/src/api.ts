@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ConceptIdSchema, CourseIdSchema, EpochMsSchema, RoleSchema, SeedSchema, SkillIdSchema, UnitIdSchema } from "./common.ts";
 import { AttemptItemSchema, AttemptModeSchema, ErrorAuditTagSchema } from "./assessment.ts";
+import { WrittenExplanationRecordSchema } from "./explanation.ts";
 import { AttemptSummarySchema, MasteryStageSchema, UnitOverrideSchema, UnitOverrideStateSchema } from "./learning.ts";
 
 /** D1 free tier allows 50 queries per invocation; v2 caps event batches at 25. */
@@ -90,7 +91,9 @@ export const BootstrapResponseSchema = z.object({
   /** v2.0.4: the student's goals row for this course (null until set). */
   goals: GoalsSchema.nullable().default(null),
   /** v2.0.4: staff-set accommodations (defaults to 1×). */
-  accommodations: AccommodationsSchema.default({ timeMultiplier: 1 })
+  accommodations: AccommodationsSchema.default({ timeMultiplier: 1 }),
+  /** Written explanations ("Explain it") submitted for this course. */
+  writtenExplanations: z.array(WrittenExplanationRecordSchema).default([])
 });
 export type BootstrapResponse = z.infer<typeof BootstrapResponseSchema>;
 

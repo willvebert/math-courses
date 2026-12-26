@@ -22,12 +22,16 @@ import {
   type ConceptMasteryRow,
   type CreateAttemptRequest,
   type CreateReportRequest,
+  type CriterionPoints,
   LearningEventSchema,
   type LearningEvent,
   type LearningEventInput,
   type MentorNote,
+  type SubmitExplanationRequest,
   type SyncStateV2,
-  type UnitOverride
+  type UnitOverride,
+  type WrittenExplanationRecord,
+  WrittenExplanationRecordSchema
 } from "@vdm/contracts";
 import type { Api, ApiResult } from "./api.ts";
 import { defaultMeta, mergeMeta, mergeStates, stripSyncMeta, type CourseMeta } from "./merge.ts";
@@ -46,12 +50,14 @@ export interface BootstrapCache {
   accommodations: Accommodations;
   /** Test date and target score, set by the student or a tutor (null until set). */
   goals: Goals | null;
+  /** Written explanations ("Explain it") submitted for this course. */
+  writtenExplanations: WrittenExplanationRecord[];
   fetchedAt: number;
 }
 
 interface OutboxEntry {
   id: string;
-  kind: "attempt" | "audit" | "report" | "dismiss" | "goals";
+  kind: "attempt" | "audit" | "report" | "dismiss" | "goals" | "explanation" | "explanation_self_score";
   method: "POST" | "PATCH" | "PUT";
   path: string;
   body: unknown;
@@ -76,7 +82,17 @@ const MAX_OUTBOX = 100;
 const MAX_EVENT_BATCHES_PER_SYNC = 8;
 
 export function emptyBootstrapCache(): BootstrapCache {
-  return { unitOverrides: [], conceptMastery: [], usedChallenges: [], recentAttempts: [], mentorNote: null, accommodations: { timeMultiplier: 1 }, goals: null, fetchedAt: 0 };
+  return {
+    unitOverrides: [],
+    conceptMastery: [],
+    usedChallenges: [],
+    recentAttempts: [],
+    mentorNote: null,
+    accommodations: { timeMultiplier: 1 },
+    goals: null,
+    writtenExplanations: [],
+    fetchedAt: 0
+  };
 }
 
 export function newClientId(prefix: string): string {
@@ -285,6 +301,93 @@ export class CourseSync {
     this.changed();
   }
 
+  /** Submits a unit's written explanation (or its 1 allowed revision) locally and queues it for sync. Never alters mastery or gates. */
+  submitWrittenExplanation(req: Omit<SubmitExplanationRequest, "courseId">): WrittenExplanationRecord {
+    const b = this.boot();
+    const prev = b.writtenExplanations.find((x) => x.unitId === req.unitId);
+    const now = this.now();
+    const isRevision = !!req.isRevision && !!prev;
+    const id = prev?.id ?? req.id ?? newClientId("exp");
+    const maxPoints = req.maxPoints ?? prev?.maxPoints ?? 2;
+    const record: WrittenExplanationRecord = prev
+      ? {
+          ...prev,
+          mode: req.mode,
+          versionId: isRevision ? prev.versionId : req.versionId,
+          responseText: isRevision ? prev.responseText : (req.responseText ?? ""),
+          revisionText: isRevision ? (req.responseText ?? "") : prev.revisionText,
+          revisionCount: isRevision ? 1 : prev.revisionCount,
+          maxPoints,
+          tutorStatus: isRevision ? "pending" : prev.tutorStatus,
+          updatedAt: now
+        }
+      : {
+          id,
+          courseId: this.courseId,
+          unitId: req.unitId,
+          explanationId: req.explanationId,
+          versionId: req.versionId,
+          mode: req.mode,
+          responseText: req.responseText ?? "",
+          revisionText: null,
+          revisionCount: 0,
+          maxPoints,
+          studentPoints: null,
+          studentScore: null,
+          studentScoredAt: null,
+          tutorPoints: null,
+          tutorScore: null,
+          tutorComment: "",
+          seenOnPaper: false,
+          tutorScoredBy: null,
+          tutorScoredAt: null,
+          tutorStatus: "pending",
+          submittedAt: now,
+          updatedAt: now
+        };
+    const next = [record, ...b.writtenExplanations.filter((x) => x.unitId !== req.unitId)];
+    this.writeBoot({ ...b, writtenExplanations: next });
+    if (this.uid) {
+      const body: SubmitExplanationRequest = {
+        id,
+        courseId: this.courseId,
+        unitId: req.unitId,
+        explanationId: req.explanationId,
+        versionId: record.versionId,
+        mode: req.mode,
+        responseText: req.responseText ?? "",
+        maxPoints,
+        isRevision
+      };
+      this.pushOutbox({ id: `exp_${id}_${isRevision ? "rev" : "init"}`, kind: "explanation", method: "PUT", path: "/api/learning/explanations", body, tries: 0 });
+    }
+    this.changed();
+    return record;
+  }
+
+  /** Records the student's self-score for a submitted written explanation locally and queues it for sync. */
+  selfScoreWrittenExplanation(explanationRowId: string, points: CriterionPoints): WrittenExplanationRecord | null {
+    const b = this.boot();
+    const prev = b.writtenExplanations.find((x) => x.id === explanationRowId);
+    if (!prev) return null;
+    const now = this.now();
+    const total = Math.min(prev.maxPoints, Object.values(points).reduce((s, n) => s + n, 0));
+    const record: WrittenExplanationRecord = { ...prev, studentPoints: points, studentScore: total, studentScoredAt: now, updatedAt: now };
+    this.writeBoot({ ...b, writtenExplanations: [record, ...b.writtenExplanations.filter((x) => x.id !== explanationRowId)] });
+    if (this.uid) {
+      this.pushOutbox({
+        id: `expself_${explanationRowId}`,
+        kind: "explanation_self_score",
+        method: "PATCH",
+        path: `/api/learning/explanations/${encodeURIComponent(explanationRowId)}/self-score`,
+        body: { points },
+        tries: 0
+      });
+    }
+    this.changed();
+    return record;
+  }
+
   private pushOutbox(e: OutboxEntry): void {
     // Only the newest unsent date and target matter.
     this.writeOutbox([...this.outbox().filter((x) => x.id !== e.id && !(e.kind === "goals" && x.kind === "goals")), e]);
@@ -354,6 +457,26 @@ export class CourseSync {
       const goals = GoalsSchema.nullable().safeParse(d.goals ?? null);
       const used = new Set((d.usedChallenges as string[] | undefined) ?? []);
       for (const a of keep) if (a.mode === "challenge") used.add(a.assessmentId);
+      const serverExplanations = Array.isArray(d.writtenExplanations)
+        ? d.writtenExplanations
+            .map((x) => WrittenExplanationRecordSchema.safeParse(x))
+            .filter((r) => r.success)
+            .map((r) => r.data)
+        : [];
+      const pendingExplUnits = new Set(
+        this.outbox()
+          .filter((e) => e.kind === "explanation" || e.kind === "explanation_self_score")
+          .map((e) => {
+            const b = e.body as { unitId?: string } | undefined;
+            if (b?.unitId) return b.unitId;
+            return prevBoot.writtenExplanations.find((x) => e.path.includes(encodeURIComponent(x.id)))?.unitId ?? "";
+          })
+          .filter(Boolean)
+      );
+      const mergedExplanations = [
+        ...prevBoot.writtenExplanations.filter((x) => pendingExplUnits.has(x.unitId)),
+        ...serverExplanations.filter((x) => !pendingExplUnits.has(x.unitId))
+      ];
       this.writeBoot({
         unitOverrides: (d.unitOverrides as UnitOverride[] | undefined) ?? [],
         conceptMastery: (d.conceptMastery as ConceptMasteryRow[] | undefined) ?? [],
@@ -366,6 +489,7 @@ export class CourseSync {
         accommodations: accommodations.success ? accommodations.data : prevBoot.accommodations,
         // A change still waiting to be sent wins over the server copy.
         goals: !goals.success || this.outbox().some((e) => e.kind === "goals") ? prevBoot.goals : goals.data,
+        writtenExplanations: mergedExplanations,
         fetchedAt: this.now()
       });
       this.lastSyncAt = this.now();

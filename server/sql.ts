@@ -129,7 +129,55 @@ export const V2_SQL = {
        meta_json = excluded.meta_json,
        created_at = excluded.created_at`,
   challengeDelete: `DELETE FROM learning_assessment_attempts
-     WHERE user_id = ? AND course_id = ? AND mode = 'challenge' AND assessment_id = ?`
+     WHERE user_id = ? AND course_id = ? AND mode = 'challenge' AND assessment_id = ?`,
+  /** Written explanations ("Explain it", 0021): student bootstrap + submit/revise + self-score + tutor queue. */
+  bootstrapExplanations: `SELECT id, course_id, unit_id, explanation_id, version_id, mode, response_text, revision_text, revision_count,
+            max_points, student_points_json, student_score, student_scored_at, tutor_points_json, tutor_score,
+            tutor_comment, seen_on_paper, tutor_scored_by, tutor_scored_at, tutor_status, submitted_at, updated_at
+     FROM learning_written_explanations
+     WHERE user_id = ? AND course_id = ?
+     ORDER BY updated_at DESC
+     LIMIT 100`,
+  explanationByUnit: `SELECT id, user_id, max_points, revision_count, student_scored_at, tutor_scored_at, submitted_at
+     FROM learning_written_explanations
+     WHERE user_id = ? AND course_id = ? AND unit_id = ?
+     LIMIT 1`,
+  explanationByIdAndUser: `SELECT id, max_points, submitted_at
+     FROM learning_written_explanations
+     WHERE id = ? AND user_id = ?
+     LIMIT 1`,
+  explanationById: `SELECT id, user_id, max_points
+     FROM learning_written_explanations
+     WHERE id = ?
+     LIMIT 1`,
+  explanationInsert: `INSERT INTO learning_written_explanations
+       (id, user_id, course_id, unit_id, explanation_id, version_id, mode, response_text, revision_text, revision_count,
+        max_points, tutor_status, submitted_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, 0, ?, 'pending', ?, ?)`,
+  explanationUpdateInitial: `UPDATE learning_written_explanations
+     SET version_id = ?, mode = ?, response_text = ?, max_points = ?, updated_at = ?
+     WHERE id = ? AND user_id = ?`,
+  explanationRevise: `UPDATE learning_written_explanations
+     SET mode = ?, revision_text = ?, revision_count = 1, tutor_status = 'pending', updated_at = ?
+     WHERE id = ? AND user_id = ?`,
+  explanationSelfScore: `UPDATE learning_written_explanations
+     SET student_points_json = ?, student_score = ?, student_scored_at = ?, updated_at = ?
+     WHERE id = ? AND user_id = ?`,
+  staffExplanationsByStatus: `SELECT e.id, e.user_id, e.course_id, e.unit_id, e.explanation_id, e.version_id, e.mode,
+            e.response_text, e.revision_text, e.revision_count, e.max_points,
+            e.student_points_json, e.student_score, e.student_scored_at,
+            e.tutor_points_json, e.tutor_score, e.tutor_comment, e.seen_on_paper,
+            e.tutor_scored_by, e.tutor_scored_at, e.tutor_status, e.submitted_at, e.updated_at,
+            u.display_name, u.username
+     FROM learning_written_explanations e
+     JOIN users u ON u.id = e.user_id
+     WHERE e.tutor_status = ?
+     ORDER BY e.updated_at DESC, e.rowid DESC
+     LIMIT 100`,
+  staffExplanationScore: `UPDATE learning_written_explanations
+     SET tutor_points_json = ?, tutor_score = ?, tutor_comment = ?, seen_on_paper = ?,
+         tutor_scored_by = ?, tutor_scored_at = ?, tutor_status = 'scored', updated_at = ?
+     WHERE id = ?`
 } as const;
 
 /** A student is stuck after the first try plus two failed retakes (every course's `tutorAlertAfterFailedRetakes`). */

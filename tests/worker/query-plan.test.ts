@@ -9,7 +9,8 @@ const V2_TABLES = [
   "learning_assessment_attempts",
   "learning_problem_reports",
   "learning_user_accommodations",
-  "learning_course_goals"
+  "learning_course_goals",
+  "learning_written_explanations"
 ];
 
 function placeholders(sql: string): unknown[] {

@@ -22,7 +22,7 @@ const SLOW_COMPUTER_MS = 20_000;
 
 export default defineConfig(async () => {
   const authSchema = await readD1Migrations(r("./tests/fixtures/practice-auth-migrations"));
-  const learning = (await readD1Migrations(r("./migrations"))).filter((m) => /^00(19|20)_/.test(m.name));
+  const learning = (await readD1Migrations(r("./migrations"))).filter((m) => /^00(19|20|21)_/.test(m.name));
   const migrations = [...authSchema, ...learning];
 
   return {
