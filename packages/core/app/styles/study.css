@@ -305,3 +305,13 @@ body.drill-surface {
   color: var(--accent-indigo);
 }
 
+
+/* Written explanations: the student card and the tutor's scoring page. */
+.explain-text { width: 100%; font: inherit; padding: 0.6rem; border: 1px solid var(--text-muted); border-radius: var(--radius-btn); background: var(--bg-card); color: var(--text-primary); resize: vertical; }
+.explain-written { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.point-row { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.65rem 0; border-top: 1px solid var(--border-subtle); }
+.point-choices { display: flex; flex-wrap: wrap; gap: 0.4rem; flex-shrink: 0; }
+@media screen and (max-width: 560px) {
+  .point-row { flex-direction: column; align-items: stretch; }
+  .point-choices .btn { flex: 1; }
+}

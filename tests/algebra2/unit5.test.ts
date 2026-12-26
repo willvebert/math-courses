@@ -13,6 +13,7 @@ import { describe, expect, it } from "vitest";
 import type { ProblemObject } from "@vdm/contracts";
 import { answerForms, formSeed, showsAnswer } from "@vdm/math-kernel";
 import { config } from "../../courses/algebra2/config.ts";
+import { U5_EXPLANATIONS } from "../../courses/algebra2/explanations/u5.ts";
 import { ASSESSMENT_BLUEPRINTS, SPECIAL, TYPES, engine } from "../../courses/algebra2/engine.ts";
 import { countsOnTest, gradeItem } from "../../packages/core/items/grade.ts";
 import { describeFnGraph, evalRational, fnGraph } from "../../packages/core/visuals/fn-graph.ts";
@@ -210,5 +211,27 @@ describe("Spec 02 §8 checks for Unit 5", () => {
     // Inject equation into alt -> description check catches it!
     broken.alt = "Graph of f(x) = (2x + 5)/(x + 1)";
     expect(describeFnGraph(broken)).toContain("f(x)");
+  });
+});
+
+describe("the Unit 5 \"Explain it\" question", () => {
+  const family = U5_EXPLANATIONS[0]!;
+
+  it("is one 2-point question with two student versions and one for tutors, all different", () => {
+    expect(U5_EXPLANATIONS).toHaveLength(1);
+    expect(family.criteria.map((c) => [c.id, c.maxPoints])).toEqual([["claim", 1], ["reason", 1]]);
+    expect(family.versions.map((v) => v.audience)).toEqual(["student", "student", "tutor"]);
+    expect(new Set(family.versions.map((v) => v.prompt)).size).toBe(3);
+  });
+
+  it.each(family.versions)("version $id has correct math: the functions agree except at one hole, which the sample names", (v) => {
+    const m = /\\frac\{x\^2 - (\d+)\}\{x ([+-]) (\d+)\}\$ and \$g\(x\) = x ([+-]) (\d+)\$/.exec(v.prompt)!;
+    const c = Number(m[1]);
+    const den = (x: number) => x + (m[2] === "+" ? 1 : -1) * Number(m[3]);
+    const g = (x: number) => x + (m[4] === "+" ? 1 : -1) * Number(m[5]);
+    const hole = -den(0);
+    expect(den(hole)).toBe(0);
+    for (let x = -12; x <= 12; x++) if (x !== hole) expect((x * x - c) / den(x)).toBeCloseTo(g(x), 9);
+    expect(v.fullCreditSample).toContain(`(${hole}, ${g(hole)})`);
   });
 });

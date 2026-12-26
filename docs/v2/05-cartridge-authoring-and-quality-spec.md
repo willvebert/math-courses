@@ -76,6 +76,15 @@ Every cartridge authored for Vebert Does Math serves real students spanning wide
 - **Single Quick Check Rule:** Never author an embedded `inline-check` widget that causes `LessonView.tsx` to render two back-to-back Quick Checks. Each lesson must present **one** completion-wired Quick Check.
 - **Links to Earlier Skills:** give every non-foundational skill one or two entries in `earlierSkills` (exported from `index.ts`), most useful first. After three misses in a row, the app offers them. Each must be an earlier skill with a lesson. `prereqs[]` and `refresherId` alone show nothing to students.
 
+### Written Explanations (core and AP courses)
+Approved 2026-12-26. Full rules: `written-explanations-addition.md`. SAT and ACT courses are exempt. AP courses follow their own exam's free-response format.
+- **One "Explain it" question per unit,** offered after the unit check, passed or not. Write it with the unit, in at least three versions.
+- **Two points:** a correct claim, and a reason that uses this question's numbers or facts. A written geometry proof is worth 4.
+- **Student first, then tutor.** The tutor's score replaces the student's. The app never marks a written reason right or wrong.
+- **Never** let it count toward passing, lower mastery or hold up a unit.
+- **Scoring guide:** name the evidence for each point, one full-credit sample and one near miss. Show it to students only after they submit an answer.
+- **Shared app work:** the card, self-scoring, tutor scoring page, saved scores and printing belong in `packages/core`, never in a course.
+
 ---
 
 ## 4. Problem Generator Standards (`generators/`, `engine.ts`)
@@ -189,6 +198,7 @@ A new cartridge (or major cartridge revision) is ready for `LIVE_COURSES` only a
    - `100%` valid Error Debuggers; `0` duplicate Quick Checks; `0` classroom jargon hits; `earlierSkills` filled in for every non-foundational skill.
    - Every `desmosGuides[]` and strategy-card expression verified copy-pasteable against the live Desmos testing build with consistent angle-mode guidance.
    - `0` lessons with math cut off at a 390px width; `0` lab missions that cannot be finished with the on-screen controls.
+   - Core and AP courses: every unit has its written explanation, with a scoring guide, that cannot block a unit or change a score. Until the shared scoring pieces exist, print the questions and record this as open.
 6. **Walk-Through by a Person or Agent in the Running App:**
    - Complete a unit as a student at 390px and on a computer: lesson, lab, practice, three misses in a row, a failed check, recovery, a pass and the test review. Then check the same student on the tutor's page. Record who did it and when.
 7. **Human Fidelity Review (test prep only):**

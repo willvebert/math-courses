@@ -37,7 +37,7 @@ export function browserStorage(): KeyValueStorage {
   return createMemoryStorage();
 }
 
-export type KeyKind = "state" | "meta" | "queue" | "outbox" | "concepts" | "boot";
+export type KeyKind = "state" | "meta" | "queue" | "outbox" | "concepts" | "boot" | "explain";
 
 /** `vdm_<kind>_<course>_acct_<user>_v2`, or `vdm_guest_<kind>_<course>_v2` without an account. */
 export function scopedKey(kind: KeyKind, courseId: string, userId: string | null): string {

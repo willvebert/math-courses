@@ -47,6 +47,7 @@ You will be asked for approval four times:
 | Cumulative checks opened before their units | Any student could take them on day one | Set `afterUnits` on every cumulative check | 2 | `tests/exam/review-and-check-ins.test.ts` |
 | No link back to the earlier skill | Links were written but never shown | Fill in `earlierSkills` | 3 | `tests/ui/earlier-skills.test.tsx` |
 | Course assumed skills it never checked | Algebra 1 | Plan the readiness check with the course | 2 | `tests/ui/readiness.test.tsx` |
+| No question asked students to write a reason and have it scored | All four live courses | Plan one written explanation per unit for core and AP courses | 3 | None yet; add with the shared scoring page |
 | Math silent for screen readers; graphs undescribed | Every formula in all four courses | Use the shared math and picture tools; describe custom pictures in words | 5 | `tests/ui/spoken-math.test.tsx` |
 
 ## 2. The order of work
@@ -65,6 +66,7 @@ Write the plan in `docs/v2/vdm-<course>-v2-specs/`. Use the Algebra 1 folder as 
 6. **Every test:** questions per skill, tools, time limit, units required first, and whether a tutor opens it.
 7. **Grader needs:** any new answer form, such as a proof step or a complex number. Shared grading changes come before the questions that use them.
 8. **Test prep only:** measured facts about the real test (length, figures, levels by position, answer formats), with sources. Follow ACT spec `07`.
+9. **Core and AP courses only:** one written explanation for each unit, with what earns each point (`written-explanations-addition.md`). Test prep has none.
 
 ### Stage 2: The frame and its tests
 
@@ -93,7 +95,7 @@ Show the owner the running unit, the ratings, five questions per skill with full
 
 ### Stage 4: The other units
 
-One unit at a time, in the same order as the pilot. Add each to `config.ts` only when it passes Section 3. Commit each unit separately.
+One unit at a time, in the same order as the pilot. For core and AP courses, that includes the unit's written explanation. Add each to `config.ts` only when it passes Section 3. Commit each unit separately.
 
 ### Stage 5: Cumulative tests (stop for approval)
 
@@ -143,6 +145,15 @@ Follow Section 5. Push to `main` only when the owner explicitly asks.
 - [ ] Every mission can be finished using only the buttons on screen, starting from its opening state.
 - [ ] Every takeaway is true for every setting a student can reach, not only the intended one.
 - [ ] Labels are readable and do not overlap at 390 px.
+
+### A written explanation (core and AP courses)
+
+- [ ] At least three versions, with different numbers or settings.
+- [ ] Each point names the evidence it needs, with one full-credit sample and one near miss.
+- [ ] It asks for a reason about this question, not a rule from memory.
+- [ ] Students cannot open the scoring guide before they submit.
+- [ ] Skipping it, or scoring 0, changes nothing about passing, mastery or locks.
+- [ ] Two tutors agree on the points for ten sample answers.
 
 ### A test
 

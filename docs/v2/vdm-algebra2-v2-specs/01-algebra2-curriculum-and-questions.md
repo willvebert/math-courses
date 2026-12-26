@@ -15,6 +15,8 @@
 - **Links** are the earlier skills offered after three misses in a row.
 - Every lesson gets a picture. Every skill has a lab or a contrast card.
 
+- **Explain it** is one written question at the end of each unit. A tutor scores it. The student may score it first, but does not have to. It never counts toward passing and never holds up a unit. Rules: `written-explanations-addition.md`.
+
 ## Units at a glance
 
 | Unit | Title | Area | Skills | Days | Labs |
@@ -128,6 +130,10 @@ One language for every function in the course: domain, range, moves on a graph, 
 
 *Answer:* f⁻¹(x) = 3 + √(x − 1) with domain x ≥ 1, and f⁻¹(10) = 6.
 
+**Explain it (2 points, never counts toward passing):** Explain why f(x) = x² has no inverse function on all real numbers, and give a domain where it does.
+
+*Full credit:* (1) Two inputs, such as 2 and −2, share an output. (2) A domain such as x ≥ 0.
+
 ## Unit 2: Quadratics, Complex Numbers & Systems
 
 Stretch Algebra 1 quadratics: see hidden structure, solve equations with no real solutions, and handle systems with curves or three variables.
@@ -204,6 +210,10 @@ Stretch Algebra 1 quadratics: see hidden structure, solve equations with no real
 **Hardest level in this unit, sample:** x² + bx + c = 0 has real coefficients, and one solution is (8 + i)/(2 − i). Find b and c.
 
 *Answer:* (8 + i)(2 + i)/5 = (15 + 10i)/5 = 3 + 2i. The other solution is 3 − 2i, so b = −6 and c = 13.
+
+**Explain it (2 points, never counts toward passing):** A student writes √(−4) · √(−9) = √36 = 6. Explain the mistake.
+
+*Full credit:* (1) The product is −6. (2) It is 2i · 3i = 6i², and the rule for multiplying roots does not hold when both numbers are negative.
 
 ## Unit 3: Polynomials
 
@@ -293,6 +303,10 @@ Factor, divide and find every zero, then connect each zero to what the graph doe
 
 *Answer:* p(x) = a(x − 1)²(x² − 4x + 5). p(0) = 5a = 10, so a = 2 and p(2) = 2 · 1 · 1 = 2.
 
+**Explain it (2 points, never counts toward passing):** Can a cubic polynomial with real coefficients have no real zeros? Explain.
+
+*Full credit:* (1) No. (2) Non-real zeros come in pairs, so at least one of the three is real; or its ends go in opposite directions.
+
 ## Unit 4: Rational Exponents & Radical Functions
 
 Roots of any index, their graphs, and the first full treatment of false solutions.
@@ -358,6 +372,10 @@ Roots of any index, their graphs, and the first full treatment of false solution
 **Hardest level in this unit, sample:** Solve √(3x + 1) − √(x − 1) = 2. Explain why both values must be checked.
 
 *Answer:* Isolating and squaring twice gives (x − 1)² = 4(x − 1), so x = 1 or x = 5. Squaring can create false solutions, but here both check: 2 − 0 = 2 and 4 − 2 = 2.
+
+**Explain it (2 points, never counts toward passing):** Solving √(2x + 3) = x gives 3 and −1. Explain where the extra value came from.
+
+*Full credit:* (1) −1 fails, because the left side is 1. (2) Squaring makes 1 and −1 look equal.
 
 ## Unit 5: Rational Expressions & Functions
 
@@ -435,6 +453,10 @@ Fractions with polynomials in them: the arithmetic first, then graphs, equations
 **Hardest level in this unit, sample:** Solve x/(x − 2) + 2/(x + 3) = 10/(x² + x − 6).
 
 *Answer:* Clearing denominators gives x² + 5x − 14 = 0, so x = 2 or x = −7. Since 2 is excluded, the only solution is −7.
+
+**Explain it (2 points, never counts toward passing):** Are (x² − 9)/(x − 3) and x + 3 the same function? Explain.
+
+*Full credit:* (1) No. (2) The first is undefined at x = 3, where its graph has a hole at (3, 6).
 
 ## Unit 6: Exponential & Logarithmic Functions
 
@@ -514,6 +536,10 @@ Growth, the number e, and the logarithm as the function that finds an exponent.
 
 *Answer:* f⁻¹(x) = log₂((x + 6)/3) − 1 with domain x > −6, and f⁻¹(18) = log₂ 8 − 1 = 2.
 
+**Explain it (2 points, never counts toward passing):** Without a calculator, explain which two whole numbers log₂ 50 is between.
+
+*Full credit:* (1) 5 and 6. (2) 2⁵ = 32 and 2⁶ = 64.
+
 ## Unit 7: Exponential & Logarithmic Equations and Models
 
 Use logarithms to solve, then choose and test models for real data.
@@ -580,6 +606,10 @@ Use logarithms to solve, then choose and test models for real data.
 
 *Answer:* With u = 3ˣ, 2u² − 7u + 3 = 0, so u = 3 or u = 1/2. Then x = 1 or x = −log₃ 2.
 
+**Explain it (2 points, never counts toward passing):** A linear model has r = 0.97, but its residuals form a U shape. Is it a good model? Explain.
+
+*Full credit:* (1) Not the best one. (2) A pattern in the residuals means the line misses a curve.
+
 ## Unit 8: Sequences & Series
 
 Patterns written two ways, sums found without adding every term, and the math of saving and borrowing.
@@ -645,6 +675,10 @@ Patterns written two ways, sums found without adding every term, and the math of
 **Hardest level in this unit, sample:** Find the fewest terms of 5 + 10 + 20 + … that add to more than 5,000, and give that sum.
 
 *Answer:* 5(2ⁿ − 1) > 5000 means 2ⁿ > 1001, so n = 10. The sum is 5 · 1023 = 5115.
+
+**Explain it (2 points, never counts toward passing):** Use a geometric series to explain why 0.999… equals 1.
+
+*Full credit:* (1) 0.9 + 0.09 + … has first term 0.9 and ratio 0.1. (2) The sum is 0.9/(1 − 0.1) = 1.
 
 ## Unit 9: Trigonometric Functions
 
@@ -734,6 +768,10 @@ Move trigonometry off the triangle and onto the circle, then use waves to model 
 
 *Answer:* Replacing sin²θ gives 2cos²θ − 3cos θ + 1 = 0, so cos θ = 1 or 1/2. Then θ = 0, π/3 or 5π/3.
 
+**Explain it (2 points, never counts toward passing):** Explain why sin θ = 0.6 has two solutions for 0 ≤ θ < 2π.
+
+*Full credit:* (1) One is in Quadrant I and one in Quadrant II. (2) Two points on the unit circle have height 0.6.
+
 ## Unit 10: Probability & Counting
 
 Moved here from Geometry by the owner. Events, independence, conditional probability, counting and fair decisions.
@@ -799,6 +837,10 @@ Moved here from Geometry by the owner. Events, independence, conditional probabi
 **Hardest level in this unit, sample:** A bag has 6 red and 4 blue marbles, and 3 are drawn without replacement. Given that at least one is blue, find the probability that exactly two are blue.
 
 *Answer:* 36 of the 120 draws have exactly two blue, and 120 − 20 = 100 have at least one. The probability is 36/100 = 9/25.
+
+**Explain it (2 points, never counts toward passing):** P(A) = 0.4, P(B) = 0.5 and P(A and B) = 0.1. Are A and B independent? Can both happen? Explain.
+
+*Full credit:* (1) Not independent, but both can happen. (2) 0.4 · 0.5 = 0.2, not 0.1, and 0.1 is not 0.
 
 ## Unit 11: Statistics & Inference
 
@@ -876,3 +918,7 @@ What a sample can and cannot tell you, using the normal curve, simulation and st
 **Hardest level in this unit, sample:** 60 volunteers are randomly assigned to two study methods. Method A's mean is 4.1 points higher. In 200 shuffles, 6 differences were 4.1 or more. What can be concluded, and for whom?
 
 *Answer:* 6/200 = 0.03, so chance alone rarely gives a difference this large. Random assignment supports a cause. The subjects were volunteers, so the result does not automatically apply to everyone.
+
+**Explain it (2 points, never counts toward passing):** 60 volunteers are randomly assigned to two study methods, and the difference is too large to blame on chance. What can you conclude, and about whom?
+
+*Full credit:* (1) The method likely caused the difference, because of random assignment. (2) It may not apply to people unlike these volunteers.

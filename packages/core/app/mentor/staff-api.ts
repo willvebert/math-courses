@@ -2,7 +2,7 @@
  * Typed client for the staff endpoints (`/api/staff/*`, tutor/admin only; the Worker returns 403 to students).
  * Every call is on demand: Mentor View never polls.
  */
-import type { Goals, ReportStatus, StaffReport, TimeMultiplier, UnitOverrideState } from "@vdm/contracts";
+import type { Goals, ReportStatus, StaffReport, StaffWrittenExplanation, TimeMultiplier, TutorScoreExplanationRequest, UnitOverrideState } from "@vdm/contracts";
 import type { Api, ApiResult } from "../../sync/api.ts";
 
 /** Standing on one unit check. `stuck` follows the server's rule: three failed tries, not passed, not cleared since. */
@@ -134,7 +134,11 @@ export function createStaffApi(api: Api) {
       api<{ ok: true; timeMultiplier: TimeMultiplier }>("/api/staff/learning/accommodations", { method: "PUT", body }),
     setGoals: (body: Goals & { studentId: string; courseId: string }) => api<{ ok: true }>("/api/staff/learning/goals", { method: "PUT", body }),
     reports: (status: ReportStatus) => api<{ reports: StaffReport[] }>(`/api/staff/learning/reports?status=${enc(status)}`),
-    updateReport: (id: string, status: ReportStatus) => api<{ ok: true }>(`/api/staff/learning/reports/${enc(id)}`, { method: "PATCH", body: { status } })
+    updateReport: (id: string, status: ReportStatus) => api<{ ok: true }>(`/api/staff/learning/reports/${enc(id)}`, { method: "PATCH", body: { status } }),
+    explanations: (q: { status?: "pending" | "scored"; course?: string; student?: string }) =>
+      api<{ explanations: StaffWrittenExplanation[] }>(`/api/staff/learning/explanations?${new URLSearchParams(q as Record<string, string>)}`),
+    scoreExplanation: (id: string, body: TutorScoreExplanationRequest) =>
+      api<{ ok: true; tutorScore: number; tutorScoredAt: number }>(`/api/staff/learning/explanations/${enc(id)}`, { method: "PATCH", body })
   };
 }
 

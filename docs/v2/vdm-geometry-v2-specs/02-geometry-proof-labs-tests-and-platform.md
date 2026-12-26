@@ -1,6 +1,6 @@
 # Geometry course plan: proof, labs, tests and platform work
 
-**Status:** Stage 1 approved 2026-12-25. **Date:** 2026-12-25
+**Status:** Stage 1 approved 2026-12-25. Written explanations (Section 9) approved 2026-12-26. **Date:** 2026-12-25
 **Read first:** `01-geometry-curriculum-and-questions.md`
 
 ## 1. How the course teaches proof
@@ -145,3 +145,18 @@ Every other wrong choice still has its own tag and sentence, as listed in `01`.
 5. **Descriptions do not give answers away.** The words read aloud give marks and givens, not conclusions such as "congruent."
 6. **Turned and flipped figures.** Confirm that labels stay readable at 390 px in every position.
 7. **The ambiguous case on 8.6.** Only the practice-only question may use measurements that fit two triangles. Every other question has exactly one possible triangle. Generate every test, retake and Test-Out many times and confirm that the practice-only question never appears.
+
+## 9. Written explanations
+
+Approved by the owner on 2026-12-26. The full rules, scoring and app needs are in `written-explanations-addition.md`. Each unit's question is at the end of that unit in `01`.
+
+- **One question after each unit check,** passed or not: about 5 to 10 minutes, on paper or typed.
+- **Scoring:** 2 points, one for the claim and one for the reason. The written proofs in Units 3, 4, 7 and 10 are worth 4. A tutor scores it. The student may score it first, but does not have to. The tutor's score replaces the student's.
+- **It never** counts toward passing, lowers mastery or holds up the next unit.
+- **The app never marks a written reason right or wrong,** and shows the scoring guide only after an answer is submitted.
+- **At least three versions of each question:** two for students and one for a tutor to use live.
+- **Course length does not change,** and the unit checks and cumulative tests in Section 5 stay as they are.
+- **This is Stage 6 of Section 1.** Units 3, 4, 7 and 10 use the written proofs already planned there, so students do not get a second task.
+- **Units already built** get their question once the shared pieces exist.
+
+**Shared app work first:** the "Explain it" card, student self-scoring, the tutor scoring page, saved scores and printing (`written-explanations-addition.md`, Section 5). Build them once in the shared app. If they are not ready, finish the unit without them and print the questions for the tutor.

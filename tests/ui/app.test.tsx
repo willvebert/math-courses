@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { defineCourse, type CourseModule } from "@vdm/contracts";
@@ -136,5 +137,22 @@ describe("App shell", () => {
     );
     expect(await screen.findByText(/You are offline/)).toBeTruthy();
     expect(screen.getByText("Course Catalog")).toBeTruthy();
+  });
+
+  it("keeps focused form inputs in place instead of sharing the off-screen skip-link rule", () => {
+    const css = readFileSync("packages/core/app/styles/components.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const rules = Array.from(css.matchAll(/([^{}@]+)\{([^{}]*)\}/g), (m) => ({
+      selectors: m[1]!.split(",").map((s) => s.trim()).filter(Boolean),
+      body: m[2]!
+    }));
+    for (const sel of ["input:focus", "textarea:focus", "select:focus"]) {
+      const matching = rules.filter((r) => r.selectors.includes(sel));
+      expect(matching.length).toBeGreaterThan(0);
+      expect(matching.some((r) => r.body.includes("outline: 2px solid var(--accent-teal)"))).toBe(true);
+      for (const r of matching) {
+        expect(r.body).not.toMatch(/position\s*:\s*absolute/i);
+        expect(r.selectors).not.toContain(".skip-link");
+      }
+    }
   });
 });

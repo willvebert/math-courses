@@ -36,6 +36,16 @@ npx wrangler d1 execute vebert-practice-auth --remote --command "SELECT name FRO
 
 Expected tables: `learning_assessment_attempts`, `learning_concept_mastery`, `learning_course_goals`, `learning_course_state`, `learning_course_state_backup`, `learning_events`, `learning_mentor_notes`, `learning_problem_reports`, `learning_unit_overrides`, `learning_user_accommodations`.
 
+## 3a. Apply `0021` (written explanations)
+
+Run this before the first course with "Explain it" questions goes live. It creates one new table, `learning_written_explanations`, and changes nothing else. Until it is run, every course still loads.
+
+Use only the file described here, which has a `try_no` column. The `algebra2` branch has an older file with the same name and a different table. Never run that one: this file would then skip creating its table without an error.
+
+```bash
+npx wrangler d1 execute vebert-practice-auth --remote --file=./migrations/0021_written_explanations.sql
+```
+
 ## 4. Preview before merging
 
 Deploy the branch to a preview (a Worker preview or `wrangler dev` against a copy), then check, signed in as a student, a tutor and an admin: sign-in, the course hub lists only Prealgebra, a lesson and a lab, Practice, a Unit Check, Drill on a phone-size screen, offline after one visit, the Mentor View, and the admin usage page. Open an old v1 URL and confirm the redirect.

@@ -1,6 +1,6 @@
 # Algebra 2 course plan: functions, labs, tests and platform work
 
-**Status:** Stage 1 approved 2026-12-25. **Date:** 2026-12-25
+**Status:** Stage 1 approved 2026-12-25. Written explanations (Section 9) approved 2026-12-26. **Date:** 2026-12-25
 **Read first:** `01-algebra2-curriculum-and-questions.md`
 
 ## 1. How the course is held together
@@ -175,3 +175,17 @@ Every other wrong choice still has its own tag and sentence, as listed in `01`.
 7. **Degrees and radians.** Grade each angle answer in both forms, and confirm that the wrong unit gets its own message.
 8. **Counting and probability by listing.** Check small cases by listing every outcome, not only by formula.
 9. **Simulated data.** The same seed always gives the same plot, and the correct answer is read from that plot.
+
+## 9. Written explanations
+
+Approved by the owner on 2026-12-26. The full rules, scoring and app needs are in `written-explanations-addition.md`. Each unit's question is at the end of that unit in `01`.
+
+- **One question after each unit check,** passed or not: about 5 to 10 minutes, on paper or typed.
+- **Scoring:** 2 points, one for the claim and one for the reason. A tutor scores it. The student may score it first, but does not have to. The tutor's score replaces the student's.
+- **It never** counts toward passing, lowers mastery or holds up the next unit.
+- **The app never marks a written reason right or wrong,** and shows the scoring guide only after an answer is submitted.
+- **At least three versions of each question:** two for students and one for a tutor to use live.
+- **Course length does not change,** and the unit checks and cumulative tests in Section 5 stay as they are.
+- **Units 10 and 11 matter most,** because students often lose credit there for weak reasons (`03`, Section 6).
+
+**Shared app work first:** the "Explain it" card, student self-scoring, the tutor scoring page, saved scores and printing (`written-explanations-addition.md`, Section 5). Build them once in the shared app. If they are not ready, finish the unit without them and print the questions for the tutor.

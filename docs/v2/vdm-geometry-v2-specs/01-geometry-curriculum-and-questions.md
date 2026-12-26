@@ -15,6 +15,8 @@
 - **Links** are the earlier skills offered after three misses in a row.
 - Every lesson gets a picture. Every skill has a lab or a contrast card.
 
+- **Explain it** is one written question at the end of each unit. A tutor scores it. The student may score it first, but does not have to. It never counts toward passing and never holds up a unit. Rules: `written-explanations-addition.md`.
+
 ## Units at a glance
 
 | Unit | Title | Area | Skills | Days | Labs |
@@ -124,6 +126,10 @@ Build the vocabulary, notation and habits of reasoning that every later proof us
 
 *Answer:* 4x + 6 = 5x − 7, so x = 13. AB = 35 and BC = 23, so B is not the midpoint.
 
+**Explain it (2 points, never counts toward passing):** "If two angles are vertical, they are congruent." Write the converse. Is it true? Explain.
+
+*Full credit:* (1) "If two angles are congruent, they are vertical" is false. (2) A counterexample, such as two base angles of an isosceles triangle.
+
 ## Unit 2: Transformations & Symmetry
 
 Treat a transformation as a function on points. Rigid motions become the definition of congruence used in Unit 4.
@@ -189,6 +195,10 @@ Treat a transformation as a function on points. Rigid motions become the definit
 **Hardest level in this unit, sample:** A figure is reflected across y = x, then rotated 90° counterclockwise about the origin. Which single transformation has the same effect?
 
 *Answer:* (x, y) → (y, x) → (−x, y): a reflection across the y-axis.
+
+**Explain it (2 points, never counts toward passing):** Explain why (x, y) → (2x, y) is not a rigid motion.
+
+*Full credit:* (1) A distance changes. (2) A specific pair, such as (0, 0) and (1, 0) going from 1 apart to 2.
 
 ## Unit 3: Parallel Lines, Angles & First Proofs
 
@@ -256,6 +266,10 @@ Short proofs about familiar facts, so students learn how a proof works before th
 
 *Answer:* A line through P parallel to m splits the angle: 38 + 47 = 85°.
 
+**Explain it (4 points, never counts toward passing):** Written proof: two parallel lines are cut by a transversal. Prove that same-side interior angles are supplementary.
+
+*Full credit:* the 4-point proof guide in `written-explanations-addition.md`, Section 3.
+
 ## Unit 4: Congruent Triangles & Proof
 
 The center of the course's proof work: what forces two triangles to match, and what follows once they do.
@@ -319,6 +333,10 @@ The center of the course's proof work: what forces two triangles to match, and w
 - **Room for variety:** about 56 (14 proof families × 4 question types).
 
 **Hardest level in this unit, sample:** To come. It must be a proof as hard as the one moved to Unit 5 on 2026-12-25, using only Units 1 to 4. The owner approves it.
+
+**Explain it (4 points, never counts toward passing):** Written proof: two overlapping triangles share a side. Prove that a pair of matching parts is congruent.
+
+*Full credit:* the 4-point proof guide in `written-explanations-addition.md`, Section 3.
 
 ## Unit 5: Relationships Inside Triangles
 
@@ -392,6 +410,10 @@ Midsegments, special points, side and angle order, and a first look at indirect 
 
 *Moved here from Unit 4 on 2026-12-25 with the owner's approval, because it uses the base angles theorem from 5.1.*
 
+**Explain it (2 points, never counts toward passing):** Can a triangle have sides 5, 8 and 13? Explain.
+
+*Full credit:* (1) No. (2) 5 + 8 equals 13, so the sides would lie flat.
+
 ## Unit 6: Polygons & Quadrilaterals
 
 Use triangle congruence to derive quadrilateral properties, then sort the family by definition instead of by looks.
@@ -457,6 +479,10 @@ Use triangle congruence to derive quadrilateral properties, then sort the family
 **Hardest level in this unit, sample:** In parallelogram ABCD, angle A = (4x + 10)°, angle B = (6x − 10)°, AB = 2y + 3, CD = 5y − 9 and BC = 3y − 1. Give the most specific name.
 
 *Answer:* x = 18, so the angles are 82° and 98°. y = 4, so all sides are 11. It is a rhombus and not a square.
+
+**Explain it (2 points, never counts toward passing):** A quadrilateral has perpendicular diagonals. Must it be a rhombus? Explain.
+
+*Full credit:* (1) No. (2) A kite with unequal pairs of sides also has them.
 
 ## Unit 7: Similarity
 
@@ -534,6 +560,10 @@ Dilations define similarity. Proportions, proofs and right-triangle similarity f
 **Hardest level in this unit, sample:** The altitude to the hypotenuse divides it into 4 and 9. Find the altitude, the shorter leg, and the ratio of the areas of the two smaller triangles.
 
 *Answer:* Altitude 6, shorter leg √(4 · 13) = 2√13, and (4/6)² = 4/9.
+
+**Explain it (4 points, never counts toward passing):** Written proof: a segment is parallel to one side of a triangle. Prove that the small triangle is similar to the large one.
+
+*Full credit:* the 4-point proof guide in `written-explanations-addition.md`, Section 3.
 
 ## Unit 8: Right Triangles & Trigonometry
 
@@ -615,6 +645,10 @@ Trig ratios come from similar right triangles, then solve real measurement probl
 
 *Answer:* The lower triangle is isosceles, so the slanted distance is 40. The height is 40 · √3/2 = 20√3 m.
 
+**Explain it (2 points, never counts toward passing):** Explain why sin 35° is the same in every right triangle with a 35° angle.
+
+*Full credit:* (1) All such triangles are similar, by AA. (2) Matching sides have equal ratios.
+
 ## Unit 9: Circles
 
 Angles, arcs, chords and tangents, then arc length, sector area and radians.
@@ -691,6 +725,10 @@ Angles, arcs, chords and tangents, then arc length, sector area and radians.
 **Hardest level in this unit, sample:** From P, a tangent touches the circle at T. A secant through the center meets the circle first at A, then at B. PA = 8 and PB = 18. Find PT and check it a second way.
 
 *Answer:* PT² = 8 · 18 = 144, so PT = 12. The radius is 5 and PO = 13, and 5² + 12² = 13².
+
+**Explain it (2 points, never counts toward passing):** AB is a diameter and C is another point on the circle. Explain why angle ACB is a right angle.
+
+*Full credit:* (1) It is an inscribed angle whose arc is 180°. (2) An inscribed angle is half its arc.
 
 ## Unit 10: Coordinate Geometry
 
@@ -769,6 +807,10 @@ Use algebra to prove and measure: partitions, slopes, classification, circles an
 
 *Answer:* (x − 1)² + (y − 5)² = 25, and C is on it because 16 + 9 = 25. The slopes 1/7 and −7 multiply to −1.
 
+**Explain it (4 points, never counts toward passing):** Written proof: use coordinates to prove that a midsegment is parallel to the third side and half as long.
+
+*Full credit:* the 4-point proof guide in `written-explanations-addition.md`, Section 3.
+
 ## Unit 11: Measurement, Solids & Modeling
 
 Area, surface area and volume with reasons behind the formulas, then scaling, density and design.
@@ -845,3 +887,7 @@ Area, surface area and volume with reasons behind the formulas, then scaling, de
 **Hardest level in this unit, sample:** A right triangle with legs 6 and 8 is rotated about the leg of length 8. A plane parallel to the base cuts the solid at half its height. Find the volume of the lower part.
 
 *Answer:* The cone is 96π. The top is (1/2)³ of it, 12π. The lower part is 84π.
+
+**Explain it (2 points, never counts toward passing):** Which increases a cylinder's volume more: doubling its radius or doubling its height? Explain.
+
+*Full credit:* (1) Doubling the radius. (2) The radius is squared, so volume is 4 times as large, not 2.

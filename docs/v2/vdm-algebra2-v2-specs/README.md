@@ -40,6 +40,7 @@
 4. **Skills beyond the core** (3.7 binomial theorem, 8.4 infinite series, 10.4 counting, 10.5 expected value): count toward passing.
 5. **No course locks another course.** A student may open Algebra 2 at any time, with or without Geometry. Readiness checks and links to earlier courses are advice only. Units inside a course still open in order.
 6. **Pilot unit:** Unit 5, Rational Expressions & Functions.
+7. **Written explanations (2026-12-26):** one "Explain it" question at the end of each unit, scored by the student and then a tutor. It never counts toward passing. See `02`, Section 9 and `written-explanations-addition.md`.
 
 **Carried over from Geometry:** probability is taught here, and the formula sheet is Practice only.
 
