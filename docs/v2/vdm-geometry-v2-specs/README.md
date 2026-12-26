@@ -43,7 +43,7 @@
 4. **Probability:** not in this course. It goes in Algebra 2.
 5. **Formula sheet:** Practice only, never on a test.
 6. **Pilot unit:** Unit 3.
-7. **Written explanations (2026-12-26):** one "Explain it" question at the end of each unit, scored by the student and then a tutor. It never counts toward passing. See `02`, Section 9 and `written-explanations-addition.md`.
+7. **Written explanations (2026-12-26):** one "Explain it" question at the end of each unit, scored by a tutor. Scoring it yourself first is optional for the student. It never counts toward passing. See `02`, Section 9 and `written-explanations-addition.md`.
 
 ## What happens next
 
