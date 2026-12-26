@@ -575,7 +575,7 @@ function TodayTab(
         </div>
       ) : null}
 
-      <PrintMenu module={module} data={data} unitId={currentUnitId(module, data)} staff={isStaffUser(user)} now={now} />
+      <PrintMenu module={module} data={data} unitId={currentUnitId(module, data)} staff={isStaffUser(user)} {...(user?.id ? { userId: user.id } : {})} now={now} />
 
       {watchouts.length > 0 ? (
         <div class="watchout-card stack-xs" data-testid="watchouts">

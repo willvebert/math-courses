@@ -8,7 +8,6 @@ import { useEffect, useState } from "preact/hooks";
 import type { CourseModule, FRQPacket, WrittenExplanation } from "@vdm/contracts";
 import type { CourseData } from "../course-data.ts";
 import { tutorTests } from "../../exam/openings.ts";
-import { useSessionUser } from "../services.tsx";
 import { pickStudentVersion } from "../../learn/explanations.ts";
 
 import type { PrintDoc as Doc } from "../../print/StudyPrintDoc.tsx";
@@ -20,9 +19,8 @@ const STAFF_FORMS = ["A", "B", "C"];
 /** Paper midterms and finals have their own versions, so none matches the one a student takes online. */
 const PAPER_FORMS = ["Paper A", "Paper B", "Paper C"];
 
-export function PrintMenu(props: { module: CourseModule; data: CourseData; unitId: string; staff: boolean; now?: () => number }) {
+export function PrintMenu(props: { module: CourseModule; data: CourseData; unitId: string; staff: boolean; userId?: string; now?: () => number }) {
   const { module, data, staff } = props;
-  const user = useSessionUser();
   const config = module.config;
   const now = props.now ?? Date.now;
   const openUnits = config.units.filter((u) => data.access.some((a) => a.unitId === u.id && a.unlocked));
@@ -99,7 +97,7 @@ export function PrintMenu(props: { module: CourseModule; data: CourseData; unitI
             data-testid="print-explain-btn"
             onClick={() => {
               const saved = data.boot.writtenExplanations.find((x) => x.unitId === unitId);
-              const v = pickStudentVersion(explanation, user?.id ?? "anon", saved?.versionId);
+              const v = pickStudentVersion(explanation, props.userId ?? "anon", saved?.versionId);
               setDoc({ kind: "explanation", unitId, family: explanation, version: v });
             }}
           >
