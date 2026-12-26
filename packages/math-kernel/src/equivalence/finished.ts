@@ -5,11 +5,14 @@
  * step that is still missing, or null when the answer is finished. The caller also runs the check on the answer
  * key: a key that does not satisfy a check switches that check off, so a key is never rejected.
  */
+import { Polynomial } from "../exact/polynomial.ts";
+import { Rational } from "../exact/rational.ts";
 import { evaluate, freeVariables, type Node, type Statement } from "./parser.ts";
 
 export type FinishNudge =
   | "finish_arithmetic"
   | "reduce_fraction"
+  | "reduce_rational"
   | "combine_like_terms"
   | "simplify_expression"
   | "simplify_radical"
@@ -212,4 +215,307 @@ export function negativeGcfNudge(node: Node): FinishNudge | null {
 
 function degree(t: Term): number {
   return t.numVars.reduce((s, v) => s + v.exp, 0);
+}
+
+/** True when `node` contains a division operator anywhere. */
+export function hasDivision(node: Node): boolean {
+  if (node.k === "bin") return node.op === "/" || hasDivision(node.a) || hasDivision(node.b);
+  if (node.k === "neg" || node.k === "deg") return hasDivision(node.a);
+  if (node.k === "fn") return hasDivision(node.a) || (node.base ? hasDivision(node.base) : false);
+  return false;
+}
+
+/** True when `node` contains a denominator with at least one variable (e.g. `(x + 3)/(x - 2)` or `y^5/x^5`). */
+export function hasDenominatorVariable(node: Node): boolean {
+  if (node.k === "bin") {
+    if (node.op === "/" && freeVariables(node.b).length > 0) return true;
+    return hasDenominatorVariable(node.a) || hasDenominatorVariable(node.b);
+  }
+  if (node.k === "neg" || node.k === "deg") return hasDenominatorVariable(node.a);
+  if (node.k === "fn") return hasDenominatorVariable(node.a) || (node.base ? hasDenominatorVariable(node.base) : false);
+  return false;
+}
+
+function hasNegativeExponent(node: Node): boolean {
+  if (node.k === "bin") {
+    if (node.op === "^") {
+      const exp = evaluate(node.b, {});
+      if (Number.isFinite(exp) && exp < 0) return true;
+    }
+    return hasNegativeExponent(node.a) || hasNegativeExponent(node.b);
+  }
+  if (node.k === "neg" || node.k === "deg") return hasNegativeExponent(node.a);
+  if (node.k === "fn") return hasNegativeExponent(node.a) || (node.base ? hasNegativeExponent(node.base) : false);
+  return false;
+}
+
+interface RatTerm {
+  coeff: Rational;
+  exps: Record<string, number>;
+}
+
+function ratKey(exps: Record<string, number>): string {
+  return Object.entries(exps)
+    .filter(([, e]) => e > 0)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([v, e]) => `${v}^${e}`)
+    .join("*");
+}
+
+function addRat(a: Map<string, RatTerm>, b: Map<string, RatTerm>, sign: 1 | -1): Map<string, RatTerm> {
+  const out = new Map<string, RatTerm>();
+  for (const [k, t] of a) out.set(k, { coeff: t.coeff, exps: { ...t.exps } });
+  for (const [k, t] of b) {
+    const prev = out.get(k);
+    const delta = sign === 1 ? t.coeff : t.coeff.neg();
+    const next = prev ? prev.coeff.add(delta) : delta;
+    if (next.isZero()) out.delete(k);
+    else out.set(k, { coeff: next, exps: { ...t.exps } });
+  }
+  return out;
+}
+
+function mulRat(a: Map<string, RatTerm>, b: Map<string, RatTerm>): Map<string, RatTerm> {
+  const out = new Map<string, RatTerm>();
+  for (const ta of a.values()) {
+    for (const tb of b.values()) {
+      const exps: Record<string, number> = { ...ta.exps };
+      for (const [v, e] of Object.entries(tb.exps)) exps[v] = (exps[v] ?? 0) + e;
+      const k = ratKey(exps);
+      const prod = ta.coeff.mul(tb.coeff);
+      const prev = out.get(k);
+      const next = prev ? prev.coeff.add(prod) : prod;
+      if (next.isZero()) out.delete(k);
+      else out.set(k, { coeff: next, exps });
+    }
+  }
+  return out;
+}
+
+/** Converts a division-free polynomial AST into exact rational terms, or null if non-polynomial. */
+function polyTerms(node: Node): Map<string, RatTerm> | null {
+  switch (node.k) {
+    case "num": {
+      if (!Number.isFinite(node.v)) return null;
+      const r = Rational.tryParse(String(node.v));
+      if (!r) return null;
+      const m = new Map<string, RatTerm>();
+      if (!r.isZero()) m.set("", { coeff: r, exps: {} });
+      return m;
+    }
+    case "var": {
+      const exps = { [node.name]: 1 };
+      return new Map([[ratKey(exps), { coeff: Rational.ONE, exps }]]);
+    }
+    case "neg": {
+      const inner = polyTerms(node.a);
+      if (!inner) return null;
+      const out = new Map<string, RatTerm>();
+      for (const [k, t] of inner) out.set(k, { coeff: t.coeff.neg(), exps: t.exps });
+      return out;
+    }
+    case "bin": {
+      if (node.op === "+" || node.op === "-") {
+        const a = polyTerms(node.a);
+        const b = polyTerms(node.b);
+        return a && b ? addRat(a, b, node.op === "+" ? 1 : -1) : null;
+      }
+      if (node.op === "*") {
+        const a = polyTerms(node.a);
+        const b = polyTerms(node.b);
+        return a && b ? mulRat(a, b) : null;
+      }
+      if (node.op === "^") {
+        const exp = evaluate(node.b, {});
+        if (!Number.isInteger(exp) || exp < 0 || exp > 12) return null;
+        const base = polyTerms(node.a);
+        if (!base) return null;
+        let acc = new Map<string, RatTerm>([["", { coeff: Rational.ONE, exps: {} }]]);
+        for (let i = 0; i < exp; i++) acc = mulRat(acc, base);
+        return acc;
+      }
+      return null;
+    }
+    default:
+      return null;
+  }
+}
+
+function gcdBig(a: bigint, b: bigint): bigint {
+  a = a < 0n ? -a : a;
+  b = b < 0n ? -b : b;
+  while (b !== 0n) [a, b] = [b, a % b];
+  return a;
+}
+
+function polyContent(terms: Map<string, RatTerm>): bigint | null {
+  let g = 0n;
+  for (const t of terms.values()) {
+    if (!t.coeff.isInteger()) return null;
+    g = gcdBig(g, t.coeff.n);
+  }
+  return g;
+}
+
+function toUnivariate(terms: Map<string, RatTerm>, variable: string): Polynomial {
+  let maxDeg = 0;
+  for (const t of terms.values()) {
+    const d = t.exps[variable] ?? 0;
+    if (d > maxDeg) maxDeg = d;
+  }
+  const coeffs: Rational[] = Array.from({ length: maxDeg + 1 }, () => Rational.ZERO);
+  for (const t of terms.values()) {
+    const d = t.exps[variable] ?? 0;
+    coeffs[d] = (coeffs[d] ?? Rational.ZERO).add(t.coeff);
+  }
+  return Polynomial.fromCoeffs(coeffs, variable);
+}
+
+function evalOtherVars(terms: Map<string, RatTerm>, keep: string, values: Record<string, bigint>): Polynomial {
+  let maxDeg = 0;
+  for (const t of terms.values()) {
+    const d = t.exps[keep] ?? 0;
+    if (d > maxDeg) maxDeg = d;
+  }
+  const coeffs: Rational[] = Array.from({ length: maxDeg + 1 }, () => Rational.ZERO);
+  for (const t of terms.values()) {
+    let scale = t.coeff;
+    for (const [v, e] of Object.entries(t.exps)) {
+      if (v === keep || e === 0) continue;
+      const val = values[v] ?? 1n;
+      let p = 1n;
+      for (let i = 0; i < e; i++) p *= val;
+      scale = scale.mul(Rational.of(p, 1n));
+    }
+    const d = t.exps[keep] ?? 0;
+    coeffs[d] = (coeffs[d] ?? Rational.ZERO).add(scale);
+  }
+  return Polynomial.fromCoeffs(coeffs, keep);
+}
+
+/**
+ * Checks that one side (numerator or denominator) of a rational expression is either a clean expanded polynomial
+ * or a clean product of polynomial factors (e.g. `(x + 1)(x - 1)` or `2(x - 3)`), with no nested division,
+ * uncombined like terms, unmultiplied numbers (`2 * 3`), or repeated bare variables (`x * x`).
+ */
+function isCleanRationalSide(side: Node, task: FinishTask): boolean {
+  if (hasDivision(side)) return false;
+  // Unwrap at most one unary minus; a double minus `--x` is unfinished.
+  const body = side.k === "neg" ? side.a : side;
+  if (body.k === "neg") return false;
+  // Single polynomial (not a product): must be clean expanded.
+  if (!(body.k === "bin" && body.op === "*")) {
+    if (body.k === "bin" && body.op === "^") {
+      const exp = evaluate(body.b, {});
+      if (!Number.isInteger(exp) || exp < 2) return false;
+      return freeVariables(body.a).length > 0 && expandedNudge(body.a, task) === null;
+    }
+    return expandedNudge(body, task) === null;
+  }
+  // Product of factors: flatten `*` and validate each factor.
+  const factors: Node[] = [];
+  const collect = (n: Node): void => {
+    if (n.k === "bin" && n.op === "*") {
+      collect(n.a);
+      collect(n.b);
+    } else factors.push(n);
+  };
+  collect(body);
+  let numCount = 0;
+  const monoVars = new Set<string>();
+  for (const raw of factors) {
+    if (raw.k === "neg") return false;
+    let f: Node = raw;
+    if (f.k === "bin" && f.op === "^") {
+      const exp = evaluate(f.b, {});
+      if (!Number.isInteger(exp) || exp < 2) return false;
+      if (freeVariables(f.a).length === 0) return false;
+      f = f.a;
+    }
+    if (f.k === "num") {
+      numCount++;
+      if (numCount > 1 || f.v === 0 || f.v === 1) return false;
+      continue;
+    }
+    if (f.k === "var") {
+      if (monoVars.has(f.name)) return false;
+      monoVars.add(f.name);
+      continue;
+    }
+    if (expandedNudge(f, task) !== null) return false;
+  }
+  return true;
+}
+
+/**
+ * Lowest-terms check for rational expressions: must be a single fraction `N / D` (optionally negated),
+ * with clean numerator and denominator, no nested fractions, no common numeric factor > 1,
+ * and no common polynomial or variable factor.
+ */
+export function rationalNudge(node: Node, task: FinishTask): FinishNudge | null {
+  if (task.positiveExponents && hasNegativeExponent(node)) return "use_positive_exponents";
+  const outerNeg = node.k === "neg";
+  const core = outerNeg ? node.a : node;
+  if (core.k === "neg") return "reduce_rational";
+  if (!(core.k === "bin" && core.op === "/")) return "reduce_rational";
+
+  const numNode = core.a;
+  const denNode = core.b;
+  if (outerNeg && (numNode.k === "neg" || denNode.k === "neg")) return "reduce_rational";
+  if (numNode.k === "neg" && denNode.k === "neg") return "reduce_rational";
+  if (!isCleanRationalSide(numNode, task) || !isCleanRationalSide(denNode, task)) return "reduce_rational";
+
+  const numTerms = polyTerms(numNode);
+  const denTerms = polyTerms(denNode);
+  if (!numTerms || !denTerms) return null;
+  if (numTerms.size === 0 || denTerms.size === 0) return "reduce_rational";
+
+  // Trivial denominator ±1 (e.g. `(x + 3)/1`) is unfinished.
+  const denList = [...denTerms.values()];
+  if (denList.length === 1 && Object.keys(denList[0]!.exps).length === 0 && denList[0]!.coeff.abs().eq(Rational.ONE)) {
+    return "reduce_rational";
+  }
+
+  // Common integer factor > 1 across all terms of numerator and denominator (e.g. `(2x + 6)/(2x - 4)`).
+  const nContent = polyContent(numTerms);
+  const dContent = polyContent(denTerms);
+  if (nContent !== null && dContent !== null && gcdBig(nContent, dContent) > 1n) return "reduce_rational";
+
+  // Common variable factor across all terms of both numerator and denominator (e.g. `(x^2 + 3x)/(x^2 - x)`).
+  const vars = new Set<string>();
+  for (const t of [...numTerms.values(), ...denTerms.values()]) {
+    for (const [v, e] of Object.entries(t.exps)) if (e > 0) vars.add(v);
+  }
+  for (const v of vars) {
+    const nMin = Math.min(...[...numTerms.values()].map((t) => t.exps[v] ?? 0));
+    const dMin = Math.min(...[...denTerms.values()].map((t) => t.exps[v] ?? 0));
+    if (nMin >= 1 && dMin >= 1) return "reduce_rational";
+  }
+
+  // Exact polynomial GCD for single-variable rational expressions (catches common factors and opposite factors).
+  if (vars.size === 1) {
+    const v = [...vars][0]!;
+    const g = Polynomial.gcd(toUnivariate(numTerms, v), toUnivariate(denTerms, v));
+    if (g.degree() >= 1) return "reduce_rational";
+  } else if (vars.size > 1) {
+    // Multivariate common factor check via three prime-like evaluations of the remaining variables.
+    const list = [...vars].sort();
+    const keep = list[0]!;
+    const others = list.slice(1);
+    const probes = [3n, 7n, 13n];
+    let commonAll = true;
+    for (const base of probes) {
+      const vals: Record<string, bigint> = {};
+      others.forEach((v, idx) => (vals[v] = base + BigInt(idx * 4)));
+      const pN = evalOtherVars(numTerms, keep, vals);
+      const pD = evalOtherVars(denTerms, keep, vals);
+      if (pN.isZero() || pD.isZero() || Polynomial.gcd(pN, pD).degree() < 1) {
+        commonAll = false;
+        break;
+      }
+    }
+    if (commonAll) return "reduce_rational";
+  }
+
+  return null;
 }

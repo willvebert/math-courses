@@ -106,6 +106,18 @@ export class Polynomial {
     return { quotient: new Polynomial(q, this.variable), remainder: new Polynomial(rem, this.variable) };
   }
 
+  /** Monic greatest common divisor in Q[x], or the zero polynomial when both inputs are zero. */
+  static gcd(a: Polynomial, b: Polynomial): Polynomial {
+    let x = a;
+    let y = b;
+    while (!y.isZero()) {
+      const r = x.divmod(y).remainder;
+      x = y;
+      y = r;
+    }
+    return x.isZero() ? x : x.scale(x.leading().inv());
+  }
+
   /** Remainder Theorem helper: exact `p(c)`. */
   evaluate(x: RationalLike): Rational {
     const r = Rational.from(x);

@@ -9,6 +9,7 @@ import { evaluate, freeVariables, parseExpression, tryParseStatement, type Node 
  */
 export type FormatNudge =
   | "reduce_fraction"
+  | "reduce_rational"
   | "use_fraction"
   | "use_decimal"
   | "use_integer"
@@ -33,6 +34,7 @@ export type FormatNudge =
 
 export const FORMAT_NUDGE_MESSAGES: Record<FormatNudge, string> = {
   reduce_fraction: "Right value — now reduce the fraction to lowest terms.",
+  reduce_rational: "Right so far, but not finished. Write it as a single fraction in lowest terms with no common factors left.",
   use_fraction: "Right value — enter it as a fraction instead of a decimal.",
   use_decimal: "Right value — enter it as a decimal.",
   use_integer: "Right value — simplify it to a whole number.",
@@ -59,6 +61,7 @@ export const FORMAT_NUDGE_MESSAGES: Record<FormatNudge, string> = {
 export type RequiredForm =
   | "any"
   | "simplified_fraction"
+  | "simplified_rational"
   | "fraction"
   | "decimal"
   | "integer"

@@ -12,6 +12,8 @@ export interface ProbeOptions {
   relTol?: number;
   absTol?: number;
   angleMode?: AngleMode;
+  /** Skip up to this many isolated undefined points (removable holes like `(x^2-4)/(x-2)` at x=2). Default 0. */
+  allowIsolatedHoles?: number;
 }
 
 export interface Counterexample {
@@ -72,7 +74,9 @@ export function probeExpressions(expected: Node, actual: Node, options: ProbeOpt
   const relTol = options.relTol ?? 1e-9;
   const absTol = options.absTol ?? 1e-9;
   const evalOpts = { angleMode: options.angleMode ?? "rad" } as const;
+  const maxHoles = options.allowIsolatedHoles ?? 0;
   let valid = 0;
+  let holes = 0;
   for (const point of probePoints(vars, options.seed ?? 0x5eed, vars.length === 0 ? 1 : samples)) {
     const e = evaluate(expected, point, evalOpts);
     const a = evaluate(actual, point, evalOpts);
@@ -80,6 +84,8 @@ export function probeExpressions(expected: Node, actual: Node, options: ProbeOpt
     const aOk = !Number.isNaN(a);
     if (!eOk && !aOk) continue;
     if (eOk !== aOk) {
+      holes++;
+      if (holes <= maxHoles) continue;
       return { equivalent: false, reason: "domain_mismatch", counterexample: { bindings: point, expected: eOk ? round(e) : null, actual: aOk ? round(a) : null } };
     }
     if (!approxEqual(e, a, relTol, absTol)) {

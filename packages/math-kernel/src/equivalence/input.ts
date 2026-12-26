@@ -58,6 +58,7 @@ function matchCase(s: string, canonical: string): string {
 }
 
 const LABEL = /^\s*([a-zA-Z])\s*=(?![=<>])\s*/;
+const EXCLUDED_LABEL = /^\s*([a-zA-Z])\s*(?:!=|≠|\\neq?(?![a-zA-Z]))\s*/;
 const WORD_JOIN = /(?<=[\d)}\]\s])(or|and)(?=[\s\da-z(\\-])/g;
 const MIXED = /(?<![\d.^/*)}])(\d+)\s*\\frac\{(\d+)\}\{(\d+)\}|(?<![\d.^/*)}])(\d+)\s+(\d+)\/(\d+)(?!\d)/g;
 
@@ -74,6 +75,8 @@ export interface ReadHints {
   degrees?: boolean;
   /** "Solve for x": the value alone answers it. Not set for "write the equation". */
   bareValue?: boolean;
+  /** "Excluded values": `x ≠ 3` or `x != -2, 3` names the excluded value(s). */
+  excluded?: boolean;
 }
 
 function readMixed(s: string, asFraction: boolean): ReadInput {
@@ -101,6 +104,7 @@ export function readInput(raw: string, answer: { type: string; canonical: string
     case "decimal":
     case "fraction": {
       s = s.replace(LABEL, "");
+      if (hints.excluded) s = s.replace(EXCLUDED_LABEL, "");
       if (hints.dollars) s = s.replace(/^(-?)\s*\$\s*/, "$1");
       if (hints.percent) s = s.replace(/\s*%$/, "");
       if (hints.degrees) s = s.replace(/\s*(°|\^\{?\\circ\}?)$/, "");
@@ -127,9 +131,13 @@ export function readInput(raw: string, answer: { type: string; canonical: string
     case "list": {
       s = (/^(?:\\left)?\\?\{(.*?)(?:\\right)?\\?\}$/.exec(s)?.[1] ?? s).replace(WORD_JOIN, " $1 ");
       const parts = s.split(/\s+(?:or|and)\s+|;/i).join(",");
+      const stripLabel = (p: string) => {
+        const cleaned = p.replace(LABEL, "");
+        return hints.excluded ? cleaned.replace(EXCLUDED_LABEL, "") : cleaned;
+      };
       return readMixed(
         splitTop(parts)
-          .flatMap((p) => bothSigns(p.replace(LABEL, "")))
+          .flatMap((p) => bothSigns(stripLabel(p)))
           .join(", "),
         true
       );

@@ -4,8 +4,11 @@ import { Rational } from "../exact/rational.ts";
 import { FORMAT_NUDGE_MESSAGES, expressionFormatNudge, numericFormatNudge, relationFormatNudge, type FormatNudge, type RequiredForm } from "./format.ts";
 import {
   expandedNudge,
+  hasDenominatorVariable,
+  hasDivision,
   negativeGcfNudge,
   numberNudge,
+  rationalNudge,
   slopeInterceptNudge,
   solvedNudge,
   solvedVariable,
@@ -164,6 +167,17 @@ function gradeExpression(raw: string, answer: GradeAnswer, opts: GradeOptions): 
     const nudge = expressionFormatNudge(raw, requiredForm(answer), expected);
     if (nudge) return result({ status: "needs_format", nudgeCode: nudge, feedback: FORMAT_NUDGE_MESSAGES[nudge], normalizedInput: raw });
     return result({ status: "correct", feedback: "Correct!", normalizedInput: raw });
+  }
+  // An unreduced rational expression like `(6 - x - x^2)/(x^2 - 4)` has a removable hole at x = 2 (one of the
+  // prober's fixed points). If it agrees everywhere else and fails the finished-form check, hold it back as unfinished.
+  if (verdict.reason === "domain_mismatch" && opts.finish && hasDivision(student)) {
+    const awayFromHoles = probeExpressions(expected, student, { ...probeOpts, allowIsolatedHoles: 3, minValid: 15 });
+    if (awayFromHoles.equivalent) {
+      const nudge = unfinished(raw, answer, opts.finish);
+      if (nudge && !unfinished(answer.canonical, answer, opts.finish)) {
+        return result({ status: "needs_format", nudgeCode: nudge, feedback: FORMAT_NUDGE_MESSAGES[nudge], normalizedInput: raw });
+      }
+    }
   }
   const trap = matchMisconception(opts.misconceptions, (m) => probeExpressions(parseExpression(m.match), student, probeOpts).equivalent);
   if (trap) return result({ status: "incorrect", misconceptionTag: trap.tag, feedback: trap.feedback, normalizedInput: raw });
@@ -363,9 +377,16 @@ function unfinished(src: string, answer: GradeAnswer, task: FinishTask): FinishN
       return MIXED_NUMBER.test(src.trim()) ? null : numberNudge(parseExpression(src), task);
     case "radical":
       return expandedNudge(parseExpression(src), task, true);
-    case "expression":
-      if (task.negativeGcf) return negativeGcfNudge(parseExpression(src));
-      return task.expanded || form === "exact_pi" ? expandedNudge(parseExpression(src), task) : null;
+    case "expression": {
+      const node = parseExpression(src);
+      if (task.negativeGcf) return negativeGcfNudge(node);
+      if (task.reduced || form === "simplified_rational") {
+        const keyNode = parseExpression(answer.canonical);
+        if (hasDenominatorVariable(keyNode)) return rationalNudge(node, task);
+        if (hasDivision(node)) return expandedNudge(node, task) ?? "reduce_rational";
+      }
+      return task.expanded || form === "exact_pi" ? expandedNudge(node, task) : null;
+    }
     case "list":
     case "ordered_pair": {
       for (const part of listParts(src, answer.type === "ordered_pair")) {

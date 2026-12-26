@@ -83,7 +83,8 @@ export function gradeItem(problem: ProblemObject, input: string): GradeResult {
       dollars: /\$\d|\\\$|dollar|price|cost/i.test(ask),
       percent: /percent|%/i.test(ask),
       degrees: /degree|\\circ|°/i.test(ask),
-      bareValue: !/\bwrite\b|equation of/i.test(problem.promptText)
+      bareValue: !/\bwrite\b|equation of/i.test(problem.promptText),
+      excluded: /\bexcluded\b|cannot equal|not in the domain/i.test(ask)
     },
     improper: /improper/i.test(problem.promptText),
     misconceptions: problem.misconceptions,
