@@ -4,7 +4,7 @@ import type { Lesson } from "@vdm/contracts";
 import { describe, expect, it } from "vitest";
 
 /** Lessons in each course. Add a new course here when it goes live. */
-const COURSES: Record<string, number> = { prealgebra: 51, algebra1: 52, geometry: 5, "sat-math": 56, "act-math": 46 };
+const COURSES: Record<string, number> = { prealgebra: 51, algebra1: 52, geometry: 5, algebra2: 6, "sat-math": 56, "act-math": 46 };
 const FACTORIAL_LESSONS = new Set(["act-math U1.S2", "act-math U7.S5"]);
 /** `3!`, `n!`, `(n - r)!`, and the calculator key named on its own: `nPr, !, gcd` or `nPr and !.` */
 const FACTORIAL = /(?:\d|\b[nr]|\([^()]*\))!|(?<=nPr(?:,| and) )!/g;

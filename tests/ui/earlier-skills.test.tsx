@@ -22,8 +22,8 @@ import { FakeServer } from "../sync/fake-server.ts";
 const now = () => Date.UTC(2026, 11, 1, 15);
 const noMathLive = () => Promise.resolve(false);
 const live = listCourses({ dev: false });
-/** The live courses, and Geometry while it is in development. */
-const checked = [...live, listCourses({ dev: true }).find((c) => c.id === "geometry")!];
+/** The live courses, plus Geometry and Algebra 2 while in development. */
+const checked = [...live, ...listCourses({ dev: true }).filter((c) => c.devOnly)];
 /** Every course and its lessons, loaded once before the tests start. */
 const loaded = new Map(
   await Promise.all(
@@ -40,6 +40,7 @@ describe("Links in the live courses", () => {
     prealgebra: ["U0.S1", "U1.S1"],
     algebra1: [],
     geometry: [],
+    algebra2: [],
     "sat-math": ["U0.S1", "U7.S5"],
     "act-math": ["U0.S1", "U0.S4"]
   };
@@ -59,7 +60,11 @@ describe("Links in the live courses", () => {
         expect(skill, `${id} -> ${e.skill}`).toBeDefined();
         if (e.course) {
           // Only ever back to a course that comes before this one.
-          expect(e.course === "prealgebra" ? entry.id !== "prealgebra" : e.course === "algebra1" && mod.config.subject === "test-prep", `${id} -> ${e.course}`).toBe(true);
+          const allowedBack =
+            e.course === "prealgebra"
+              ? entry.id !== "prealgebra"
+              : e.course === "algebra1" && (mod.config.subject === "test-prep" || entry.id === "algebra2" || entry.id === "geometry");
+          expect(allowedBack, `${id} -> ${e.course}`).toBe(true);
           expect(e.title).toBe(skill!.title);
         } else expect(order.indexOf(e.skill), `${id} -> ${e.skill} is not earlier`).toBeLessThan(order.indexOf(id));
         expect(home.lessons.has(e.skill), `${e.skill} has no lesson`).toBe(true);

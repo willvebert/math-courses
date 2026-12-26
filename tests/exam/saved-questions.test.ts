@@ -10,13 +10,16 @@ import { engine as algebra1 } from "../../courses/algebra1/engine.ts";
 import { config as algebra1Config } from "../../courses/algebra1/config.ts";
 import { engine as geometry } from "../../courses/geometry/engine.ts";
 import { config as geometryConfig } from "../../courses/geometry/config.ts";
+import { engine as algebra2 } from "../../courses/algebra2/engine.ts";
+import { config as algebra2Config } from "../../courses/algebra2/config.ts";
 import { engine as act } from "../../courses/act-math/engine.ts";
 import { config as actConfig } from "../../courses/act-math/config.ts";
 
 const COURSES: Array<[string, CourseEngine, CourseConfig]> = [
   ["prealgebra", prealgebra, prealgebraConfig],
   ["algebra1", algebra1, algebra1Config],
-  ["geometry", geometry, geometryConfig]
+  ["geometry", geometry, geometryConfig],
+  ["algebra2", algebra2, algebra2Config]
 ];
 
 const json = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;

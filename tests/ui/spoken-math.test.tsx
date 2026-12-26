@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { CourseModule, ProblemObject } from "@vdm/contracts";
 import act from "../../courses/act-math/index.ts";
 import algebra1 from "../../courses/algebra1/index.ts";
+import algebra2 from "../../courses/algebra2/index.ts";
 import geometry from "../../courses/geometry/index.ts";
 import prealgebra from "../../courses/prealgebra/index.ts";
 import sat from "../../courses/sat-math/index.ts";
@@ -56,7 +57,7 @@ describe("formulas on the page", () => {
   });
 });
 
-const courses: [string, CourseModule][] = [["prealgebra", prealgebra], ["algebra1", algebra1], ["geometry", geometry], ["sat", sat], ["act", act]];
+const courses: [string, CourseModule][] = [["prealgebra", prealgebra], ["algebra1", algebra1], ["geometry", geometry], ["algebra2", algebra2], ["sat", sat], ["act", act]];
 const problems = (m: CourseModule, seeds: number): ProblemObject[] =>
   m.config.units.flatMap((u) => u.skills.flatMap((s) => Array.from({ length: seeds }, (_, i) => m.engine.generate(s.id, 4000 + i * 61, { surface: "study" }))));
 
@@ -95,9 +96,25 @@ describe("graph descriptions", () => {
     for (const { words } of planes("U3.S3")) expect(words).toMatch(/opens (up|down), with its (lowest|highest) point at/);
   });
 
-  it("gives the values in Algebra 1 dot plots and scatter plots", () => {
+  it("gives the values in Algebra 1 dot plots and scatter plots, and describes Algebra 2 rational graphs without revealing the formula", () => {
     const label = (type: string, data: Record<string, unknown>) => algebra1.visuals![type]!(data).ariaLabel;
     expect(label("algebra-dot-plot", { seriesA: [2, 2, 5], seriesB: [3], labelA: "Set A", labelB: "Set B" })).toBe("Two dot plots. Set A: 2 has 2 dots, 5 has 1 dot. Set B: 3 has 1 dot.");
     expect(label("algebra-scatter-residual", { mode: "residual", points: [{ x: 1, y: -2 }], caption: "Residual Plot" })).toBe("Residual Plot. Points: (1, −2). A dashed line marks zero.");
+    const ratLabel = algebra2.visuals!["fn-graph"]!({
+      window: [-7, 7, -7, 7],
+      grid: [1, 1],
+      numbers: [2, 2],
+      curves: [
+        { kind: "vline", x: -1, dashed: true, tone: "secondary" },
+        { kind: "hline", y: 2, dashed: true, tone: "secondary" },
+        { kind: "rational", num: [2, 5], den: [1, 1], breaks: [-1], tone: "primary" }
+      ],
+      points: [[-2, -1]],
+      open: [[2, 3]]
+    }).ariaLabel;
+    expect(ratLabel).toContain("dashed vertical asymptote at x = −1");
+    expect(ratLabel).toContain("dashed horizontal asymptote at y = 2");
+    expect(ratLabel).toContain("open circle (hole) at (2, 3)");
+    expect(ratLabel).not.toMatch(/f\(x\)|2x/);
   });
 });

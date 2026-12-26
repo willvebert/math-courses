@@ -1,6 +1,7 @@
 import type { ProblemObject } from "@vdm/contracts";
 import { describe, expect, it } from "vitest";
 import { engine as algebra1 } from "../../courses/algebra1/engine.ts";
+import { engine as algebra2 } from "../../courses/algebra2/engine.ts";
 import { ALG1_SKILLS } from "../../courses/algebra1/curriculum.ts";
 import { engine as prealgebra } from "../../courses/prealgebra/engine.ts";
 import { gradeItem } from "../../packages/core/items/grade.ts";
@@ -235,6 +236,20 @@ describe("Word-problem help does not show the answer", () => {
       else {
         if (!BY_CHANCE.includes(id) && !inQuestion(p, canonical)) expect(mentions(text, canonical), `${p.id} ${text}`).toBe(false);
         for (const t of [...p.wordScaffold!.translationSteps.map((s) => s.mathLatex), p.wordScaffold!.modelLatex, p.wordScaffold!.sanityAnswer]) expect(t.trim().endsWith(`= ${latex}`)).toBe(false);
+      }
+    }
+  });
+
+  it("Algebra 2 U5.S6 word-problem breakdowns never show the answer", () => {
+    for (const p of questions(algebra2, "U5.S6", "study").filter((q) => q.wordScaffold)) {
+      const w = p.wordScaffold!;
+      const free = JSON.stringify([w.targetPrompt, w.targetQuantity, w.varPrompt, w.varOptions, w.concreteCheck, w.sanityQuestion, w.sanityAnswer]);
+      const { canonical, type } = p.answer;
+      if (type === "choice") {
+        const rightChoice = p.choices!.find((c) => c.isCorrect)!;
+        expect(free).not.toContain(rightChoice.latex ?? rightChoice.label);
+      } else if (!inQuestion(p, canonical)) {
+        expect(mentions(free, canonical), `${p.id} ${free}`).toBe(false);
       }
     }
   });

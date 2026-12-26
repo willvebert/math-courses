@@ -8,6 +8,8 @@ import { gradeResponse } from "@vdm/math-kernel";
 import { describe, expect, it } from "vitest";
 import { ALG1_SKILLS } from "../../courses/algebra1/curriculum.ts";
 import { engine as algebra1, getRefresher } from "../../courses/algebra1/engine.ts";
+import { A2_SKILLS } from "../../courses/algebra2/curriculum.ts";
+import { engine as algebra2 } from "../../courses/algebra2/engine.ts";
 import { GEO_SKILLS } from "../../courses/geometry/curriculum.ts";
 import { engine as geometry } from "../../courses/geometry/engine.ts";
 import { PREALG_SKILLS } from "../../courses/prealgebra/curriculum.ts";
@@ -23,7 +25,8 @@ const SURFACES = ["study", "drill", "exam"] as const;
 const NO_ARITHMETIC = {
   prealgebra: ["U1.S1", "U4.S5", "U5.S1", "U5.S5"],
   algebra1: ["U1.S5", "U3.S2", "U3.S3", "U6.S4", "U9.S2", "U9.S5"],
-  geometry: ["U3.S2", "U3.S3"]
+  geometry: ["U3.S2", "U3.S3"],
+  algebra2: ["U5.S1", "U5.S2", "U5.S3"]
 };
 /** These end in a statement that is false on purpose, such as 0 = 7, because the equation has no solution. */
 const CONTRADICTION = /no (?:real )?solution/i;
@@ -74,10 +77,11 @@ function problems(p: ProblemObject): string[] {
   return out.map((s) => `${p.id} ${p.surface}: ${s}`);
 }
 
-const COURSES: ReadonlyArray<["prealgebra" | "algebra1" | "geometry", CourseEngine, readonly string[]]> = [
+const COURSES: ReadonlyArray<["prealgebra" | "algebra1" | "geometry" | "algebra2", CourseEngine, readonly string[]]> = [
   ["prealgebra", prealgebra, PREALG_SKILLS.map((s) => s.id)],
   ["algebra1", algebra1, ALG1_SKILLS.map((s) => s.id)],
-  ["geometry", geometry, GEO_SKILLS.map((s) => s.id)]
+  ["geometry", geometry, GEO_SKILLS.map((s) => s.id)],
+  ["algebra2", algebra2, A2_SKILLS.map((s) => s.id)]
 ];
 
 describe.each(COURSES)("%s: fully worked solutions", (course, engine, skills) => {
@@ -93,8 +97,8 @@ describe.each(COURSES)("%s: fully worked solutions", (course, engine, skills) =>
     if (!NO_ARITHMETIC[course].includes(id)) expect(calculated / (SEEDS.length * SURFACES.length), `${id}: share of solutions that show a calculation`).toBeGreaterThan(0.5);
   });
 
-  // Geometry statements name angles and segments, so `geometry.test.ts` reads them on every surface.
-  if (course === "geometry") return;
+  // Geometry and Algebra 2 worked-step algebra checks live in `geometry.test.ts` and `algebra2.test.ts`.
+  if (course === "geometry" || course === "algebra2") return;
 
   it.each(skills)("%s: the test version is worked out correctly too", (id) => {
     for (const seed of SEEDS) {
@@ -105,7 +109,7 @@ describe.each(COURSES)("%s: fully worked solutions", (course, engine, skills) =>
 });
 
 it("covers every skill in every core course", () => {
-  expect(COURSES.map(([, , skills]) => skills.length)).toEqual([51, 52, 5]);
+  expect(COURSES.map(([, , skills]) => skills.length)).toEqual([51, 52, 5, 6]);
 });
 
 describe("algebra1: questions outside the skill lists", () => {

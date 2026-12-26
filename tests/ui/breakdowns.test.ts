@@ -6,13 +6,14 @@ import { listCourses } from "../../courses/registry.ts";
 
 const SKILLS: ReadonlyArray<readonly [course: string, skill: string]> = [
   ["prealgebra", "U5.S5"], ["prealgebra", "U6.S5"], ["prealgebra", "U8.S6"], ["prealgebra", "U9.S5"],
-  ["algebra1", "U4.S3"], ["algebra1", "U6.S5"]
+  ["algebra1", "U4.S3"], ["algebra1", "U6.S5"],
+  ["algebra2", "U5.S6"]
 ];
 /** The ACT types that had none. Its other types keep the breakdowns they had. */
 const ACT_TYPES: Record<string, string[]> = { "U1.S6": ["figFill", "figTravel"], "U2.S3": ["figFee", "figPlans"], "U4.S4": ["figGrowth", "twoPaces"], "U5.S5": ["shaded", "figEll", "figFloor", "wholeUnits", "pens"] };
 
 const questions = async (course: string, skill: string, surface: "study" | "drill" = "study"): Promise<ProblemObject[]> => {
-  const mod = await listCourses({ dev: false }).find((c) => c.id === course)!.load();
+  const mod = await listCourses({ dev: true }).find((c) => c.id === course)!.load();
   return Array.from({ length: 300 }, (_, i) => mod.engine.generate(skill, (i + 1) * 7919, { surface }));
 };
 const numbers = (s: string): number[] => (s.replace(/(\d),(?=\d{3})/g, "$1").match(/\d+(\.\d+)?/g) ?? []).map(Number);
@@ -106,8 +107,8 @@ describe("finished steps never show the answer", () => {
     expect(showsAnswer("Check $(0, -3)$ in the first inequality.", ["(0, -3)"])).toBe(true);
     expect(showsAnswer("9x^2 - 9x + 9x - 9", ["9x^2 - 9"])).toBe(false);
   });
-  it.each(["algebra1", "sat-math", "act-math"])("holds for every labeled skill in %s", async (course) => {
-    const mod = await listCourses({ dev: false }).find((c) => c.id === course)!.load();
+  it.each(["algebra1", "algebra2", "sat-math", "act-math"])("holds for every labeled skill in %s", async (course) => {
+    const mod = await listCourses({ dev: true }).find((c) => c.id === course)!.load();
     for (const s of mod.config.units.flatMap((u) => u.skills).filter((k) => k.hasFadedSteps)) for (let i = 1; i <= 150; i++) {
       const p = mod.engine.generate(s.id, i * 7919, { surface: "study" }), f = p.fadedSteps;
       for (const step of f?.steps.slice(0, f.shownStepCounts[0]) ?? []) expect(showsAnswer(step.latex ?? "", answerForms(p)) || showsAnswer(step.annotation, answerForms(p)), `${p.id} ${JSON.stringify(step)}`).toBe(false);

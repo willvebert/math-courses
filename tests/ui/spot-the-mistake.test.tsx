@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Lesson } from "@vdm/contracts";
 import { ErrorDebugger, orderedReasons } from "../../packages/core/lessons/widgets.tsx";
 
-const modules = import.meta.glob("../../courses/{prealgebra,algebra1,geometry,sat-math,act-math}/lessons/u*.ts", { eager: true }) as Record<string, Record<string, Record<string, Lesson>>>;
+const modules = import.meta.glob("../../courses/{prealgebra,algebra1,geometry,algebra2,sat-math,act-math}/lessons/u*.ts", { eager: true }) as Record<string, Record<string, Record<string, Lesson>>>;
 const lessonsOf = (course: string): Lesson[] =>
   Object.entries(modules)
     .filter(([path]) => path.includes(`/${course}/`))
@@ -14,12 +14,14 @@ const lessonsOf = (course: string): Lesson[] =>
 const PREALGEBRA = lessonsOf("prealgebra");
 const ALGEBRA1 = lessonsOf("algebra1");
 const GEOMETRY = lessonsOf("geometry");
-const CORE = [...PREALGEBRA, ...ALGEBRA1, ...GEOMETRY];
+const ALGEBRA2 = lessonsOf("algebra2");
+const CORE = [...PREALGEBRA, ...ALGEBRA1, ...GEOMETRY, ...ALGEBRA2];
 /** Every live course. Add a new course here, and in the glob above, when it goes live. */
 const COURSES: [string, Lesson[], number][] = [
   ["prealgebra", PREALGEBRA, 51],
   ["algebra1", ALGEBRA1, 52],
   ["geometry", GEOMETRY, 5],
+  ["algebra2", ALGEBRA2, 6],
   ["sat-math", lessonsOf("sat-math"), 56],
   ["act-math", lessonsOf("act-math"), 46]
 ];
@@ -74,9 +76,9 @@ describe("spot the mistake", () => {
     expect(problems).toEqual([]);
   });
 
-  it("never gives away the line or the reason in Algebra 1", () => {
+  it("never gives away the line or the reason in Algebra 1 and Algebra 2", () => {
     const problems: string[] = [];
-    for (const l of ALGEBRA1) {
+    for (const l of [...ALGEBRA1, ...ALGEBRA2]) {
       const d = l.errorDebugger;
       if (d.title !== "Spot the First Mistake") problems.push(`${l.id}: the title is not neutral`);
       if (!d.prompt.endsWith("Find the first line that contains a mistake.")) problems.push(`${l.id}: the instructions are not neutral`);

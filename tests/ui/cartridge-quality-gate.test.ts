@@ -26,6 +26,7 @@ const LEGACY_AUDIT_DEBT = new Set(["prealgebra", "algebra1", "sat-math", "act-ma
 const PLAIN_MATH: Record<string, Record<string, ReadonlyArray<string | RegExp>>> = {
   prealgebra: { "U9.S5": ["mean", "median"] },
   algebra1: { "U7.S3": [/^Solve using the Quadratic Formula/], "U8.S5": [/exact simplified distance/, /^Find the midpoint/] },
+  algebra2: { "U5.S6": ["inverse_variation"] },
   "sat-math": { "U1.S1": ["target", "solve"], "U1.S5": ["flip", "point"] },
   "act-math": { "U0.S3": ["target"], "U2.S4": ["count", "paramk", "combo", "figSystem"], "U4.S4": ["solve", "figExp"], "U5.S5": ["house"] }
 };

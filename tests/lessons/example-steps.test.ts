@@ -4,7 +4,7 @@ import type { Lesson } from "@vdm/contracts";
 import { describe, expect, it } from "vitest";
 
 /** Lessons in each course. Add a new course here when it goes live. */
-const COURSES: Record<string, number> = { prealgebra: 51, algebra1: 52, geometry: 5, "sat-math": 56, "act-math": 46 };
+const COURSES: Record<string, number> = { prealgebra: 51, algebra1: 52, geometry: 5, algebra2: 6, "sat-math": 56, "act-math": 46 };
 
 async function lessonsOf(id: string): Promise<Lesson[]> {
   const dir = new URL(`../../courses/${id}/lessons/`, import.meta.url);

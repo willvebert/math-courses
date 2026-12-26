@@ -25,6 +25,15 @@ const DEV_COURSES: CourseEntry[] = import.meta.env.DEV ? [
     status: "beta",
     devOnly: true,
     load: () => import("./geometry/index.ts").then((m) => m.default)
+  },
+  {
+    id: "algebra2",
+    title: "Algebra 2",
+    category: "Core Math",
+    subtitle: "In development: Unit 5 pilot only (6 skills, 6 lessons, 1 Micro-Lab and 1 assessment).",
+    status: "beta",
+    devOnly: true,
+    load: () => import("./algebra2/index.ts").then((m) => m.default)
   }
 ] : [];
 

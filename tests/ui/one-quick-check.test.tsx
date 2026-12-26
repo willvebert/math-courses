@@ -30,8 +30,8 @@ describe("one Quick Check per lesson", () => {
   const courses = listCourses({ dev: false });
   it("covers the four live courses", () => expect(courses.map((c) => c.id).sort()).toEqual(["act-math", "algebra1", "prealgebra", "sat-math"]));
 
-  const geometry = listCourses({ dev: true }).find((c) => c.id === "geometry")!;
-  for (const entry of [...courses, geometry]) {
+  const dev = listCourses({ dev: true }).filter((c) => c.devOnly);
+  for (const entry of [...courses, ...dev]) {
     describe(entry.id, () => {
       const load = async () => {
         const mod: CourseModule = await entry.load();

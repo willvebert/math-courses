@@ -1,6 +1,7 @@
 import { render } from "preact";
 import { describe, expect, it } from "vitest";
 import algebra1 from "../../courses/algebra1/index.ts";
+import algebra2 from "../../courses/algebra2/index.ts";
 import geometry from "../../courses/geometry/index.ts";
 import prealgebra from "../../courses/prealgebra/index.ts";
 
@@ -15,7 +16,7 @@ interface AnyLab {
   };
 }
 
-const UNITS = { prealgebra: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], algebra1: [1, 2, 3, 4, 5, 6, 7, 8, 9], geometry: [3] };
+const UNITS = { prealgebra: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], algebra1: [1, 2, 3, 4, 5, 6, 7, 8, 9], geometry: [3], algebra2: [5] };
 
 async function labs(course: { microlabs?: (unit: string) => Promise<unknown> }, units: number[]): Promise<AnyLab[]> {
   const out: AnyLab[] = [];
@@ -119,7 +120,7 @@ function vary(lab: AnyLab, m: number, field: string): State[] {
 }
 
 describe("lab missions", () => {
-  for (const [name, course] of [["prealgebra", prealgebra], ["algebra1", algebra1], ["geometry", geometry]] as const) {
+  for (const [name, course] of [["prealgebra", prealgebra], ["algebra1", algebra1], ["geometry", geometry], ["algebra2", algebra2]] as const) {
     it(`${name}: every mission starts unfinished and can be finished with the lab's own controls`, async () => {
       const bad: string[] = [];
       for (const lab of await labs(course, UNITS[name])) {

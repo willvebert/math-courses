@@ -5,26 +5,30 @@ import type { CustomVisualRenderer, Lesson, SvgNode, VisualSpec } from "@vdm/con
 import { VisualSpecSchema } from "@vdm/contracts";
 import { visuals as act } from "../../courses/act-math/visuals.ts";
 import { visuals as algebra1 } from "../../courses/algebra1/visuals.ts";
+import { visuals as algebra2 } from "../../courses/algebra2/visuals.ts";
 import { visuals as geometry } from "../../courses/geometry/visuals.ts";
 import { visuals as prealgebra } from "../../courses/prealgebra/visuals.ts";
 import { visuals as sat } from "../../courses/sat-math/visuals.ts";
 import { PICTURES as actPictures } from "../../courses/act-math/lessons/pictures.ts";
 import { PICTURES as algebraPictures } from "../../courses/algebra1/lessons/pictures.ts";
+import { PICTURES as algebra2Pictures } from "../../courses/algebra2/lessons/pictures.ts";
 import { PICTURES as geometryPictures } from "../../courses/geometry/lessons/pictures.ts";
 import { PICTURES as prealgebraPictures } from "../../courses/prealgebra/lessons/pictures.ts";
 import { PICTURES as satPictures } from "../../courses/sat-math/lessons/pictures.ts";
+import { evalRational } from "../../packages/core/visuals/fn-graph.ts";
 import { CustomVisualSchemaGuard } from "../sat/visual-guard.ts";
 
 type Data = Record<string, any>;
 type Course = { pictures: Readonly<Record<string, VisualSpec>>; visuals: Record<string, CustomVisualRenderer>; files: string[]; count: number };
 const unitFiles = (id: string): string[] => {
   const dir = new URL(`../../courses/${id}/lessons/`, import.meta.url);
-  return readdirSync(dir).filter((f) => /^u\d\.ts$/.test(f)).map((f) => new URL(f, dir).href);
+  return readdirSync(dir).filter((f) => /^u\d+\.ts$/.test(f)).map((f) => new URL(f, dir).href);
 };
 const COURSES: Record<string, Course> = {
   prealgebra: { pictures: prealgebraPictures, visuals: prealgebra, files: unitFiles("prealgebra"), count: 23 },
   algebra1: { pictures: algebraPictures, visuals: algebra1, files: unitFiles("algebra1"), count: 32 },
   geometry: { pictures: geometryPictures, visuals: geometry, files: unitFiles("geometry"), count: 5 },
+  algebra2: { pictures: algebra2Pictures, visuals: algebra2, files: unitFiles("algebra2"), count: 6 },
   "sat-math": { pictures: satPictures, visuals: sat, files: unitFiles("sat-math"), count: 28 },
   "act-math": { pictures: actPictures, visuals: act, files: unitFiles("act-math"), count: 25 }
 };
@@ -34,7 +38,7 @@ const lessonsOf = async (c: Course): Promise<Map<string, Lesson>> => {
   const walk = (v: unknown, key = ""): void => {
     if (!v || typeof v !== "object") return;
     const l = v as Lesson;
-    if (Array.isArray(l.examples)) found.set(/^U\d\.S\d$/.test(key) ? key : l.id, l);
+    if (Array.isArray(l.examples)) found.set(/^U\d+\.S\d+$/.test(key) ? key : l.id, l);
     else Object.entries(v).forEach(([k, x]) => walk(x, k));
   };
   for (const file of c.files) walk({ ...((await import(/* @vite-ignore */ file)) as object) });
@@ -82,6 +86,7 @@ function onCurve(c: Data, x: number, y: number): boolean {
     case "abs": return near(c.a * Math.abs(x - c.h) + c.k);
     case "exp": return near(c.a * c.b ** x + (c.c ?? 0));
     case "circle": return Math.abs(Math.hypot(x - c.h, y - c.k) - c.r) < 1e-6;
+    case "rational": return near(evalRational(c.num, c.den, x));
     case "poly": return (c.pts as number[][]).slice(1).some((q, i) => { const p = c.pts[i]; const [a, b, all] = [Math.hypot(x - p[0], y - p[1]), Math.hypot(x - q[0]!, y - q[1]!), Math.hypot(q[0]! - p[0], q[1]! - p[1])]; return a + b - all < 1e-3 * Math.max(1, all); });
     default: return false;
   }
@@ -196,6 +201,11 @@ describe("lesson pictures", () => {
     ratio("sat-math U8.S2", [Math.sqrt(52), Math.sqrt(117), 13]);
     ratio("act-math U6.S2", [5, 7, 8]);
     expect(sides("act-math U5.S2", 1)[0]! / sides("act-math U5.S2")[0]!).toBeCloseTo(15 / 6);
+    // Algebra 2 rational lesson graphs: verify U5.S4 and U5.S6 curve rules against their formulas.
+    const u5s4Curve = curves("algebra2 U5.S4")[2]!;
+    for (const x of [-4, 0, 2, 5]) expect(evalRational(u5s4Curve.num, u5s4Curve.den, x)).toBeCloseTo((3 * x + 12) / (x + 1), 6);
+    const u5s6Curve = curves("algebra2 U5.S6")[1]!;
+    for (const x of [50, 100, 200, 250]) expect(evalRational(u5s6Curve.num, u5s6Curve.den, x)).toBeCloseTo((500 + 8 * x) / x, 6);
     // Tables add up.
     for (const key of ["algebra1 U9.S3", "sat-math U7.S4", "act-math U7.S4"]) for (const row of dataOf(key).rows as string[][]) { const [a, b, sum] = row.slice(1).map((c) => Number(c.replace(/\*/g, ""))); expect(a! + b!, `${key} ${row[0]}`).toBe(sum); }
   });

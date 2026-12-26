@@ -1,6 +1,7 @@
 import type { ProblemObject } from "@vdm/contracts";
 import { describe, expect, it } from "vitest";
 import { engine as algebra1 } from "../../courses/algebra1/engine.ts";
+import { engine as algebra2 } from "../../courses/algebra2/engine.ts";
 import { engine as geometry } from "../../courses/geometry/engine.ts";
 import { engine as prealgebra } from "../../courses/prealgebra/engine.ts";
 import { gradeItem } from "../../packages/core/items/grade.ts";
@@ -34,16 +35,26 @@ const SKILLS: Array<[name: string, course: Course, id: string]> = [
   ["Geometry 3.2", geometry, "U3.S2"],
   ["Geometry 3.3", geometry, "U3.S3"],
   ["Geometry 3.4", geometry, "U3.S4"],
-  ["Geometry 3.5", geometry, "U3.S5"]
+  ["Geometry 3.5", geometry, "U3.S5"],
+  ["Algebra 2 5.1", algebra2, "U5.S1"],
+  ["Algebra 2 5.2", algebra2, "U5.S2"],
+  ["Algebra 2 5.3", algebra2, "U5.S3"],
+  ["Algebra 2 5.4", algebra2, "U5.S4"],
+  ["Algebra 2 5.5", algebra2, "U5.S5"],
+  ["Algebra 2 5.6", algebra2, "U5.S6"]
 ];
 /** These ask for a typed answer on the phone too. */
-const TYPED = ["Algebra 1 4.1", "Algebra 1 4.4", "Algebra 1 6.5", "Algebra 1 8.2", "Prealgebra 1.4", "Geometry 3.1", "Geometry 3.4", "Geometry 3.5"];
+const TYPED = [
+  "Algebra 1 4.1", "Algebra 1 4.4", "Algebra 1 6.5", "Algebra 1 8.2", "Prealgebra 1.4",
+  "Geometry 3.1", "Geometry 3.4", "Geometry 3.5",
+  "Algebra 2 5.1", "Algebra 2 5.2", "Algebra 2 5.3", "Algebra 2 5.4", "Algebra 2 5.5", "Algebra 2 5.6"
+];
 /** These mix typed and multiple-choice questions. */
 const MIXED = ["Prealgebra 6.5"];
 
 const cache = new Map<string, ProblemObject[]>();
 function questions(course: Course, id: string, surface: "study" | "drill"): ProblemObject[] {
-  const key = `${course === algebra1 ? "a" : course === geometry ? "g" : "p"}${id}${surface}`;
+  const key = `${course === algebra1 ? "a" : course === algebra2 ? "a2" : course === geometry ? "g" : "p"}${id}${surface}`;
   if (!cache.has(key)) cache.set(key, SEEDS.map((seed) => course.generate(id, seed, { surface })));
   return cache.get(key)!;
 }
