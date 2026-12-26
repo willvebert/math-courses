@@ -130,7 +130,7 @@ const U5_M1 = defineLab<S>({
     const Y = (y: number) => py + ph - ((y - yMin) / (yMax - yMin)) * ph;
 
     const hole = isHole(s);
-    const formula = `f(x) = ${TOP_LABELS[s.top]} / ${BOT_LABELS[s.botPow]}`;
+    const formula = `f(x) = ${TOP_LABELS[s.top]} / ${BOT_LABELS[s.botPow - 1]}`;
     const leftSegs = known ? branchPoints(s, xMin, 1.97, X, Y) : [];
     const rightSegs = known ? branchPoints(s, 2.03, xMax, X, Y) : [];
     const reducedText =
@@ -178,7 +178,11 @@ const U5_M1 = defineLab<S>({
               <Txt x={230} y={290} size={12} weight={700}>{reducedText}</Txt>
             </g>
           ) : (
-            <Txt x={230} y={160} size={13} weight={700}>Lock in your prediction to reveal the graph at x = 2.</Txt>
+            <g>
+              <rect x={85} y={96} width={290} height={46} rx={8} fill="var(--bg-card)" stroke={TONE.grid} stroke-width={1.5} />
+              <Txt x={230} y={115} size={13} weight={700}>Lock in your prediction</Txt>
+              <Txt x={230} y={133} size={12}>to reveal the graph at x = 2</Txt>
+            </g>
           )}
         </g>
       ),

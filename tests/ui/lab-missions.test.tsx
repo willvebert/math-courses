@@ -200,4 +200,20 @@ describe("lab statements", () => {
     d.close();
     expect(d.texts.join(" ")).toContain("mi²/(hr · ft)");
   });
+
+  it("Algebra 2 5.4 renders every top/bottom combination cleanly and draws a dashed asymptote except at a hole", async () => {
+    const lab = await find(algebra2, 5, "U5.M1");
+    for (const top of [0, 1, 2]) {
+      for (const botPow of [1, 2]) {
+        const d = draw(lab, { top, botPow, locked: true }, 0);
+        const joined = d.texts.join(" ");
+        expect(joined, `top=${top}, botPow=${botPow}`).not.toContain("undefined");
+        expect(joined, `top=${top}, botPow=${botPow}`).not.toContain("NaN");
+        const hole = top === 1 && botPow === 1;
+        expect(d.host.querySelector("line[stroke-dasharray]") !== null, `top=${top}, botPow=${botPow}`).toBe(!hole);
+        expect(d.host.querySelector("circle") !== null, `top=${top}, botPow=${botPow}`).toBe(hole);
+        d.close();
+      }
+    }
+  });
 });
