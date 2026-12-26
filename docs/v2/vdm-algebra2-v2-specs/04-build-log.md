@@ -23,8 +23,8 @@
 | Command | Result | Exact Counts / Notes |
 | --- | --- | --- |
 | `npm run typecheck` | Pass | 0 errors across all 4 TypeScript configs |
-| `npm run build` | Pass | 429 modules transformed, clean production build (`algebra2` stays `devOnly`, excluded from production bundle) |
-| `npx vitest run` (after build) | **122 passed (122 files)** | **3,074 passed, 1 skipped (3,075 total)** — 0 failures, 0 unhandled errors. The 1 skipped test is the pre-existing skipped case in `tests/sat/sat-grid-val.test.ts`. |
+| `npm run build` | Pass | 433 modules transformed, clean production build (`algebra2` stays `devOnly`, excluded from production bundle; all bundle budgets pass) |
+| `npx vitest run` (after build) | **124 passed (124 files)** | **3,092 passed, 1 skipped (3,093 total)** — 0 failures, 0 unhandled errors. The 1 skipped test is the pre-existing skipped case in `tests/sat/sat-grid-val.test.ts`. |
 
 ---
 
@@ -48,6 +48,16 @@
 13. `tests/ui/earlier-skills.test.tsx`: Added `algebra2` and allowed `algebra2` to link back to `algebra1` skills (as designed in file `01`).
 14. `tests/giveaways/variety.test.ts`, `tests/giveaways/giveaways.test.ts`, `tests/worked-steps/core-solutions.test.ts`: Added all 6 Unit 5 skills to variety, giveaway, and worked-solution structural checks.
 15. `tests/algebra2/unit5.test.ts` & `tests/worked-steps/algebra2.test.ts`: New course-specific test suites verifying all Unit 5 specs (including §5 15-question blueprint and spot-the-mistake, §8.1–§8.3 rational math/graph checks, Part A integration on live Unit 5 questions, and second-method mathematical verification of every worked step).
+
+### Shared Written Explanations ("Explain it", Approved 2026-12-26)
+16. `packages/contracts/src/explanation.ts`, `packages/contracts/src/index.ts`, `packages/contracts/src/cartridge.ts`, `packages/contracts/src/api.ts`: Added Zod schemas for `WrittenExplanation` families (requiring at least 3 versions: 2 student + 1 tutor, point criteria summing to `maxPoints`, full-credit sample, near-miss sample), saved `WrittenExplanationRecord`, `StaffWrittenExplanation`, request payloads (student endpoints never accept tutor score fields), and the optional lazy `writtenExplanations?(unitId)` hook on `CourseModule`.
+17. `migrations/0021_written_explanations.sql` & `vitest.config.ts`: Added one strictly additive D1 table (`learning_written_explanations`) with covering indexes for student bootstrap and the tutor scoring queue (zero changes to `0019` or `0020` tables; owner-run on deploy, loaded locally in Miniflare tests).
+18. `server/sql.ts`, `server/routes/v2.ts`, `server/routes/staff.ts`, `server/worker.ts`: Added indexed SQL queries (verified with `EXPLAIN QUERY PLAN`), student endpoints (`PUT /api/learning/explanations`, `PATCH /api/learning/explanations/:id/self-score`, bootstrap inclusion), and staff-only endpoints (`GET /api/staff/learning/explanations`, `PATCH /api/staff/learning/explanations/:id`, student snapshot inclusion; students receive `403`).
+19. `packages/core/sync/client.ts` & `packages/core/learn/explanations.ts`: Added offline-first outbox sync (`submitWrittenExplanation`, `selfScoreWrittenExplanation`) and deterministic version/sample pickers (ensuring the sample uses different numbers while the student's 1 revision is still available).
+20. `packages/core/app/study/ExplainItCard.tsx`, `packages/core/app/exam/ExamApp.tsx`, `packages/core/app/study/StudyDesk.tsx`: Added the lazy-loaded student "Explain it" card after any unit check (passed or not) and on Study Desk, with typed or paper mode, scoring guide hidden until submitted, self-scoring, 1 allowed revision, and display of tutor feedback once scored — never altering passing, mastery, or unit locks.
+21. `packages/core/app/mentor/ExplanationsQueue.tsx`, `packages/core/app/mentor/MentorApp.tsx`, `packages/core/app/mentor/staff-api.ts`: Added the tutor "Explanations" tab (`Needs scoring` / `Scored`, one-tap point buttons, `Seen on paper`, optional comment, rubric/samples drawer) plus a summary block inside each student's Checks tab.
+22. `packages/core/print/PrintSheets.tsx`, `packages/core/print/StudyPrintDoc.tsx`, `packages/core/app/study/PrintMenu.tsx`: Added printable "Explain it" sheets (Page 1 question + workspace for everyone; Page 2 scoring guide + samples rendered on a separate page break for staff only).
+23. `tests/worker/written-explanations.test.ts`, `tests/ui/written-explanations.test.tsx`, `tests/worker/query-plan.test.ts`: Added full Worker security/403/revision/anti-forgery tests, UI/print/gating tests, and `EXPLAIN QUERY PLAN` coverage for the new table.
 
 ---
 
@@ -475,6 +485,16 @@
    - *What it checks:* Every mission in Lab `U5.M1` starts unfinished and is reachable using only the lab's controls, AND every `(top, botPow)` state renders without `undefined` or `NaN`, drawing a dashed vertical asymptote whenever `(x - 2)` remains in the denominator and an open-circle hole only when `(x - 2)` cancels completely.
    - *Break proof:* Directly motivated by and verified against the real `BOT_LABELS[s.botPow]` off-by-one bug caught during the live walk-through (which rendered `undefined` when `botPow === 2`).
 
+5. **Written Explanations ("Explain it") Security, Print, Gating & Query-Plan Checks (`tests/worker/written-explanations.test.ts`, `tests/ui/written-explanations.test.tsx`, `tests/worker/query-plan.test.ts`):**
+   - *What they check:* Scoring guide cannot open before submission; sample uses different numbers while revision is open; score of `0` and skipping never lock a unit or lower mastery; max 1 revision enforced; students get `403` on tutor routes and cannot forge tutor scores; printable scoring guide is on a separate page for staff only; zero full-table scans on `learning_written_explanations`.
+   - *Intentional break proof:* Temporarily removed `&& props.staff` from `WrittenExplanationPrintView` in `packages/core/print/PrintSheets.tsx`. Result: `tests/ui/written-explanations.test.tsx` failed immediately (`expected <section data-testid="explanation-print-rubric"> to be null`). Restored the guard; all 6 UI tests and both Worker tests passed.
+
+### Unit 5 Written Explanation ("Explain it" — `courses/algebra2/explanations/u5.ts`)
+- **Rubric (2 points, never counts toward passing):** **Claim (1 pt)** — states clearly that the two expressions do not define the same function. **Reason (1 pt)** — names this question's excluded value of $x$ where the denominator is $0$ (undefined, leaving a hole) while the linear function is defined there.
+- **Version A (Student):** *"Are $f(x) = \frac{x^2 - 9}{x - 3}$ and $g(x) = x + 3$ the same function? Explain."* (Hole at $(3, 6)$; near miss: *"No, because you are never allowed to divide by zero in a fraction."*)
+- **Version B (Student):** *"Are $f(x) = \frac{x^2 - 16}{x + 4}$ and $g(x) = x - 4$ the same function? Explain."* (Hole at $(-4, -8)$; near miss: *"No, because $f(x)$ has a denominator and $g(x)$ does not."*)
+- **Version T (Tutor Live):** *"Are $f(x) = \frac{x^2 - 25}{x - 5}$ and $g(x) = x + 5$ the same function? Explain."* (Hole at $(5, 10)$; near miss: *"Yes, because $x^2 - 25 = (x - 5)(x + 5)$ and canceling $(x - 5)$ leaves $x + 5$."*)
+
 ---
 
 ## 5. Differences from the Approved Plan, Deferred Items & Anything Not Checked
@@ -494,6 +514,8 @@
 
 ### Not Checked in This Pilot
 - **Physical iPhone VoiceOver / Safari touch check and offline airplane-mode service-worker test:** Not run in this session (live app testing was performed in desktop Chromium at 1280×800 and 390×844 phone viewport with a local in-memory mock `/api` server, without touching any live D1 database or deployed preview).
+- **Applying `migrations/0021_written_explanations.sql` to live D1:** Owner-run step when ready to deploy (`wrangler d1 execute --file`), never run from a session.
+- **Two-tutor rubric calibration on ten sample answers (`written-explanations-addition.md` §6):** Ready for human tutors to run using the Unit 5 versions and printable scoring guide.
 - **Section 9.2 lesson quality ratings:** Intentionally left blank for the independent reviewer.
 
 ---
@@ -512,6 +534,10 @@ Ran the live Vite dev server against a temporary in-memory local API mock (no da
    - Completed all **4 / 4** recovery reps in Practice, unlocking the fresh parallel retake Form A-2.
    - Retook Unit Check `U5` Form A-2 (15 questions, spot-the-mistake again at Q15) and **passed with 13 / 15 (87%)**.
 5. **Phone Size (390×844):** Verified Lesson `5.1`, Lesson `5.4`, Lab `U5.M1`, and Phone Drill (`/c/algebra2/drill`) all had **zero horizontal overflow** (`scrollWidth === 390`), readable SVG text, 40 px finger-sized buttons, clean math wrapping, and no calculator button on Phone Drill. Zero network errors and zero app console errors.
+6. **Written Explanations ("Explain it") Student & Tutor Walk-Through (Desktop 1280×800 & Phone 390×844):**
+   - **Student after Unit Check `U5`:** Confirmed the separate **Explain it** card appeared below the check results with the scoring guide completely hidden before submission; typed an explanation for Version B ($x = -4$ hole), submitted, verified the scoring guide appeared with a **different-number sample** (Version A, $x = 3$), self-scored `1 / 2`, confirmed student Print Preview showed Page 1 with NO scoring guide, and verified zero overflow at 390 px width with 44 px tap targets.
+   - **Tutor in `/mentor`:** Switched to Tutor, opened the **Explanations** tab (`Needs scoring`), saw Pilot Student's submission and `1 / 2` self-score, toggled `Reason` to `2 / 2`, added a comment, saved (item moved cleanly to `Scored` and appeared on Pilot Student's **Checks** tab), and verified Tutor Print Preview for `Version T (Tutor Live)` showed Page 1 question + Page 2 staff-only Scoring Guide.
+   - **Student sees Tutor Score:** Switched back to Student and confirmed the U5 Explain it card displayed **`Tutor score: 2 / 2`** and the tutor's note while keeping passing/locks unaffected.
 
 ### Screenshots
 
@@ -521,12 +547,18 @@ Ran the live Vite dev server against a temporary in-memory local API mock (no da
 - Practice 3-misses look-back offer (`U5.S4` → `U5.S1`): ![Desktop Practice 3 Misses](./screenshots/desktop-practice-3-misses.png)
 - Failed Unit Check `U5` Form A (`11/15`, `73%`): ![Desktop U5 Failed](./screenshots/desktop-u5-failed.png)
 - Passed Unit Check `U5` Form A-2 (`13/15`, `87%`): ![Desktop U5 Passed](./screenshots/desktop-u5-passed.png)
+- Explain it card before submission (scoring guide hidden): ![Desktop Explain It Before Submit](./screenshots/desktop-explain-before-submit.png)
+- Explain it card after submission (self-score & different-number sample): ![Desktop Explain It Self Score](./screenshots/desktop-explain-self-score.png)
+- Tutor `/mentor` Explanations scoring queue: ![Desktop Tutor Explanations Queue](./screenshots/desktop-tutor-explanations-queue.png)
+- Tutor Print Preview Page 2 staff-only Scoring Guide (Version T): ![Desktop Tutor Print Rubric](./screenshots/desktop-tutor-print-rubric.png)
+- Student view after tutor scores (`Tutor score: 2 / 2`): ![Desktop Student Sees Tutor Score](./screenshots/desktop-student-sees-tutor-score.png)
 
 #### Phone (390×844)
 - Lesson `5.1` picture & contrast card at 390 px: ![Phone Lesson 5.1](./screenshots/phone-390-lesson-5-1.png)
 - Lesson `5.4` rational-function graph at 390 px: ![Phone Lesson 5.4](./screenshots/phone-390-lesson-5-4.png)
 - Lab `U5.M1` pre-prediction view at 390 px (after fix): ![Phone Lab U5.M1](./screenshots/phone-390-lab-u5-m1.png)
 - Phone Drill (`U5.S1`, touch keypad, no calculator) at 390 px: ![Phone Drill](./screenshots/phone-390-drill.png)
+- Explain it card at 390 px (zero overflow, 44 px tap targets): ![Phone Explain It](./screenshots/phone-390-explain-it.png)
 
 ---
 
