@@ -10,9 +10,7 @@ import { handleDismissNote, handleGetLearningState, handleLearningSync, handlePo
 import {
   handleClearOverride,
   handleResetChallenge,
-  handleStaffExplanations,
   handleStaffReports,
-  handleTutorScoreExplanation,
   handleUpdateReport,
   handleSetOverride,
   handleStaffPutGoals,
@@ -24,7 +22,7 @@ import {
   handleStaffStudentSnapshot,
   handleStaffUpdateGoal
 } from "./routes/staff.ts";
-import { handleAuditAttempt, handleBootstrap, handleCreateAttempt, handleCreateReport, handleGetGoals, handlePutGoals, handleSelfScoreExplanation, handleSubmitExplanation } from "./routes/v2.ts";
+import { handleAuditAttempt, handleBootstrap, handleCreateAttempt, handleCreateReport, handleGetGoals, handlePutGoals } from "./routes/v2.ts";
 
 function notFoundText(): Response {
   return new Response("Not Found", { status: 404, headers: { "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" } });
@@ -68,13 +66,6 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (pathname === "/api/learning/reports" && method === "POST") return handleCreateReport(request, env, auth);
   if (pathname === "/api/learning/goals" && method === "GET") return handleGetGoals(request, env, auth);
   if (pathname === "/api/learning/goals" && method === "PUT") return handlePutGoals(request, env, auth);
-  if (pathname === "/api/learning/explanations" && method === "PUT") return handleSubmitExplanation(request, env, auth);
-  const selfScoreMatch = pathname.match(/^\/api\/learning\/explanations\/([^/]+)\/self-score$/);
-  if (selfScoreMatch && method === "PATCH") {
-    const explanationId = decodePathParam(selfScoreMatch[1]);
-    if (!explanationId) return jsonResponse({ error: "Invalid explanation id." }, 400, env);
-    return handleSelfScoreExplanation(request, env, auth, explanationId);
-  }
   const auditMatch = pathname.match(/^\/api\/learning\/attempts\/([^/]+)\/audit$/);
   if (auditMatch && method === "PATCH") {
     const attemptId = decodePathParam(auditMatch[1]);
@@ -124,13 +115,6 @@ async function route(request: Request, env: Env): Promise<Response> {
       const reportId = decodePathParam(reportMatch[1]);
       if (!reportId) return jsonResponse({ error: "Invalid report id." }, 400, env);
       return handleUpdateReport(request, env, auth, reportId);
-    }
-    if (pathname === "/api/staff/learning/explanations" && method === "GET") return handleStaffExplanations(request, env, auth);
-    const explMatch = pathname.match(/^\/api\/staff\/learning\/explanations\/([^/]+)$/);
-    if (explMatch && method === "PATCH") {
-      const explanationId = decodePathParam(explMatch[1]);
-      if (!explanationId) return jsonResponse({ error: "Invalid explanation id." }, 400, env);
-      return handleTutorScoreExplanation(request, env, auth, explanationId);
     }
   }
 

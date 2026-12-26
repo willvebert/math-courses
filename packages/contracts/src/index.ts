@@ -5,7 +5,6 @@ export * from "./proof.ts";
 export * from "./problem.ts";
 export * from "./lesson.ts";
 export * from "./assessment.ts";
-export * from "./explanation.ts";
 export * from "./course-config.ts";
 export * from "./learning.ts";
 export * from "./sync-state.ts";

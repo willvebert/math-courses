@@ -2,17 +2,7 @@
  * v2 learner endpoints. The server records; the client decides gating (`resolveUnitAccess()` in
  * `@vdm/math-kernel`). No in-progress challenge rows, expiry timers, or duplicate-attempt rejection.
  */
-import {
-  AuditPatchRequestSchema,
-  CreateAttemptRequestSchema,
-  CreateReportRequestSchema,
-  PutGoalsRequestSchema,
-  SelfScoreExplanationRequestSchema,
-  SubmitExplanationRequestSchema,
-  type AttemptItem,
-  type CriterionPoints,
-  type WrittenExplanationRecord
-} from "@vdm/contracts";
+import { AuditPatchRequestSchema, CreateAttemptRequestSchema, CreateReportRequestSchema, PutGoalsRequestSchema, type AttemptItem } from "@vdm/contracts";
 import { randomId } from "../crypto.ts";
 import type { Env, Row } from "../env.ts";
 import { VALID_COURSE_ID, invalidOrigin, jsonResponse, readJsonBody, renewHeaders, safeJsonParse, validOrigin, zodMessage } from "../http.ts";
@@ -31,39 +21,12 @@ export function goalsFromRow(r: Row) {
   };
 }
 
-export function explanationFromRow(r: Row): WrittenExplanationRecord {
-  return {
-    id: String(r.id),
-    courseId: String(r.course_id),
-    unitId: String(r.unit_id),
-    explanationId: String(r.explanation_id),
-    versionId: String(r.version_id),
-    mode: r.mode === "paper" ? "paper" : "typed",
-    responseText: String(r.response_text ?? ""),
-    revisionText: r.revision_text === null || r.revision_text === undefined ? null : String(r.revision_text),
-    revisionCount: Number(r.revision_count) || 0,
-    maxPoints: Number(r.max_points) || 2,
-    studentPoints: r.student_points_json ? safeJsonParse<CriterionPoints | null>(r.student_points_json, null) : null,
-    studentScore: num(r.student_score),
-    studentScoredAt: num(r.student_scored_at),
-    tutorPoints: r.tutor_points_json ? safeJsonParse<CriterionPoints | null>(r.tutor_points_json, null) : null,
-    tutorScore: num(r.tutor_score),
-    tutorComment: String(r.tutor_comment ?? ""),
-    seenOnPaper: Number(r.seen_on_paper) === 1,
-    tutorScoredBy: r.tutor_scored_by === null || r.tutor_scored_by === undefined ? null : String(r.tutor_scored_by),
-    tutorScoredAt: num(r.tutor_scored_at),
-    tutorStatus: r.tutor_status === "scored" ? "scored" : "pending",
-    submittedAt: Number(r.submitted_at),
-    updatedAt: Number(r.updated_at)
-  };
-}
-
 /** `GET /api/learning/bootstrap?course=<id>`: one session check + one `DB.batch()` with everything the client needs. */
 export async function handleBootstrap(request: Request, env: Env, auth: Authed): Promise<Response> {
   const courseId = String(new URL(request.url).searchParams.get("course") || "").trim();
   if (!VALID_COURSE_ID.test(courseId)) return jsonResponse({ error: "Invalid or missing course parameter." }, 400, env);
   const uid = auth.user.id;
-  const [stateRes, overridesRes, conceptsRes, usedRes, attemptsRes, noteRes, goalsRes, accomRes, explRes] = await env.DB.batch<Row>([
+  const [stateRes, overridesRes, conceptsRes, usedRes, attemptsRes, noteRes, goalsRes, accomRes] = await env.DB.batch<Row>([
     env.DB.prepare(V1_SQL.courseState).bind(uid, courseId),
     env.DB.prepare(V2_SQL.bootstrapOverrides).bind(uid, courseId),
     env.DB.prepare(V2_SQL.bootstrapConcepts).bind(uid),
@@ -71,8 +34,7 @@ export async function handleBootstrap(request: Request, env: Env, auth: Authed):
     env.DB.prepare(V2_SQL.bootstrapAttempts).bind(uid, courseId),
     env.DB.prepare(V1_SQL.activeMentorNote).bind(uid, courseId),
     env.DB.prepare(V2_SQL.bootstrapGoals).bind(uid, courseId),
-    env.DB.prepare(V2_SQL.bootstrapAccommodations).bind(uid),
-    env.DB.prepare(V2_SQL.bootstrapExplanations).bind(uid, courseId)
+    env.DB.prepare(V2_SQL.bootstrapAccommodations).bind(uid)
   ]);
   const goalsRow = goalsRes?.results?.[0] ?? null;
   const accomRow = accomRes?.results?.[0] ?? null;
@@ -122,8 +84,7 @@ export async function handleBootstrap(request: Request, env: Env, auth: Authed):
         ? { id: noteRow.id, course_id: noteRow.course_id, note_text: noteRow.note_text, created_at: Number(noteRow.created_at) }
         : null,
       goals: goalsRow ? goalsFromRow(goalsRow) : null,
-      accommodations: { timeMultiplier: accomRow ? Number(accomRow.time_multiplier) : 1 },
-      writtenExplanations: (explRes?.results ?? []).map(explanationFromRow)
+      accommodations: { timeMultiplier: accomRow ? Number(accomRow.time_multiplier) : 1 }
     },
     200,
     env,
@@ -210,54 +171,4 @@ export async function handlePutGoals(request: Request, env: Env, auth: Authed): 
     .bind(auth.user.id, g.courseId, g.targetScore, g.testDate, g.selfScore, g.selfScore === null ? null : (g.selfScoreAt ?? now), JSON.stringify(g.selfDomainBars), auth.user.id, now)
     .run();
   return jsonResponse({ ok: true, updatedAt: now }, 200, env, renewHeaders(auth));
-}
-
-/** `PUT /api/learning/explanations`: submit a unit's written explanation or its one allowed revision. Never sets tutor scores. */
-export async function handleSubmitExplanation(request: Request, env: Env, auth: Authed): Promise<Response> {
-  if (!validOrigin(request)) return invalidOrigin(env);
-  const parsed = SubmitExplanationRequestSchema.safeParse(await readJsonBody(request));
-  if (!parsed.success) return jsonResponse({ error: zodMessage(parsed.error) }, 400, env);
-  const e = parsed.data;
-  const now = Date.now();
-  const existing = await env.DB.prepare(V2_SQL.explanationByUnit).bind(auth.user.id, e.courseId, e.unitId).first<Row>();
-  if (!existing) {
-    if (e.isRevision) return jsonResponse({ error: "Submit an initial answer before revising." }, 400, env);
-    const id = e.id ?? randomId(16);
-    await env.DB.prepare(V2_SQL.explanationInsert)
-      .bind(id, auth.user.id, e.courseId, e.unitId, e.explanationId, e.versionId, e.mode, e.responseText, e.maxPoints, now, now)
-      .run();
-    return jsonResponse({ ok: true, id, revisionCount: 0, submittedAt: now, updatedAt: now }, 200, env, renewHeaders(auth));
-  }
-  const existingId = String(existing.id);
-  const revCount = Number(existing.revision_count) || 0;
-  if (e.isRevision) {
-    if (revCount >= 1) return jsonResponse({ error: "You have already used your one revision for this explanation." }, 409, env);
-    await env.DB.prepare(V2_SQL.explanationRevise).bind(e.mode, e.responseText, now, existingId, auth.user.id).run();
-    return jsonResponse({ ok: true, id: existingId, revisionCount: 1, submittedAt: Number(existing.submitted_at), updatedAt: now }, 200, env, renewHeaders(auth));
-  }
-  // Idempotent retry or edit before any score is recorded.
-  if (existing.student_scored_at !== null || existing.tutor_scored_at !== null) {
-    if (e.id && e.id === existingId) {
-      return jsonResponse({ ok: true, id: existingId, revisionCount: revCount, submittedAt: Number(existing.submitted_at), updatedAt: now, duplicate: true }, 200, env, renewHeaders(auth));
-    }
-    return jsonResponse({ error: "This explanation has already been scored. Submit a revision instead." }, 409, env);
-  }
-  await env.DB.prepare(V2_SQL.explanationUpdateInitial).bind(e.versionId, e.mode, e.responseText, e.maxPoints, now, existingId, auth.user.id).run();
-  return jsonResponse({ ok: true, id: existingId, revisionCount: revCount, submittedAt: Number(existing.submitted_at), updatedAt: now }, 200, env, renewHeaders(auth));
-}
-
-/** `PATCH /api/learning/explanations/:id/self-score`: student records their own self-score after submitting. */
-export async function handleSelfScoreExplanation(request: Request, env: Env, auth: Authed, explanationId: string): Promise<Response> {
-  if (!validOrigin(request)) return invalidOrigin(env);
-  if (!/^[A-Za-z0-9_-]{8,128}$/.test(explanationId)) return jsonResponse({ error: "Invalid explanation id." }, 400, env);
-  const parsed = SelfScoreExplanationRequestSchema.safeParse(await readJsonBody(request));
-  if (!parsed.success) return jsonResponse({ error: zodMessage(parsed.error) }, 400, env);
-  const row = await env.DB.prepare(V2_SQL.explanationByIdAndUser).bind(explanationId, auth.user.id).first<Row>();
-  if (!row) return jsonResponse({ error: "Explanation not found." }, 404, env);
-  const maxPoints = Number(row.max_points) || 2;
-  const total = Object.values(parsed.data.points).reduce((s, n) => s + n, 0);
-  if (total > maxPoints) return jsonResponse({ error: `Score cannot exceed ${maxPoints}.` }, 400, env);
-  const now = Date.now();
-  await env.DB.prepare(V2_SQL.explanationSelfScore).bind(JSON.stringify(parsed.data.points), total, now, now, explanationId, auth.user.id).run();
-  return jsonResponse({ ok: true, id: explanationId, studentScore: total, studentScoredAt: now, updatedAt: now }, 200, env, renewHeaders(auth));
 }

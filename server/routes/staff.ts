@@ -4,16 +4,13 @@
  */
 import {
   ClearOverrideRequestSchema,
-  ExplanationTutorStatusSchema,
   ReportStatusSchema,
   ResetChallengeRequestSchema,
   SetOverrideRequestSchema,
   StaffPutGoalsRequestSchema,
   StaffSetAccommodationRequestSchema,
-  TutorScoreExplanationRequestSchema,
   UpdateReportRequestSchema,
-  type StaffReport,
-  type StaffWrittenExplanation
+  type StaffReport
 } from "@vdm/contracts";
 import { assertTargetStudent, effectiveRole, inactiveStudent } from "../auth.ts";
 import { randomId } from "../crypto.ts";
@@ -21,7 +18,7 @@ import type { Env, Row } from "../env.ts";
 import { VALID_COURSE_ID, invalidOrigin, isObject, isObjectLike, jsonResponse, readJsonBody, renewHeaders, safeJsonParse, validOrigin, zodMessage } from "../http.ts";
 import { STUCK_FAILED_TRIES, V1_SQL, V2_SQL } from "../sql.ts";
 import type { Authed } from "./learning.ts";
-import { explanationFromRow, goalsFromRow } from "./v2.ts";
+import { goalsFromRow } from "./v2.ts";
 
 // Zero-D1-cost in-memory tune-up interval lookup (matches CourseConfig.features.spiral.intervalsDays max)
 const COURSE_TUNEUP_DAYS: Record<string, number> = { "sat-math": 7, "act-math": 7 };
@@ -218,10 +215,9 @@ export async function handleStaffStudentSnapshot(request: Request, env: Env, aut
   let attempts: AnyObj[] = [];
   let unitChecks: AnyObj[] = [];
   let goals: AnyObj | null = null;
-  let writtenExplanations: AnyObj[] = [];
 
   if (effectiveCourseId) {
-    const [stateBatch, eventsRes, notesRes, overridesRes, attemptsRes, checksRes, goalsRes, explRes] = await env.DB.batch<Row>([
+    const [stateBatch, eventsRes, notesRes, overridesRes, attemptsRes, checksRes, goalsRes] = await env.DB.batch<Row>([
       env.DB.prepare(V1_SQL.courseState).bind(targetUserId, effectiveCourseId),
       env.DB.prepare(
         `SELECT id, device, event_type, sub_skill, reps, accuracy, top_misconception, review_link, elapsed_ms, meta_json, created_at
@@ -238,11 +234,9 @@ export async function handleStaffStudentSnapshot(request: Request, env: Env, aut
       env.DB.prepare(V2_SQL.overridesForStudent).bind(targetUserId, effectiveCourseId),
       env.DB.prepare(V2_SQL.staffAttempts).bind(targetUserId, effectiveCourseId),
       env.DB.prepare(V2_SQL.unitCheckStatus).bind(JSON.stringify([targetUserId]), effectiveCourseId, effectiveCourseId),
-      env.DB.prepare(V2_SQL.bootstrapGoals).bind(targetUserId, effectiveCourseId),
-      env.DB.prepare(V2_SQL.bootstrapExplanations).bind(targetUserId, effectiveCourseId)
+      env.DB.prepare(V2_SQL.bootstrapGoals).bind(targetUserId, effectiveCourseId)
     ]);
     goals = goalsRes?.results?.[0] ? goalsFromRow(goalsRes.results[0]) : null;
-    writtenExplanations = (explRes?.results ?? []).map(explanationFromRow);
     stateRow = stateBatch?.results?.[0] ?? null;
     events = (eventsRes?.results ?? []).map((e) => ({ ...e, meta: safeJsonParse(e.meta_json, {}) }));
     notes = notesRes?.results ?? [];
@@ -306,8 +300,7 @@ export async function handleStaffStudentSnapshot(request: Request, env: Env, aut
       unitOverrides,
       attempts,
       unitChecks,
-      goals,
-      writtenExplanations
+      goals
     },
     200,
     env,
@@ -607,42 +600,4 @@ export async function handleStaffSetAccommodation(request: Request, env: Env, au
   const now = Date.now();
   await env.DB.prepare(V2_SQL.accommodationUpsert).bind(a.studentId, a.timeMultiplier, auth.user.id, now).run();
   return jsonResponse({ ok: true, timeMultiplier: a.timeMultiplier, updatedAt: now }, 200, env, renewHeaders(auth));
-}
-
-// ---------------------------------------------------------------------------
-// Written explanations ("Explain it") tutor scoring queue
-// ---------------------------------------------------------------------------
-
-/** `GET /api/staff/learning/explanations?status=pending|scored` (default pending), newest 100. */
-export async function handleStaffExplanations(request: Request, env: Env, auth: Authed): Promise<Response> {
-  const raw = new URL(request.url).searchParams.get("status") || "pending";
-  const status = ExplanationTutorStatusSchema.safeParse(raw);
-  if (!status.success) return jsonResponse({ error: "Invalid status parameter." }, 400, env);
-  const res = await env.DB.prepare(V2_SQL.staffExplanationsByStatus).bind(status.data).all<Row>();
-  const explanations: StaffWrittenExplanation[] = (res?.results ?? []).map((r) => ({
-    ...explanationFromRow(r),
-    userId: String(r.user_id),
-    studentName: String(r.display_name || r.username || "")
-  }));
-  return jsonResponse({ status: status.data, explanations }, 200, env, renewHeaders(auth));
-}
-
-/** `PATCH /api/staff/learning/explanations/:id`: tutor/admin scores a student's written explanation. */
-export async function handleTutorScoreExplanation(request: Request, env: Env, auth: Authed, explanationId: string): Promise<Response> {
-  if (!validOrigin(request)) return invalidOrigin(env);
-  if (!/^[A-Za-z0-9_-]{8,128}$/.test(explanationId)) return jsonResponse({ error: "Invalid explanation id." }, 400, env);
-  const parsed = TutorScoreExplanationRequestSchema.safeParse(await readJsonBody(request));
-  if (!parsed.success) return jsonResponse({ error: zodMessage(parsed.error) }, 400, env);
-  const row = await env.DB.prepare(V2_SQL.explanationById).bind(explanationId).first<Row>();
-  if (!row) return jsonResponse({ error: "Explanation not found." }, 404, env);
-  const targetCheck = await assertTargetStudent(env, String(row.user_id), auth.user.role);
-  if (!targetCheck.ok) return jsonResponse({ error: targetCheck.error }, targetCheck.status, env);
-  const maxPoints = Number(row.max_points) || 2;
-  const total = Object.values(parsed.data.points).reduce((s, n) => s + n, 0);
-  if (total > maxPoints) return jsonResponse({ error: `Score cannot exceed ${maxPoints}.` }, 400, env);
-  const now = Date.now();
-  await env.DB.prepare(V2_SQL.staffExplanationScore)
-    .bind(JSON.stringify(parsed.data.points), total, parsed.data.comment.trim(), parsed.data.seenOnPaper ? 1 : 0, auth.user.id, now, now, explanationId)
-    .run();
-  return jsonResponse({ ok: true, id: explanationId, tutorScore: total, tutorScoredAt: now, updatedAt: now }, 200, env, renewHeaders(auth));
 }
