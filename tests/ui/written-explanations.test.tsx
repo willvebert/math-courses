@@ -113,6 +113,20 @@ describe("the student card", () => {
     expect(sync.explanations()).toMatchObject([{ mode: "paper", responseText: "" }]);
   });
 
+  it("never requires a self-score: the answer is sent and waits for a tutor without one", async () => {
+    const show = await setup([passedU1]);
+    show(<StudyDesk module={explainCourse} sync={sync} />);
+    fireEvent.click(await screen.findByTestId("explain-open-U1"));
+    await screen.findByTestId("explain-form");
+    write("No.");
+    submit();
+    const guide = await screen.findByTestId("explain-guide");
+    expect(guide.textContent).toContain("(Optional)");
+    expect(guide.textContent).toContain("A tutor will score this answer either way.");
+    await waitFor(() => expect(saved).toMatchObject([{ responseText: "No.", studentScore: null }]));
+    expect(screen.getByTestId("explain-list").textContent).toContain("Submitted · waiting for a tutor");
+  });
+
   it("starts with no points chosen, and a self-score of 0 changes no progress or locks", async () => {
     const show = await setup([passedU1]);
     const before = JSON.stringify([sync.state(), sync.boot(), computeAccess(mock.config, "student", sync.boot(), sync.state())]);

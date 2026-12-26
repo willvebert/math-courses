@@ -14,9 +14,9 @@
 
 1. After each unit check, passed or not, a card says **"Explain it."** It has one question and takes about 5 to 10 minutes.
 2. The student writes on paper or types.
-3. The app shows a short scoring guide and one full-credit sample. The student scores their own answer.
-4. A tutor scores it later. The tutor's score replaces the student's, with an optional comment.
-5. If the tutor marked a point as missed, the student may revise once. The student scores the revision first, then any tutor scores it. The first answer and both of its scores stay on record.
+3. The app shows a short scoring guide and one full-credit sample. The student may score their own answer. This is optional.
+4. A tutor scores it later. The tutor's score replaces the student's, if there is one, with an optional comment.
+5. If the tutor marked a point as missed, the student may revise once. Any tutor can score the revision. The first answer and its scores stay on record.
 
 **Fixed rules**
 
@@ -129,6 +129,7 @@ AP Precalculus needs all five as well. Build them once in the shared app, never 
 - **Paper:** the student checks "I finished my answer on paper" and submits. A tutor must check "Seen on paper" before saving a score.
 - **Tutor page:** Mentor View, "Explanations" tab. Oldest answers come first, points start blank, and the student's own score shows only after the tutor saves.
 - **Revision (changed from the first approved rule):** the first rule let the student revise once at any time. Now the revision opens only after a tutor marks a point as missed, so it answers real feedback.
+- **Self-scoring is optional (owner, 2026-12-26):** an answer goes to the tutor as soon as it is submitted, with or without a self-score.
 - **Skipped questions** stay on the Study Desk. Test-Outs do not show the card.
 - **Storage:** one new table, `migrations/0021_written_explanations.sql`, applied only by the owner (`cutover-runbook.md`, Section 3a). Until then, every course still loads, and answers wait on the student's device.
 - **Adding questions to a course:** give the cartridge a `writtenExplanations(unitId)` function. The format is in `packages/contracts/src/explanation.ts`. A course without it shows nothing.

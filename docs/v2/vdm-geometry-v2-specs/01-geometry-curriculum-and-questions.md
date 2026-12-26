@@ -15,7 +15,7 @@
 - **Links** are the earlier skills offered after three misses in a row.
 - Every lesson gets a picture. Every skill has a lab or a contrast card.
 
-- **Explain it** is one written question at the end of each unit. The student scores it first, then a tutor. It never counts toward passing and never holds up a unit. Rules: `written-explanations-addition.md`.
+- **Explain it** is one written question at the end of each unit. A tutor scores it. The student may score it first, but does not have to. It never counts toward passing and never holds up a unit. Rules: `written-explanations-addition.md`.
 
 ## Units at a glance
 

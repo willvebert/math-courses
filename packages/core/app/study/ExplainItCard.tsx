@@ -2,7 +2,7 @@
  * "Explain it": one written question after a unit check (`docs/v2/written-explanations-addition.md`).
  * - Kept apart from the check. Skipping it, or scoring 0, changes nothing about passing, mastery or unit locks.
  * - The scoring guide and sample are not on the page until an answer is submitted.
- * - The app never marks a reason right or wrong: the student scores it, then a tutor does.
+ * - The app never marks a reason right or wrong: a tutor scores it. The student may score it first, but never has to.
  * - Student and tutor writing is shown as plain text only.
  */
 import { useEffect, useState } from "preact/hooks";
@@ -55,7 +55,7 @@ function statusText(tries: readonly WrittenExplanationRecord[]): string {
   if (!last) return "Not started";
   if (last.tutorScore !== null) return `Tutor score: ${last.tutorScore} of ${last.maxPoints}${revisionStatus(tries) === "open" ? " · you can revise once" : ""}`;
   const what = last.tryNo === 2 ? "Revision submitted" : "Submitted";
-  return last.studentScore === null ? `${what} · score your own answer` : `${what} · waiting for a tutor`;
+  return `${what} · waiting for a tutor`;
 }
 
 /** The Study Desk's list: one line for each unit whose check has been tried, so a skipped question is easy to find. */
@@ -291,7 +291,13 @@ function SavedAnswer(props: { row: WrittenExplanationRecord; family: WrittenExpl
         </div>
       ) : (
         <div class="stack-sm" data-testid="explain-guide">
-          <h4 style={{ margin: 0 }}>Score Your Own Answer</h4>
+          <h4 style={{ margin: 0 }}>Score Your Own Answer (Optional)</h4>
+          {row.studentScore === null ? (
+            <span class="muted" role="status">
+              {props.signedIn ? "You are done. A tutor will score this answer either way." : "Sign in to have a tutor score your answers."}
+              {sync.explanationPending(row.id) ? " Saved on this device; it has not been sent yet." : ""}
+            </span>
+          ) : null}
           {editing ? (
             <>
               <PointPicker criteria={family.criteria} points={points} onPick={(id, n) => setPoints((p) => ({ ...p, [id]: n }))} />

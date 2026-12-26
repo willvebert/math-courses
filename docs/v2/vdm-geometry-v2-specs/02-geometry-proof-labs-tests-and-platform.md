@@ -151,7 +151,7 @@ Every other wrong choice still has its own tag and sentence, as listed in `01`.
 Approved by the owner on 2026-12-26. The full rules, scoring and app needs are in `written-explanations-addition.md`. Each unit's question is at the end of that unit in `01`.
 
 - **One question after each unit check,** passed or not: about 5 to 10 minutes, on paper or typed.
-- **Scoring:** 2 points, one for the claim and one for the reason. The written proofs in Units 3, 4, 7 and 10 are worth 4. The student scores first, then a tutor. The tutor's score replaces the student's.
+- **Scoring:** 2 points, one for the claim and one for the reason. The written proofs in Units 3, 4, 7 and 10 are worth 4. A tutor scores it. The student may score it first, but does not have to. The tutor's score replaces the student's.
 - **It never** counts toward passing, lowers mastery or holds up the next unit.
 - **The app never marks a written reason right or wrong,** and shows the scoring guide only after an answer is submitted.
 - **At least three versions of each question:** two for students and one for a tutor to use live.

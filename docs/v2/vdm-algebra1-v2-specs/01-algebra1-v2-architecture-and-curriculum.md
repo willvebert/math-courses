@@ -187,7 +187,7 @@ Mounted in `CourseTools.referenceSheet` for Study/Assessment items that include 
 
 ## 6. Written Explanations (approved 2026-12-26, not built yet)
 
-One "Explain it" question after each unit check, passed or not. It is worth 2 points: one for the claim and one for the reason. The student scores it first, then a tutor. It never counts toward passing, lowers mastery or holds up the next unit, and it does not change the assessments in Section 5. Full rules and app needs: `written-explanations-addition.md`.
+One "Explain it" question after each unit check, passed or not. It is worth 2 points: one for the claim and one for the reason. A tutor scores it. The student may score it first, but does not have to. It never counts toward passing, lowers mastery or holds up the next unit, and it does not change the assessments in Section 5. Full rules and app needs: `written-explanations-addition.md`.
 
 | Unit | Question | Full credit: claim · reason |
 | :--- | :--- | :--- |
