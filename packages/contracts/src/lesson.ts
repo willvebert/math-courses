@@ -13,6 +13,8 @@ export const WorkedExampleWidgetSchema = z.object({
   title: z.string().min(1),
   prompt: z.string().min(1),
   promptLatex: z.string().optional(),
+  /** A figure the example is about, shown under its prompt. */
+  visual: VisualSpecSchema.optional(),
   steps: z.array(z.object({ latex: z.string().optional(), annotation: z.string().min(1) }).strict()).min(1)
 }).strict();
 

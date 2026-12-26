@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Lesson } from "@vdm/contracts";
 import { ErrorDebugger, orderedReasons } from "../../packages/core/lessons/widgets.tsx";
 
-const modules = import.meta.glob("../../courses/{prealgebra,algebra1,sat-math,act-math}/lessons/u*.ts", { eager: true }) as Record<string, Record<string, Record<string, Lesson>>>;
+const modules = import.meta.glob("../../courses/{prealgebra,algebra1,geometry,sat-math,act-math}/lessons/u*.ts", { eager: true }) as Record<string, Record<string, Record<string, Lesson>>>;
 const lessonsOf = (course: string): Lesson[] =>
   Object.entries(modules)
     .filter(([path]) => path.includes(`/${course}/`))
@@ -13,11 +13,13 @@ const lessonsOf = (course: string): Lesson[] =>
     .filter((l) => l?.errorDebugger);
 const PREALGEBRA = lessonsOf("prealgebra");
 const ALGEBRA1 = lessonsOf("algebra1");
-const CORE = [...PREALGEBRA, ...ALGEBRA1];
+const GEOMETRY = lessonsOf("geometry");
+const CORE = [...PREALGEBRA, ...ALGEBRA1, ...GEOMETRY];
 /** Every live course. Add a new course here, and in the glob above, when it goes live. */
 const COURSES: [string, Lesson[], number][] = [
   ["prealgebra", PREALGEBRA, 51],
   ["algebra1", ALGEBRA1, 52],
+  ["geometry", GEOMETRY, 5],
   ["sat-math", lessonsOf("sat-math"), 56],
   ["act-math", lessonsOf("act-math"), 46]
 ];

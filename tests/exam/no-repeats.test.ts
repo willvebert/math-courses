@@ -5,12 +5,14 @@ import { config as act } from "../../courses/act-math/config.ts";
 import { engine as actEngine } from "../../courses/act-math/engine.ts";
 import { config as algebra1 } from "../../courses/algebra1/config.ts";
 import { engine as algebra1Engine } from "../../courses/algebra1/engine.ts";
+import { config as geometry } from "../../courses/geometry/config.ts";
+import { engine as geometryEngine } from "../../courses/geometry/engine.ts";
 import { config as prealgebra } from "../../courses/prealgebra/config.ts";
 import { engine as prealgebraEngine } from "../../courses/prealgebra/engine.ts";
 import { config as sat } from "../../courses/sat-math/config.ts";
 import { engine as satEngine } from "../../courses/sat-math/engine.ts";
 
-const COURSES: Array<[CourseConfig, CourseEngine]> = [[prealgebra, prealgebraEngine], [algebra1, algebra1Engine], [sat, satEngine], [act, actEngine]];
+const COURSES: Array<[CourseConfig, CourseEngine]> = [[prealgebra, prealgebraEngine], [algebra1, algebra1Engine], [geometry, geometryEngine], [sat, satEngine], [act, actEngine]];
 const VERSIONS = 40;
 const signature = (p: ProblemObject) => `${p.promptText}||${p.promptLatex ?? ""}||${JSON.stringify(p.visual)}`;
 

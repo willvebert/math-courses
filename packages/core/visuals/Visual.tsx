@@ -224,8 +224,10 @@ const SVG_TAGS = new Set<SvgNode["tag"]>(["g", "line", "path", "circle", "ellips
 const SVG_ATTRS = new Set([
   "x", "y", "x1", "y1", "x2", "y2", "cx", "cy", "r", "rx", "ry", "width", "height", "d", "points", "transform",
   "stroke-width", "stroke-dasharray", "stroke-linecap", "stroke-linejoin", "fill-opacity", "stroke-opacity", "opacity",
-  "font-size", "font-weight", "font-style", "text-anchor", "dominant-baseline", "fill", "stroke"
+  "font-size", "font-family", "font-weight", "font-style", "text-anchor", "dominant-baseline", "fill", "stroke"
 ]);
+/** The only font a figure may ask for: the app's own math font. */
+const MATH_FONT = "KaTeX_Main, serif";
 const SAFE_PAINT = /^(none|var\(--(svg-[a-z-]+|text-primary|text-muted|bg-card)\))$/;
 
 /** Renders a cartridge `SvgNode` tree through tag/attribute allowlists; unsafe attributes are dropped. */
@@ -237,6 +239,7 @@ export function renderSvgNodes(nodes: readonly SvgNode[], depth = 0): ComponentC
     for (const [k, v] of Object.entries(n.attrs ?? {})) {
       if (!SVG_ATTRS.has(k)) continue;
       if ((k === "fill" || k === "stroke") && !SAFE_PAINT.test(String(v))) continue;
+      if (k === "font-family" && v !== MATH_FONT) continue;
       attrs[k] = k === "font-size" && Number.isFinite(Number(v)) ? phoneFontSize(Number(v)) : v;
     }
     if (n.tone) {

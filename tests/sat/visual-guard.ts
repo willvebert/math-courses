@@ -8,7 +8,7 @@ const TAGS = new Set(["g", "line", "path", "circle", "ellipse", "rect", "polygon
 const ATTRS = new Set([
   "x", "y", "x1", "y1", "x2", "y2", "cx", "cy", "r", "rx", "ry", "width", "height", "d", "points", "transform",
   "stroke-width", "stroke-dasharray", "stroke-linecap", "stroke-linejoin", "fill-opacity", "stroke-opacity", "opacity",
-  "font-size", "font-weight", "font-style", "text-anchor", "dominant-baseline", "fill", "stroke"
+  "font-size", "font-family", "font-weight", "font-style", "text-anchor", "dominant-baseline", "fill", "stroke"
 ]);
 const SAFE_PAINT = /^(none|var\(--(svg-[a-z-]+|text-primary|text-muted|bg-card)\))$/;
 
@@ -20,6 +20,7 @@ export function CustomVisualSchemaGuard(nodes: readonly SvgNode[], path = "nodes
     if (!TAGS.has(n.tag)) out.push(`${at}: tag ${n.tag}`);
     for (const [k, v] of Object.entries(n.attrs ?? {})) {
       if (!ATTRS.has(k)) out.push(`${at}: attr ${k}`);
+      if (k === "font-family" && v !== "KaTeX_Main, serif") out.push(`${at}: font ${String(v)}`);
       if ((k === "fill" || k === "stroke") && !SAFE_PAINT.test(String(v))) out.push(`${at}: paint ${k}=${String(v)}`);
       if (typeof v === "number" && !Number.isFinite(v)) out.push(`${at}: non-finite ${k}`);
     }

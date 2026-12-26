@@ -1,6 +1,6 @@
 # Geometry course plan
 
-**Status:** Stage 1 approved by the owner on 2026-12-25. No course code exists yet.
+**Status:** Stage 1 approved by the owner on 2026-12-25. The proof builder and figure tool are built. Unit 3, the pilot, is built and **approved by the owner on 2026-12-25** as the standard for the other units.
 **Date:** 2026-12-25
 **Follows:** `07-cartridge-build-playbook.md` (Stage 1) and `05-cartridge-authoring-and-quality-spec.md`
 
@@ -31,6 +31,9 @@
 1. `01-geometry-curriculum-and-questions.md`: every skill, its questions, mistakes, picture and links
 2. `02-geometry-proof-labs-tests-and-platform.md`: how proof is taught, labs, tests, and changes the app needs first
 3. `03-geometry-resources-and-coverage.md`: sources, research, standards and balance
+4. `04-proof-and-figure-samples.html`: the approved plan for the proof builder and figure tool
+5. `05-unit-3-samples.html`: the approved Unit 3 samples (five questions per skill, one lesson, one lab)
+6. `06-lesson-ratings.md`: lesson ratings
 
 ## Owner's decisions (2026-12-25)
 
@@ -44,4 +47,10 @@
 ## What happens next
 
 1. Build the shared drawing tool and the proof builder, with tests.
-2. Build Unit 3 as the pilot and stop for approval.
+2. Build Unit 3 as the pilot and stop for approval. **Built and approved 2026-12-25.** Course code: `courses/geometry/`, listed only in development. Tests: `tests/geometry/` and `tests/worked-steps/geometry.test.ts`.
+
+**Still open for Unit 3:**
+
+- Three review questions on its unit check, which `courses/geometry/config.ts` adds by itself once an earlier unit exists.
+- Links from Unit 3 to Unit 1 skills, once Unit 1 exists.
+

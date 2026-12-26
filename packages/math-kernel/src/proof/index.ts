@@ -91,6 +91,16 @@ export function checkProof(proof: Proof, value: string): ProofCheck {
 
 const textOf = (proof: Proof, id: string): string => proof.statements.find((s) => s.id === id)?.text ?? "";
 
+/** Every statement that follows from `start` without using a statement in `avoid`. */
+function reachable(proof: Proof, start: Iterable<string>, avoid: readonly string[]): Set<string> {
+  const known = new Set(start);
+  for (let size = -1; size !== known.size; ) {
+    size = known.size;
+    for (const r of proof.rules) if (!avoid.includes(r.shows) && r.needs.every((n) => known.has(n))) known.add(r.shows);
+  }
+  return known;
+}
+
 /** Why a line has no support, in words for the student, with the mistake it shows. */
 function explain(proof: Proof, lines: readonly ProofLine[], at: number, status: readonly LineStatus[]): { tag: string; why: string } {
   const { statement, reason } = lines[at]! as { statement: string; reason: string };
@@ -98,10 +108,23 @@ function explain(proof: Proof, lines: readonly ProofLine[], at: number, status: 
   const above = new Set(lines.slice(0, at).flatMap((l, i) => (status[i] === "supported" ? [l.statement!] : [])));
   const below = new Set(lines.slice(at + 1).flatMap((l) => (l.statement ? [l.statement] : [])));
   const near = proof.rules.filter((r) => r.reason === reason && r.shows === statement);
-  if (near.length > 0 && near.every((r) => r.needs.includes(proof.prove))) return { tag: "circular_reasoning", why: `That reason starts from ${textOf(proof, proof.prove)}, and that is what you are proving. Find a reason that uses only the lines above it.` };
-  const own = proof.mistakes.find((m) => m.reason === reason && m.statement === statement) ?? proof.mistakes.find((m) => m.reason === reason && m.statement === undefined);
+  const exact = proof.mistakes.find((m) => m.reason === reason && m.statement === statement);
+  const own = exact ?? proof.mistakes.find((m) => m.reason === reason && m.statement === undefined);
   if (near.length === 0) return own ? { tag: own.tag, why: own.feedback } : { tag: "reason_mismatch", why: "That reason does not lead to this statement." };
-  const later = near.map((r) => r.needs.filter((n) => !above.has(n))).find((missing) => missing.every((n) => below.has(n)));
+  // A rule can be true in the figure and still be no use here, because its facts can only be shown after this line or
+  // from the goal itself. Then no line is missing or out of order, so a note written for that mistake says more.
+  const start = [...proof.givens, ...above];
+  const usableWithout = (avoid: readonly string[]) => {
+    const known = reachable(proof, start, avoid);
+    return near.filter((r) => r.needs.every((n) => known.has(n)));
+  };
+  const usable = usableWithout([statement, proof.prove]);
+  if (usable.length === 0) {
+    if (exact) return { tag: exact.tag, why: exact.feedback };
+    if (near.every((r) => r.needs.includes(proof.prove)) || usableWithout([statement]).length > 0) return { tag: "circular_reasoning", why: `That reason depends on ${textOf(proof, proof.prove)}, and that is what you are proving. Find a reason that uses only the lines above it.` };
+    return own ? { tag: own.tag, why: own.feedback } : { tag: "reason_mismatch", why: "That reason needs a fact that cannot be shown before this line. Find a reason that fits the facts you can show first." };
+  }
+  const later = usable.map((r) => r.needs.filter((n) => !above.has(n))).find((missing) => missing.every((n) => below.has(n)));
   if (later) return { tag: "line_order", why: "That reason fits, but it uses a line that comes later. Every line can use only the lines above it." };
   return { tag: "missing_line", why: "That reason can work, but something it needs is not on a line above it yet." };
 }

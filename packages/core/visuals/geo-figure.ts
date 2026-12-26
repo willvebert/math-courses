@@ -184,6 +184,8 @@ const boxAt = (c: Pt, s: string): Box => {
 };
 /** Length of the stroke that lies inside the box (0 when it misses). */
 function insideBox([a, b]: Stroke, [x0, y0, x1, y1]: Box, pad: number): number {
+  // Most lines are nowhere near the box, and this runs thousands of times for one figure.
+  if (Math.max(a[0], b[0]) < x0 - pad || Math.min(a[0], b[0]) > x1 + pad || Math.max(a[1], b[1]) < y0 - pad || Math.min(a[1], b[1]) > y1 + pad) return 0;
   let [lo, hi] = [0, 1];
   for (const [p, d, min, max] of [[a[0], b[0] - a[0], x0 - pad, x1 + pad], [a[1], b[1] - a[1], y0 - pad, y1 + pad]] as const) {
     if (Math.abs(d) < 1e-9) {

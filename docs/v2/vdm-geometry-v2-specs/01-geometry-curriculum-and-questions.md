@@ -318,9 +318,7 @@ The center of the course's proof work: what forces two triangles to match, and w
 - **Lesson picture:** Overlapping triangles, then the same two pulled apart.
 - **Room for variety:** about 56 (14 proof families × 4 question types).
 
-**Hardest level in this unit, sample:** In triangle ABC, AB = AC. D and E are on BC, in the order B, D, E, C, with BD = CE. Prove that triangle ADE is isosceles.
-
-*Answer:* Base angles B and C are equal, so triangles ABD and ACE are congruent by SAS. Then AD = AE by CPCTC.
+**Hardest level in this unit, sample:** To come. It must be a proof as hard as the one moved to Unit 5 on 2026-12-25, using only Units 1 to 4. The owner approves it.
 
 ## Unit 5: Relationships Inside Triangles
 
@@ -387,6 +385,12 @@ Midsegments, special points, side and angle order, and a first look at indirect 
 **Hardest level in this unit, sample:** Two sides of a triangle are 7 and 12. The third side x is opposite the largest angle. How many whole-number values can x have?
 
 *Answer:* 12 < x < 19, so x is 13 through 18: six values.
+
+**Second hardest-level sample, a proof (5.1):** In triangle ABC, AB = AC. D and E are on BC, in the order B, D, E, C, with BD = CE. Prove that triangle ADE is isosceles.
+
+*Answer:* Base angles B and C are equal, so triangles ABD and ACE are congruent by SAS. Then AD = AE by CPCTC.
+
+*Moved here from Unit 4 on 2026-12-25 with the owner's approval, because it uses the base angles theorem from 5.1.*
 
 ## Unit 6: Polygons & Quadrilaterals
 

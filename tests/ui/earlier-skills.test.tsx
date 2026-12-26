@@ -22,10 +22,12 @@ import { FakeServer } from "../sync/fake-server.ts";
 const now = () => Date.UTC(2026, 11, 1, 15);
 const noMathLive = () => Promise.resolve(false);
 const live = listCourses({ dev: false });
+/** The live courses, and Geometry while it is in development. */
+const checked = [...live, listCourses({ dev: true }).find((c) => c.id === "geometry")!];
 /** Every course and its lessons, loaded once before the tests start. */
 const loaded = new Map(
   await Promise.all(
-    live.map(async (c) => {
+    checked.map(async (c) => {
       const mod = await c.load();
       const lessons = await Promise.all(mod.config.units.map((u) => mod.lessons(u.id)));
       return [c.id, { mod, lessons: new Set(lessons.flatMap((m) => Object.keys(m))) }] as const;
@@ -37,11 +39,12 @@ describe("Links in the live courses", () => {
   const NONE: Record<string, string[]> = {
     prealgebra: ["U0.S1", "U1.S1"],
     algebra1: [],
+    geometry: [],
     "sat-math": ["U0.S1", "U7.S5"],
     "act-math": ["U0.S1", "U0.S4"]
   };
 
-  it.each(live)("$id: every skill has a working link to an earlier skill, except the listed ones", (entry) => {
+  it.each(checked)("$id: every skill has a working link to an earlier skill, except the listed ones", (entry) => {
     const { mod } = loaded.get(entry.id)!;
     const order = mod.config.units.flatMap((u) => u.skills.map((s) => s.id));
     const links = mod.earlierSkills ?? {};

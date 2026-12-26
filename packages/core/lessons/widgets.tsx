@@ -4,6 +4,7 @@ import { useState } from "preact/hooks";
 import type { ContrastCardWidget as ContrastCardW, ErrorDebuggerWidget as ErrorDebuggerW, WorkedExampleWidget as WorkedExampleW, WordScaffold } from "@vdm/contracts";
 import { createRng } from "@vdm/math-kernel";
 import { RichText, TeX } from "../render/RichMath.tsx";
+import { Visual } from "../visuals/Visual.tsx";
 
 /** Annotated example; `predict` reveals one step at a time (predict before reveal). */
 export function WorkedExample(props: { widget: WorkedExampleW; predict?: boolean }) {
@@ -14,6 +15,7 @@ export function WorkedExample(props: { widget: WorkedExampleW; predict?: boolean
       <strong><RichText text={w.title} /></strong>
       <RichText as="div" class="problem-prompt" text={w.prompt} />
       {w.promptLatex ? <TeX class="problem-latex" latex={w.promptLatex} display /> : null}
+      {w.visual ? <Visual spec={w.visual} /> : null}
       <div class="stack-xs">
         {w.steps.slice(0, revealed).map((s, i) => (
           <div key={i} class="worked-step">

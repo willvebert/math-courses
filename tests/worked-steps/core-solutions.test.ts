@@ -1,13 +1,15 @@
 /**
- * Every Prealgebra and Algebra 1 question must come with a fully worked solution:
+ * Every Prealgebra, Algebra 1 and Geometry question must come with a fully worked solution:
  * more than one step, the question's own numbers, true arithmetic, and the answer at the end.
- * `prealgebra.test.ts` and `algebra1.test.ts` check each statement of the algebra on study questions.
+ * `prealgebra.test.ts`, `algebra1.test.ts` and `geometry.test.ts` check each statement of the algebra on study questions.
  */
 import type { CourseEngine, ProblemObject } from "@vdm/contracts";
 import { gradeResponse } from "@vdm/math-kernel";
 import { describe, expect, it } from "vitest";
 import { ALG1_SKILLS } from "../../courses/algebra1/curriculum.ts";
 import { engine as algebra1, getRefresher } from "../../courses/algebra1/engine.ts";
+import { GEO_SKILLS } from "../../courses/geometry/curriculum.ts";
+import { engine as geometry } from "../../courses/geometry/engine.ts";
 import { PREALG_SKILLS } from "../../courses/prealgebra/curriculum.ts";
 import { engine as prealgebra } from "../../courses/prealgebra/engine.ts";
 import { checkWorkedSteps } from "./check.ts";
@@ -20,7 +22,8 @@ const SURFACES = ["study", "drill", "exam"] as const;
 /** Questions about ideas, words, letters or pictures. Their solutions explain; a calculation would be for show. */
 const NO_ARITHMETIC = {
   prealgebra: ["U1.S1", "U4.S5", "U5.S1", "U5.S5"],
-  algebra1: ["U1.S5", "U3.S2", "U3.S3", "U6.S4", "U9.S2", "U9.S5"]
+  algebra1: ["U1.S5", "U3.S2", "U3.S3", "U6.S4", "U9.S2", "U9.S5"],
+  geometry: ["U3.S2", "U3.S3"]
 };
 /** These end in a statement that is false on purpose, such as 0 = 7, because the equation has no solution. */
 const CONTRADICTION = /no (?:real )?solution/i;
@@ -64,15 +67,17 @@ function problems(p: ProblemObject): string[] {
     }
   }
   // The answer must be in the last three steps, as printed or value by value (a check may follow the answer).
-  if (p.answer.type !== "choice") {
+  // A proof and a "select every" list explain each line or option instead (`geometry.test.ts`).
+  if (!["choice", "proof", "multi_select"].includes(p.answer.type)) {
     if (!reaches(p)) out.push(`never reaches ${p.answer.latex ?? p.answer.canonical}`);
   }
   return out.map((s) => `${p.id} ${p.surface}: ${s}`);
 }
 
-const COURSES: ReadonlyArray<["prealgebra" | "algebra1", CourseEngine, readonly string[]]> = [
+const COURSES: ReadonlyArray<["prealgebra" | "algebra1" | "geometry", CourseEngine, readonly string[]]> = [
   ["prealgebra", prealgebra, PREALG_SKILLS.map((s) => s.id)],
-  ["algebra1", algebra1, ALG1_SKILLS.map((s) => s.id)]
+  ["algebra1", algebra1, ALG1_SKILLS.map((s) => s.id)],
+  ["geometry", geometry, GEO_SKILLS.map((s) => s.id)]
 ];
 
 describe.each(COURSES)("%s: fully worked solutions", (course, engine, skills) => {
@@ -88,6 +93,9 @@ describe.each(COURSES)("%s: fully worked solutions", (course, engine, skills) =>
     if (!NO_ARITHMETIC[course].includes(id)) expect(calculated / (SEEDS.length * SURFACES.length), `${id}: share of solutions that show a calculation`).toBeGreaterThan(0.5);
   });
 
+  // Geometry statements name angles and segments, so `geometry.test.ts` reads them on every surface.
+  if (course === "geometry") return;
+
   it.each(skills)("%s: the test version is worked out correctly too", (id) => {
     for (const seed of SEEDS) {
       const report = checkWorkedSteps(engine.generate(id, seed, { surface: "exam" }), course);
@@ -96,8 +104,8 @@ describe.each(COURSES)("%s: fully worked solutions", (course, engine, skills) =>
   });
 });
 
-it("covers every skill in both courses", () => {
-  expect(COURSES.map(([, , skills]) => skills.length)).toEqual([51, 52]);
+it("covers every skill in every core course", () => {
+  expect(COURSES.map(([, , skills]) => skills.length)).toEqual([51, 52, 5]);
 });
 
 describe("algebra1: questions outside the skill lists", () => {

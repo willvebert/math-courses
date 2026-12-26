@@ -11,9 +11,9 @@ import { useId, useState } from "preact/hooks";
 import type { MicroLab } from "@vdm/contracts";
 import { Rational } from "@vdm/math-kernel";
 import { MicroLabShell } from "../../../packages/core/lessons/MicroLab.tsx";
-import { withPredictions, type PredictQuestion } from "./predict.tsx";
+import { withPredictions, type PredictQuestion } from "../../../packages/core/lessons/predict.tsx";
 
-export { number, pick } from "./predict.tsx";
+export { number, pick } from "../../../packages/core/lessons/predict.tsx";
 
 export interface Mission<S> {
   prompt: string;

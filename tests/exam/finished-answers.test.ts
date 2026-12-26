@@ -6,11 +6,14 @@ import { engine as prealgebra } from "../../courses/prealgebra/engine.ts";
 import { config as prealgebraConfig } from "../../courses/prealgebra/config.ts";
 import { engine as algebra1 } from "../../courses/algebra1/engine.ts";
 import { config as algebra1Config } from "../../courses/algebra1/config.ts";
+import { engine as geometry } from "../../courses/geometry/engine.ts";
+import { config as geometryConfig } from "../../courses/geometry/config.ts";
 import { formSeed } from "@vdm/math-kernel";
 
 const COURSES: Array<[string, CourseEngine, CourseConfig]> = [
   ["prealgebra", prealgebra, prealgebraConfig],
-  ["algebra1", algebra1, algebra1Config]
+  ["algebra1", algebra1, algebra1Config],
+  ["geometry", geometry, geometryConfig]
 ];
 
 /** Everything a student could copy out of the prompt. */
@@ -28,7 +31,7 @@ function make(promptText: string, type: ProblemObject["answer"]["type"], canonic
 }
 
 describe("finished answers", () => {
-  it("rejects every copied question and accepts every key across Prealgebra and Algebra 1", () => {
+  it("rejects every copied question and accepts every key across Prealgebra, Algebra 1 and Geometry", () => {
     const copied: string[] = [];
     const rejectedKeys: string[] = [];
     for (const [name, engine, config] of COURSES) {

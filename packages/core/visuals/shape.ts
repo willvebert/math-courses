@@ -2,6 +2,7 @@
  * Labeled plane figures built from parts, for lesson pictures. Coordinates are drawing units (use a frame 400 wide so
  * labels stay readable at 390 px). Pure and deterministic; every paint is a `tone` or a CSS custom property.
  *
+ * A `math` text uses the math font, whose symbols (∥, ≅, ∠) stay clear at small sizes.
  * Parts: `poly`, `curve`, `line`, `circle`, `oval`, `arc`, `dot`, `square` (a right-angle mark) and `text`.
  */
 import type { CustomVisualRenderer, SvgNode } from "@vdm/contracts";
@@ -29,7 +30,7 @@ export type Part =
   | { k: "arc"; at: P; r: number; from: number; to: number; tone?: Tone; w?: number; slice?: boolean }
   | { k: "dot"; at: P; tone?: Tone; open?: boolean; r?: number }
   | { k: "square"; at: P; u: P; v: P }
-  | { k: "text"; at: P; s: string; anchor?: "start" | "middle" | "end"; italic?: boolean; plain?: boolean };
+  | { k: "text"; at: P; s: string; anchor?: "start" | "middle" | "end"; italic?: boolean; plain?: boolean; math?: boolean };
 export interface ShapeData {
   w: number;
   h: number;
@@ -93,7 +94,7 @@ function draw(p: Part): SvgNode[] {
       return [{ tag: "polyline", tone: "axis", attrs: { points: join(corner), fill: "none", "stroke-width": 1.5 } }];
     }
     case "text":
-      return [{ tag: "text", text: p.s, attrs: { x: r1(p.at[0]), y: r1(p.at[1]), "font-size": 13, "text-anchor": p.anchor ?? "middle", "font-weight": p.plain ? 400 : 700, fill: "var(--text-primary)", ...(p.italic ? { "font-style": "italic" } : {}) } }];
+      return [{ tag: "text", text: p.s, attrs: { x: r1(p.at[0]), y: r1(p.at[1]), "font-size": 13, "text-anchor": p.anchor ?? "middle", "font-weight": p.plain || p.math ? 400 : 700, fill: "var(--text-primary)", ...(p.italic ? { "font-style": "italic" } : {}), ...(p.math ? { "font-size": 15, "font-family": "KaTeX_Main, serif" } : {}) } }];
   }
 }
 

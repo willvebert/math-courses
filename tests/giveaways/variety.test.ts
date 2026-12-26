@@ -1,6 +1,7 @@
 import type { ProblemObject } from "@vdm/contracts";
 import { describe, expect, it } from "vitest";
 import { engine as algebra1 } from "../../courses/algebra1/engine.ts";
+import { engine as geometry } from "../../courses/geometry/engine.ts";
 import { engine as prealgebra } from "../../courses/prealgebra/engine.ts";
 import { gradeItem } from "../../packages/core/items/grade.ts";
 import { chain, close, evalMath } from "../worked-steps/evaluate.ts";
@@ -28,16 +29,21 @@ const SKILLS: Array<[name: string, course: Course, id: string]> = [
   ["Prealgebra 1.4", prealgebra, "U1.S4"],
   ["Prealgebra 5.5", prealgebra, "U5.S5"],
   ["Prealgebra 6.5", prealgebra, "U6.S5"],
-  ["Prealgebra 9.4", prealgebra, "U9.S4"]
+  ["Prealgebra 9.4", prealgebra, "U9.S4"],
+  ["Geometry 3.1", geometry, "U3.S1"],
+  ["Geometry 3.2", geometry, "U3.S2"],
+  ["Geometry 3.3", geometry, "U3.S3"],
+  ["Geometry 3.4", geometry, "U3.S4"],
+  ["Geometry 3.5", geometry, "U3.S5"]
 ];
 /** These ask for a typed answer on the phone too. */
-const TYPED = ["Algebra 1 4.1", "Algebra 1 4.4", "Algebra 1 6.5", "Algebra 1 8.2", "Prealgebra 1.4"];
+const TYPED = ["Algebra 1 4.1", "Algebra 1 4.4", "Algebra 1 6.5", "Algebra 1 8.2", "Prealgebra 1.4", "Geometry 3.1", "Geometry 3.4", "Geometry 3.5"];
 /** These mix typed and multiple-choice questions. */
 const MIXED = ["Prealgebra 6.5"];
 
 const cache = new Map<string, ProblemObject[]>();
 function questions(course: Course, id: string, surface: "study" | "drill"): ProblemObject[] {
-  const key = `${course === algebra1 ? "a" : "p"}${id}${surface}`;
+  const key = `${course === algebra1 ? "a" : course === geometry ? "g" : "p"}${id}${surface}`;
   if (!cache.has(key)) cache.set(key, SEEDS.map((seed) => course.generate(id, seed, { surface })));
   return cache.get(key)!;
 }

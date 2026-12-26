@@ -6,16 +6,18 @@ import { fireEvent } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { parseRichText } from "@vdm/math-kernel";
 import algebra1 from "../../courses/algebra1/index.ts";
+import geometry from "../../courses/geometry/index.ts";
 import prealgebra from "../../courses/prealgebra/index.ts";
 import type { DefinedLab } from "../../courses/prealgebra/microlabs/kit.tsx";
-import { pick, rightAnswer, type PredictQuestion } from "../../courses/prealgebra/microlabs/predict.tsx";
+import { pick, rightAnswer, type PredictQuestion } from "../../packages/core/lessons/predict.tsx";
 import { defineLab } from "../../courses/prealgebra/microlabs/kit.tsx";
 
-/* Every Prealgebra and Algebra 1 lab mission asks for a prediction, hides the result until it is locked in, and makes the student fix a wrong one. */
+/* Every Prealgebra, Algebra 1 and Geometry lab mission asks for a prediction, hides the result until it is locked in, and makes the student fix a wrong one. */
 
 const COURSES = [
   ["prealgebra", prealgebra, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 24],
-  ["algebra1", algebra1, [1, 2, 3, 4, 5, 6, 7, 8, 9], 14]
+  ["algebra1", algebra1, [1, 2, 3, 4, 5, 6, 7, 8, 9], 14],
+  ["geometry", geometry, [3], 1]
 ] as const;
 
 async function eachMission(visit: (lab: DefinedLab, m: number, where: string) => void): Promise<number> {
@@ -53,9 +55,8 @@ const wrongAnswers = (q: PredictQuestion): number[] => (q.kind === "pick" ? q.op
 const plain = (s: string) => s.replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, "$1/$2").replace(/\\sqrt\{([^}]*)\}/g, "√$1").replace(/\\pi/g, "π").replace(/\\cdot/g, "·").replace(/[$\\{}\s]/g, "").replace(/−/g, "-");
 
 describe("lab predictions", () => {
-  it("the two courses share one copy of the prediction step", () => {
-    const read = (c: string) => readFileSync(`courses/${c}/microlabs/predict.tsx`, "utf8");
-    expect(read("algebra1")).toBe(read("prealgebra"));
+  it("the courses share one copy of the prediction step", () => {
+    for (const c of ["prealgebra", "algebra1", "geometry"]) expect(readFileSync(`courses/${c}/microlabs/kit.tsx`, "utf8"), c).toContain('from "../../../packages/core/lessons/predict.tsx"');
   });
 
   it("every mission has a well-formed prediction with a reason for each wrong answer", async () => {
@@ -97,7 +98,7 @@ describe("lab predictions", () => {
         slots.set(slot, (slots.get(slot) ?? 0) + 1);
       }
     });
-    expect(total).toBe(114);
+    expect(total).toBe(117);
     expect(bad).toEqual([]);
     // The right answer is not in one favorite place.
     for (const n of [2, 3, 4]) {

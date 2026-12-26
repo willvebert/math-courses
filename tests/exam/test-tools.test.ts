@@ -4,6 +4,8 @@ import { config as prealgebra } from "../../courses/prealgebra/config.ts";
 import { engine as prealgebraEngine } from "../../courses/prealgebra/engine.ts";
 import { config as algebra1 } from "../../courses/algebra1/config.ts";
 import { engine as algebra1Engine } from "../../courses/algebra1/engine.ts";
+import { config as geometry } from "../../courses/geometry/config.ts";
+import { engine as geometryEngine } from "../../courses/geometry/engine.ts";
 import { config as sat } from "../../courses/sat-math/config.ts";
 import { engine as satEngine } from "../../courses/sat-math/engine.ts";
 import { config as act } from "../../courses/act-math/config.ts";
@@ -36,12 +38,13 @@ describe("SAT and ACT tests offer the real test's tools", () => {
   }
 });
 
-describe("Prealgebra and Algebra 1 tests open Desmos scientific only on rounded-decimal questions", () => {
+describe("Prealgebra, Algebra 1 and Geometry tests open Desmos scientific only on rounded-decimal questions", () => {
   const NEVER: Record<string, string[]> = {
     prealgebra: ["U0", "U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "CI1", "CI2", "CI3"],
-    algebra1: ["U1", "U2", "U3", "CI1"]
+    algebra1: ["U1", "U2", "U3", "CI1"],
+    geometry: ["U3"]
   };
-  for (const module of [course(prealgebra, prealgebraEngine), course(algebra1, algebra1Engine)]) {
+  for (const module of [course(prealgebra, prealgebraEngine), course(algebra1, algebra1Engine), course(geometry, geometryEngine)]) {
     it(module.config.id, () => {
       const used = new Set<string>();
       for (const a of module.config.assessments) {

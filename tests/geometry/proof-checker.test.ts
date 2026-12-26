@@ -25,6 +25,14 @@ describe("proof checker", () => {
     expect(r.misconceptionTag).toBe("missing_line");
   });
 
+  it("lets the figure alone support a line, such as vertical angles, when a rule needs nothing", () => {
+    const vertical = P.rules.find((r) => r.shows !== P.prove)!;
+    const Q: Proof = ProofSchema.parse({ ...P, rules: [...P.rules.filter((r) => r !== vertical), { ...vertical, needs: [] }] });
+    const line = `${vertical.shows}:${vertical.reason}`;
+    expect(checkProof(P, line).lines).toEqual(["unsupported"]);
+    expect(checkProof(Q, line).lines).toEqual(["supported"]);
+  });
+
   it("names the first unsupported line and the reason it fails", () => {
     const cases: Array<[string, number, string, string]> = [
       ["s2:r1;s1:r2;s7:r1;s4:r6;s5:r4", 5, "converse_swap", "converse"],
@@ -41,6 +49,76 @@ describe("proof checker", () => {
       expect(r.feedback, value).toContain(words);
       expect(r.misconceptionTag, value).toBe(tag);
     }
+  });
+
+  describe("a reason whose rule is true in the figure but cannot be used yet", () => {
+    // Given J≅L and M is the midpoint. ASA works. AAS is true too, but K≅N can only be shown after the triangles are congruent.
+    const NOTE = "Segment JM joins the vertices of the two angles, so it is the included side.";
+    const base = {
+      statements: ["J≅L", "M is the midpoint", "JM≅LM", "JMK≅LMN", "K≅N", "JKM≅LNM"].map((text, i) => ({ id: `s${i + 1}`, text })),
+      reasons: ["Given", "Midpoint", "Vertical angles", "ASA", "AAS", "Matching parts", "Third angles"].map((text, i) => ({ id: `r${i + 1}`, text })),
+      givens: ["s1", "s2"], givenReason: "r1", prove: "s6",
+      rules: [
+        { reason: "r2", needs: ["s2"], shows: "s3" }, { reason: "r3", needs: [], shows: "s4" },
+        { reason: "r4", needs: ["s1", "s3", "s4"], shows: "s6" }, { reason: "r5", needs: ["s4", "s5", "s3"], shows: "s6" },
+        { reason: "r6", needs: ["s6"], shows: "s5" }, { reason: "r6", needs: ["s6"], shows: "s3" }
+      ],
+      mistakes: [{ statement: "s6", reason: "r5", tag: "included_side", feedback: NOTE }],
+      answer: [["s1", "r1"], ["s2", "r1"], ["s3", "r2"], ["s4", "r3"], ["s6", "r4"]].map(([statement, reason]) => ({ statement, reason }))
+    };
+    const T = ProofSchema.parse(base);
+    const parts = "s1:r1;s2:r1;s3:r2;s4:r3";
+
+    it("shows the note written for that mistake, even when the facts it needs are listed below", () => {
+      for (const v of [`${parts};s6:r5`, `${parts};s6:r5;s5:r6`]) {
+        const r = gradeProof(T, v);
+        expect(r.feedback, v).toBe(`**Look at line 5.** ${NOTE}`);
+        expect(r.misconceptionTag, v).toBe("included_side");
+      }
+      const bare = gradeProof(ProofSchema.parse({ ...base, mistakes: [] }), `${parts};s6:r5`);
+      expect(bare.feedback).toContain("cannot be shown before this line");
+      expect(bare.misconceptionTag).toBe("reason_mismatch");
+    });
+
+    it("keeps the missing-line and line-order messages when the student is on a valid route", () => {
+      // With the third angles shown first, AAS is a second right answer, so the note would be false.
+      const both = ProofSchema.parse({ ...base, rules: [...base.rules, { reason: "r7", needs: ["s1", "s4"], shows: "s5" }] });
+      expect(gradeProof(both, `${parts};s5:r7;s6:r5`).status).toBe("correct");
+      expect(gradeProof(both, `${parts};s6:r5`).misconceptionTag).toBe("missing_line");
+      expect(gradeProof(both, `${parts};s6:r5;s5:r7`).misconceptionTag).toBe("line_order");
+      expect(gradeProof(T, "s1:r1;s2:r1;s3:r2;s6:r4").misconceptionTag).toBe("missing_line");
+      expect(gradeProof(T, "s1:r1;s2:r1;s3:r6;s4:r3;s6:r4").misconceptionTag).toBe("circular_reasoning");
+    });
+  });
+
+  it("calls a line that rests on the goal circular, even when another route reaches the goal", () => {
+    // Given PQ≅PS and QR≅SR. SSS proves the triangles congruent. SAS would need an angle that only the congruence shows.
+    const base = {
+      statements: ["PQ≅PS", "QR≅SR", "PR≅PR", "QPR≅SPR", "PQR≅PSR", "PR bisects QPS"].map((text, i) => ({ id: `s${i + 1}`, text })),
+      reasons: ["Given", "Reflexive", "SSS", "SAS", "Matching parts", "Bisector"].map((text, i) => ({ id: `r${i + 1}`, text })),
+      givens: ["s1", "s2"], givenReason: "r1", prove: "s5",
+      rules: [
+        { reason: "r2", needs: [], shows: "s3" }, { reason: "r3", needs: ["s1", "s2", "s3"], shows: "s5" }, { reason: "r4", needs: ["s1", "s3", "s4"], shows: "s5" },
+        { reason: "r5", needs: ["s5"], shows: "s4" }, { reason: "r6", needs: ["s4"], shows: "s6" }
+      ],
+      mistakes: [],
+      answer: [["s1", "r1"], ["s2", "r1"], ["s3", "r2"], ["s5", "r3"]].map(([statement, reason]) => ({ statement, reason }))
+    };
+    const T = ProofSchema.parse(base);
+    const start = "s1:r1;s2:r1;s3:r2";
+    // Directly from the goal, and through a fact that only the goal shows.
+    for (const v of [`${start};s4:r5;s5:r4`, `${start};s6:r6;s5:r3`]) {
+      const r = gradeProof(T, v);
+      expect(r.feedback, v).toContain("line 4.");
+      expect(r.feedback, v).toContain("what you are proving");
+      expect(r.misconceptionTag, v).toBe("circular_reasoning");
+    }
+    const noted = ProofSchema.parse({ ...base, mistakes: [{ statement: "s4", reason: "r5", tag: "circular_reasoning", feedback: "NOTE" }] });
+    expect(gradeProof(noted, `${start};s4:r5;s5:r4`).feedback).toContain("NOTE");
+    // Once the goal is shown, facts that follow from it are true extra lines, and only their order can be wrong.
+    expect(gradeProof(T, `${start};s5:r3;s4:r5;s6:r6`).status).toBe("correct");
+    expect(gradeProof(T, `${start};s5:r3;s6:r6;s4:r5`).misconceptionTag).toBe("line_order");
+    expect(gradeProof(T, `${start};s5:r3;s6:r6`).misconceptionTag).toBe("missing_line");
   });
 
   it("reminds, and does not count a miss, when a line is half filled or the proof has not reached its goal", () => {

@@ -8,12 +8,15 @@ import { engine as prealgebra } from "../../courses/prealgebra/engine.ts";
 import { config as prealgebraConfig } from "../../courses/prealgebra/config.ts";
 import { engine as algebra1 } from "../../courses/algebra1/engine.ts";
 import { config as algebra1Config } from "../../courses/algebra1/config.ts";
+import { engine as geometry } from "../../courses/geometry/engine.ts";
+import { config as geometryConfig } from "../../courses/geometry/config.ts";
 import { engine as act } from "../../courses/act-math/engine.ts";
 import { config as actConfig } from "../../courses/act-math/config.ts";
 
 const COURSES: Array<[string, CourseEngine, CourseConfig]> = [
   ["prealgebra", prealgebra, prealgebraConfig],
-  ["algebra1", algebra1, algebra1Config]
+  ["algebra1", algebra1, algebra1Config],
+  ["geometry", geometry, geometryConfig]
 ];
 
 const json = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
@@ -30,7 +33,7 @@ describe("saved questions", () => {
     let withoutSaving = 0;
     for (const a of config.assessments) {
       const rec = take(engine, config, a.id, "A", 1);
-      const older = fitQuestions({ old: rec, new: { ...rec, createdAt: 2, questions: Array.from({ length: 200 }, () => rec.questions[0]!) } } as unknown as SyncStateV2["tests"]).old as unknown as typeof rec;
+      const older = fitQuestions({ old: rec, new: { ...rec, createdAt: 2, questions: Array.from({ length: Math.ceil(230_000 / JSON.stringify(rec.questions[0]).length) }, () => rec.questions[0]!) } } as unknown as SyncStateV2["tests"]).old as unknown as typeof rec;
       expect("steps" in older.questions[0]!, "older copy is shortened").toBe(false);
       rec.questions.forEach((want, k) => {
         for (const r of [rec, older]) {

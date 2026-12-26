@@ -1,14 +1,16 @@
-/** Lesson pictures in all four courses: each one draws, says what it shows, uses its lesson's own numbers and stays readable on a phone. */
+/** Lesson pictures in every course: each one draws, says what it shows, uses its lesson's own numbers and stays readable on a phone. */
 import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { CustomVisualRenderer, Lesson, SvgNode, VisualSpec } from "@vdm/contracts";
 import { VisualSpecSchema } from "@vdm/contracts";
 import { visuals as act } from "../../courses/act-math/visuals.ts";
 import { visuals as algebra1 } from "../../courses/algebra1/visuals.ts";
+import { visuals as geometry } from "../../courses/geometry/visuals.ts";
 import { visuals as prealgebra } from "../../courses/prealgebra/visuals.ts";
 import { visuals as sat } from "../../courses/sat-math/visuals.ts";
 import { PICTURES as actPictures } from "../../courses/act-math/lessons/pictures.ts";
 import { PICTURES as algebraPictures } from "../../courses/algebra1/lessons/pictures.ts";
+import { PICTURES as geometryPictures } from "../../courses/geometry/lessons/pictures.ts";
 import { PICTURES as prealgebraPictures } from "../../courses/prealgebra/lessons/pictures.ts";
 import { PICTURES as satPictures } from "../../courses/sat-math/lessons/pictures.ts";
 import { CustomVisualSchemaGuard } from "../sat/visual-guard.ts";
@@ -22,6 +24,7 @@ const unitFiles = (id: string): string[] => {
 const COURSES: Record<string, Course> = {
   prealgebra: { pictures: prealgebraPictures, visuals: prealgebra, files: unitFiles("prealgebra"), count: 23 },
   algebra1: { pictures: algebraPictures, visuals: algebra1, files: unitFiles("algebra1"), count: 32 },
+  geometry: { pictures: geometryPictures, visuals: geometry, files: unitFiles("geometry"), count: 5 },
   "sat-math": { pictures: satPictures, visuals: sat, files: unitFiles("sat-math"), count: 28 },
   "act-math": { pictures: actPictures, visuals: act, files: unitFiles("act-math"), count: 25 }
 };
@@ -85,7 +88,7 @@ function onCurve(c: Data, x: number, y: number): boolean {
 }
 
 describe("lesson pictures", () => {
-  it("are shown by the 108 chosen lessons and no others", async () => {
+  it("are shown by the 113 chosen lessons and no others", async () => {
     for (const [id, c] of Object.entries(COURSES)) {
       const lessons = await lessonsOf(c);
       expect(Object.keys(c.pictures), id).toHaveLength(c.count);

@@ -5,11 +5,10 @@
  * 2. Test: the prediction is locked in and the lab's own controls open.
  * 3. Correct: once the lab work is done, a wrong prediction is explained and must be fixed to finish the mission.
  *
- * Prealgebra and Algebra 1 each keep a copy, so neither course loads the other (`tests/ui/lab-predictions.test.tsx`
- * checks that the copies match).
+ * Every core course's lab kit uses this one copy, so no course loads another.
  */
 import { Fragment, type ComponentChildren } from "preact";
-import { RichText } from "../../../packages/core/render/RichMath.tsx";
+import { RichText } from "../render/RichMath.tsx";
 
 /** One choice: its rich text, plus (on every wrong choice) the sentence that explains the mistake. */
 export type PredictOption = readonly [text: string, why?: string];

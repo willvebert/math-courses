@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { CourseModule, ProblemObject } from "@vdm/contracts";
 import act from "../../courses/act-math/index.ts";
 import algebra1 from "../../courses/algebra1/index.ts";
+import geometry from "../../courses/geometry/index.ts";
 import prealgebra from "../../courses/prealgebra/index.ts";
 import sat from "../../courses/sat-math/index.ts";
 import { renderLatex } from "../../packages/core/render/katex.ts";
@@ -55,7 +56,7 @@ describe("formulas on the page", () => {
   });
 });
 
-const courses: [string, CourseModule][] = [["prealgebra", prealgebra], ["algebra1", algebra1], ["sat", sat], ["act", act]];
+const courses: [string, CourseModule][] = [["prealgebra", prealgebra], ["algebra1", algebra1], ["geometry", geometry], ["sat", sat], ["act", act]];
 const problems = (m: CourseModule, seeds: number): ProblemObject[] =>
   m.config.units.flatMap((u) => u.skills.flatMap((s) => Array.from({ length: seeds }, (_, i) => m.engine.generate(s.id, 4000 + i * 61, { surface: "study" }))));
 

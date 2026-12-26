@@ -5,14 +5,15 @@ import { z } from "zod";
  *
  * `rules` is the whole logic of the question: with these earlier statements (`needs`), this `reason` shows this
  * statement (`shows`). List every rule that is true in the figure, including ones that start from what is being
- * proved: the checker uses those to explain circular reasoning. Any order the rules support is a right answer.
+ * proved: the checker uses those to explain circular reasoning. A rule with no `needs` is a fact the figure alone shows,
+ * such as a pair of vertical angles. Any order the rules support is a right answer.
  */
 export const STATEMENT_ID = /^s\d{1,2}$/;
 export const REASON_ID = /^r\d{1,2}$/;
 const StatementIdSchema = z.string().regex(STATEMENT_ID);
 const ReasonIdSchema = z.string().regex(REASON_ID);
 
-export const ProofRuleSchema = z.object({ reason: ReasonIdSchema, needs: z.array(StatementIdSchema).min(1), shows: StatementIdSchema });
+export const ProofRuleSchema = z.object({ reason: ReasonIdSchema, needs: z.array(StatementIdSchema), shows: StatementIdSchema });
 export type ProofRule = z.infer<typeof ProofRuleSchema>;
 
 export const ProofSchema = z

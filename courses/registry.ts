@@ -15,7 +15,18 @@ export interface CourseEntry {
   load(): Promise<CourseModule>;
 }
 
-const DEV_COURSES: CourseEntry[] = [];
+/** Empty in production builds, so an unfinished course is never shipped, not even as a hidden file. */
+const DEV_COURSES: CourseEntry[] = import.meta.env.DEV ? [
+  {
+    id: "geometry",
+    title: "Geometry",
+    category: "Core Math",
+    subtitle: "In development: Unit 3 only (5 skills, 5 lessons, 1 Micro-Lab and 1 assessment).",
+    status: "beta",
+    devOnly: true,
+    load: () => import("./geometry/index.ts").then((m) => m.default)
+  }
+] : [];
 
 const LIVE_COURSES: CourseEntry[] = [
   {
