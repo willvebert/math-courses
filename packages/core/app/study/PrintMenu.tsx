@@ -5,9 +5,11 @@
  */
 import { Suspense, lazy } from "preact/compat";
 import { useEffect, useState } from "preact/hooks";
-import type { CourseModule, FRQPacket } from "@vdm/contracts";
+import type { CourseModule, FRQPacket, WrittenExplanation } from "@vdm/contracts";
 import type { CourseData } from "../course-data.ts";
 import { tutorTests } from "../../exam/openings.ts";
+import { useSessionUser } from "../services.tsx";
+import { pickStudentVersion } from "../../learn/explanations.ts";
 
 import type { PrintDoc as Doc } from "../../print/StudyPrintDoc.tsx";
 
@@ -20,6 +22,7 @@ const PAPER_FORMS = ["Paper A", "Paper B", "Paper C"];
 
 export function PrintMenu(props: { module: CourseModule; data: CourseData; unitId: string; staff: boolean; now?: () => number }) {
   const { module, data, staff } = props;
+  const user = useSessionUser();
   const config = module.config;
   const now = props.now ?? Date.now;
   const openUnits = config.units.filter((u) => data.access.some((a) => a.unitId === u.id && a.unlocked));
@@ -30,6 +33,8 @@ export function PrintMenu(props: { module: CourseModule; data: CourseData; unitI
   const [withKey, setWithKey] = useState(false);
   const [doc, setDoc] = useState<Doc | null>(null);
   const [frq, setFrq] = useState<FRQPacket[]>([]);
+  const [explanation, setExplanation] = useState<WrittenExplanation | null>(null);
+  const [explVersionId, setExplVersionId] = useState("");
 
   useEffect(() => {
     let live = true;
@@ -38,6 +43,24 @@ export function PrintMenu(props: { module: CourseModule; data: CourseData; unitI
       live = false;
     };
   }, [module, staff]);
+
+  useEffect(() => {
+    let live = true;
+    setExplanation(null);
+    if (!module.writtenExplanations) return;
+    void module
+      .writtenExplanations(unitId)
+      .then((list) => {
+        if (!live) return;
+        const first = list[0] ?? null;
+        setExplanation(first);
+        if (first) setExplVersionId(first.versions[0]?.id ?? "");
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [module, unitId]);
 
   const unit = config.units.find((u) => u.id === unitId)!;
   const gate = config.assessments.find((a) => a.id === (unit.gateAssessmentId ?? unit.id));
@@ -69,6 +92,20 @@ export function PrintMenu(props: { module: CourseModule; data: CourseData; unitI
         <button type="button" class="btn btn-secondary btn-sm" onClick={() => setDoc({ kind: "roadmap" })}>
           Course Roadmap
         </button>
+        {explanation && !staff ? (
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            data-testid="print-explain-btn"
+            onClick={() => {
+              const saved = data.boot.writtenExplanations.find((x) => x.unitId === unitId);
+              const v = pickStudentVersion(explanation, user?.id ?? "anon", saved?.versionId);
+              setDoc({ kind: "explanation", unitId, family: explanation, version: v });
+            }}
+          >
+            Explain it
+          </button>
+        ) : null}
         {frq.map((p) => (
           <button key={p.id} type="button" class="btn btn-secondary btn-sm" onClick={() => setDoc({ kind: "frq", packet: p })}>
             {p.title} (Form {p.form})
@@ -88,6 +125,29 @@ export function PrintMenu(props: { module: CourseModule; data: CourseData; unitI
               </select>
               <button type="button" class="btn btn-secondary btn-sm" onClick={() => setDoc({ kind: "form", assessmentId: gate.id, form })}>
                 {gate.title}
+              </button>
+            </>
+          ) : null}
+          {explanation ? (
+            <>
+              <select value={explVersionId} onChange={(e) => setExplVersionId((e.currentTarget as HTMLSelectElement).value)} aria-label="Explain it version">
+                {explanation.versions.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    Version {v.id}
+                    {v.audience === "tutor" ? " (Tutor Live)" : ""}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                data-testid="print-explain-btn"
+                onClick={() => {
+                  const v = explanation.versions.find((x) => x.id === explVersionId) ?? explanation.versions[0]!;
+                  setDoc({ kind: "explanation", unitId, family: explanation, version: v });
+                }}
+              >
+                Explain it
               </button>
             </>
           ) : null}

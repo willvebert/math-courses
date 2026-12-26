@@ -4,7 +4,7 @@
  * when the caller passes `staff` (tutor/admin) as well as asking for them.
  */
 import { Fragment, type ComponentChildren } from "preact";
-import type { CourseConfig, FRQPacket, SyncStateV2 } from "@vdm/contracts";
+import type { CourseConfig, ExplanationVersion, FRQPacket, SyncStateV2, WrittenExplanation } from "@vdm/contracts";
 import { ItemPrint } from "../items/renderers.tsx";
 import { AnswerKey } from "../items/parts.tsx";
 import { RichText, TeX } from "../render/RichMath.tsx";
@@ -287,6 +287,73 @@ export function FRQBookletView(props: { packet: FRQPacket; staff: boolean; showR
               </table>
             ))
           )}
+        </section>
+      ) : null}
+    </PrintSheet>
+  );
+}
+
+/** Printable "Explain it" question sheet (page 1) and staff-only scoring guide (page 2). */
+export function WrittenExplanationPrintView(props: {
+  courseTitle: string;
+  unitTitle: string;
+  family: WrittenExplanation;
+  version: ExplanationVersion;
+  staff: boolean;
+  showRubric?: boolean;
+}) {
+  const { family, version } = props;
+  const rubric = !!props.showRubric && props.staff;
+  return (
+    <PrintSheet testid="print-explanation">
+      <PrintHeader
+        title={`${props.courseTitle} — ${family.unitId}: Explain it`}
+        subtitle={`${props.unitTitle} · Version ${version.id}${version.audience === "tutor" ? " (Tutor Live)" : ""} · ${family.maxPoints} points · 5–10 min · Does not count toward passing`}
+      />
+      <p class="print-instructions">Write a clear explanation using facts, numbers, or examples from this question. Clear thinking earns the points — not spelling, grammar, or length.</p>
+      <article class="print-frq-question">
+        <h3>{family.title}</h3>
+        <RichText as="p" text={version.prompt} />
+        <div class="print-frq-box" style={{ minHeight: "4.5in" }} />
+      </article>
+      {rubric ? (
+        <section class="print-page-break-before" data-testid="explanation-print-rubric">
+          <h2>
+            {family.unitId}: {family.title} — Scoring Guide (Tutor / Admin Only · Version {version.id})
+          </h2>
+          <table class="visual-table print-rubric">
+            <thead>
+              <tr>
+                <th>Point</th>
+                <th>Max</th>
+                <th>Evidence required</th>
+              </tr>
+            </thead>
+            <tbody>
+              {family.criteria.map((c) => (
+                <tr key={c.id}>
+                  <td>
+                    <strong>{c.label}</strong>
+                  </td>
+                  <td>{c.maxPoints}</td>
+                  <td>
+                    <RichText text={c.evidence} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div class="print-item">
+            <h4>Full-credit sample ({family.maxPoints} / {family.maxPoints})</h4>
+            <RichText as="p" text={version.fullCreditSample} />
+          </div>
+          <div class="print-item">
+            <h4>Near-miss sample</h4>
+            <RichText as="p" text={version.nearMissSample} />
+            <p class="muted">
+              <RichText text={version.nearMissNote} />
+            </p>
+          </div>
         </section>
       ) : null}
     </PrintSheet>

@@ -22,6 +22,7 @@ import { createStaffApi, errorText, safeCall, type RosterStudent, type SnapshotA
 import { STAGE_LABEL, STAGE_PILL, activeDaysSince, goalAge, snapshotBoot, studentAccess, summarize, type MentorSummary } from "./summary.ts";
 import { RichText } from "../../render/RichMath.tsx";
 import { onTabListKeys, useKeepPlace } from "../../a11y/focus.ts";
+import { ExplanationsQueue } from "./ExplanationsQueue.tsx";
 
 const MentorPrintDoc = lazy(() => import("../../print/MentorPrintDoc.tsx").then((m) => ({ default: m.MentorPrintDoc })));
 
@@ -71,23 +72,35 @@ export function studyHref(courseId: string, query = ""): string {
 export function MentorApp(props: { now?: () => number }) {
   const { api, courses } = useServices();
   const staffApi = useMemo(() => createStaffApi(api), [api]);
-  const [view, setView] = useState<"students" | "reports">("students");
+  const [view, setView] = useState<"students" | "explanations" | "reports">("students");
   return (
     <main class="hub-main students-main" data-testid="mentor">
       <div class="student-progress-heading">
         <div>
           <h1>Students</h1>
-          <p class="muted">Review synced progress, clear pins, unlock units and answer problem reports. Nothing refreshes on its own: use Refresh.</p>
+          <p class="muted">Review synced progress, score written explanations, clear pins, unlock units and answer problem reports. Nothing refreshes on its own: use Refresh.</p>
         </div>
         <div class="desk-nav-tabs" role="tablist" onKeyDown={onTabListKeys} aria-label="Mentor sections">
-          {(["students", "reports"] as const).map((v) => (
+          {(
+            [
+              ["students", "Students"],
+              ["explanations", "Explanations"],
+              ["reports", "Problem Reports"]
+            ] as const
+          ).map(([v, label]) => (
             <button key={v} type="button" role="tab" aria-selected={view === v} class={`desk-nav-tab${view === v ? " active" : ""}`} onClick={() => setView(v)}>
-              {v === "students" ? "Students" : "Problem Reports"}
+              {label}
             </button>
           ))}
         </div>
       </div>
-      {view === "students" ? <Students api={staffApi} courses={courses} now={props.now ?? Date.now} /> : <Reports api={staffApi} />}
+      {view === "students" ? (
+        <Students api={staffApi} courses={courses} now={props.now ?? Date.now} />
+      ) : view === "explanations" ? (
+        <ExplanationsQueue api={staffApi} courses={courses} />
+      ) : (
+        <Reports api={staffApi} />
+      )}
     </main>
   );
 }
@@ -1012,6 +1025,41 @@ function ChecksTab(props: { api: StaffApi; snap: StudentSnapshot; module: Course
           </div>
         ))}
       </section>
+      {(snap.writtenExplanations?.length ?? 0) > 0 ? (
+        <section class="student-progress-block" data-testid="student-explanations">
+          <h3>Written Explanations ({snap.writtenExplanations!.length})</h3>
+          {snap.writtenExplanations!.map((e) => (
+            <div key={e.id} class="card-subtle stack-xs">
+              <div class="row-between">
+                <span>
+                  <strong>{e.unitId}</strong> · Version {e.versionId} · {e.mode === "paper" ? "Paper" : "Typed"}
+                  {e.revisionCount > 0 ? " · Revised" : ""}
+                </span>
+                <span class="row-wrap">
+                  <span class="pill pill-slate">
+                    Student: {e.studentScore !== null ? `${e.studentScore}/${e.maxPoints}` : "—"}
+                  </span>
+                  <span class={`pill ${e.tutorStatus === "scored" ? "pill-teal" : "pill-amber"}`}>
+                    {e.tutorStatus === "scored" && e.tutorScore !== null ? `Tutor: ${e.tutorScore}/${e.maxPoints}` : "Needs tutor score"}
+                  </span>
+                </span>
+              </div>
+              {e.responseText ? <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{e.responseText}</p> : null}
+              {e.revisionText ? (
+                <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>
+                  <strong>Revision:</strong> {e.revisionText}
+                </p>
+              ) : null}
+              <small class="muted">
+                Submitted {fmtDateTime(e.submittedAt)}
+                {e.tutorScoredAt ? ` · Scored ${fmtDateTime(e.tutorScoredAt)}` : ""}
+                {e.seenOnPaper ? " · Seen on paper" : ""}
+                {e.tutorComment ? ` · Note: ${e.tutorComment}` : ""}
+              </small>
+            </div>
+          ))}
+        </section>
+      ) : null}
       <PortfolioEntry {...props} />
     </div>
   );

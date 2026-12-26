@@ -13,36 +13,12 @@ import type {
   CourseModule,
   CriterionPoints,
   ExplanationMode,
-  ExplanationVersion,
   WrittenExplanation,
   WrittenExplanationRecord
 } from "@vdm/contracts";
-import { hashSeed } from "@vdm/math-kernel";
+import { pickSampleVersion, pickStudentVersion } from "../../learn/explanations.ts";
 import { RichText } from "../../render/RichMath.tsx";
 import type { CourseSync } from "../../sync/client.ts";
-
-/** Picks a deterministic student version (or keeps the one already submitted). */
-export function pickStudentVersion(family: WrittenExplanation, userId: string, existingVersionId?: string | null): ExplanationVersion {
-  if (existingVersionId) {
-    const found = family.versions.find((v) => v.id === existingVersionId);
-    if (found) return found;
-  }
-  const studentVersions = family.versions.filter((v) => v.audience === "student");
-  const pool = studentVersions.length > 0 ? studentVersions : family.versions;
-  const idx = hashSeed(`${userId || "anon"}:${family.id}`) % pool.length;
-  return pool[idx]!;
-}
-
-/** Picks a version for the sample answer: always uses different numbers while a revision is still possible. */
-export function pickSampleVersion(family: WrittenExplanation, activeVersionId: string, canStillRevise: boolean): ExplanationVersion {
-  if (canStillRevise) {
-    const diffStudent = family.versions.find((v) => v.audience === "student" && v.id !== activeVersionId);
-    if (diffStudent) return diffStudent;
-    const diffAny = family.versions.find((v) => v.id !== activeVersionId);
-    if (diffAny) return diffAny;
-  }
-  return family.versions.find((v) => v.id === activeVersionId) ?? family.versions[0]!;
-}
 
 function defaultPoints(family: WrittenExplanation, existing: CriterionPoints | null): CriterionPoints {
   const out: CriterionPoints = {};
