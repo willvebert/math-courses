@@ -42,7 +42,7 @@
 2. **Unit order:** approved as listed. Free-response skills are taught in Units 1 to 7 and joined in Unit 8; see `02`, Section 1.
 3. **Finishing:** two marks. "AP units complete" comes after Unit 8 and both practice exams. "Course complete" comes after the Final.
 4. **Students not taking the exam** may skip Unit 8. A tutor opens Unit 9 for them.
-5. **Written answers** are scored by the student first, then by a tutor. They never hold up a unit.
+5. **Written answers** are scored by a tutor. The student may score them first, but does not have to. They never hold up a unit.
 6. **Pilot unit:** Unit 3, Exponential Functions & Models.
 
 ## Timing
