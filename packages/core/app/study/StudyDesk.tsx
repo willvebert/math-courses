@@ -2,6 +2,7 @@
  * Study Desk: unit map sidebar + Today's Session (tutor note, Recovery, Warm-Up, Lesson, Practice, phone QR,
  * Personal Watch-Outs), the 7-part Lesson, and Practice. Assessments open the exam route (checkpoint 2D).
  */
+import { Suspense, lazy } from "preact/compat";
 import { scoreText } from "../../exam/score-text.ts";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { AssessmentConfig, CourseConfig, CourseModule, FormulaDeckEntry, Lesson, TestDayCard } from "@vdm/contracts";
@@ -38,6 +39,8 @@ import { isSkillOpen } from "../../learn/skill-lock.ts";
 import { onTabListKeys, useKeepPlace } from "../../a11y/focus.ts";
 
 export type { StudyTab } from "./screen.ts";
+
+const ExplainItCard = lazy(() => import("./ExplainItCard.tsx").then((m) => ({ default: m.ExplainItCard })));
 
 export interface StudyDeskProps {
   module: CourseModule;
@@ -337,6 +340,18 @@ function TodayTab(
   const recoveries = Object.values(data.state.recovery).filter((cl) => cl.items.some((it) => it.completedReps < it.requiredReps));
   const watchouts = topWatchouts(data.state);
   const records = testRecords(data.state).slice(0, 5);
+  // Units where the student has tried the unit check (or already started an Explain it) show the unit's Explain it card.
+  const explainUnits = module.writtenExplanations
+    ? config.units
+        .filter((u) => {
+          const gateId = u.gateAssessmentId ?? u.id;
+          return (
+            data.boot.recentAttempts.some((a) => a.assessmentId === gateId && a.mode === "standard") ||
+            data.boot.writtenExplanations.some((e) => e.unitId === u.id)
+          );
+        })
+        .map((u) => u.id)
+    : [];
   // Non-gate assessments a student can open from here (unit gates live on the unit map, the diagnostic above).
   const gateIds = new Set(config.units.map((u) => u.gateAssessmentId ?? u.id));
   const openUnits = new Set(data.access.filter((a) => a.unlocked).map((a) => a.unitId));
@@ -533,6 +548,14 @@ function TodayTab(
             </div>
           ))}
         </div>
+      ) : null}
+
+      {explainUnits.length > 0 ? (
+        <Suspense fallback={null}>
+          {explainUnits.map((uid) => (
+            <ExplainItCard key={uid} module={module} sync={sync} unitId={uid} userId={user?.id ?? "anon"} compact />
+          ))}
+        </Suspense>
       ) : null}
 
       {records.length > 0 ? (

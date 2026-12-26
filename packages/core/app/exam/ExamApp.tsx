@@ -4,6 +4,7 @@
  * `state.inProgress`, so a reload resumes the same form. Submitting writes one attempt row (sync outbox),
  * a local review record, cold reps / Recovery / Test-Out effects, and a Test event.
  */
+import { Suspense, lazy } from "preact/compat";
 import { scoreText } from "../../exam/score-text.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { AttemptMode, CourseModule, UnitAccess } from "@vdm/contracts";
@@ -42,6 +43,8 @@ import { ReviewScore, unitList } from "./ReviewScore.tsx";
 import { onLinkClick, routePath } from "../router.ts";
 import { useSessionUser } from "../services.tsx";
 import { focusLost, focusOn } from "../../a11y/focus.ts";
+
+const ExplainItCard = lazy(() => import("../study/ExplainItCard.tsx").then((m) => ({ default: m.ExplainItCard })));
 
 export interface ExamAppProps {
   module: CourseModule;
@@ -138,6 +141,7 @@ export function ExamApp(props: ExamAppProps) {
 
 function ExamRunner(props: ExamAppProps & { spec: ExamSpec; openedAt: number | null; access: readonly UnitAccess[]; back: preact.ComponentChildren }) {
   const { module, sync, spec } = props;
+  const user = useSessionUser();
   const config = module.config;
   const now = props.now ?? Date.now;
   const scorer = module.scorer;
@@ -237,7 +241,18 @@ function ExamRunner(props: ExamAppProps & { spec: ExamSpec; openedAt: number | n
     return <Intro spec={withExtraTime(spec, timeMultiplier)} onStart={() => act((s) => start(spec, s, now(), timeMultiplier))} back={props.back} />;
   }
   if (st.phase === "submitted") {
-    return record ? <div ref={root}><Results spec={spec} record={record} module={module} newUnits={unlockedIds(props.access).filter((id) => !openBefore.current.includes(id))} back={props.back} /></div> : <div class="card muted">Scoring…</div>;
+    return record ? (
+      <div ref={root} class="stack-md">
+        <Results spec={spec} record={record} module={module} newUnits={unlockedIds(props.access).filter((id) => !openBefore.current.includes(id))} back={props.back} />
+        {spec.mode === "standard" && spec.kind === "unit" && spec.unitId && module.writtenExplanations ? (
+          <Suspense fallback={null}>
+            <ExplainItCard module={module} sync={sync} unitId={spec.unitId} userId={user?.id ?? "anon"} />
+          </Suspense>
+        ) : null}
+      </div>
+    ) : (
+      <div class="card muted">Scoring…</div>
+    );
   }
 
   const sec = currentSection(spec, st)!;
