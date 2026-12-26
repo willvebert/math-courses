@@ -84,7 +84,7 @@ Checked in the code on 2026-12-24. These came from `audit/student-audit.md` or t
 
 - **Strict quality test:** all four courses pass it. It still runs only on request, because the exemption (`LEGACY_AUDIT_DEBT`) is still in place (section 8).
 - **Study plan by test date (`audit/study-plan-plan.md`, approved 2026-12-24):** built for SAT and ACT, for students and tutors, with locks unchanged. Checked at phone width in the signed-in local copy as a student and as a tutor. The extras left out on purpose are listed in `v2-handoff.md` decision 24 and marked in the specs. Test: `tests/ui/study-plan.test.tsx`.
-- **Written explanations (approved 2026-12-26):** not built. Prealgebra and Algebra 1 are live and need one question per unit after the shared tutor scoring page exists. Rules and all questions: `written-explanations-addition.md`.
+- **Written explanations (approved 2026-12-26):** the shared pieces (student card, tutor page, printing, storage) are built on the branch `written-explanations`, with no course questions yet. Migration `0021` is not applied. Prealgebra and Algebra 1 still need one question per unit. Rules and all questions: `written-explanations-addition.md`.
 
 ### Leftover groups 1 to 4 (done 2026-12-24)
 

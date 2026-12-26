@@ -132,6 +132,47 @@ export const V2_SQL = {
      WHERE user_id = ? AND course_id = ? AND mode = 'challenge' AND assessment_id = ?`
 } as const;
 
+/**
+ * Written explanations (`0021_written_explanations.sql`). Never batch these with other statements: until the owner
+ * applies `0021`, a missing table would make the whole batch fail.
+ */
+const EXPLANATION_STAFF_SELECT = `SELECT e.*, u.display_name, u.username, t.display_name AS tutor_name,
+            p.mode AS p_mode, p.response_text AS p_text, p.tutor_score AS p_score, p.max_points AS p_max,
+            p.tutor_comment AS p_comment, p.tutor_scored_at AS p_scored_at, pt.display_name AS p_tutor_name
+     FROM learning_written_explanations e
+     CROSS JOIN users u ON u.id = e.user_id
+     LEFT JOIN users t ON t.id = e.tutor_id
+     LEFT JOIN learning_written_explanations p
+       ON e.try_no = 2 AND p.user_id = e.user_id AND p.course_id = e.course_id AND p.unit_id = e.unit_id AND p.try_no = 1
+     LEFT JOIN users pt ON pt.id = p.tutor_id
+`;
+export const EXPLANATION_SQL = {
+  mine: `SELECT * FROM learning_written_explanations WHERE user_id = ? AND course_id = ? ORDER BY unit_id, try_no LIMIT 200`,
+  tries: `SELECT * FROM learning_written_explanations WHERE user_id = ? AND course_id = ? AND unit_id = ? ORDER BY try_no LIMIT 2`,
+  byId: `SELECT id, user_id, mode, max_points, tutor_scored_at FROM learning_written_explanations WHERE id = ? LIMIT 1`,
+  insert: `INSERT OR IGNORE INTO learning_written_explanations
+       (id, user_id, course_id, unit_id, explanation_id, version_id, try_no, mode, response_text, max_points, submitted_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  selfScore: `UPDATE learning_written_explanations
+     SET student_points_json = ?, student_score = ?, student_scored_at = ?
+     WHERE id = ? AND user_id = ? AND tutor_scored_at IS NULL`,
+  tutorScore: `UPDATE learning_written_explanations
+     SET tutor_points_json = ?, tutor_score = ?, max_points = ?, tutor_comment = ?, seen_on_paper = ?, tutor_id = ?,
+         tutor_scored_at = ?, tutor_status = 'scored'
+     WHERE id = ?`,
+  staffWaiting: `${EXPLANATION_STAFF_SELECT}     WHERE e.tutor_status = 'pending' AND (? = '' OR e.course_id = ?)
+       AND u.disabled = 0 AND u.role = 'student' AND COALESCE(u.staff_role, '') != 'tutor'
+     ORDER BY e.submitted_at ASC
+     LIMIT 100`,
+  staffScored: `${EXPLANATION_STAFF_SELECT}     WHERE e.tutor_status = 'scored' AND (? = '' OR e.course_id = ?)
+       AND u.disabled = 0 AND u.role = 'student' AND COALESCE(u.staff_role, '') != 'tutor'
+     ORDER BY e.tutor_scored_at DESC
+     LIMIT 100`,
+  staffForStudent: `${EXPLANATION_STAFF_SELECT}     WHERE e.user_id = ? AND e.course_id = ?
+     ORDER BY e.unit_id, e.try_no
+     LIMIT 200`
+} as const;
+
 /** A student is stuck after the first try plus two failed retakes (every course's `tutorAlertAfterFailedRetakes`). */
 export const STUCK_FAILED_TRIES = 3;
 

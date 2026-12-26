@@ -2,11 +2,13 @@
  * Study Desk: unit map sidebar + Today's Session (tutor note, Recovery, Warm-Up, Lesson, Practice, phone QR,
  * Personal Watch-Outs), the 7-part Lesson, and Practice. Assessments open the exam route (checkpoint 2D).
  */
+import { Suspense, lazy } from "preact/compat";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { AssessmentConfig, CourseConfig, CourseModule, FormulaDeckEntry, Lesson, TestDayCard } from "@vdm/contracts";
 import { buildWarmUpQueue, hashSeed, isRecoveryComplete, type QueueItem } from "@vdm/math-kernel";
 import { LessonView } from "../../lessons/LessonView.tsx";
 import { humanizeTag, localDayKey, pendingTutorAlerts, topWatchouts, unlockedCandidates } from "../../learn/progress.ts";
+import { pickStudentVersion } from "../../learn/explanations.ts";
 import { planTarget } from "../../learn/study-plan.ts";
 import { earlierLinks, linkKey, type EarlierLink } from "../../learn/earlier.ts";
 import { FROM_READINESS, hasStarted, readinessLinks, readinessPlan } from "../../learn/readiness.ts";
@@ -37,6 +39,8 @@ import { isSkillOpen } from "../../learn/skill-lock.ts";
 import { onTabListKeys, useKeepPlace } from "../../a11y/focus.ts";
 
 export type { StudyTab } from "./screen.ts";
+
+const ExplainItList = lazy(() => import("./ExplainItCard.tsx").then((m) => ({ default: m.ExplainItList })));
 
 export interface StudyDeskProps {
   module: CourseModule;
@@ -336,6 +340,10 @@ function TodayTab(
   const recoveries = Object.values(data.state.recovery).filter((cl) => cl.items.some((it) => it.completedReps < it.requiredReps));
   const watchouts = topWatchouts(data.state);
   const records = testRecords(data.state).slice(0, 5);
+  // Units whose check has been tried: each offers its written question, even if it was skipped after the check.
+  const triedUnits = module.writtenExplanations
+    ? config.units.filter((u) => data.boot.recentAttempts.some((a) => a.mode === "standard" && a.assessmentId === (u.gateAssessmentId ?? u.id))).map((u) => u.id)
+    : [];
   // Non-gate assessments a student can open from here (unit gates live on the unit map, the diagnostic above).
   const gateIds = new Set(config.units.map((u) => u.gateAssessmentId ?? u.id));
   const openUnits = new Set(data.access.filter((a) => a.unlocked).map((a) => a.unitId));
@@ -534,6 +542,12 @@ function TodayTab(
         </div>
       ) : null}
 
+      {module.writtenExplanations ? (
+        <Suspense fallback={null}>
+          <ExplainItList module={module} sync={sync} triedUnits={triedUnits} userId={user?.id ?? null} />
+        </Suspense>
+      ) : null}
+
       {records.length > 0 ? (
         <div class="card stack-xs" data-testid="recent-checks">
           <strong>Recent Checks</strong>
@@ -551,7 +565,7 @@ function TodayTab(
         </div>
       ) : null}
 
-      <PrintMenu module={module} data={data} unitId={currentUnitId(module, data)} staff={isStaffUser(user)} now={now} />
+      <PrintMenu module={module} data={data} unitId={currentUnitId(module, data)} staff={isStaffUser(user)} explainVersion={(f) => pickStudentVersion(f, user?.id ?? "guest", sync.explanations(f.unitId)[0]?.versionId)} now={now} />
 
       {watchouts.length > 0 ? (
         <div class="watchout-card stack-xs" data-testid="watchouts">

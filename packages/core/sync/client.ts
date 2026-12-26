@@ -22,12 +22,17 @@ import {
   type ConceptMasteryRow,
   type CreateAttemptRequest,
   type CreateReportRequest,
+  type CriterionPoints,
   LearningEventSchema,
   type LearningEvent,
   type LearningEventInput,
   type MentorNote,
+  sumPoints,
+  type SubmitExplanationRequest,
   type SyncStateV2,
-  type UnitOverride
+  type UnitOverride,
+  type WrittenExplanationRecord,
+  WrittenExplanationRecordSchema
 } from "@vdm/contracts";
 import type { Api, ApiResult } from "./api.ts";
 import { defaultMeta, mergeMeta, mergeStates, stripSyncMeta, type CourseMeta } from "./merge.ts";
@@ -51,7 +56,7 @@ export interface BootstrapCache {
 
 interface OutboxEntry {
   id: string;
-  kind: "attempt" | "audit" | "report" | "dismiss" | "goals";
+  kind: "attempt" | "audit" | "report" | "dismiss" | "goals" | "explanation";
   method: "POST" | "PATCH" | "PUT";
   path: string;
   body: unknown;
@@ -73,6 +78,8 @@ export interface CourseSyncOptions {
 
 const MAX_QUEUE = 200;
 const MAX_OUTBOX = 100;
+/** Opening pages asks for tutor scores at most this often. */
+const EXPLANATIONS_FRESH_MS = 60_000;
 const MAX_EVENT_BATCHES_PER_SYNC = 8;
 
 export function emptyBootstrapCache(): BootstrapCache {
@@ -285,6 +292,91 @@ export class CourseSync {
     this.changed();
   }
 
+  // ---------------------------------------------------------------- written explanations ("Explain it")
+  // Kept in their own storage key, apart from progress and the gating cache, so they cannot touch passing or locks.
+  private explainStore(): { rows: WrittenExplanationRecord[]; drafts: Record<string, string> } {
+    return { rows: [], drafts: {}, ...readJson(this.o.store, this.key("explain"), {}) };
+  }
+  private writeExplain(patch: Partial<ReturnType<CourseSync["explainStore"]>>): void {
+    writeJson(this.o.store, this.key("explain"), { ...this.explainStore(), ...patch });
+  }
+  /** Changes with every local answer or self-score, so a slow reply cannot erase one made meanwhile. */
+  private explainSeq = 0;
+  /** Kept in memory only, so opening the page again always checks for a new tutor score. */
+  private explainFetchedAt = 0;
+
+  explanations(unitId?: string): WrittenExplanationRecord[] {
+    const rows = this.explainStore().rows;
+    return unitId ? rows.filter((r) => r.unitId === unitId).sort((a, b) => a.tryNo - b.tryNo) : rows;
+  }
+  /** True while an answer or its self-score is saved only on this device. */
+  explanationPending(id: string): boolean {
+    return this.outbox().some((e) => e.id === id || e.id === `${id}_self`);
+  }
+  explanationDraft(slot: string): string {
+    return this.explainStore().drafts[slot] ?? "";
+  }
+  saveExplanationDraft(slot: string, text: string): void {
+    const drafts = { ...this.explainStore().drafts };
+    if (text) drafts[slot] = text;
+    else delete drafts[slot];
+    this.writeExplain({ drafts });
+  }
+
+  /** Saves the first answer (`tryNo` 1) or the one revision (2). A submitted answer never changes. */
+  submitExplanation(req: Omit<SubmitExplanationRequest, "id" | "courseId">): WrittenExplanationRecord {
+    const existing = this.explanations(req.unitId).find((r) => r.tryNo === req.tryNo);
+    if (existing) return existing;
+    const body: SubmitExplanationRequest = { ...req, id: newClientId("exp"), courseId: this.courseId };
+    const row = WrittenExplanationRecordSchema.parse({ ...body, submittedAt: this.now() });
+    this.explainSeq += 1;
+    this.writeExplain({ rows: [...this.explanations(), row] });
+    if (this.uid) this.pushOutbox({ id: row.id, kind: "explanation", method: "PUT", path: "/api/learning/explanations", body, tries: 0 });
+    this.changed();
+    return row;
+  }
+
+  selfScoreExplanation(id: string, points: CriterionPoints): void {
+    this.explainSeq += 1;
+    this.writeExplain({
+      rows: this.explanations().map((r) => (r.id === id ? { ...r, studentPoints: points, studentScore: sumPoints(points), studentScoredAt: this.now() } : r))
+    });
+    if (this.uid) {
+      this.pushOutbox({ id: `${id}_self`, kind: "explanation", method: "PATCH", path: `/api/learning/explanations/${encodeURIComponent(id)}/self-score`, body: { points }, tries: 0 });
+    }
+    this.changed();
+  }
+
+  /** Fetches saved answers and tutor scores. Only courses with written questions call this. */
+  async refreshExplanations(force = false): Promise<boolean> {
+    if (!this.uid || (!force && this.now() - this.explainFetchedAt < EXPLANATIONS_FRESH_MS)) return false;
+    try {
+      const seq = this.explainSeq;
+      const res = await this.o.api<{ explanations?: unknown[] }>(`/api/learning/explanations?course=${encodeURIComponent(this.courseId)}`);
+      if (!res.ok || !Array.isArray(res.data?.explanations)) return false;
+      const server = res.data.explanations.flatMap((x) => {
+        const r = WrittenExplanationRecordSchema.safeParse(x);
+        return r.success ? [r.data] : [];
+      });
+      const local = this.explanations();
+      const changedMeanwhile = seq !== this.explainSeq;
+      const unsent = local.filter((l) => (changedMeanwhile || this.explanationPending(l.id)) && !server.some((s) => s.unitId === l.unitId && s.tryNo === l.tryNo));
+      const rows = server.map((s) => {
+        const l = local.find((x) => x.id === s.id);
+        // A self-score still waiting to be sent stays on screen, unless a tutor has scored the answer.
+        return l && s.tutorScoredAt === null && (l.studentScoredAt ?? 0) > (s.studentScoredAt ?? 0) && (changedMeanwhile || this.explanationPending(l.id))
+          ? { ...s, studentPoints: l.studentPoints, studentScore: l.studentScore, studentScoredAt: l.studentScoredAt }
+          : s;
+      });
+      this.explainFetchedAt = this.now();
+      this.writeExplain({ rows: [...rows, ...unsent] });
+      this.changed();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   private pushOutbox(e: OutboxEntry): void {
     // Only the newest unsent date and target matter.
     this.writeOutbox([...this.outbox().filter((x) => x.id !== e.id && !(e.kind === "goals" && x.kind === "goals")), e]);
@@ -427,13 +519,27 @@ export class CourseSync {
   }
 
   private async flushOutbox(): Promise<SyncResult> {
+    let explanationsWait = false;
+    let explanationRefused = false;
     for (const entry of this.outbox()) {
+      const isExplanation = entry.kind === "explanation";
+      // Answers go in order: a self-score must never arrive before its answer.
+      if (isExplanation && explanationsWait) continue;
       const res = await this.call(entry.path, { method: entry.method, body: entry.body });
       if (res.status === 401) return this.fail("error", 401);
+      // An explanation the server cannot take yet waits on the device and never holds back progress or test results.
+      if (isExplanation && res.status >= 500) {
+        explanationsWait = true;
+        continue;
+      }
       if (res.status >= 500 || res.status === 429 || res.status === 408) return this.fail("error", res.status);
+      if (isExplanation && !res.ok) explanationRefused = true;
       // 2xx, or a permanent 4xx (bad payload / not found / 409 id clash): drop so one bad write never blocks the rest.
       this.writeOutbox(this.outbox().filter((e) => e.id !== entry.id));
+      if (isExplanation) this.changed();
     }
+    // Another device answered first, or a tutor has scored it: show what is saved.
+    if (explanationRefused) void this.refreshExplanations(true);
     return { ok: true };
   }
 

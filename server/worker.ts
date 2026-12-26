@@ -22,6 +22,14 @@ import {
   handleStaffStudentSnapshot,
   handleStaffUpdateGoal
 } from "./routes/staff.ts";
+import {
+  explanationsReady,
+  handleGetExplanations,
+  handleSelfScoreExplanation,
+  handleStaffExplanations,
+  handleSubmitExplanation,
+  handleTutorScoreExplanation
+} from "./routes/explanations.ts";
 import { handleAuditAttempt, handleBootstrap, handleCreateAttempt, handleCreateReport, handleGetGoals, handlePutGoals } from "./routes/v2.ts";
 
 function notFoundText(): Response {
@@ -72,6 +80,14 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!attemptId) return jsonResponse({ error: "Invalid attempt id." }, 400, env);
     return handleAuditAttempt(request, env, auth, attemptId);
   }
+  if (pathname === "/api/learning/explanations" && method === "GET") return explanationsReady(env, () => handleGetExplanations(request, env, auth));
+  if (pathname === "/api/learning/explanations" && method === "PUT") return explanationsReady(env, () => handleSubmitExplanation(request, env, auth));
+  const selfScoreMatch = pathname.match(/^\/api\/learning\/explanations\/([^/]+)\/self-score$/);
+  if (selfScoreMatch && method === "PATCH") {
+    const id = decodePathParam(selfScoreMatch[1]);
+    if (!id) return jsonResponse({ error: "Invalid explanation id." }, 400, env);
+    return explanationsReady(env, () => handleSelfScoreExplanation(request, env, auth, id));
+  }
   const dismissMatch = pathname.match(/^\/api\/learning\/notes\/([^/]+)\/dismiss$/);
   if (dismissMatch && method === "POST") {
     const noteId = decodePathParam(dismissMatch[1]);
@@ -109,6 +125,13 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (pathname === "/api/staff/learning/overrides" && method === "DELETE") return handleClearOverride(request, env, auth);
     if (pathname === "/api/staff/learning/challenge" && method === "DELETE") return handleResetChallenge(request, env, auth);
     if (pathname === "/api/staff/learning/stuck-alert" && method === "DELETE") return handleClearStuckAlert(request, env, auth);
+    if (pathname === "/api/staff/learning/explanations" && method === "GET") return explanationsReady(env, () => handleStaffExplanations(request, env, auth));
+    const explanationMatch = pathname.match(/^\/api\/staff\/learning\/explanations\/([^/]+)$/);
+    if (explanationMatch && method === "PATCH") {
+      const id = decodePathParam(explanationMatch[1]);
+      if (!id) return jsonResponse({ error: "Invalid explanation id." }, 400, env);
+      return explanationsReady(env, () => handleTutorScoreExplanation(request, env, auth, id));
+    }
     if (pathname === "/api/staff/learning/reports" && method === "GET") return handleStaffReports(request, env, auth);
     const reportMatch = pathname.match(/^\/api\/staff\/learning\/reports\/([^/]+)$/);
     if (reportMatch && method === "PATCH") {

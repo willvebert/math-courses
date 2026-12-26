@@ -1,6 +1,6 @@
 # Written explanations for the core courses
 
-**Status:** Approved by the owner on 2026-12-26. Not built yet. **Date:** 2026-12-26
+**Status:** Approved by the owner on 2026-12-26. The shared pieces in Section 5 are built on the branch `written-explanations`. No course has its questions yet. **Date:** 2026-12-26
 **Applies to:** Prealgebra, Algebra 1, Geometry and Algebra 2. AP Precalculus has its own version in `v2/ap-precalculus/02`, Section 1. SAT and ACT are left out, because their math sections have no written answers.
 **Paths:** `v2/geometry/`, `v2/algebra2/` and `v2/ap-precalculus/` are folders in the Claude project. In the code repository, they are `vdm-geometry-v2-specs`, `vdm-algebra2-v2-specs` and `vdm-ap-precalculus-v2-specs`, inside `docs/v2/`.
 
@@ -16,7 +16,7 @@
 2. The student writes on paper or types.
 3. The app shows a short scoring guide and one full-credit sample. The student scores their own answer.
 4. A tutor scores it later. The tutor's score replaces the student's, with an optional comment.
-5. The student may revise once.
+5. If the tutor marked a point as missed, the student may revise once. The student scores the revision first, then any tutor scores it. The first answer and both of its scores stay on record.
 
 **Fixed rules**
 
@@ -122,7 +122,16 @@ I searched the shared app code on 2026-12-25 and 2026-12-26. The app already has
 
 AP Precalculus needs all five as well. Build them once in the shared app, never inside a course. Photo upload is left out: it adds storage and privacy work, and a tutor can look at the paper.
 
-**Tests to add:** a score of 0 never locks a unit; a skipped explanation never blocks anything; the scoring guide cannot be opened before an answer is submitted; students cannot see or set a tutor score.
+**Tests to add:** a score of 0 never locks a unit; a skipped explanation never blocks anything; the scoring guide cannot be opened before an answer is submitted; students can see only their own tutor score and comment, and can never set one.
+
+**As built (2026-12-26)**
+
+- **Paper:** the student checks "I finished my answer on paper" and submits. A tutor must check "Seen on paper" before saving a score.
+- **Tutor page:** Mentor View, "Explanations" tab. Oldest answers come first, points start blank, and the student's own score shows only after the tutor saves.
+- **Revision (changed from the first approved rule):** the first rule let the student revise once at any time. Now the revision opens only after a tutor marks a point as missed, so it answers real feedback.
+- **Skipped questions** stay on the Study Desk. Test-Outs do not show the card.
+- **Storage:** one new table, `migrations/0021_written_explanations.sql`, applied only by the owner (`cutover-runbook.md`, Section 3a). Until then, every course still loads, and answers wait on the student's device.
+- **Adding questions to a course:** give the cartridge a `writtenExplanations(unitId)` function. The format is in `packages/contracts/src/explanation.ts`. A course without it shows nothing.
 
 ## 6. Time and order
 
@@ -132,7 +141,7 @@ AP Precalculus needs all five as well. Build them once in the shared app, never 
   2. Algebra 2, while it is being built
   3. Geometry, while it is being built
   4. Algebra 1 and Prealgebra, which are already live
-- **Pilot:** one Algebra 2 unit. Two tutors score the same ten answers. Any point they disagree on gets a clearer scoring guide before the rest are written.
+- **Pilot:** one Algebra 2 unit. Two tutors score the same ten answers. Any point they disagree on gets a clearer scoring guide before the rest are written. Do this on paper with the printed scoring guide: the app keeps one tutor score per answer, so a second tutor would see the first score.
 
 If the shared pieces are not ready when a course is finished, launch without them. The questions can still be printed for a tutor to use.
 

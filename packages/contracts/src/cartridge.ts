@@ -6,6 +6,7 @@
 import type { AssessmentConfig, FRQPacket } from "./assessment.ts";
 import type { CourseConfig } from "./course-config.ts";
 import { CourseConfigSchema } from "./course-config.ts";
+import type { WrittenExplanation } from "./explanation.ts";
 import type { Lesson } from "./lesson.ts";
 import type { ProblemObject } from "./problem.ts";
 import type { Surface } from "./common.ts";
@@ -155,6 +156,8 @@ export interface CourseModule {
   tools?: CourseTools;
   /** Printable FRQ booklets with rubrics (rubrics print for tutors/admins only). */
   frqPackets?(): Promise<FRQPacket[]>;
+  /** Unit-end "Explain it" written explanation families (never count toward passing; lazy-loaded per unit). */
+  writtenExplanations?(unitId: string): Promise<WrittenExplanation[]>;
   /** Permanent FSRS formula flashcard deck (loaded lazily on Study Desk when `features.formulaDeck` is true). */
   formulaDeck?(): Promise<readonly FormulaDeckEntry[]>;
   /** Concise test-day card set (paper vs. digital, mode check, pacing, triage). */

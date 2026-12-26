@@ -21,6 +21,7 @@ import { createStaffApi, errorText, safeCall, type RosterStudent, type SnapshotA
 import { STAGE_LABEL, STAGE_PILL, activeDaysSince, goalAge, snapshotBoot, studentAccess, summarize, type MentorSummary } from "./summary.ts";
 import { RichText } from "../../render/RichMath.tsx";
 import { onTabListKeys, useKeepPlace } from "../../a11y/focus.ts";
+import { ExplanationsQueue, StudentExplanations } from "./ExplanationsQueue.tsx";
 
 const MentorPrintDoc = lazy(() => import("../../print/MentorPrintDoc.tsx").then((m) => ({ default: m.MentorPrintDoc })));
 
@@ -70,23 +71,35 @@ export function studyHref(courseId: string, query = ""): string {
 export function MentorApp(props: { now?: () => number }) {
   const { api, courses } = useServices();
   const staffApi = useMemo(() => createStaffApi(api), [api]);
-  const [view, setView] = useState<"students" | "reports">("students");
+  const [view, setView] = useState<"students" | "explanations" | "reports">("students");
   return (
     <main class="hub-main students-main" data-testid="mentor">
       <div class="student-progress-heading">
         <div>
           <h1>Students</h1>
-          <p class="muted">Review synced progress, clear pins, unlock units and answer problem reports. Nothing refreshes on its own: use Refresh.</p>
+          <p class="muted">Review synced progress, score written explanations, clear pins, unlock units and answer problem reports. Nothing refreshes on its own: use Refresh.</p>
         </div>
         <div class="desk-nav-tabs" role="tablist" onKeyDown={onTabListKeys} aria-label="Mentor sections">
-          {(["students", "reports"] as const).map((v) => (
+          {(
+            [
+              ["students", "Students"],
+              ["explanations", "Explanations"],
+              ["reports", "Problem Reports"]
+            ] as const
+          ).map(([v, label]) => (
             <button key={v} type="button" role="tab" aria-selected={view === v} class={`desk-nav-tab${view === v ? " active" : ""}`} onClick={() => setView(v)}>
-              {v === "students" ? "Students" : "Problem Reports"}
+              {label}
             </button>
           ))}
         </div>
       </div>
-      {view === "students" ? <Students api={staffApi} courses={courses} now={props.now ?? Date.now} /> : <Reports api={staffApi} />}
+      {view === "students" ? (
+        <Students api={staffApi} courses={courses} now={props.now ?? Date.now} />
+      ) : view === "explanations" ? (
+        <ExplanationsQueue api={staffApi} courses={courses} />
+      ) : (
+        <Reports api={staffApi} />
+      )}
     </main>
   );
 }
@@ -981,6 +994,7 @@ function TutorTests(props: { api: StaffApi; snap: StudentSnapshot; module: Cours
 
 function ChecksTab(props: { api: StaffApi; snap: StudentSnapshot; module: CourseModule; summary: MentorSummary; initialOpen: string | null; onSaved: () => Promise<void> }) {
   const { snap, module } = props;
+  const { courses } = useServices();
   const [open, setOpen] = useState<string | null>(props.initialOpen ?? snap.attempts[0]?.id ?? null);
   const unitChecks = new Set(module.config.units.map((u) => u.gateAssessmentId ?? u.id));
   const titles = new Map(module.config.assessments.map((a) => [a.id, a.title]));
@@ -1011,6 +1025,7 @@ function ChecksTab(props: { api: StaffApi; snap: StudentSnapshot; module: Course
           </div>
         ))}
       </section>
+      {module.writtenExplanations ? <StudentExplanations key={snap.courseId} api={props.api} courses={courses} studentId={snap.student.userId} courseId={snap.courseId} /> : null}
       <PortfolioEntry {...props} />
     </div>
   );
