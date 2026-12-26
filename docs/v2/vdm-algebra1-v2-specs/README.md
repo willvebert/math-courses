@@ -22,3 +22,4 @@
 * **No Drag-Plotting / No Brittle Line-by-Line Scratchpad:** Replaced v1 `interactiveGraph` drag-plotting with **click-first Preact Micro-Labs** + declarative SVGs + Print `coord-plane` workspaces, and replaced `checkIntermediateStep()` with v2 **Faded Worked Examples (`fadedSteps`)** across 21 multi-step skills.
 * **Unit 8 Boundary:** `U8.S5` (Distance, Midpoint & Radical Modeling) stays in Algebra 1 and will be revisited/extended in Geometry.
 * **Math Input & Grading:** MathLive handles interactive free-response input (driven by `answerType`), `@vdm/math-kernel` handles exact types, equivalence probing, and numeric counterexamples, with two small kernel additions (`factored_complete`/`factored_gcf` format nudges and `"PRIME"` sentinel).
+* **Written Explanations (approved 2026-12-26, not built yet):** one tutor-scored "Explain it" question after each unit. It never affects passing. See `01`, Section 6 and `written-explanations-addition.md`.

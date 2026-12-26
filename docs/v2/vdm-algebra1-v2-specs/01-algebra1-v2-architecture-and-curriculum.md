@@ -182,3 +182,23 @@ Mounted in `CourseTools.referenceSheet` for Study/Assessment items that include 
 | `CI3` | `checkin` | 20 | 0 | `false` | Spiral U1–6(4) + U7(9) + U8(7) |
 | `U9` | `unit` | 15 | 3 | `false` | U9.S1(3), S2(2), S3(3), S4(4), S5(2), Error Analysis(1) + 3 spiral |
 | `FINAL` | `final` | 30 | 0 | `true` | Domain A(7), Domain B(7), Domain C(10), Domain D(6) |
+
+---
+
+## 6. Written Explanations (approved 2026-12-26, not built yet)
+
+One "Explain it" question after each unit check, passed or not. It is worth 2 points: one for the claim and one for the reason. The student scores it first, then a tutor. It never counts toward passing, lowers mastery or holds up the next unit, and it does not change the assessments in Section 5. Full rules and app needs: `written-explanations-addition.md`.
+
+| Unit | Question | Full credit: claim · reason |
+| :--- | :--- | :--- |
+| `U1` | Are y = (2/3)x + 1 and 3x + 2y = 8 perpendicular? Explain. | Yes · The slopes are 2/3 and −3/2, and their product is −1 |
+| `U2` | Solving a system by elimination gives 0 = 0. A student says every point is a solution. Is that right? | No · The equations are the same line, so only points on that line work |
+| `U3` | The average rate of change of f from x = 1 to x = 4 is 3. Must f be linear? Explain. | No · An example such as f(x) = x² − 2x has that rate but is a curve |
+| `U4` | Plan A adds $60 each year to $500. Plan B grows $500 by 8% each year. Which is worth more in the long run, and why? | Plan B · Its yearly increase keeps growing, while Plan A's stays at $60 |
+| `U5` | A student factors x² + 9 as (x + 3)². Explain why this is wrong. | (x + 3)² = x² + 6x + 9 · The middle term is missing |
+| `U6` | Do (x − 3)² − 4 and (x − 1)(x − 5) describe the same parabola? What does each form show best? | Yes, both equal x² − 6x + 5 · The first shows the vertex, the second the zeros |
+| `U7` | A student solves x² = 5x by dividing both sides by x and gets x = 5. What went wrong? | The solution x = 0 is lost · Dividing by x is not allowed when x is 0 |
+| `U8` | Solving √(x + 6) = x gives 3 and −2. Explain which to keep. | Keep only 3 · With −2, the left side is 2 and the right side is −2 |
+| `U9` | In grades 1 to 6, students with bigger shoes read better. Do bigger feet cause better reading? Explain. | No · Older students have bigger feet and more reading practice |
+
+Algebra 1 is live, so these come after the shared scoring pieces are built and tested. Each question needs at least three versions: two for students and one for a tutor to use live.

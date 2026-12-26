@@ -37,7 +37,7 @@ Every math-content skill in every course **must** use one of these 9 content dom
 | `ratio.*` | Ratios, proportions, unit rates, percents, dimensional analysis | `ratio.percent.change`, `ratio.rates.units` |
 | `alg.*` | Expressions, linear equations/inequalities, systems, polynomials, quadratics, rationals, sequences | `alg.linear.point_slope`, `alg.poly.factor_monic`, `alg.quad.solve_roots` |
 | `fn.*` | Function notation, domain/range, graph features, transformations, piecewise, exponentials, logs, inverses | `fn.notation.eval_solve`, `fn.exp.growth_decay`, `fn.log.properties` |
-| `geo.*` | Angles, polygons, triangles, circles, area/volume, similarity, coordinate geometry | `geo.coord.distance_midpoint`, `geo.circles.arc_sector_angles` |
+| `geo.*` | Angles, polygons, triangles, circles, area/volume, similarity, coordinate geometry, proof, congruence, rigid motions, constructions | `geo.proof.lines_angles`, `geo.coord.distance_midpoint`, `geo.circles.arc_sector_angles` |
 | `trig.*` | Right-triangle trig, unit circle, radians, identities, trig graphs | `trig.right.sohcahtoa`, `trig.unit_circle.radians`, `trig.graphs.amplitude_period` |
 | `stats.*` | Center/spread, box/dot plots, probability, two-way tables, regression/residuals, inference | `stats.spread.box_iqr_outliers`, `stats.prob.two_way_conditional`, `stats.bivar.scatter_residuals` |
 | `vec.*` | Vectors, matrices, polar/parametric | `vec.matrix.ops`, `vec.vectors.components` |
@@ -55,8 +55,87 @@ Use these exact second-level topic tokens across all cartridges:
 
 * Under `alg.*`: `expr`, `linear`, `ineq`, `systems`, `poly`, `quad` *(never `quadratic`)*, `rational`, `radicals`, `sequences`
 * Under `fn.*`: `notation` *(never `alg.func.*`)*, `domain_range`, `graph`, `transform`, `piecewise`, `exp` *(never `alg.exp.*`)*, `log`, `inverse`
+* Under `geo.*`: `angles`, `triangles`, `similarity`, `right_tri`, `circles`, `coord`, `area`, `solids`, and, new with Geometry, `foundations`, `construct`, `logic`, `proof`, `transform`, `congruence`, `quads`. Prealgebra also uses `volume`; new skills use `solids`.
 * Under `trig.*`: `right` *(never `geo.trig.*`)*, `unit_circle`, `identities`, `graphs`, `general`
 * Under `stats.*`: `center`, `spread`, `prob`, `bivar` *(never `bivariate`)*, `inf` *(never `sampling`)*, `counting`
+
+### Geometry topics and names
+
+The seven new `geo.*` topics cover:
+
+* `geo.foundations`: points, lines, planes, definitions, segments
+* `geo.construct`: compass-and-straightedge constructions
+* `geo.logic`: conditional statements, converses, counterexamples
+* `geo.proof`: every skill whose main work is building or completing a proof
+* `geo.transform`: rigid motions, symmetry, transformations of figures (graphs of functions stay under `fn.transform`)
+* `geo.congruence`: congruent figures and triangle congruence criteria
+* `geo.quads`: parallelograms, special quadrilaterals, trapezoids, kites
+
+All 61 Geometry skills (`docs/v2/vdm-geometry-v2-specs/01-geometry-curriculum-and-questions.md`). A four-segment name extends one already used in Prealgebra, Algebra 1, SAT or ACT: it links the courses for review but gives no credit for the broader skill.
+
+| Skill | `conceptId` |
+| :--- | :--- |
+| 1.1 Points, Lines, Planes & Precise Definitions | `geo.foundations.language` |
+| 1.2 Segments: Addition, Midpoints & Bisectors | `geo.foundations.segments` |
+| 1.3 Angles: Addition, Bisectors & Special Pairs | `geo.angles.pairs_triangle.algebraic` |
+| 1.4 Compass-and-Straightedge Constructions | `geo.construct.core` |
+| 1.5 Conditional Statements & Counterexamples | `geo.logic.conditionals` |
+| 1.6 What the Givens Let You Conclude | `geo.proof.conclusions` |
+| 2.1 Transformations as Functions; Rigid or Not | `geo.transform.functions` |
+| 2.2 Translations & Reflections | `geo.transform.translate_reflect` |
+| 2.3 Rotations | `geo.transform.rotate` |
+| 2.4 Sequences of Motions & Congruent Figures | `geo.transform.compose_congruent` |
+| 2.5 Symmetry of Figures | `geo.transform.symmetry` |
+| 3.1 Parallel Lines & Transversals | `geo.angles.parallel_triangles.transversal` |
+| 3.2 Proving Lines Parallel | `geo.proof.parallel_converse` |
+| 3.3 Writing Proofs About Lines & Angles | `geo.proof.lines_angles` |
+| 3.4 Perpendicular Bisectors & Distance to a Line | `geo.proof.perp_bisector` |
+| 3.5 Triangle Angle Sum, Exterior Angles & Added Lines | `geo.angles.parallel_triangles.angle_chase` |
+| 4.1 Congruent Figures & Matching Parts | `geo.congruence.correspondence` |
+| 4.2 SSS & SAS | `geo.congruence.sss_sas` |
+| 4.3 ASA, AAS & HL; Why SSA and AAA Fail | `geo.congruence.asa_aas_hl` |
+| 4.4 Proving Triangles Congruent | `geo.proof.triangle_congruence` |
+| 4.5 Using Congruent Triangles (CPCTC) & Overlapping Triangles | `geo.proof.cpctc` |
+| 5.1 Isosceles & Equilateral Triangles | `geo.triangles.isosceles` |
+| 5.2 Triangle Midsegments | `geo.triangles.midsegment` |
+| 5.3 Special Points: Circumcenter, Incenter, Centroid & Orthocenter | `geo.triangles.centers` |
+| 5.4 Triangle Inequality & Side–Angle Order | `geo.triangles.inequalities` |
+| 5.5 Two-Triangle Comparisons & Indirect Proof | `geo.proof.indirect` |
+| 6.1 Angles of Polygons | `geo.angles.polygons.interior_exterior` |
+| 6.2 Properties of Parallelograms | `geo.quads.parallelogram_properties` |
+| 6.3 Proving a Quadrilateral Is a Parallelogram | `geo.proof.parallelogram` |
+| 6.4 Rectangles, Rhombi, Squares & the Quadrilateral Family | `geo.quads.special_family` |
+| 6.5 Trapezoids & Kites | `geo.quads.trapezoid_kite` |
+| 7.1 Dilations | `geo.similarity.scale.dilations` |
+| 7.2 Similar Polygons, Perimeter & Area Ratios | `geo.triangles.similarity_area.ratios` |
+| 7.3 Proving Triangles Similar: AA, SAS & SSS | `geo.similarity.scale.criteria` |
+| 7.4 Proportional Parts in Triangles & Parallel Lines | `geo.similarity.scale.side_splitter` |
+| 7.5 Similarity Proofs & Indirect Measurement | `geo.proof.similarity` |
+| 7.6 Similarity in Right Triangles & the Pythagorean Theorem | `geo.triangles.similarity_area.altitude` |
+| 8.1 Pythagorean Theorem, Converse & Classification | `geo.triangles.pythag_special.converse` |
+| 8.2 Special Right Triangles | `geo.triangles.pythag_special.ratios` |
+| 8.3 Trig Ratios & Complementary Angles | `trig.right.cofunction.ratios` |
+| 8.4 Solving Right Triangles | `geo.right_tri.trig_pyth.solve` |
+| 8.5 Elevation, Depression & Multi-Step Models | `geo.right_tri.trig_pyth.models` |
+| 8.6 Any Triangle: Sine Area Formula & Laws of Sines and Cosines (+) | `trig.general.laws` |
+| 9.1 Central Angles, Arcs & Chords | `geo.circles.arc_sector_angles.central_chords` |
+| 9.2 Inscribed Angles & Inscribed Quadrilaterals | `geo.circles.arc_sector_angles.inscribed` |
+| 9.3 Tangent Lines | `geo.circles.arc_sector_angles.tangents` |
+| 9.4 Angles & Lengths from Chords, Secants & Tangents | `geo.circles.arc_sector_angles.secants` |
+| 9.5 Arc Length & Sector Area | `geo.circles.arc_sector_angles.length_area` |
+| 9.6 Radian Measure | `trig.unit_circle.radians.arc_ratio` |
+| 10.1 Distance, Midpoint & Dividing a Segment | `geo.coord.distance_midpoint.partition` |
+| 10.2 Slopes of Parallel & Perpendicular Lines | `geo.coord.slope_criteria` |
+| 10.3 Coordinate Proofs | `geo.proof.coordinate` |
+| 10.4 Perimeter & Area on the Coordinate Plane | `geo.coord.perimeter_area` |
+| 10.5 Equations of Circles | `geo.circles.equation_general.standard` |
+| 10.6 Parabolas from a Focus & Directrix | `geo.coord.parabola_focus` |
+| 11.1 Area of Polygons & Composite Figures | `geo.area.composite.polygons` |
+| 11.2 Surface Area | `geo.solids.volume_sa_scaling.surface` |
+| 11.3 Volume of Prisms & Cylinders; Cavalieri's Principle | `geo.solids.volume_sa_scaling.prisms_cavalieri` |
+| 11.4 Volume of Pyramids, Cones & Spheres | `geo.solids.volume_sa_scaling.pyramids_spheres` |
+| 11.5 Cross-Sections & Solids of Rotation | `geo.solids.cross_sections` |
+| 11.6 Scaling, Density & Design | `geo.solids.volume_sa_scaling.density_design` |
 
 ---
 

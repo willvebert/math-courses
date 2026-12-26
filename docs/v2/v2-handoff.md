@@ -55,6 +55,7 @@ Where this file and the specs disagree, this file wins.
     - **Advisory gates:** opening locked units when time is short (`advisoryBelowWeeks`). Locks never change with the test date; a tutor can open a unit by hand.
     - **Early access:** opening six SAT skills (5.1, 5.3, 7.1, 7.2, 7.3, 7.5) before their unit (`earlyAccess`, `resolveSkillAccess()`). They open with their unit.
     - **The SAT Student Home** in SAT PRD §10 (lane map, gap by area). Today's Session and the Study Plan card do this job.
+25. **Written explanations (2026-12-26):** Prealgebra, Algebra 1, Geometry, Algebra 2 and AP courses get one tutor-scored "Explain it" question per unit. The student scores it first. It never counts toward passing or holds up a unit. SAT and ACT have none. Rules, questions and app needs: `written-explanations-addition.md`. **Not built yet.** Build the shared scoring pieces first, then Algebra 2, Geometry, Algebra 1 and Prealgebra.
 
 ## 3. Verified repo facts (as of `main` @ d3ddd71)
 
